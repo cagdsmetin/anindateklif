@@ -582,7 +582,8 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str
     name: str
-    phone: str
+    # Telefon isteğe bağlı (App Store 5.1.1(v)); yazılırsa geçerli olmalı.
+    phone: Optional[str] = ""
     # Instagram "hediye" sayfasından gelen kampanya kodu (bkz. CAMPAIGN_PROMO_CODES):
     # kayıtla birlikte hediye Pro süresi tanımlanır.
     campaign: Optional[str] = None
@@ -599,6 +600,8 @@ class RegisterRequest(BaseModel):
     @classmethod
     def _phone_required(cls, v: str) -> str:
         digits = re.sub(r"[^\d]", "", v or "")
+        if not digits:
+            return ""
         if len(digits) < 10:
             raise ValueError("Geçerli bir telefon numarası giriniz")
         return v
@@ -945,7 +948,7 @@ async def register(payload: RegisterRequest, request: Request):
     # farklı yazılmış olsa bile (0532..., +90532..., 90532... hepsi aynı
     # numaraya normalize edilip öyle karşılaştırılıyor).
     phone_normalized = _normalize_phone(payload.phone)
-    if await db.users.find_one({"phone_normalized": phone_normalized}, {"_id": 0}):
+    if phone_normalized and await db.users.find_one({"phone_normalized": phone_normalized}, {"_id": 0}):
         raise HTTPException(status_code=409, detail="Bu telefon numarasıyla zaten bir hesap mevcut")
 
     user_id = f"user_{uuid.uuid4().hex[:12]}"

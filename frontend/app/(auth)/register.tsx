@@ -63,7 +63,7 @@ export default function RegisterScreen() {
   const canSubmit =
     name.trim().length >= 2 &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
-    phoneDigits.length >= 10 &&
+    (phoneDigits.length === 0 || phoneDigits.length >= 10) &&
     pwValid &&
     acceptedTerms;
 
@@ -73,7 +73,7 @@ export default function RegisterScreen() {
     if (!canSubmit) {
       if (!acceptedTerms) setError(t('register.s001'));
       else if (!pwValid) setError(t('register.s002'));
-      else if (phoneDigits.length < 10) setError(t('register.s003'));
+      else if (phoneDigits.length > 0 && phoneDigits.length < 10) setError(t('register.s003'));
       else setError(t('register.s004'));
       return;
     }

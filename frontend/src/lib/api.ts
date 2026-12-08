@@ -483,8 +483,8 @@ export const api = {
     req('/subscription/checkout', { method: 'POST', body: JSON.stringify(data) }),
 
   // AI Assistant
-  assistantChat: (data: { message: string; quote_context?: any; companyId?: string; history?: { role: string; text: string }[] }): Promise<AssistantChatResponseT> =>
-    req('/assistant/chat', { method: 'POST', body: JSON.stringify(data) }, 60000),
+  assistantChat: (data: { message: string; quote_context?: any; companyId?: string; history?: { role: string; text: string }[]; dosyaAdi?: string; dosyaMetni?: string }): Promise<AssistantChatResponseT> =>
+    req('/assistant/chat', { method: 'POST', body: JSON.stringify(data) }, 150000),
   adminSetAsistanPaketi: (companyId: string, enabled: boolean): Promise<{ ok: boolean; asistanPaketi: boolean }> =>
     req(`/admin/companies/${companyId}/asistan-paketi`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
 

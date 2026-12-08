@@ -10,6 +10,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  type ScrollView,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -127,6 +128,9 @@ export default function EditorScreen() {
   const [gecerlilik, setGecerlilik] = useState(plusDaysIso(7));
   const [hazirlayanEmail, setHazirlayanEmail] = useState('');
   const [musFirma, setMusFirma] = useState('');
+  const [firmaEksik, setFirmaEksik] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const firmaYRef = useRef(0);
   const [musYetkili, setMusYetkili] = useState('');
   const [musTelefon, setMusTelefon] = useState('');
   const [musEmail, setMusEmail] = useState('');
@@ -264,7 +268,7 @@ export default function EditorScreen() {
       await requestQuoteEditApproval(editingId);
       showToast(t('teklifPage.s107'));
     } catch (e: any) {
-      showToast(t('teklifPage.s017') + (e?.message || ''));
+      showToast(t('teklifPage.s017') + (e?.message || ''), 'error');
     } finally {
       setRequestingApproval(false);
     }
@@ -540,7 +544,7 @@ export default function EditorScreen() {
           size: (a as any).size,
         }));
       if (additions.length === 0 && wordCount === 0) {
-        showToast(t('teklifPage.s012')); return;
+        showToast(t('teklifPage.s012'), 'error'); return;
       }
       setAttachments((prev) => [...prev, ...additions]);
       if (additions.length > 0) showToast(`${additions.length} dosya eklendi`);
@@ -803,10 +807,16 @@ export default function EditorScreen() {
 
   const handleSave = async (): Promise<QuoteT | null> => {
     if (!activeCompany) return null;
-    if (!musFirma.trim()) { showToast(t('teklifPage.s015')); return null; }
+    if (!musFirma.trim() && !musYetkili.trim()) {
+      showToast(t('teklifPage.s015'), 'error');
+      // Kaydet dugmesi sayfanin en altinda: eksik alani goster.
+      setFirmaEksik(true);
+      scrollRef.current?.scrollTo({ y: Math.max(0, firmaYRef.current - 90), animated: true });
+      return null;
+    }
     setSaving(true);
     try {
-      const saved = await saveQuote(currentQuote(), editingId);
+      const saved = await saveQuote({ ...currentQuote(), musFirma: musFirma.trim() || musYetkili.trim() }, editingId);
       setEditingId(saved.id);
       // Keep the currently-picked local attachments available to Preview/History
       // for this quote, so they can also include them when generating a PDF.
@@ -818,11 +828,11 @@ export default function EditorScreen() {
       return saved;
     } catch (e: any) {
       if (e?.status === 402) {
-        showToast(t('teklifPage.s016'));
+        showToast(t('teklifPage.s016'), 'error');
         router.push('/subscription');
         return null;
       }
-      showToast(t('teklifPage.s017') + (e?.message || ''));
+      showToast(t('teklifPage.s017') + (e?.message || ''), 'error');
       return null;
     }
     finally { setSaving(false); }
@@ -954,7 +964,7 @@ export default function EditorScreen() {
     <SafeAreaView style={s.container} edges={['top']}>
       <TopHeader title={editingId ? t('teklifPage.s020') : 'Yeni Teklif'} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <MotionScrollView contentContainerStyle={{ padding: 14, paddingBottom: insets.bottom + 32, width: '100%', maxWidth: 820, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <MotionScrollView ref={scrollRef} contentContainerStyle={{ padding: 14, paddingBottom: insets.bottom + 32, width: '100%', maxWidth: 820, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {/* Grand total sticky */}
           {/* Genel toplam -- kenarı ışıklı koyu kart, tutar değiştikçe sayarak akar */}
           <BorderBeam
@@ -1050,10 +1060,10 @@ export default function EditorScreen() {
           </View>
 
           <SectionHeaderWithAction title={t('teklifPage.s028')} actionLabel={customers.length ? `Geçmiş (${customers.length})` : ''} actionIcon="albums-outline" onAction={customers.length ? () => setShowCustomerPicker(true) : undefined} icon="person" />
-          <View style={{ marginBottom: 8, zIndex: 20 }}>
+          <View style={{ marginBottom: 8, zIndex: 20 }} onLayout={(e) => { firmaYRef.current = e.nativeEvent.layout.y; }}>
             <Text style={s.label}>{upper(t('teklifPage.s029'))}</Text>
             <MotionInput
-              style={s.input}
+              style={[s.input, firmaEksik && !musFirma.trim() && !musYetkili.trim() && { borderColor: '#DC2626' }]}
               placeholder={t('teklifPage.s030')}
               placeholderTextColor="#94a3b8"
               value={musFirma}
@@ -1062,6 +1072,7 @@ export default function EditorScreen() {
               onBlur={() => setTimeout(() => setShowFirmaSuggestions(false), 150)}
               testID="mus-firma-input"
             />
+            {firmaEksik && !musFirma.trim() && !musYetkili.trim() ? <Text style={{ color: '#DC2626', fontSize: 12, marginTop: 4 }}>{t('teklifPage.s015')}</Text> : null}
             {showFirmaSuggestions && firmaSuggestions.length > 0 ? (
               <View style={s.suggestBox}>
                 {firmaSuggestions.map((c) => (
@@ -1082,7 +1093,7 @@ export default function EditorScreen() {
             ) : null}
           </View>
           <View style={s.fieldGrid}>
-            <FGroup label={t('teklifPage.s031')} grid><MotionInput style={s.input} value={musYetkili} onChangeText={setMusYetkili} placeholder={t('teklifPage.s032')} placeholderTextColor="#94a3b8" /></FGroup>
+            <FGroup label={t('teklifPage.s031')} grid><MotionInput style={s.input} value={musYetkili} onChangeText={setMusYetkili} testID="mus-yetkili-input" placeholder={t('teklifPage.s032')} placeholderTextColor="#94a3b8" /></FGroup>
             <FGroup label={t('teklifPage.s002')} grid><MotionInput style={s.input} value={musTelefon} onChangeText={setMusTelefon} placeholder={t('teklifPage.s002')} placeholderTextColor="#94a3b8" keyboardType="phone-pad" /></FGroup>
             <FGroup label={t('teklifPage.s033')} grid><MotionInput style={s.input} value={musEmail} onChangeText={setMusEmail} placeholder={t('teklifPage.s034')} placeholderTextColor="#94a3b8" keyboardType="email-address" autoCapitalize="none" /></FGroup>
           </View>

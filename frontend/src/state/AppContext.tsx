@@ -112,7 +112,8 @@ type Ctx = {
   requestQuoteEditApproval: (quoteId: string) => Promise<QuoteEditRequestT>;
   respondQuoteEditRequest: (requestId: string, approve: boolean) => Promise<void>;
   toast: string | null;
-  showToast: (msg: string) => void;
+  toastIsError: boolean;
+  showToast: (msg: string, type?: 'error') => void;
   // Session-only registry of local (unsaved-to-backend) file attachments per quote,
   // shared between the editor, preview, and history screens so PDF merging is consistent.
   getQuoteAttachments: (quoteId: string) => AttachmentT[];
@@ -191,6 +192,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [quotes, setQuotes] = useState<QuoteT[]>([]);
   const [editRequests, setEditRequests] = useState<QuoteEditRequestT[]>([]);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastIsError, setToastIsError] = useState(false);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [attachmentsByQuoteId, setAttachmentsByQuoteId] = useState<Record<string, AttachmentT[]>>({});
   const [pendingNewQuoteAttachments, setPendingNewQuoteAttachments] = useState<AttachmentT[]>([]);
   const [pendingAlbertGenauItems, setPendingAlbertGenauItems] = useState<PendingAlbertGenauItemT[]>([]);
@@ -222,9 +225,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setPendingAlbertGenauItems([]);
   }, []);
 
-  const showToast = useCallback((msg: string) => {
+  const showToast = useCallback((msg: string, type?: 'error') => {
+    // Onceki uyarinin sayaci yenisini erken kapatmasin.
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast(msg);
-    setTimeout(() => setToast(null), 2500);
+    setToastIsError(type === 'error');
+    toastTimerRef.current = setTimeout(() => setToast(null), type === 'error' ? 4000 : 2500);
   }, []);
 
   const activeCompany = useMemo(
@@ -946,6 +952,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         requestQuoteEditApproval,
         respondQuoteEditRequest,
         toast,
+        toastIsError,
         showToast,
         getQuoteAttachments,
         setQuoteAttachments,

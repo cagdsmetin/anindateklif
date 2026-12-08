@@ -485,6 +485,14 @@ export const api = {
   // AI Assistant
   assistantChat: (data: { message: string; quote_context?: any; companyId?: string; history?: { role: string; text: string }[]; dosyaAdi?: string; dosyaMetni?: string }): Promise<AssistantChatResponseT> =>
     req('/assistant/chat', { method: 'POST', body: JSON.stringify(data) }, 150000),
+  mcpInfo: (companyId: string): Promise<McpInfoT> => req(`/mcp/info/${companyId}`),
+  mcpDisconnect: (companyId: string, id: string): Promise<{ ok: boolean }> =>
+    req(`/mcp/connections/${companyId}/${id}`, { method: 'DELETE' }),
+  mcpRequest: (reqId: string): Promise<{ clientName: string; redirectHost: string }> => req(`/mcp/request/${encodeURIComponent(reqId)}`),
+  mcpApprove: (reqId: string, companyId: string): Promise<{ redirectUrl: string }> =>
+    req(`/mcp/request/${encodeURIComponent(reqId)}/approve`, { method: 'POST', body: JSON.stringify({ companyId }) }),
+  mcpDeny: (reqId: string): Promise<{ redirectUrl: string }> =>
+    req(`/mcp/request/${encodeURIComponent(reqId)}/deny`, { method: 'POST' }),
   adminSetAsistanPaketi: (companyId: string, enabled: boolean): Promise<{ ok: boolean; asistanPaketi: boolean }> =>
     req(`/admin/companies/${companyId}/asistan-paketi`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
 
@@ -732,6 +740,11 @@ export type PromoCodeT = {
 
 export type AssistantSystemFieldT = { label: string; type: 'text' | 'number' | 'select' | 'checkbox'; options: string[] };
 export type AssistantActionT = { action: 'add_system_type'; name: string; fields: AssistantSystemFieldT[] };
+export type McpInfoT = {
+  enabled: boolean;
+  url: string;
+  connections: { id: string; client_name: string; createdAt: string; lastUsedAt: string; account_email: string }[];
+};
 export type AssistantQuoteDraftT = {
   musteri: { firma: string; yetkili: string; telefon: string; email: string; adres: string; kayitli: boolean };
   paraBirimi: '' | 'TL' | 'USD' | 'EUR';

@@ -184,7 +184,9 @@ export default function AssistantScreen() {
           <Ionicons name="arrow-back" size={22} color={theme.colors.text} />
         </TouchableOpacity>
         <Text style={s.headerTitle}>{t('assistant.s009')}</Text>
-        <View style={s.headerBtn} />
+        <TouchableOpacity onPress={() => router.push('/(tabs)/ai-baglanti' as any)} style={s.headerBtn} testID="assistant-connect" accessibilityLabel="Yapay zekâ bağlantısı">
+          <Ionicons name="link" size={22} color={theme.colors.primary} />
+        </TouchableOpacity>
       </View>
       <View style={s.divider} />
 

@@ -373,7 +373,9 @@ export default function EditorScreen() {
     (async () => {
       const ekle = !editingId && items.length > 0;
       if (editingId) resetForm();
-      const hedef = ekle ? paraBirimi : d.paraBirimi || quoteDefaultsRef.current.paraBirimi || paraBirimi;
+      // Formdaki para birimi dugmeleri 'TRY' kullanir, asistan 'TL' diyebilir.
+      const secilen = ekle ? paraBirimi : d.paraBirimi || quoteDefaultsRef.current.paraBirimi || paraBirimi;
+      const hedef = secilen === 'TL' ? 'TRY' : secilen;
       const toCur = hedef === 'TL' ? 'TRY' : hedef;
       let rates = alisRates;
       if (!rates) rates = await api.rates().catch(() => null);

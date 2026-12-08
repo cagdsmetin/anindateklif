@@ -1,6 +1,8 @@
+import sys
 from fastapi import FastAPI, APIRouter, HTTPException, Header, Depends, Form, Request, Query
 from fastapi.responses import RedirectResponse, StreamingResponse
 from dotenv import load_dotenv
+import mcp_server
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo.errors import DuplicateKeyError
@@ -1231,6 +1233,7 @@ async def delete_account(user=Depends(get_current_user)):
 
     # Firma sahibi hesabı: tüm firma verilerini ve bağlı personel girişlerini sil.
     uid = self_id
+    await db.mcp_grants.delete_many({"owner_id": uid})
     await db.companies.delete_many({"userId": uid})
     await db.catalog.delete_many({"userId": uid})
     await db.customers.delete_many({"userId": uid})
@@ -8119,6 +8122,7 @@ async def _hard_delete_user_data(uid: str) -> None:
     """Bir firma sahibinin tum is verilerini ve bagli personel girislerini
     kalici olarak siler. (Kullanicinin kendi hesabini silmesiyle ayni kapsam
     -- bkz. DELETE /auth/account.)"""
+    await db.mcp_grants.delete_many({"owner_id": uid})
     await db.companies.delete_many({"userId": uid})
     await db.catalog.delete_many({"userId": uid})
     await db.customers.delete_many({"userId": uid})
@@ -12163,6 +12167,9 @@ async def admin_broadcast(payload: BroadcastIn, user=Depends(get_current_user)):
     _bg(run())
     return {"ok": True, "recipients": len(ids), "batch": batch}
 
+
+# Dis yapay zeka asistanlari icin MCP + OAuth uclari (include_router'dan once).
+mcp_server.register(sys.modules[__name__])
 
 app.include_router(api_router)
 

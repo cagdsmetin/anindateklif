@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   useWindowDimensions,
   View,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -63,7 +64,7 @@ export default function RegisterScreen() {
   const canSubmit =
     name.trim().length >= 2 &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
-    phoneDigits.length >= 10 &&
+    (phoneDigits.length === 0 || phoneDigits.length >= 10) &&
     pwValid &&
     acceptedTerms;
 
@@ -73,7 +74,7 @@ export default function RegisterScreen() {
     if (!canSubmit) {
       if (!acceptedTerms) setError(t('register.s001'));
       else if (!pwValid) setError(t('register.s002'));
-      else if (phoneDigits.length < 10) setError(t('register.s003'));
+      else if (phoneDigits.length > 0 && phoneDigits.length < 10) setError(t('register.s003'));
       else setError(t('register.s004'));
       return;
     }
@@ -205,8 +206,8 @@ export default function RegisterScreen() {
                 {acceptedTerms ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
               </View>
               <Text style={s.termsText}>
-                {t('register.s016')}<Text style={s.termsLink}>{t('register.s017')}</Text> ve{' '}
-                <Text style={s.termsLink}>{t('register.s018')}</Text> {t('register.s019')}</Text>
+                {t('register.s016')}<Text style={s.termsLink} accessibilityRole="link" onPress={() => Linking.openURL('https://www.anindateklif.co/gizlilik.html')}>{t('register.s017')}</Text> ve{' '}
+                <Text style={s.termsLink} accessibilityRole="link" onPress={() => Linking.openURL('https://www.anindateklif.co/kullanim-sartlari.html')}>{t('register.s018')}</Text> {t('register.s019')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -332,11 +333,11 @@ const s = themedStyles(() => StyleSheet.create({
     borderColor: authTheme.cardBorder, backgroundColor: 'transparent',
     alignItems: 'center', justifyContent: 'center', marginTop: 2,
   },
-  checkboxOn: { backgroundColor: authTheme.primary, borderColor: authTheme.primary },
+  checkboxOn: { backgroundColor: authTheme.primaryBg, borderColor: authTheme.primary },
   termsText: { color: authTheme.textMuted, fontSize: 12.5, flex: 1, lineHeight: 18 },
   termsLink: { color: authTheme.link, fontWeight: '700' },
   cta: {
-    backgroundColor: authTheme.primary, borderRadius: authRadius.xl, paddingVertical: 16,
+    backgroundColor: authTheme.primaryBg, borderRadius: authRadius.xl, paddingVertical: 16,
     alignItems: 'center', justifyContent: 'center',
     ...Platform.select({
       ios: { shadowColor: authTheme.primary, shadowOpacity: 0.4, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } },

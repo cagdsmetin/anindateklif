@@ -433,6 +433,7 @@ export default function CompanyScreen() {
               { key: 'reports', icon: 'bar-chart' as const, label: t('firma.reports'), color: theme.colors.modules.raporlar, onPress: () => router.push('/reports'), testID: 'reports-btn' },
               { key: 'whatsapp', icon: 'logo-whatsapp' as const, label: t('firma.writeWhatsapp'), color: '#16A34A', onPress: () => Linking.openURL('https://wa.me/905415858988'), testID: 'whatsapp-support-btn' },
               { key: 'assistant', icon: 'sparkles' as const, label: t('firma.talkToAssistant'), color: theme.colors.modules.mesaj, onPress: () => router.push('/(tabs)/assistant'), testID: 'ai-assistant-btn' },
+              { key: 'ai-baglanti', icon: 'link' as const, label: 'Yapay Zekâ Bağlantısı', color: theme.colors.modules.mesaj, onPress: () => router.push('/(tabs)/ai-baglanti' as any), testID: 'ai-connect-btn' },
               { key: 'privacy', icon: 'shield-checkmark' as const, label: t('firma.privacyPolicy'), color: theme.colors.modules.firma, onPress: () => router.push('/privacy'), testID: 'privacy-policy-btn' },
             ].map((item, i) => (
               <Reveal key={item.key} variant="tilt" style={s.tileCell}>

@@ -13,6 +13,7 @@ import { ThemeProvider } from '@/src/lib/theme-context';
 import { authTheme } from '@/src/lib/auth-theme';
 import SupportBubble from '@/src/components/SupportBubble';
 import { theme } from '@/src/lib/theme';
+import { peekMcpRequest } from '@/src/lib/mcp-return';
 
 LogBox.ignoreAllLogs(true);
 SplashScreen.preventAutoHideAsync();
@@ -45,7 +46,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
     const g = segments[0] as string | undefined;
     const inAuth = g === '(auth)';
     const inSetup = g === '(setup)';
-    const isPublic = g === 'privacy' || g === 'join' || g === 'verify-email' || g === 'hediye' || g === 'google-auth'; // Play/App Store review + Data Safety form, the staff-invite join page, and the e-mail verification link must all load without login
+    const isPublic = g === 'privacy' || g === '+not-found' || g === 'join' || g === 'verify-email' || g === 'hediye' || g === 'subscription-result' || g === 'mcp-onay' || g === 'google-auth'; // Play/App Store review + Data Safety form, the staff-invite join page, and the e-mail verification link must all load without login
 
     if (isPublic) return;
 
@@ -66,7 +67,10 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
     }
 
     // Fully onboarded — redirect out of auth/setup groups
-    if (inAuth || inSetup) router.replace('/(tabs)');
+    if (inAuth || inSetup) {
+      const mcpReq = peekMcpRequest();
+      router.replace(mcpReq ? (`/mcp-onay?req=${encodeURIComponent(mcpReq)}` as any) : '/(tabs)');
+    }
   }, [loading, user, segments, router]);
 
   if (loading) {
@@ -83,7 +87,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
   // kendi mesaj gönderme çubuğu aynı sağ-alt köşede duruyor ve sabit
   // baloncuk üstüne binip gönder butonunu görünmez/tıklanamaz hale
   // getiriyordu (kullanıcı raporu: "gönder tuşu yok").
-  const bubbleHiddenRoutes = ['/assistant', '/team-chat'];
+  const bubbleHiddenRoutes = ['/assistant', '/team-chat', '/mcp-onay'];
   const showSupportBubble = !!user && user.onboarding_completed && !bubbleHiddenRoutes.includes(pathname);
   return (
     <>

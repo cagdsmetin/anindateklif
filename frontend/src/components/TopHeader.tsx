@@ -13,7 +13,7 @@ import { useUnreadCount } from '@/src/lib/notifStore';
 
 export default function TopHeader({ title }: { title?: string }) {
   const { t } = useLanguage();
-  const { activeCompany, companies, setActiveCompanyId, toast } = useApp();
+  const { activeCompany, companies, setActiveCompanyId, toast, toastIsError } = useApp();
   const { user, signOut } = useAuth();
   const [pickerVisible, setPickerVisible] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
@@ -29,8 +29,8 @@ export default function TopHeader({ title }: { title?: string }) {
   return (
     <>
       {toast && (
-        <View style={s.toast} testID="toast-msg">
-          <Ionicons name="checkmark-circle" size={16} color="#fff" />
+        <View style={[s.toast, toastIsError && { backgroundColor: '#DC2626' }]} testID="toast-msg">
+          <Ionicons name={toastIsError ? 'alert-circle' : 'checkmark-circle'} size={16} color="#fff" />
           <Text style={s.toastText}>{toast}</Text>
         </View>
       )}

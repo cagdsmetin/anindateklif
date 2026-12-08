@@ -221,7 +221,7 @@ export function buildContractPdfHtml(company: CompanyT, contract: Pick<ContractT
   ${body}
   <div class="sign">
     <div><b>${T('seller')}</b>${esc(company.sirketAdi)}<br/>${T('signStamp')}</div>
-    <div><b>${T('buyer')}</b>${esc(contract.musFirma || '')}${contract.musYetkili ? ` — ${esc(contract.musYetkili)}` : ''}<br/>${T('sign')}</div>
+    <div><b>${T('buyer')}</b>${esc(contract.musFirma || '')}${contract.musYetkili && contract.musYetkili !== contract.musFirma ? ` — ${esc(contract.musYetkili)}` : ''}<br/>${T('sign')}</div>
   </div>
 </body></html>`;
 }

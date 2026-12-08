@@ -6,9 +6,11 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
+  Switch,
   Text,
   TouchableOpacity,
   View,
+  type ScrollView,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -25,6 +27,7 @@ import { useAuth } from '@/src/state/AuthContext';
 import TopHeader from '@/src/components/TopHeader';
 import { api, QuoteItemT, QuoteT, QuoteEkT, RatesT, SystemTypeDefT, ZipPerdeTableT } from '@/src/lib/api';
 import { convertBetween, currentRateFor } from '@/src/lib/tahsilat-utils';
+import { fmtMoney, fmtPct, karOf } from '@/src/lib/tedarikci';
 import { convertFromEur, extractZipSize, isZipItem, loadZipKar, loadZipMontajTl, montajTlToEur, saveZipKar, saveZipMontajTl, zipAciklamaGuncelle, zipSecimOf, zipFiyat as hesaplaZipFiyat, zipLookup } from '@/src/lib/zip-perde';
 import ZipSecimSecici from '@/src/components/zip/ZipSecimSecici';
 import { zipCizimEsit, zipCizimModeli } from '@/src/lib/zip-cizim';
@@ -67,8 +70,38 @@ const DURUM_COLORS: Record<string, string> = {
 
 export default function EditorScreen() {
   const { t, lang } = useLanguage();
-  const { activeCompany, catalog, customers, quotes, saveQuote, showToast, loading, setQuoteAttachments, updateCompany, editRequests, requestQuoteEditApproval, reloadEditRequests, pendingNewQuoteAttachments, clearPendingNewQuoteAttachments, pendingAlbertGenauItems, clearPendingAlbertGenauItems } = useApp();
+  const { activeCompany, catalog, customers, quotes, saveQuote, showToast, loading, setQuoteAttachments, updateCompany, editRequests, requestQuoteEditApproval, reloadEditRequests, pendingNewQuoteAttachments, clearPendingNewQuoteAttachments, pendingAlbertGenauItems, clearPendingAlbertGenauItems, pendingAssistantQuote, setPendingAssistantQuote } = useApp();
   const { user } = useAuth();
+  // Alış fiyatı ve kâr yalnız yöneticilere görünür; PDF/link/müşteriye gitmez.
+  const isManager = !user?.is_staff || user?.staff_role === 'admin';
+  const { reloadCompanies } = useApp();
+  const [alisRates, setAlisRates] = useState<RatesT | null>(null);
+  const [otoMaliyet, setOtoMaliyet] = useState(activeCompany?.alisOtoMaliyet !== false);
+  useEffect(() => { setOtoMaliyet(activeCompany?.alisOtoMaliyet !== false); }, [activeCompany?.alisOtoMaliyet]);
+  // kurDenendi: ilk kur isteği bitti (başarılı ya da değil). Albert kalemi
+  // eklenirken kur gelene kadar beklenir; istek düşerse beklemeden eklenir.
+  const [kurDenendi, setKurDenendi] = useState(false);
+  useEffect(() => { api.rates().then(setAlisRates).catch(() => {}).finally(() => setKurDenendi(true)); }, []);
+  // Albert Genau kalemleri TL hesaplanır; teklifin para birimine (ve birim
+  // değişince yeni birime) bu yardımcıyla çevrilir. Kur yoksa null.
+  const agCevir = (v: number | null | undefined, from: string, to: string, rates: RatesT | null = alisRates): number | null => {
+    if (v == null) return null;
+    const r = convertBetween(v, from === 'TL' ? 'TRY' : from, to === 'TL' ? 'TRY' : to, rates);
+    return r == null ? null : Math.round(r * 100) / 100;
+  };
+  // Katalog ürününün alış fiyatı, teklifin para birimine çevrilmiş halde (kur yoksa null).
+  const catalogAlis = (catalogItemId: string | undefined, toCur: string, rates: RatesT | null = alisRates): number | null => {
+    const c = catalogItemId ? catalog.find((x) => x.id === catalogItemId) : undefined;
+    if (!c || !c.alisFiyati) return null;
+    const v = convertBetween(c.alisFiyati, c.alisParaBirimi || c.paraBirimi, toCur === 'TL' ? 'TRY' : toCur, rates);
+    return v == null ? null : Math.round(v * 10000) / 10000;
+  };
+  const toggleOtoMaliyet = async (v: boolean) => {
+    if (!activeCompany) return;
+    setOtoMaliyet(v);
+    try { await api.setAlisOtoMaliyet(activeCompany.id, v); reloadCompanies().catch(() => {}); }
+    catch (e: any) { setOtoMaliyet(!v); showToast(e?.message || ''); }
+  };
   const [savingDefaultNotes, setSavingDefaultNotes] = useState(false);
   const saveNotesAsDefault = async () => {
     if (!activeCompany) return;
@@ -95,6 +128,9 @@ export default function EditorScreen() {
   const [gecerlilik, setGecerlilik] = useState(plusDaysIso(7));
   const [hazirlayanEmail, setHazirlayanEmail] = useState('');
   const [musFirma, setMusFirma] = useState('');
+  const [firmaEksik, setFirmaEksik] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const firmaYRef = useRef(0);
   const [musYetkili, setMusYetkili] = useState('');
   const [musTelefon, setMusTelefon] = useState('');
   const [musEmail, setMusEmail] = useState('');
@@ -232,7 +268,7 @@ export default function EditorScreen() {
       await requestQuoteEditApproval(editingId);
       showToast(t('teklifPage.s107'));
     } catch (e: any) {
-      showToast(t('teklifPage.s017') + (e?.message || ''));
+      showToast(t('teklifPage.s017') + (e?.message || ''), 'error');
     } finally {
       setRequestingApproval(false);
     }
@@ -256,6 +292,9 @@ export default function EditorScreen() {
   // açıp geri tuşunu bozmuyor (bkz. o dosyadaki onAddToQuote yorum notu).
   useEffect(() => {
     if (pendingAlbertGenauItems.length === 0) return;
+    // Albert kalemleri TL gelir: teklif TL değilse çevirmek için kur beklenir.
+    const tlDisi = paraBirimi !== 'TL' && paraBirimi !== 'TRY';
+    if (tlDisi && !alisRates && !kurDenendi && pendingAlbertGenauItems.some((d) => !d.fiyatlar)) return;
     // Zip Perde kalemleri fiyatı her para biriminde taşır; kur alınamadığı
     // için teklifin biriminde karşılığı yoksa fiyat boş bırakılır (EUR
     // rakamını TL teklife yazmak sessizce yanlış fiyat verirdi).
@@ -263,8 +302,12 @@ export default function EditorScreen() {
     const names = pendingAlbertGenauItems.map((d) => d.urunAdi);
     const cur = paraBirimi === 'TL' ? 'TRY' : paraBirimi;
     const added = pendingAlbertGenauItems.map((data) => {
-      const fiyat = data.fiyatlar ? data.fiyatlar[cur] : Number(data.birimFiyat) || 0;
-      if (data.fiyatlar && fiyat == null) kurEksik = true;
+      // Albert Genau (fiyatlar yok): TL hesap teklifin birimine çevrilir.
+      // Kur alınamazsa rakamlar sıfırlanmaz: Albert'in TL değerleri korunur.
+      const tl = (v: number | null | undefined) => (v == null ? null : agCevir(v, 'TRY', cur) ?? v);
+      const agHam = Number(data.birimFiyat) || 0;
+      const fiyat = data.fiyatlar ? data.fiyatlar[cur] : tl(agHam);
+      if (fiyat == null || (!data.fiyatlar && agHam > 0 && agCevir(agHam, 'TRY', cur) == null)) kurEksik = true;
       return {
         ...makeItem('general'),
         urunAdi: data.urunAdi || 'Albert Genau',
@@ -274,23 +317,102 @@ export default function EditorScreen() {
         aciklama: data.aciklama || '',
         // Kar HARİÇ maliyet kırılımı -- Geçmiş'teki "Maliyet Ekle" alanını
         // otomatik doldurmak için (bkz. history.tsx), kalemle birlikte saklanır.
-        agMaliyet: (data.maliyetler ? data.maliyetler[cur] : data.agMaliyet) ?? null,
-        agMontajBedeli: (data.montajlar ? data.montajlar[cur] : data.agMontajBedeli) ?? null,
+        agMaliyet: (data.maliyetler ? data.maliyetler[cur] : tl(data.agMaliyet)) ?? null,
+        agMontajBedeli: (data.montajlar ? data.montajlar[cur] : tl(data.agMontajBedeli)) ?? null,
         zipMontajTl: data.zipMontajTl ?? null,
-        agImalatBedeli: data.agImalatBedeli ?? null,
+        agImalatBedeli: (data.fiyatlar ? data.agImalatBedeli : tl(data.agImalatBedeli)) ?? null,
+        agOdemeTipi: data.agOdemeTipi ?? null,
+        agGirdi: data.agGirdi ?? null,
+        yerineItemId: data.yerineItemId,
         // Teknik çizim sayfası teklif PDF'inde bundan üretilir.
         agCizim: data.agCizim ?? null,
         zipEkler: data.zipEkler ?? null,
       };
     });
-    setItems((prev) => [...prev, ...added]);
-    setExpandedItemId(added[added.length - 1].id);
+    // "Albert'te Düzenle" ile dönülen kalem: yenisi eklenmez, teklifteki
+    // kalem yerinde (aynı id ve sırayla) güncellenir.
+    // Adet, birim ve diğer elle girilmiş alanlar korunur; yalnız hesaptan
+    // gelen ad/açıklama/fiyat/maliyet/çizim/seçimler yenilenir.
+    setItems((prev) => {
+      const next = [...prev];
+      for (const a of added) {
+        const { yerineItemId, ...kalem } = a;
+        const i = yerineItemId ? next.findIndex((it) => it.id === yerineItemId) : -1;
+        if (i >= 0) {
+          next[i] = {
+            ...next[i],
+            urunAdi: kalem.urunAdi,
+            aciklama: kalem.aciklama,
+            birimFiyat: kalem.birimFiyat,
+            agMaliyet: kalem.agMaliyet,
+            agMontajBedeli: kalem.agMontajBedeli,
+            agImalatBedeli: kalem.agImalatBedeli,
+            agOdemeTipi: kalem.agOdemeTipi,
+            agCizim: kalem.agCizim,
+            agGirdi: kalem.agGirdi,
+          };
+        } else {
+          next.push(kalem);
+        }
+      }
+      return next;
+    });
+    const sonId = added[added.length - 1].yerineItemId || added[added.length - 1].id;
+    setExpandedItemId(sonId);
     clearPendingAlbertGenauItems();
+    if (added.some((a) => a.yerineItemId)) { showToast(kurEksik ? 'Kur alınamadı, fiyat TL bırakıldı -- elle düzeltin' : 'Albert Genau kalemi güncellendi'); return; }
     showToast(kurEksik
-      ? 'Kur alınamadı, birim fiyatı elle girin'
+      ? 'Kur alınamadı, fiyat TL bırakıldı -- elle düzeltin'
       : `${names.every((n) => n === 'Zip Perde') ? 'Zip Perde' : 'Albert Genau'} kalemi eklendi`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingAlbertGenauItems]);
+  }, [pendingAlbertGenauItems, alisRates, kurDenendi]);
+
+  // Asistanda "Teklife Aktar": kaydedilmiş bir teklif açıksa ya da form boşsa
+  // taslak forma yazılır; elde kaydedilmemiş kalemler varsa silinmez, yeni
+  // kalemler sonuna eklenir. Kaydetmeyi her zaman kullanıcı yapar.
+  useEffect(() => {
+    const d = pendingAssistantQuote;
+    if (!d) return;
+    setPendingAssistantQuote(null);
+    (async () => {
+      const ekle = !editingId && items.length > 0;
+      if (editingId) resetForm();
+      // Formdaki para birimi dugmeleri 'TRY' kullanir, asistan 'TL' diyebilir.
+      const secilen = ekle ? paraBirimi : d.paraBirimi || quoteDefaultsRef.current.paraBirimi || paraBirimi;
+      const hedef = secilen === 'TL' ? 'TRY' : secilen;
+      const toCur = hedef === 'TL' ? 'TRY' : hedef;
+      let rates = alisRates;
+      if (!rates) rates = await api.rates().catch(() => null);
+      let kurEksik = false;
+      const yeni = d.items.map((k) => {
+        const from = k.fiyatParaBirimi === 'TL' ? 'TRY' : k.fiyatParaBirimi;
+        let birimFiyat = k.birimFiyat;
+        if (from && from !== toCur) {
+          const conv = convertBetween(k.birimFiyat, from, toCur, rates);
+          // Çevrilemeyen fiyat boş bırakılır: yanlış birimde rakam yazılmaz.
+          if (conv == null) { birimFiyat = 0; kurEksik = true; } else birimFiyat = Math.round(conv * 100) / 100;
+        }
+        const c = catalog.find((x) => x.id === k.catalogItemId);
+        return {
+          ...makeItem('general'), urunAdi: k.urunAdi, aciklama: k.aciklama, adet: k.adet, birim: k.birim, birimFiyat,
+          catalogItemId: c?.id || '', tedarikciId: c?.tedarikciId || '',
+          alisBirimFiyat: c && isManager ? catalogAlis(c.id, hedef, rates) : null,
+        };
+      });
+      setItems((prev) => (ekle ? [...prev, ...yeni] : yeni));
+      setExpandedItemId(yeni[yeni.length - 1]?.id ?? null);
+      if (!ekle) {
+        const m = d.musteri;
+        setMusFirma(m.firma); setMusYetkili(m.yetkili); setMusTelefon(m.telefon); setMusEmail(m.email); setMusAdres(m.adres);
+        setParaBirimi(hedef);
+        setIskonto(String(d.iskonto || 0));
+        if (d.kdvOrani != null) setKdvOrani(String(d.kdvOrani));
+        if (d.notlar) setNotlar([activeCompany?.ozelNotlar, d.notlar].filter(Boolean).join('\n'));
+      }
+      showToast(kurEksik ? 'Kur alınamadı, bazı fiyatlar boş bırakıldı' : ekle ? 'Kalemler mevcut taslağa eklendi' : 'Taslak hazır, kontrol edip kaydedin');
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingAssistantQuote]);
 
   // Albert Genau ekranında "Teknik Çizim Ekle" ile hazırlanan otomatik çizim
   // (henüz kaydedilmemiş bu teklife eklenmek üzere AppContext'te bekliyor) --
@@ -422,7 +544,7 @@ export default function EditorScreen() {
           size: (a as any).size,
         }));
       if (additions.length === 0 && wordCount === 0) {
-        showToast(t('teklifPage.s012')); return;
+        showToast(t('teklifPage.s012'), 'error'); return;
       }
       setAttachments((prev) => [...prev, ...additions]);
       if (additions.length > 0) showToast(`${additions.length} dosya eklendi`);
@@ -493,6 +615,22 @@ export default function EditorScreen() {
   const araToplam = subtotal - iskontoTutar;
   const kdvTutar = (araToplam * kdvOr) / 100;
   const genelToplam = araToplam + kdvTutar;
+  // Kâr özeti (KDV hariç, iskonto sonrası). Kalem maliyeti: elle girilmişse o,
+  // yoksa alış × adet. Alışı olmayan kalemler sayılır ama kârı şişirmesin diye
+  // satışları da hesaba katılmaz.
+  const karOzet = useMemo(() => {
+    let alis = 0, satis = 0, count = 0, eksik = 0;
+    items.forEach((it) => {
+      const line = (Number(it.adet) || 0) * (Number(it.birimFiyat) || 0);
+      const manual = it.maliyet != null && !it.maliyetOto ? it.maliyet : null;
+      const cost = manual ?? (it.alisBirimFiyat != null ? it.alisBirimFiyat * (Number(it.adet) || 0) : null);
+      if (cost == null) { if (line) eksik += 1; return; }
+      alis += cost; satis += line; count += 1;
+    });
+    const net = satis * (1 - iskontoOr / 100);
+    const k = karOf(net, alis);
+    return { alis, kar: k.kar, marj: k.marj, count, eksik };
+  }, [items, iskontoOr]);
 
   const currentQuote = (): Partial<QuoteT> => ({
     teklifNo, tarih, gecerlilik, hazirlayanEmail, musFirma, musYetkili, musTelefon, musEmail, musAdres,
@@ -613,9 +751,23 @@ export default function EditorScreen() {
     setShowModeSheet(false);
   };
 
-  const addFromCatalog = (catId: string) => {
+  const addFromCatalog = async (catId: string) => {
     const c = catalog.find((x) => x.id === catId); if (!c) return;
-    const it = { ...makeItem('general'), urunAdi: c.urunAdi, birim: c.birim, birimFiyat: c.birimFiyat, aciklama: c.aciklama };
+    // Kur henüz gelmediyse (sayfa yeni açıldı) çeviriden önce bekle.
+    let rates = alisRates;
+    const needsRate = [c.paraBirimi, c.alisParaBirimi].some((x) => x && x !== (paraBirimi === 'TL' ? 'TRY' : paraBirimi));
+    if (!rates && needsRate) { rates = await api.rates().catch(() => null); if (rates) setAlisRates(rates); }
+    // Ürünün para birimi tekliften farklıysa satış fiyatı da güncel kurla
+    // çevrilir (önceden 75 USD'lik ürün TL teklife 75 ₺ olarak geçiyordu).
+    const toCur = paraBirimi === 'TL' ? 'TRY' : paraBirimi;
+    const conv = c.paraBirimi && c.paraBirimi !== toCur ? convertBetween(c.birimFiyat, c.paraBirimi, toCur, rates) : null;
+    const birimFiyat = conv != null ? Math.round(conv * 100) / 100 : c.birimFiyat;
+    const it = {
+      ...makeItem('general'), urunAdi: c.urunAdi, birim: c.birim, birimFiyat, aciklama: c.aciklama,
+      // Alış fiyatı teklif para birimine çevrilip kaleme kopyalanır; personel
+      // alışı görmediği için boş kalır ve kayıtta sunucu doldurur.
+      catalogItemId: c.id, alisBirimFiyat: isManager ? catalogAlis(c.id, paraBirimi, rates) : null, tedarikciId: c.tedarikciId || '',
+    };
     setItems((prev) => [...prev, it]);
     setExpandedItemId(it.id);
     setShowCatalogPicker(false); showToast('Kalem eklendi');
@@ -655,10 +807,16 @@ export default function EditorScreen() {
 
   const handleSave = async (): Promise<QuoteT | null> => {
     if (!activeCompany) return null;
-    if (!musFirma.trim()) { showToast(t('teklifPage.s015')); return null; }
+    if (!musFirma.trim() && !musYetkili.trim()) {
+      showToast(t('teklifPage.s015'), 'error');
+      // Kaydet dugmesi sayfanin en altinda: eksik alani goster.
+      setFirmaEksik(true);
+      scrollRef.current?.scrollTo({ y: Math.max(0, firmaYRef.current - 90), animated: true });
+      return null;
+    }
     setSaving(true);
     try {
-      const saved = await saveQuote(currentQuote(), editingId);
+      const saved = await saveQuote({ ...currentQuote(), musFirma: musFirma.trim() || musYetkili.trim() }, editingId);
       setEditingId(saved.id);
       // Keep the currently-picked local attachments available to Preview/History
       // for this quote, so they can also include them when generating a PDF.
@@ -670,12 +828,12 @@ export default function EditorScreen() {
       return saved;
     } catch (e: any) {
       if (e?.status === 402) {
-        showToast(t('teklifPage.s016'));
+        showToast(t('teklifPage.s016'), 'error');
         // Mobil uygulamada abonelik satın alınmadığı için yönlendirme yalnız web'de.
         if (Platform.OS === 'web') router.push('/subscription');
         return null;
       }
-      showToast(t('teklifPage.s017') + (e?.message || ''));
+      showToast(t('teklifPage.s017') + (e?.message || ''), 'error');
       return null;
     }
     finally { setSaving(false); }
@@ -807,7 +965,7 @@ export default function EditorScreen() {
     <SafeAreaView style={s.container} edges={['top']}>
       <TopHeader title={editingId ? t('teklifPage.s020') : 'Yeni Teklif'} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <MotionScrollView contentContainerStyle={{ padding: 14, paddingBottom: insets.bottom + 32, width: '100%', maxWidth: 820, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <MotionScrollView ref={scrollRef} contentContainerStyle={{ padding: 14, paddingBottom: insets.bottom + 32, width: '100%', maxWidth: 820, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {/* Grand total sticky */}
           {/* Genel toplam -- kenarı ışıklı koyu kart, tutar değiştikçe sayarak akar */}
           <BorderBeam
@@ -903,10 +1061,10 @@ export default function EditorScreen() {
           </View>
 
           <SectionHeaderWithAction title={t('teklifPage.s028')} actionLabel={customers.length ? `Geçmiş (${customers.length})` : ''} actionIcon="albums-outline" onAction={customers.length ? () => setShowCustomerPicker(true) : undefined} icon="person" />
-          <View style={{ marginBottom: 8, zIndex: 20 }}>
+          <View style={{ marginBottom: 8, zIndex: 20 }} onLayout={(e) => { firmaYRef.current = e.nativeEvent.layout.y; }}>
             <Text style={s.label}>{upper(t('teklifPage.s029'))}</Text>
             <MotionInput
-              style={s.input}
+              style={[s.input, firmaEksik && !musFirma.trim() && !musYetkili.trim() && { borderColor: '#DC2626' }]}
               placeholder={t('teklifPage.s030')}
               placeholderTextColor="#94a3b8"
               value={musFirma}
@@ -915,6 +1073,7 @@ export default function EditorScreen() {
               onBlur={() => setTimeout(() => setShowFirmaSuggestions(false), 150)}
               testID="mus-firma-input"
             />
+            {firmaEksik && !musFirma.trim() && !musYetkili.trim() ? <Text style={{ color: '#DC2626', fontSize: 12, marginTop: 4 }}>{t('teklifPage.s015')}</Text> : null}
             {showFirmaSuggestions && firmaSuggestions.length > 0 ? (
               <View style={s.suggestBox}>
                 {firmaSuggestions.map((c) => (
@@ -935,7 +1094,7 @@ export default function EditorScreen() {
             ) : null}
           </View>
           <View style={s.fieldGrid}>
-            <FGroup label={t('teklifPage.s031')} grid><MotionInput style={s.input} value={musYetkili} onChangeText={setMusYetkili} placeholder={t('teklifPage.s032')} placeholderTextColor="#94a3b8" /></FGroup>
+            <FGroup label={t('teklifPage.s031')} grid><MotionInput style={s.input} value={musYetkili} onChangeText={setMusYetkili} testID="mus-yetkili-input" placeholder={t('teklifPage.s032')} placeholderTextColor="#94a3b8" /></FGroup>
             <FGroup label={t('teklifPage.s002')} grid><MotionInput style={s.input} value={musTelefon} onChangeText={setMusTelefon} placeholder={t('teklifPage.s002')} placeholderTextColor="#94a3b8" keyboardType="phone-pad" /></FGroup>
             <FGroup label={t('teklifPage.s033')} grid><MotionInput style={s.input} value={musEmail} onChangeText={setMusEmail} placeholder={t('teklifPage.s034')} placeholderTextColor="#94a3b8" keyboardType="email-address" autoCapitalize="none" /></FGroup>
           </View>
@@ -946,7 +1105,26 @@ export default function EditorScreen() {
           <Row>
             <FGroup label={t('teklifPage.s040')} flex={1}>
               <View style={s.chipRow}>{['USD', 'EUR', 'TRY'].map((c) => (
-                <ChoiceChip key={c} testID={`cur-${c}`} label={c} selected={paraBirimi === c} onPress={() => { setParaBirimi(c); rememberDefault('paraBirimi', c); }} style={{ flex: 1 }} />
+                <ChoiceChip key={c} testID={`cur-${c}`} label={c} selected={paraBirimi === c} onPress={() => {
+                  setParaBirimi(c); rememberDefault('paraBirimi', c);
+                  // Para birimi değişince katalog kalemlerinin alış fiyatı yeni birime çevrilir.
+                  if (isManager && c !== paraBirimi) setItems((prev) => prev.map((x) => (x.catalogItemId ? { ...x, alisBirimFiyat: catalogAlis(x.catalogItemId, c) } : x)));
+                  // Albert Genau kalemleri (TL hesaplanır) yeni birime çevrilir:
+                  // TL→USD/EUR, geri TL seçilince TL'ye döner.
+                  if (c !== paraBirimi) {
+                    const agMi = (x: QuoteItemT) => !isZipItem(x) && ((x.agMaliyet ?? 0) > 0 || !!x.agGirdi);
+                    if (items.some(agMi)) {
+                      if (!alisRates) { showToast('Kur alınamadı, Albert kalemleri çevrilemedi'); return; }
+                      setItems((prev) => prev.map((x) => (agMi(x) ? {
+                        ...x,
+                        birimFiyat: agCevir(x.birimFiyat || 0, paraBirimi, c) ?? x.birimFiyat,
+                        agMaliyet: agCevir(x.agMaliyet, paraBirimi, c),
+                        agMontajBedeli: agCevir(x.agMontajBedeli, paraBirimi, c),
+                        agImalatBedeli: agCevir(x.agImalatBedeli, paraBirimi, c),
+                      } : x)));
+                    }
+                  }
+                }} style={{ flex: 1 }} />
               ))}</View>
             </FGroup>
             <FGroup label={t('teklifPage.s041')} flex={1}>
@@ -1054,6 +1232,7 @@ export default function EditorScreen() {
               onMoveUp={() => moveItem(it.id, 'up')}
               onMoveDown={() => moveItem(it.id, 'down')}
               zip={zipTable ? { table: zipTable, rates: zipRates, kar: zipKar, onKarChange: onZipKarChange, montajTl: zipMontajTl, onMontajChange: onZipMontajChange } : null}
+              alisBirim={isManager && it.alisBirimFiyat != null ? it.alisBirimFiyat : null}
             />
             </Reveal>
           ))}
@@ -1221,6 +1400,34 @@ export default function EditorScreen() {
               <Text style={s.grandValue} numberOfLines={1}>{fmt(genelToplam, cur)}</Text>
             </View>
           </View>
+
+          {isManager && karOzet.count > 0 && (
+            <Reveal variant="up" distance={10}>
+              <View style={s.karCard} testID="teklif-kar-card">
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Ionicons name="trending-up" size={16} color={theme.colors.greenText} />
+                  <Text style={s.karTitle}>{t('ted.teklifKar')}</Text>
+                  <Ionicons name="eye-off-outline" size={13} color={theme.colors.textMuted} style={{ marginLeft: 'auto' }} />
+                </View>
+                <Text style={s.karHint}>{t('ted.teklifKarHint')}</Text>
+                <TotRow label={t('ted.toplamAlis')} value={fmtMoney(karOzet.alis, cur)} />
+                <View style={s.totRow}>
+                  <Text style={[s.totLabel, { fontWeight: '900', color: theme.colors.text }]}>{t('ted.brutKar')}</Text>
+                  <Text style={[s.totVal, { color: karOzet.kar >= 0 ? theme.colors.greenText : theme.colors.redText }]} numberOfLines={1} testID="teklif-kar-value">
+                    {fmtMoney(karOzet.kar, cur)}{karOzet.marj != null ? `  (%${fmtPct(karOzet.marj)})` : ''}
+                  </Text>
+                </View>
+                {karOzet.eksik > 0 ? <Text style={s.karHint}>{t('ted.alisEksik').replace('{n}', String(karOzet.eksik))}</Text> : null}
+                <View style={s.karSwitchRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.karSwitchT}>{t('ted.otoMaliyet')}</Text>
+                    <Text style={s.karHint}>{t('ted.otoMaliyetHint')}</Text>
+                  </View>
+                  <Switch value={otoMaliyet} onValueChange={toggleOtoMaliyet} testID="teklif-oto-maliyet" />
+                </View>
+              </View>
+            </Reveal>
+          )}
 
           {/* İndirmeden/paylaşmadan sadece kaydetme -- bilgiler girildikten sonra
               PDF/WhatsApp akışına girmeden teklifi kayıt altına almak için. */}
@@ -1403,7 +1610,7 @@ function zipYakin(a: number, b: number) {
 
 function ItemCard({
   item, idx, currency, sistemTipleri, expanded, onToggleExpand, onChange, onRemove, onDuplicate, onOpenSystemPicker, onOpenSelectPicker, onUpdateSystemFieldValue, leaving,
-  canMoveUp, canMoveDown, onMoveUp, onMoveDown, zip,
+  canMoveUp, canMoveDown, onMoveUp, onMoveDown, zip, alisBirim,
 }: {
   item: QuoteItemT;
   idx: number;
@@ -1423,6 +1630,8 @@ function ItemCard({
   onMoveUp?: () => void;
   onMoveDown?: () => void;
   zip?: { table: ZipPerdeTableT; rates: RatesT | null; kar: number; onKarChange: (pct: number) => void; montajTl: number; onMontajChange: (tl: number) => void } | null;
+  /** Birim alış fiyatı (yalnız yöneticiye verilir) -- satış fiyatının altında alış ve kâr gösterilir. */
+  alisBirim?: number | null;
 }) {
   const { t, lang } = useLanguage();
   const [cizimAcik, setCizimAcik] = useState(false);
@@ -1552,6 +1761,28 @@ function ItemCard({
     const num = Number(cleaned.replace(',', '.'));
     onChange({ birimFiyat: Number.isFinite(num) ? num : 0 });
   };
+
+  // Albert Genau kalemi: fiyat ayarları teklifte değil, Albert ekranında
+  // düzenlenir -- "Albert'te Düzenle" seçimlerle o ekranı açar, oradaki
+  // "Teklifte Güncelle" bu kalemi yerinde günceller.
+  const { setAlbertDuzenle } = useApp();
+  const agRouter = useRouter();
+  const agKalemi = !isZipItem(item) && ((item.agMaliyet ?? 0) > 0 || !!item.agGirdi);
+  const albertteDuzenle = () => {
+    setAlbertDuzenle({
+      itemId: item.id,
+      girdi: (item.agGirdi as Record<string, unknown> | null | undefined) ?? null,
+      urunAdi: item.urunAdi || '',
+      aciklama: item.aciklama || '',
+      agCizim: item.agCizim ?? null,
+      birimFiyat: item.birimFiyat || 0,
+      agMaliyet: item.agMaliyet ?? null,
+      agMontajBedeli: item.agMontajBedeli ?? null,
+      agImalatBedeli: item.agImalatBedeli ?? null,
+      agOdemeTipi: item.agOdemeTipi ?? null,
+    });
+    agRouter.navigate('/albert-genau' as any);
+  };
   // Kalem eklenirken hafifçe belirip yukarı kayarak görünür, silinirken
   // (leaving=true) aynı animasyonun tersiyle solup küçülerek kaybolur.
   const enterAnim = useRef(new Animated.Value(0)).current;
@@ -1630,6 +1861,21 @@ function ItemCard({
             </TouchableOpacity>
           </View>
         </View>
+        {alisBirim != null && (() => {
+          const k = karOf(item.birimFiyat || 0, alisBirim);
+          const adet = item.adet || 0;
+          return (
+            <View style={itemStyles.alisRow} testID={`item-${idx}-alis`}>
+              <Ionicons name="pricetag-outline" size={11} color={theme.colors.textMuted} />
+              <Text style={itemStyles.alisText} numberOfLines={1}>
+                {t('ted.alisShort')}: {fmtMoney(alisBirim, currency)}
+                <Text style={{ color: k.kar >= 0 ? theme.colors.greenText : theme.colors.redText, fontWeight: '900' }}>
+                  {`  ·  ${t('ted.kar')}: ${fmtMoney(k.kar * adet, currency)}${k.marj != null ? ` (%${fmtPct(k.marj)})` : ''}`}
+                </Text>
+              </Text>
+            </View>
+          );
+        })()}
         {collapsed && (
           <Text style={itemStyles.collapsedSummary} numberOfLines={1} testID={`item-${idx}-summary`}>
             {summaryText}
@@ -1811,6 +2057,14 @@ function ItemCard({
             </>
           )}
         </View>
+      )}
+
+      {agKalemi && (
+        <TouchableOpacity style={itemStyles.agDuzenleBtn} onPress={albertteDuzenle} testID={`item-${idx}-ag-duzenle`}>
+          <Ionicons name="calculator-outline" size={15} color={theme.colors.primary} />
+          <Text style={itemStyles.agDuzenleYazi}>Albert'te Düzenle</Text>
+          <Text style={itemStyles.agDuzenleNot}>ölçü, kâr, montaj, imalat, ödeme</Text>
+        </TouchableOpacity>
       )}
 
       {/* Quantity / Unit / Price -- Birim Fiyat'a maxWidth: para birimi
@@ -2099,6 +2353,11 @@ const s = themedStyles(() => StyleSheet.create({
   miniTd: { fontSize: 10, color: theme.colors.text, lineHeight: 13 },
   miniTdBold: { fontSize: 10, color: theme.colors.text, fontWeight: '700', lineHeight: 13 },
   miniPlaceholder: { color: theme.colors.textMuted, fontStyle: 'italic' },
+  karCard: { backgroundColor: theme.colors.surface, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: theme.colors.greenText, padding: 12, marginTop: 10, gap: 4, ...theme.shadow.sm },
+  karTitle: { fontSize: 13, fontWeight: '900', color: theme.colors.text },
+  karHint: { fontSize: 10.5, color: theme.colors.textMuted, lineHeight: 15 },
+  karSwitchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: theme.colors.line },
+  karSwitchT: { fontSize: 12, fontWeight: '800', color: theme.colors.text },
   totalsCard: { backgroundColor: theme.colors.surface, borderRadius: 12, borderWidth: 1, borderColor: theme.colors.line, padding: 8, marginTop: 12, ...theme.shadow.sm },
   totRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: theme.colors.line },
   totLabel: { color: theme.colors.textMuted, fontSize: 12, fontWeight: '700' },
@@ -2162,6 +2421,8 @@ const itemStyles = themedStyles(() => StyleSheet.create({
   modeBadge: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, borderWidth: 1 },
   modeBadgeText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.4 },
   linePrice: { fontSize: 13, fontWeight: '900', color: theme.colors.text },
+  alisRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4, alignSelf: 'flex-end' },
+  alisText: { fontSize: 11, fontWeight: '700', color: theme.colors.textMuted },
   // minHeight: 2 satırlık sabit yükseklik -- aynı satırdaki kutucuklardan
   // biri (ör. "CEPHE / GENİŞLİK") 2 satıra sarsa bile, altındaki input hep
   // "YÜKSEKLİK" gibi tek satırlık etiketli komşusuyla aynı hizada başlasın.
@@ -2190,6 +2451,9 @@ const itemStyles = themedStyles(() => StyleSheet.create({
   blockHeadRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
   blockHead: { fontSize: 10, fontWeight: '900', color: theme.colors.textMuted, letterSpacing: 1 },
   blockTotal: { fontSize: 13.5, fontWeight: '900', color: theme.colors.primary },
+  agDuzenleBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 8, paddingHorizontal: 12, marginBottom: 10, borderRadius: 999, borderWidth: 1, borderColor: theme.colors.primaryBorder, backgroundColor: theme.colors.primarySoft },
+  agDuzenleYazi: { fontSize: 12.5, fontWeight: '800', color: theme.colors.primary },
+  agDuzenleNot: { fontSize: 11, color: theme.colors.textMuted },
   zipKarLabel: { fontSize: 10.5, fontWeight: '800', color: theme.colors.textMuted },
   zipKarInput: { width: 54, paddingVertical: 3, paddingHorizontal: 6, borderWidth: 1, borderColor: theme.colors.line, borderRadius: 8, fontSize: 12.5, fontWeight: '700', color: theme.colors.text, backgroundColor: theme.colors.surface, textAlign: 'center' },
   zipLine: { fontSize: 12.5, fontWeight: '700', color: theme.colors.text, lineHeight: 18 },

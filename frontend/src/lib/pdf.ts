@@ -124,7 +124,7 @@ function buildQuoteQrText(company: CompanyT, quote: QuoteT): string {
   if (company.sirketAdi) lines.push(company.sirketAdi);
   const firmaIletisim = [company.telefon, company.email].filter(Boolean).join('  ');
   if (firmaIletisim) lines.push(`Tel/E-posta: ${firmaIletisim}`);
-  const musteri = [quote.musFirma, quote.musYetkili].filter(Boolean).join(' - ');
+  const musteri = [...new Set([quote.musFirma, quote.musYetkili].filter(Boolean))].join(' - ');
   if (musteri) lines.push(`Musteri: ${musteri}`);
   lines.push(`Toplam: ${fmt(quote.genelToplam || 0, cur)}`);
   return lines.join('\n');

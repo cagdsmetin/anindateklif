@@ -15,10 +15,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { theme } from '@/src/lib/theme';
 import { api } from '@/src/lib/api';
-import type { AssistantActionT, SystemTypeDefT } from '@/src/lib/api';
+import type { AssistantActionT, AssistantQuoteDraftT, SystemTypeDefT } from '@/src/lib/api';
 import { useApp } from '@/src/state/AppContext';
 import { useLanguage } from '@/src/lib/i18n';
 import { themedStyles } from '@/src/components/motion';
+import { pickQuoteFile } from '@/src/lib/quote-file';
 
 type ChatMsg = {
   id: string;
@@ -27,6 +28,7 @@ type ChatMsg = {
   action?: AssistantActionT | null;
   actionApplied?: boolean;
   actionDismissed?: boolean;
+  quoteDraft?: AssistantQuoteDraftT | null;
 };
 
 const FALLBACK_SYSTEM_NAMES = ['Cam Balkon', 'Pergola'];
@@ -71,7 +73,7 @@ export default function AssistantScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
-  const { activeCompany, updateCompany, showToast, catalog } = useApp();
+  const { activeCompany, updateCompany, showToast, catalog, setPendingAssistantQuote } = useApp();
 
   const suggestions = useMemo(
     () => buildSuggestions(t, activeCompany?.sistemTipleri, catalog),
@@ -80,6 +82,7 @@ export default function AssistantScreen() {
 
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState('');
+  const [file, setFile] = useState<{ name: string; text: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [kbInset, setKbInset] = useState(0);
@@ -104,19 +107,37 @@ export default function AssistantScreen() {
     };
   }, []);
 
+  const attach = async () => {
+    try {
+      const picked = await pickQuoteFile();
+      if (picked) setFile(picked);
+    } catch (e: any) {
+      showToast(e?.message || 'Dosya okunamadı');
+    }
+  };
+
   const send = async (textOverride?: string) => {
     const text = (textOverride ?? input).trim();
-    if (!text || sending) return;
-    const userMsg: ChatMsg = { id: newId(), role: 'user', text };
+    const attached = textOverride ? null : file;
+    if ((!text && !attached) || sending) return;
+    const userMsg: ChatMsg = { id: newId(), role: 'user', text: [attached ? `📎 ${attached.name}` : '', text].filter(Boolean).join('\n') };
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
+    setFile(null);
     setSending(true);
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
     try {
-      const res = await api.assistantChat({ message: text });
+      // Devam istekleri ("adedi 3 yap") için son mesajlar da gider.
+      const history = messages.slice(-6).map((m) => ({
+        role: m.role,
+        text: m.quoteDraft ? `${m.text}\nHazırlanan taslak: ${JSON.stringify(m.quoteDraft.items.map((k) => ({ urunAdi: k.urunAdi, adet: k.adet, birim: k.birim, birimFiyat: k.fiyatParaBirimi ? 0 : k.birimFiyat, aciklama: k.aciklama })))} Para birimi: ${m.quoteDraft.paraBirimi} İskonto: ${m.quoteDraft.iskonto} Müşteri: ${m.quoteDraft.musteri.firma}` : m.text,
+      }));
+      const res = await api.assistantChat({ message: text, companyId: activeCompany?.id, history, dosyaAdi: attached?.name, dosyaMetni: attached?.text });
       const reply = (res && res.reply) || t('assistant.s005');
-      setMessages((prev) => [...prev, { id: newId(), role: 'assistant', text: reply, action: res?.action || null }]);
+      setMessages((prev) => [...prev, { id: newId(), role: 'assistant', text: reply, action: res?.action || null, quoteDraft: res?.quoteDraft || null }]);
     } catch (e: any) {
+      // Gönderilemeyen yazı ve dosya kaybolmasın.
+      if (attached) { setFile(attached); setInput(text); }
       let msg = t('assistant.s006');
       if (e?.status === 503) msg = t('assistant.s007');
       else if (e?.body) {
@@ -163,7 +184,9 @@ export default function AssistantScreen() {
           <Ionicons name="arrow-back" size={22} color={theme.colors.text} />
         </TouchableOpacity>
         <Text style={s.headerTitle}>{t('assistant.s009')}</Text>
-        <View style={s.headerBtn} />
+        <TouchableOpacity onPress={() => router.push('/(tabs)/ai-baglanti' as any)} style={s.headerBtn} testID="assistant-connect" accessibilityLabel="Yapay zekâ bağlantısı">
+          <Ionicons name="link" size={22} color={theme.colors.primary} />
+        </TouchableOpacity>
       </View>
       <View style={s.divider} />
 
@@ -197,6 +220,36 @@ export default function AssistantScreen() {
                     <Text style={[s.bubbleText, m.role === 'user' && s.bubbleTextUser]}>{m.text}</Text>
                   </View>
                 </View>
+                {m.quoteDraft ? (
+                  <View style={s.actionCard} testID={`assistant-quote-${m.id}`}>
+                    <View style={s.actionHeaderRow}>
+                      <Ionicons name="document-text-outline" size={16} color={theme.colors.primary} />
+                      <Text style={s.actionTitle} numberOfLines={2}>
+                        Teklif taslağı{m.quoteDraft.musteri.firma ? ` · ${m.quoteDraft.musteri.firma}` : ''}
+                        {m.quoteDraft.musteri.kayitli ? ' (kayıtlı müşteri)' : ''}
+                      </Text>
+                    </View>
+                    <View style={s.actionFieldList}>
+                      {m.quoteDraft.items.map((k, i) => (
+                        <View key={`${m.id}-k-${i}`} style={s.actionFieldRow}>
+                          <Text style={s.actionFieldLabel}>{k.adet} {k.birim} · {k.urunAdi}</Text>
+                          <Text style={s.actionFieldOptions}>
+                            {k.birimFiyat ? `${k.birimFiyat.toLocaleString('tr-TR')} ${k.fiyatParaBirimi || m.quoteDraft!.paraBirimi}` : 'fiyat yok'}
+                          </Text>
+                        </View>
+                      ))}
+                      {m.quoteDraft.iskonto ? <Text style={s.actionFieldOptions}>İskonto: %{m.quoteDraft.iskonto}</Text> : null}
+                    </View>
+                    <TouchableOpacity
+                      style={s.quoteBtn}
+                      onPress={() => { setPendingAssistantQuote(m.quoteDraft!); router.push('/(tabs)/teklif'); }}
+                      testID={`assistant-open-quote-${m.id}`}
+                    >
+                      <Ionicons name="arrow-forward-circle" size={16} color="#fff" />
+                      <Text style={s.actionApplyBtnText}>Teklife aktar</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
                 {m.action && !m.actionDismissed ? (
                   <View style={s.actionCard} testID={`assistant-action-${m.id}`}>
                     {m.actionApplied ? (
@@ -264,7 +317,19 @@ export default function AssistantScreen() {
           ) : null}
         </ScrollView>
 
+        {file ? (
+          <View style={s.fileChip} testID="assistant-file">
+            <Ionicons name="document-attach-outline" size={16} color={theme.colors.primary} />
+            <Text style={s.fileChipText} numberOfLines={1}>{file.name}</Text>
+            <TouchableOpacity onPress={() => setFile(null)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Dosyayı kaldır">
+              <Ionicons name="close" size={16} color={theme.colors.textMuted} />
+            </TouchableOpacity>
+          </View>
+        ) : null}
         <View style={[s.inputBar, { paddingBottom: (insets.bottom || 12) + 10, marginBottom: kbInset }]}>
+          <TouchableOpacity style={s.attachBtn} onPress={attach} disabled={sending} testID="assistant-attach" accessibilityLabel="Excel veya Word dosyası ekle">
+            <Ionicons name="attach" size={22} color={theme.colors.primary} />
+          </TouchableOpacity>
           <TextInput
             value={input}
             onChangeText={setInput}
@@ -277,9 +342,9 @@ export default function AssistantScreen() {
             testID="assistant-input"
           />
           <TouchableOpacity
-            style={[s.sendBtn, (!input.trim() || sending) && s.sendBtnDisabled]}
+            style={[s.sendBtn, ((!input.trim() && !file) || sending) && s.sendBtnDisabled]}
             onPress={() => send()}
-            disabled={!input.trim() || sending}
+            disabled={(!input.trim() && !file) || sending}
             testID="assistant-send"
           >
             <Ionicons name="send" size={18} color="#fff" />
@@ -351,6 +416,20 @@ const s = themedStyles(() => StyleSheet.create({
   actionFieldTypeBadge: { backgroundColor: theme.colors.surfaceSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   actionFieldTypeText: { fontSize: 10, fontWeight: '700', color: theme.colors.textMuted },
   actionFieldOptions: { fontSize: 11, color: theme.colors.textMuted, flexShrink: 1 },
+  attachBtn: {
+    width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: theme.colors.line, backgroundColor: theme.colors.surface,
+  },
+  fileChip: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginBottom: 6,
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10,
+    backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.line,
+  },
+  fileChipText: { flex: 1, fontSize: 12.5, fontWeight: '700', color: theme.colors.text },
+  quoteBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    backgroundColor: theme.colors.primary, borderRadius: 10, paddingVertical: 10,
+  },
   actionBtnRow: { flexDirection: 'row', gap: 8 },
   actionApplyBtn: {
     flex: 1,

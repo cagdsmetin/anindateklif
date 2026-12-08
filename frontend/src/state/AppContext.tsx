@@ -6,6 +6,7 @@ import type { CizimModeli } from '@/src/components/albert/Cizim';
 import type { AttachmentT } from '@/src/lib/pdf-merge';
 import { storage } from '@/src/utils/storage';
 import { useAuth } from './AuthContext';
+import type { AssistantQuoteDraftT } from '@/src/lib/api';
 
 const ACTIVE_COMPANY_KEY = 'active_company_id_v2';
 
@@ -20,6 +21,11 @@ export type PendingAlbertGenauItemT = {
   agMaliyet?: number;
   agMontajBedeli?: number;
   agImalatBedeli?: number;
+  agOdemeTipi?: 'nakit' | 'kredi_karti' | null;
+  /** Albert ekranındaki tüm seçimler -- "Albert'te Düzenle" ile geri yüklenir. */
+  agGirdi?: Record<string, unknown> | null;
+  /** Doluysa yeni kalem eklenmez, teklifteki bu kalem yerinde güncellenir. */
+  yerineItemId?: string;
   /** Kalemin çizim modeli -- teklif PDF'indeki teknik çizim sayfası bundan
    *  üretilir (bkz. src/lib/cizim-html.ts). Çizimi olmayan ailelerde yok. */
   agCizim?: CizimModeli | null;
@@ -32,6 +38,20 @@ export type PendingAlbertGenauItemT = {
   zipEkler?: Record<string, string>;
   zipMontajTl?: number;
   montajlar?: Record<string, number>;
+};
+
+export type AlbertDuzenleT = {
+  itemId: string;
+  girdi: Record<string, unknown> | null;
+  /** Seçimleri saklanmamış eski kalemler için tahmin kaynağı. */
+  urunAdi: string;
+  aciklama: string;
+  agCizim?: CizimModeli | null;
+  birimFiyat: number;
+  agMaliyet?: number | null;
+  agMontajBedeli?: number | null;
+  agImalatBedeli?: number | null;
+  agOdemeTipi?: 'nakit' | 'kredi_karti' | null;
 };
 
 type Ctx = {
@@ -65,6 +85,7 @@ type Ctx = {
   createService: (data: Partial<ServiceT>) => Promise<void>;
   updateService: (id: string, data: Partial<ServiceT>) => Promise<void>;
   updateServiceStatus: (id: string, durum: string) => Promise<void>;
+  assignService: (id: string, atananId: string) => Promise<void>;
   deleteService: (id: string) => Promise<void>;
   campaigns: CampaignT[];
   reloadCampaigns: () => Promise<void>;
@@ -91,7 +112,8 @@ type Ctx = {
   requestQuoteEditApproval: (quoteId: string) => Promise<QuoteEditRequestT>;
   respondQuoteEditRequest: (requestId: string, approve: boolean) => Promise<void>;
   toast: string | null;
-  showToast: (msg: string) => void;
+  toastIsError: boolean;
+  showToast: (msg: string, type?: 'error') => void;
   // Session-only registry of local (unsaved-to-backend) file attachments per quote,
   // shared between the editor, preview, and history screens so PDF merging is consistent.
   getQuoteAttachments: (quoteId: string) => AttachmentT[];
@@ -111,9 +133,16 @@ type Ctx = {
   // diğer kalemler) arkada, ayrı bir ekran kopyasında bırakıyordu -- geri tuşu
   // da o yüzden beklenmedik şekilde Panel'e çıkıyordu. Bekleme alanı + router.back()
   // ile artık aynı, tek Teklif ekranı örneğine geri dönülüyor.
+  // Asistanın hazırladığı, Teklif ekranına aktarılmayı bekleyen taslak.
+  pendingAssistantQuote: AssistantQuoteDraftT | null;
+  setPendingAssistantQuote: (v: AssistantQuoteDraftT | null) => void;
   pendingAlbertGenauItems: PendingAlbertGenauItemT[];
   addPendingAlbertGenauItem: (item: PendingAlbertGenauItemT) => void;
   clearPendingAlbertGenauItems: () => void;
+  // Teklifteki bir Albert kalemini "Albert'te Düzenle" ile açma isteği:
+  // Albert ekranı seçimleri buradan yükler, Teklife Ekle o kalemi günceller.
+  albertDuzenle: AlbertDuzenleT | null;
+  setAlbertDuzenle: (v: AlbertDuzenleT | null) => void;
   // Ekip Sohbeti: kaç okunmamış mesaj olduğu (WhatsApp Web tarzı yanıp sönen
   // menü göstergesi + tarayıcı bildirimi için) — bkz. aşağıdaki polling useEffect.
   teamUnreadTotal: number;
@@ -163,9 +192,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [quotes, setQuotes] = useState<QuoteT[]>([]);
   const [editRequests, setEditRequests] = useState<QuoteEditRequestT[]>([]);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastIsError, setToastIsError] = useState(false);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [attachmentsByQuoteId, setAttachmentsByQuoteId] = useState<Record<string, AttachmentT[]>>({});
   const [pendingNewQuoteAttachments, setPendingNewQuoteAttachments] = useState<AttachmentT[]>([]);
   const [pendingAlbertGenauItems, setPendingAlbertGenauItems] = useState<PendingAlbertGenauItemT[]>([]);
+  const [pendingAssistantQuote, setPendingAssistantQuote] = useState<AssistantQuoteDraftT | null>(null);
+  const [albertDuzenle, setAlbertDuzenle] = useState<AlbertDuzenleT | null>(null);
   const [teamUnreadTotal, setTeamUnreadTotal] = useState(0);
   const pathname = usePathname();
   const notifiedKeysRef = useRef<Set<string>>(new Set());
@@ -192,9 +225,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setPendingAlbertGenauItems([]);
   }, []);
 
-  const showToast = useCallback((msg: string) => {
+  const showToast = useCallback((msg: string, type?: 'error') => {
+    // Onceki uyarinin sayaci yenisini erken kapatmasin.
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast(msg);
-    setTimeout(() => setToast(null), 2500);
+    setToastIsError(type === 'error');
+    toastTimerRef.current = setTimeout(() => setToast(null), type === 'error' ? 4000 : 2500);
   }, []);
 
   const activeCompany = useMemo(
@@ -484,6 +520,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       garantiBitis: data.garantiBitis || '',
       bakimTarihi: data.bakimTarihi || '',
       durum: data.durum || 'Açık',
+      atananId: data.atananId || '',
     });
     await reloadServices();
   }, [activeCompanyId, reloadServices]);
@@ -503,12 +540,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       garantiBitis: merged.garantiBitis || '',
       bakimTarihi: merged.bakimTarihi || '',
       durum: merged.durum || 'Açık',
+      atananId: merged.atananId || '',
     });
     await reloadServices();
   }, [activeCompanyId, services, reloadServices]);
 
   const updateServiceStatus = useCallback(async (id: string, durum: string) => {
     await api.updateServiceStatus(id, durum);
+    await reloadServices();
+  }, [reloadServices]);
+
+  const assignService = useCallback(async (id: string, atananId: string) => {
+    await api.assignService(id, atananId);
     await reloadServices();
   }, [reloadServices]);
 
@@ -599,8 +642,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         agMaliyet: it.agMaliyet ?? null,
         agMontajBedeli: it.agMontajBedeli ?? null,
         agImalatBedeli: it.agImalatBedeli ?? null,
+        agOdemeTipi: it.agOdemeTipi ?? null,
+        agGirdi: it.agGirdi ?? null,
+        // Teknik çizim modeli ve Zip Perde seçimi -- gönderilmezse sunucu
+        // kalemi çizimsiz kaydeder ve PDF'e çizim sayfası hiç eklenmez
+        // (PDF sunucudan dönen kayıttan üretiliyor, bkz. teklif.tsx).
+        agCizim: it.agCizim ?? null,
+        zipEkler: it.zipEkler ?? null,
+        // Katalog kaynağı ve alış fiyatı kopyası -- teklif maliyeti/kârı için
+        // (personelde alış boş gelir; sunucu katalogdan doldurur).
+        catalogItemId: it.catalogItemId || '',
+        alisBirimFiyat: it.alisBirimFiyat ?? null,
+        tedarikciId: it.tedarikciId || '',
       })),
       durum: quote.durum || 'Beklemede',
+      kuponKodu: quote.kuponKodu || '',
     };
     if (existingId) {
       // Ekip üyesi başkasının teklifini SADECE görüntüleyip PDF/WhatsApp ile
@@ -642,8 +698,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             adet: Number(it.adet) || 0,
             birim: it.birim || 'Adet',
             birimFiyat: Number(it.birimFiyat) || 0,
+            agMaliyet: it.agMaliyet ?? null,
+            agMontajBedeli: it.agMontajBedeli ?? null,
+            agImalatBedeli: it.agImalatBedeli ?? null,
+            agOdemeTipi: it.agOdemeTipi ?? null,
+            agGirdi: it.agGirdi ?? null,
+            agCizim: it.agCizim ?? null,
+            zipEkler: it.zipEkler ?? null,
           })),
           durum: original.durum || 'Beklemede',
+          kuponKodu: original.kuponKodu || '',
         };
         const { companyId: _cid, ...newComparable } = payload;
         if (JSON.stringify(origComparable) === JSON.stringify(newComparable)) {
@@ -863,6 +927,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         createService,
         updateService,
         updateServiceStatus,
+        assignService,
         deleteService,
         campaigns,
         reloadCampaigns,
@@ -887,15 +952,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         requestQuoteEditApproval,
         respondQuoteEditRequest,
         toast,
+        toastIsError,
         showToast,
         getQuoteAttachments,
         setQuoteAttachments,
         pendingNewQuoteAttachments,
         addPendingNewQuoteAttachment,
         clearPendingNewQuoteAttachments,
+        pendingAssistantQuote,
+        setPendingAssistantQuote,
         pendingAlbertGenauItems,
         addPendingAlbertGenauItem,
         clearPendingAlbertGenauItems,
+        albertDuzenle,
+        setAlbertDuzenle,
         teamUnreadTotal,
       }}
     >

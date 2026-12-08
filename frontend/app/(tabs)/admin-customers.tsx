@@ -174,6 +174,20 @@ export default function AdminCustomersScreen() {
     }
   };
 
+  const onToggleAsistan = async (c: AdminCustomerT, next: boolean) => {
+    if (!c.company_id || agBusyId) return;
+    setAgBusyId(c.user_id);
+    setCustomers((prev) => prev.map((x) => (x.user_id === c.user_id ? { ...x, asistan_paketi: next } : x)));
+    try {
+      await api.adminSetAsistanPaketi(c.company_id, next);
+    } catch {
+      setCustomers((prev) => prev.map((x) => (x.user_id === c.user_id ? { ...x, asistan_paketi: !next } : x)));
+      setError('Asistan paketi güncellenemedi.');
+    } finally {
+      setAgBusyId('');
+    }
+  };
+
   const onToggleZipPerde = async (c: AdminCustomerT, next: boolean) => {
     if (!c.company_id || agBusyId) return;
     setAgBusyId(c.user_id);
@@ -379,6 +393,19 @@ export default function AdminCustomersScreen() {
                         trackColor={{ false: '#E2E8F0', true: theme.colors.primary }}
                         thumbColor="#fff"
                         testID={`zip-toggle-${c.user_id}`}
+                      />
+                    </View>
+                  ) : null}
+                  {c.company_id ? (
+                    <View style={s.agRow}>
+                      <Text style={s.agLabel}>Asistanla Teklif paketi (ücretli)</Text>
+                      <Switch
+                        value={!!c.asistan_paketi}
+                        onValueChange={(v) => onToggleAsistan(c, v)}
+                        disabled={agBusyId === c.user_id}
+                        trackColor={{ false: '#E2E8F0', true: theme.colors.primary }}
+                        thumbColor="#fff"
+                        testID={`asistan-toggle-${c.user_id}`}
                       />
                     </View>
                   ) : null}

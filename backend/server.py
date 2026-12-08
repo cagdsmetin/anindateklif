@@ -18,6 +18,7 @@ import bcrypt
 import jwt
 import requests
 from pathlib import Path
+from email_validator import EmailNotValidError, validate_email
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import List, Optional, Dict, Any, Tuple
 import uuid
@@ -625,6 +626,7 @@ class UserOut(BaseModel):
     user_id: str
     email: str
     email_verified: bool = True
+    email_verification_pending: bool = False
     name: str = ""
     phone: str = ""
     phone_verified: bool = False
@@ -673,7 +675,19 @@ class UserProfileUpdate(BaseModel):
         return v
 
 
-async def get_current_user(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
+# E-postasi dogrulanmamis YENI hesaplarin (email_verify_required) erisebildigi
+# uclar: durumu gormek, baglantiyi yeniden istemek, adresi duzeltmek, cikmak.
+_UNVERIFIED_ALLOWED_PATHS = {
+    "/api/auth/me", "/api/auth/resend-verification", "/api/auth/change-unverified-email",
+    "/api/auth/logout", "/api/auth/account",
+}
+
+
+def _email_pending(account: Dict[str, Any]) -> bool:
+    return bool(account.get("email_verify_required")) and not account.get("email_verified")
+
+
+async def get_current_user(authorization: Optional[str] = Header(None), request: Request = None) -> Dict[str, Any]:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing bearer token")
     token = authorization[7:].strip()
@@ -720,6 +734,10 @@ async def get_current_user(authorization: Optional[str] = Header(None)) -> Dict[
             iat_dt = datetime.fromtimestamp(payload["iat"], tz=timezone.utc)
             if iat_dt < pw_changed_at:
                 raise HTTPException(status_code=401, detail="Session expired")
+
+    if _email_pending(account) and not payload.get("imp"):
+        if request is None or request.url.path not in _UNVERIFIED_ALLOWED_PATHS:
+            raise HTTPException(status_code=403, detail="Devam etmek için e-posta adresinizi doğrulayın")
 
     # Admin destek/impersonasyon oturumu ise (bkz. /admin/impersonate) bu
     # bilgiyi çözümlenen kullanıcı sözlüğüne taşı ki auth/me üzerinden
@@ -785,6 +803,7 @@ def _user_out(u: Dict[str, Any]) -> UserOut:
         user_id=u["user_id"],
         email=u["email"],
         email_verified=bool(u.get("email_verified", True)),
+        email_verification_pending=_email_pending(u),
         name=u.get("name", ""),
         phone=u.get("phone", ""),
         phone_verified=bool(u.get("phone_verified", False)),
@@ -929,15 +948,26 @@ async def _enforce_and_increment_quota(user: Dict[str, Any]):
         )
 
 
+async def _reject_fake_email(email: str) -> None:
+    """Tek kullanimlik ya da posta alamayan (MX'siz, yanlis yazilmis) alan
+    adlarini reddeder. Kutunun gercekten var oldugunu ise yalniz dogrulama
+    baglantisi kanitlar."""
+    domain = email.split("@")[-1].lower() if "@" in email else ""
+    if domain in _BLOCKED_EMAIL_DOMAINS or any(domain.endswith("." + d) for d in _BLOCKED_EMAIL_DOMAINS):
+        raise HTTPException(status_code=400, detail="Geçici/tek kullanımlık e-posta adresleriyle kayıt olunamaz. Lütfen gerçek bir e-posta adresi kullanın.")
+    if not RESEND_API_KEY:
+        return  # gonderim yoksa (yerel/test) alan adi da sorgulanmaz
+    try:
+        await asyncio.to_thread(validate_email, email, check_deliverability=True)
+    except EmailNotValidError:
+        raise HTTPException(status_code=400, detail="Bu e-posta adresine posta gönderilemiyor. Adresi kontrol edin.")
+
+
 @api_router.post("/auth/register", response_model=AuthResponse, status_code=201)
 async def register(payload: RegisterRequest, request: Request):
     _rate_limit(f"register:ip:{_client_ip(request)}", 8, 3600)
     email = _normalize_email(payload.email)
-    domain = email.split("@")[-1].lower() if "@" in email else ""
-    if domain in _BLOCKED_EMAIL_DOMAINS or any(
-        domain == d or domain.endswith("." + d) for d in _BLOCKED_EMAIL_DOMAINS
-    ):
-        raise HTTPException(status_code=400, detail="Geçici/tek kullanımlık e-posta adresleriyle kayıt olunamaz. Lütfen gerçek bir e-posta adresi kullanın.")
+    await _reject_fake_email(email)
     if await db.users.find_one({"email": email}, {"_id": 0}):
         raise HTTPException(status_code=409, detail="Bu e-posta zaten kayıtlı")
     email_canonical = _canonical_email_key(email)
@@ -963,6 +993,8 @@ async def register(payload: RegisterRequest, request: Request):
         "email": email,
         "email_canonical": email_canonical,
         "email_verified": email_verified,
+        # Dogrulayana kadar program kullanilamaz (eski hesaplar etkilenmez).
+        "email_verify_required": not email_verified,
         "hashed_password": _hash_password(payload.password),
         "name": (payload.name or "").strip(),
         "phone": (payload.phone or "").strip(),
@@ -1030,6 +1062,30 @@ async def resend_verification(request: Request, user=Depends(get_current_user)):
         return {"message": "E-posta zaten doğrulanmış"}
     await _issue_email_verification(self_id, u["email"])
     return {"message": "Doğrulama bağlantısı tekrar gönderildi"}
+
+
+class ChangeUnverifiedEmailRequest(BaseModel):
+    email: EmailStr
+
+
+@api_router.post("/auth/change-unverified-email", response_model=UserOut)
+async def change_unverified_email(payload: ChangeUnverifiedEmailRequest, user=Depends(get_current_user)):
+    """Kayitta adresini yanlis yazan, dogrulamadan once duzeltebilsin."""
+    self_id = _self_id(user)
+    _rate_limit(f"change-email:user:{self_id}", 4, 3600)
+    u = await db.users.find_one({"user_id": self_id}, {"_id": 0})
+    if not u or not _email_pending(u):
+        raise HTTPException(status_code=400, detail="E-posta adresi yalnız doğrulamadan önce değiştirilebilir")
+    email = _normalize_email(payload.email)
+    await _reject_fake_email(email)
+    canonical = _canonical_email_key(email)
+    if await db.users.find_one({"user_id": {"$ne": self_id}, "$or": [{"email": email}, {"email_canonical": canonical}]}, {"_id": 0}):
+        raise HTTPException(status_code=409, detail="Bu e-posta zaten kayıtlı")
+    # Eski adrese gitmis baglanti yeni adresi dogrulamasin.
+    await db.email_verifications.delete_many({"user_id": self_id})
+    await db.users.update_one({"user_id": self_id}, {"$set": {"email": email, "email_canonical": canonical}})
+    await _issue_email_verification(self_id, email)
+    return _user_out({**u, "email": email})
 
 
 @api_router.post("/auth/login", response_model=AuthResponse)

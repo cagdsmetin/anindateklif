@@ -61,6 +61,16 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
     }
 
     // Authenticated
+    // E-postasını doğrulamamış yeni hesap başka hiçbir ekrana geçemez.
+    if (user.email_verification_pending) {
+      if (g !== 'email-dogrula') router.replace('/email-dogrula' as any);
+      return;
+    }
+    if (g === 'email-dogrula') {
+      router.replace(user.onboarding_completed ? '/(tabs)' : '/wizard');
+      return;
+    }
+
     if (!user.onboarding_completed) {
       if (!inSetup) router.replace('/wizard');
       return;
@@ -88,7 +98,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
   // baloncuk üstüne binip gönder butonunu görünmez/tıklanamaz hale
   // getiriyordu (kullanıcı raporu: "gönder tuşu yok").
   const bubbleHiddenRoutes = ['/assistant', '/team-chat', '/mcp-onay'];
-  const showSupportBubble = !!user && user.onboarding_completed && !bubbleHiddenRoutes.includes(pathname);
+  const showSupportBubble = !!user && !user.email_verification_pending && user.onboarding_completed && !bubbleHiddenRoutes.includes(pathname);
   return (
     <>
       {children}

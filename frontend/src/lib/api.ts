@@ -171,6 +171,7 @@ export const api = {
     req('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
   verifyEmail: (token: string) => req('/auth/verify-email', { method: 'POST', body: JSON.stringify({ token }) }),
   resendVerificationEmail: () => req('/auth/resend-verification', { method: 'POST' }),
+  changeUnverifiedEmail: (email: string) => req('/auth/change-unverified-email', { method: 'POST', body: JSON.stringify({ email }) }),
   login: (data: { email: string; password: string }) =>
     req('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
   forgotPassword: (email: string) =>
@@ -649,6 +650,7 @@ export type UserT = {
   user_id: string;
   email: string;
   email_verified?: boolean;
+  email_verification_pending?: boolean;
   name: string;
   phone: string;
   phone_verified?: boolean;

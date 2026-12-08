@@ -69,7 +69,7 @@ const DURUM_COLORS: Record<string, string> = {
 
 export default function EditorScreen() {
   const { t, lang } = useLanguage();
-  const { activeCompany, catalog, customers, quotes, saveQuote, showToast, loading, setQuoteAttachments, updateCompany, editRequests, requestQuoteEditApproval, reloadEditRequests, pendingNewQuoteAttachments, clearPendingNewQuoteAttachments, pendingAlbertGenauItems, clearPendingAlbertGenauItems } = useApp();
+  const { activeCompany, catalog, customers, quotes, saveQuote, showToast, loading, setQuoteAttachments, updateCompany, editRequests, requestQuoteEditApproval, reloadEditRequests, pendingNewQuoteAttachments, clearPendingNewQuoteAttachments, pendingAlbertGenauItems, clearPendingAlbertGenauItems, pendingAssistantQuote, setPendingAssistantQuote } = useApp();
   const { user } = useAuth();
   // Alış fiyatı ve kâr yalnız yöneticilere görünür; PDF/link/müşteriye gitmez.
   const isManager = !user?.is_staff || user?.staff_role === 'admin';
@@ -362,6 +362,51 @@ export default function EditorScreen() {
       : `${names.every((n) => n === 'Zip Perde') ? 'Zip Perde' : 'Albert Genau'} kalemi eklendi`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingAlbertGenauItems, alisRates, kurDenendi]);
+
+  // Asistanda "Teklife Aktar": kaydedilmiş bir teklif açıksa ya da form boşsa
+  // taslak forma yazılır; elde kaydedilmemiş kalemler varsa silinmez, yeni
+  // kalemler sonuna eklenir. Kaydetmeyi her zaman kullanıcı yapar.
+  useEffect(() => {
+    const d = pendingAssistantQuote;
+    if (!d) return;
+    setPendingAssistantQuote(null);
+    (async () => {
+      const ekle = !editingId && items.length > 0;
+      if (editingId) resetForm();
+      const hedef = ekle ? paraBirimi : d.paraBirimi || quoteDefaultsRef.current.paraBirimi || paraBirimi;
+      const toCur = hedef === 'TL' ? 'TRY' : hedef;
+      let rates = alisRates;
+      if (!rates) rates = await api.rates().catch(() => null);
+      let kurEksik = false;
+      const yeni = d.items.map((k) => {
+        const from = k.fiyatParaBirimi === 'TL' ? 'TRY' : k.fiyatParaBirimi;
+        let birimFiyat = k.birimFiyat;
+        if (from && from !== toCur) {
+          const conv = convertBetween(k.birimFiyat, from, toCur, rates);
+          // Çevrilemeyen fiyat boş bırakılır: yanlış birimde rakam yazılmaz.
+          if (conv == null) { birimFiyat = 0; kurEksik = true; } else birimFiyat = Math.round(conv * 100) / 100;
+        }
+        const c = catalog.find((x) => x.id === k.catalogItemId);
+        return {
+          ...makeItem('general'), urunAdi: k.urunAdi, aciklama: k.aciklama, adet: k.adet, birim: k.birim, birimFiyat,
+          catalogItemId: c?.id || '', tedarikciId: c?.tedarikciId || '',
+          alisBirimFiyat: c && isManager ? catalogAlis(c.id, hedef, rates) : null,
+        };
+      });
+      setItems((prev) => (ekle ? [...prev, ...yeni] : yeni));
+      setExpandedItemId(yeni[yeni.length - 1]?.id ?? null);
+      if (!ekle) {
+        const m = d.musteri;
+        setMusFirma(m.firma); setMusYetkili(m.yetkili); setMusTelefon(m.telefon); setMusEmail(m.email); setMusAdres(m.adres);
+        setParaBirimi(hedef);
+        setIskonto(String(d.iskonto || 0));
+        if (d.kdvOrani != null) setKdvOrani(String(d.kdvOrani));
+        if (d.notlar) setNotlar([activeCompany?.ozelNotlar, d.notlar].filter(Boolean).join('\n'));
+      }
+      showToast(kurEksik ? 'Kur alınamadı, bazı fiyatlar boş bırakıldı' : ekle ? 'Kalemler mevcut taslağa eklendi' : 'Taslak hazır, kontrol edip kaydedin');
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingAssistantQuote]);
 
   // Albert Genau ekranında "Teknik Çizim Ekle" ile hazırlanan otomatik çizim
   // (henüz kaydedilmemiş bu teklife eklenmek üzere AppContext'te bekliyor) --

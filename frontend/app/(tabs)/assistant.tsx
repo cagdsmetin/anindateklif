@@ -15,7 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { theme } from '@/src/lib/theme';
 import { api } from '@/src/lib/api';
-import type { AssistantActionT, SystemTypeDefT } from '@/src/lib/api';
+import type { AssistantActionT, AssistantQuoteDraftT, SystemTypeDefT } from '@/src/lib/api';
 import { useApp } from '@/src/state/AppContext';
 import { useLanguage } from '@/src/lib/i18n';
 import { themedStyles } from '@/src/components/motion';
@@ -27,6 +27,7 @@ type ChatMsg = {
   action?: AssistantActionT | null;
   actionApplied?: boolean;
   actionDismissed?: boolean;
+  quoteDraft?: AssistantQuoteDraftT | null;
 };
 
 const FALLBACK_SYSTEM_NAMES = ['Cam Balkon', 'Pergola'];
@@ -71,7 +72,7 @@ export default function AssistantScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
-  const { activeCompany, updateCompany, showToast, catalog } = useApp();
+  const { activeCompany, updateCompany, showToast, catalog, setPendingAssistantQuote } = useApp();
 
   const suggestions = useMemo(
     () => buildSuggestions(t, activeCompany?.sistemTipleri, catalog),
@@ -113,9 +114,14 @@ export default function AssistantScreen() {
     setSending(true);
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
     try {
-      const res = await api.assistantChat({ message: text });
+      // Devam istekleri ("adedi 3 yap") için son mesajlar da gider.
+      const history = messages.slice(-6).map((m) => ({
+        role: m.role,
+        text: m.quoteDraft ? `${m.text}\nHazırlanan taslak: ${JSON.stringify(m.quoteDraft.items.map((k) => ({ urunAdi: k.urunAdi, adet: k.adet, aciklama: k.aciklama })))} Müşteri: ${m.quoteDraft.musteri.firma}` : m.text,
+      }));
+      const res = await api.assistantChat({ message: text, companyId: activeCompany?.id, history });
       const reply = (res && res.reply) || t('assistant.s005');
-      setMessages((prev) => [...prev, { id: newId(), role: 'assistant', text: reply, action: res?.action || null }]);
+      setMessages((prev) => [...prev, { id: newId(), role: 'assistant', text: reply, action: res?.action || null, quoteDraft: res?.quoteDraft || null }]);
     } catch (e: any) {
       let msg = t('assistant.s006');
       if (e?.status === 503) msg = t('assistant.s007');
@@ -197,6 +203,36 @@ export default function AssistantScreen() {
                     <Text style={[s.bubbleText, m.role === 'user' && s.bubbleTextUser]}>{m.text}</Text>
                   </View>
                 </View>
+                {m.quoteDraft ? (
+                  <View style={s.actionCard} testID={`assistant-quote-${m.id}`}>
+                    <View style={s.actionHeaderRow}>
+                      <Ionicons name="document-text-outline" size={16} color={theme.colors.primary} />
+                      <Text style={s.actionTitle} numberOfLines={2}>
+                        Teklif taslağı{m.quoteDraft.musteri.firma ? ` · ${m.quoteDraft.musteri.firma}` : ''}
+                        {m.quoteDraft.musteri.kayitli ? ' (kayıtlı müşteri)' : ''}
+                      </Text>
+                    </View>
+                    <View style={s.actionFieldList}>
+                      {m.quoteDraft.items.map((k, i) => (
+                        <View key={`${m.id}-k-${i}`} style={s.actionFieldRow}>
+                          <Text style={s.actionFieldLabel}>{k.adet} {k.birim} · {k.urunAdi}</Text>
+                          <Text style={s.actionFieldOptions}>
+                            {k.birimFiyat ? `${k.birimFiyat.toLocaleString('tr-TR')} ${k.fiyatParaBirimi || m.quoteDraft!.paraBirimi}` : 'fiyat yok'}
+                          </Text>
+                        </View>
+                      ))}
+                      {m.quoteDraft.iskonto ? <Text style={s.actionFieldOptions}>İskonto: %{m.quoteDraft.iskonto}</Text> : null}
+                    </View>
+                    <TouchableOpacity
+                      style={s.quoteBtn}
+                      onPress={() => { setPendingAssistantQuote(m.quoteDraft!); router.push('/(tabs)/teklif'); }}
+                      testID={`assistant-open-quote-${m.id}`}
+                    >
+                      <Ionicons name="arrow-forward-circle" size={16} color="#fff" />
+                      <Text style={s.actionApplyBtnText}>Teklife aktar</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
                 {m.action && !m.actionDismissed ? (
                   <View style={s.actionCard} testID={`assistant-action-${m.id}`}>
                     {m.actionApplied ? (
@@ -351,6 +387,10 @@ const s = themedStyles(() => StyleSheet.create({
   actionFieldTypeBadge: { backgroundColor: theme.colors.surfaceSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   actionFieldTypeText: { fontSize: 10, fontWeight: '700', color: theme.colors.textMuted },
   actionFieldOptions: { fontSize: 11, color: theme.colors.textMuted, flexShrink: 1 },
+  quoteBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    backgroundColor: theme.colors.primary, borderRadius: 10, paddingVertical: 10,
+  },
   actionBtnRow: { flexDirection: 'row', gap: 8 },
   actionApplyBtn: {
     flex: 1,

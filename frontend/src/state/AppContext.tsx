@@ -6,6 +6,7 @@ import type { CizimModeli } from '@/src/components/albert/Cizim';
 import type { AttachmentT } from '@/src/lib/pdf-merge';
 import { storage } from '@/src/utils/storage';
 import { useAuth } from './AuthContext';
+import type { AssistantQuoteDraftT } from '@/src/lib/api';
 
 const ACTIVE_COMPANY_KEY = 'active_company_id_v2';
 
@@ -131,6 +132,9 @@ type Ctx = {
   // diğer kalemler) arkada, ayrı bir ekran kopyasında bırakıyordu -- geri tuşu
   // da o yüzden beklenmedik şekilde Panel'e çıkıyordu. Bekleme alanı + router.back()
   // ile artık aynı, tek Teklif ekranı örneğine geri dönülüyor.
+  // Asistanın hazırladığı, Teklif ekranına aktarılmayı bekleyen taslak.
+  pendingAssistantQuote: AssistantQuoteDraftT | null;
+  setPendingAssistantQuote: (v: AssistantQuoteDraftT | null) => void;
   pendingAlbertGenauItems: PendingAlbertGenauItemT[];
   addPendingAlbertGenauItem: (item: PendingAlbertGenauItemT) => void;
   clearPendingAlbertGenauItems: () => void;
@@ -190,6 +194,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [attachmentsByQuoteId, setAttachmentsByQuoteId] = useState<Record<string, AttachmentT[]>>({});
   const [pendingNewQuoteAttachments, setPendingNewQuoteAttachments] = useState<AttachmentT[]>([]);
   const [pendingAlbertGenauItems, setPendingAlbertGenauItems] = useState<PendingAlbertGenauItemT[]>([]);
+  const [pendingAssistantQuote, setPendingAssistantQuote] = useState<AssistantQuoteDraftT | null>(null);
   const [albertDuzenle, setAlbertDuzenle] = useState<AlbertDuzenleT | null>(null);
   const [teamUnreadTotal, setTeamUnreadTotal] = useState(0);
   const pathname = usePathname();
@@ -947,6 +952,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         pendingNewQuoteAttachments,
         addPendingNewQuoteAttachment,
         clearPendingNewQuoteAttachments,
+        pendingAssistantQuote,
+        setPendingAssistantQuote,
         pendingAlbertGenauItems,
         addPendingAlbertGenauItem,
         clearPendingAlbertGenauItems,

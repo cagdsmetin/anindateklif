@@ -483,8 +483,10 @@ export const api = {
     req('/subscription/checkout', { method: 'POST', body: JSON.stringify(data) }),
 
   // AI Assistant
-  assistantChat: (data: { message: string; quote_context?: any }): Promise<AssistantChatResponseT> =>
-    req('/assistant/chat', { method: 'POST', body: JSON.stringify(data) }),
+  assistantChat: (data: { message: string; quote_context?: any; companyId?: string; history?: { role: string; text: string }[] }): Promise<AssistantChatResponseT> =>
+    req('/assistant/chat', { method: 'POST', body: JSON.stringify(data) }, 60000),
+  adminSetAsistanPaketi: (companyId: string, enabled: boolean): Promise<{ ok: boolean; asistanPaketi: boolean }> =>
+    req(`/admin/companies/${companyId}/asistan-paketi`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
 
   // Albert Genau (parametrik pergola/bioklimatik hesaplayıcı) — ayrı katalog
   // türü: dealer genişlik/derinlik/yükseklik girer, Excel'den çıkarılmış
@@ -668,6 +670,7 @@ export type AdminCustomerT = {
   // bilgi verir, erişimi tek başına açmaz (bkz. albert_genau_enabled).
   albert_genau_claimed?: boolean;
   zip_perde_enabled?: boolean;
+  asistan_paketi?: boolean;
   created_at?: string | null;
   subscription_active: boolean;
 };
@@ -729,7 +732,18 @@ export type PromoCodeT = {
 
 export type AssistantSystemFieldT = { label: string; type: 'text' | 'number' | 'select' | 'checkbox'; options: string[] };
 export type AssistantActionT = { action: 'add_system_type'; name: string; fields: AssistantSystemFieldT[] };
-export type AssistantChatResponseT = { reply: string; action?: AssistantActionT | null };
+export type AssistantQuoteDraftT = {
+  musteri: { firma: string; yetkili: string; telefon: string; email: string; adres: string; kayitli: boolean };
+  paraBirimi: '' | 'TL' | 'USD' | 'EUR';
+  iskonto: number;
+  kdvOrani: number | null;
+  notlar: string;
+  items: {
+    catalogItemId: string; urunAdi: string; aciklama: string; adet: number; birim: string;
+    birimFiyat: number; /** boş = teklifin para birimi */ fiyatParaBirimi: string;
+  }[];
+};
+export type AssistantChatResponseT = { reply: string; action?: AssistantActionT | null; quoteDraft?: AssistantQuoteDraftT | null };
 
 export type RatesT = {
   usd_try?: number | null;

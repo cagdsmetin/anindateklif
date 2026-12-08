@@ -91,6 +91,70 @@ function QuoteMockup() {
   );
 }
 
+const AI_SECTION_ID = 'yapay-zeka';
+
+function scrollToAi() {
+  if (Platform.OS === 'web') document.getElementById(AI_SECTION_ID)?.scrollIntoView({ behavior: 'smooth' });
+}
+
+// Yapay zekâ bağlantısının (MCP) tanıtımı: örnek sohbet + 3 adım.
+function AiConnectSection({ isDesktop, onStart }: { isDesktop: boolean; onStart: () => void }) {
+  const { t } = useLanguage();
+  const steps = [
+    [t('landing.s056'), t('landing.s057')],
+    [t('landing.s058'), t('landing.s059')],
+    [t('landing.s060'), t('landing.s061')],
+  ];
+  return (
+    <View style={s.section} nativeID={AI_SECTION_ID} testID="landing-ai">
+      <Reveal variant="up" distance={18}>
+        <Text style={s.eyebrow}>{t('landing.s053')}</Text>
+        <Text style={s.sectionTitle}>{t('landing.s054')}</Text>
+        <Text style={s.aiLead}>{t('landing.s055')}</Text>
+      </Reveal>
+      <Reveal variant="scale">
+        <BorderBeam radius={22} width={1.5} background={authTheme.card} baseBorder={authTheme.cardBorder}>
+          <View style={[s.aiBox, isDesktop && s.aiBoxDesktop]}>
+            <View style={[s.aiChat, isDesktop && { flex: 1 }]}>
+              <View style={s.aiChips}>
+                {['Claude', 'ChatGPT', t('landing.s062')].map((name) => (
+                  <Text key={name} style={s.aiChip}>{name}</Text>
+                ))}
+              </View>
+              <View style={s.aiBubbleUser}>
+                <Text style={s.aiBubbleUserText}>{t('landing.s063')}</Text>
+              </View>
+              <View style={s.aiBubbleBot}>
+                <View style={s.aiBotRow}>
+                  <Ionicons name="checkmark-circle" size={16} color="#22C55E" />
+                  <Text style={s.aiBotTitle}>{t('landing.s064')}</Text>
+                </View>
+                <Text style={s.cardDesc}>{t('landing.s065')}</Text>
+              </View>
+            </View>
+            <View style={[s.aiSteps, isDesktop && { flex: 1 }]}>
+              {steps.map(([title, desc], i) => (
+                <View key={title} style={s.aiStepRow}>
+                  <View style={s.aiStepNum}><Text style={s.aiStepNumText}>{i + 1}</Text></View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.cardTitle}>{title}</Text>
+                    <Text style={s.cardDesc}>{desc}</Text>
+                  </View>
+                </View>
+              ))}
+              <TouchableOpacity style={[s.primaryCta, s.aiCta]} onPress={onStart} activeOpacity={0.9} testID="landing-ai-cta">
+                <Text style={s.primaryCtaText}>{t('landing.s008')}</Text>
+                <Ionicons name="arrow-forward" size={18} color="#fff" style={{ marginLeft: 8 }} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </BorderBeam>
+      </Reveal>
+      <Text style={s.aiNote}>{t('landing.s066')}</Text>
+    </View>
+  );
+}
+
 export default function LandingScreen() {
   const { t } = useLanguage();
   const router = useRouter();
@@ -155,10 +219,11 @@ export default function LandingScreen() {
             <View style={s.heroGlow} pointerEvents="none" />
             <View style={[s.heroCol, isDesktop && s.heroColDesktop]}>
               <Reveal variant="scale" delay={60}>
-                <View style={s.badge}>
+                <TouchableOpacity style={s.badge} onPress={scrollToAi} activeOpacity={0.8} testID="landing-ai-badge">
                   <Ionicons name="sparkles" size={13} color={authTheme.gold} />
-                  <Text style={s.badgeText}>{t('landing.s005')}</Text>
-                </View>
+                  <Text style={s.badgeText}>{t('landing.s052')}</Text>
+                  <Ionicons name="arrow-down" size={13} color={authTheme.gold} />
+                </TouchableOpacity>
               </Reveal>
               <Reveal variant="up" delay={140} distance={26}>
                 <Text style={[s.heroTitle, isDesktop && s.heroTitleDesktop, !isDesktop && { textAlign: 'center' }]}>
@@ -192,6 +257,8 @@ export default function LandingScreen() {
               </View>
             )}
           </View>
+
+          <AiConnectSection isDesktop={isDesktop} onStart={goRegister} />
 
           {/* HOW IT WORKS */}
           <View style={s.section}>
@@ -501,6 +568,40 @@ const s = themedStyles(() => StyleSheet.create({
     marginTop: 8,
     marginBottom: 24,
   },
+
+  // YAPAY ZEKÂ BAĞLANTISI
+  aiLead: {
+    color: authTheme.textMuted, fontSize: 14.5, lineHeight: 22, textAlign: 'center',
+    maxWidth: 640, alignSelf: 'center', marginTop: -12, marginBottom: 24,
+  },
+  aiBox: { padding: 18, gap: 24 },
+  aiBoxDesktop: { flexDirection: 'row', padding: 32, gap: 40, alignItems: 'center' },
+  aiChat: { gap: 12 },
+  aiChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  aiChip: {
+    color: authTheme.textSoft, fontSize: 12, fontWeight: '800', borderWidth: 1, borderColor: authTheme.cardBorder,
+    borderRadius: authRadius.pill, paddingVertical: 5, paddingHorizontal: 12, overflow: 'hidden',
+  },
+  aiBubbleUser: {
+    alignSelf: 'flex-end', maxWidth: '90%', backgroundColor: authTheme.primaryBg,
+    borderRadius: authRadius.lg, borderBottomRightRadius: 4, padding: 12,
+  },
+  aiBubbleUserText: { color: '#fff', fontSize: 13.5, lineHeight: 19, fontWeight: '600' },
+  aiBubbleBot: {
+    alignSelf: 'flex-start', maxWidth: '90%', backgroundColor: authTheme.bg, borderWidth: 1, borderColor: authTheme.line,
+    borderRadius: authRadius.lg, borderBottomLeftRadius: 4, padding: 12, gap: 6,
+  },
+  aiBotRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  aiBotTitle: { color: authTheme.text, fontSize: 13.5, fontWeight: '800' },
+  aiSteps: { gap: 16 },
+  aiStepRow: { flexDirection: 'row', gap: 12 },
+  aiStepNum: {
+    width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(59,130,246,0.14)',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  aiStepNumText: { color: authTheme.primary, fontSize: 13, fontWeight: '900' },
+  aiCta: { alignSelf: 'flex-start', marginTop: 4 },
+  aiNote: { color: authTheme.textMuted, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 14 },
 
   // HOW IT WORKS
   stepsRow: { gap: 14 },

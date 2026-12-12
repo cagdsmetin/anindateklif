@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { authTheme, authRadius, authSpacing } from '@/src/lib/auth-theme';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import BlackHoleBackground from '@/src/components/BlackHoleBackground';
@@ -23,7 +24,13 @@ const PERKS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
   { icon: 'wallet', text: 'Kasa, tahsilat ve hatırlatmalar tek uygulamada' },
 ];
 
+// iOS: hediye kodu ile Pro tanımlama uygulamada sunulmaz (App Store 3.1.1).
 export default function HediyeScreen() {
+  if (IOS_STORE_MODE) return <Redirect href="/(tabs)" />;
+  return <HediyeScreenInner />;
+}
+
+function HediyeScreenInner() {
   const router = useRouter();
   const { user, refreshUser } = useAuth();
   const params = useLocalSearchParams<{ kod?: string }>();

@@ -14,6 +14,7 @@ import { authTheme, authRadius, authSpacing } from '@/src/lib/auth-theme';
 import { useLanguage } from '@/src/lib/i18n';
 import { LanguageFlagSwitcher } from '@/src/components/LanguageFlagSwitcher';
 import { themedStyles } from '@/src/components/motion';
+import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 
 type Slide = {
   key: string;
@@ -37,8 +38,9 @@ export default function SplashOnboarding() {
   const [index, setIndex] = useState(0);
   const SLIDES = useSlides(t);
 
-  const goRegister = () => router.replace('/register');
   const goLogin = () => router.replace('/login');
+  // iOS'ta kayıt yok: tanıtımın sonu giriş ekranına gider.
+  const goRegister = () => (IOS_STORE_MODE ? goLogin() : router.replace('/register'));
 
   const next = () => {
     if (index < SLIDES.length - 1) setIndex(index + 1);

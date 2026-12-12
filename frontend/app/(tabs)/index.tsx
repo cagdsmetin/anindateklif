@@ -44,6 +44,7 @@ import {
 import { api, QuoteT, RatesT, ServiceT, StaffMemberT } from '@/src/lib/api';
 import { sumToTRY, RatesLike, computeCustomerDebtSummaries } from '@/src/lib/tahsilat-utils';
 import { useLanguage, orderedAmounts, statusLabel, Lang, upper } from '@/src/lib/i18n';
+import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 
 // ============================================================================
 // Panel -- 21st.dev'deki scroll animasyonlarından ilhamla yeniden tasarlandı:
@@ -670,7 +671,7 @@ export default function PanelScreen() {
             </Banner>
           )}
 
-          {subStatus?.subscription_active && subStatus.renewal_due_soon && (
+          {!IOS_STORE_MODE && subStatus?.subscription_active && subStatus.renewal_due_soon && (
             <Banner tone="gold" icon="time-outline" onPress={() => router.push('/subscription' as any)}>
               <Text style={s.bannerStrong}>
                 {t('panel.s036')}

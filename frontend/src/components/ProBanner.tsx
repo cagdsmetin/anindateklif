@@ -7,6 +7,7 @@ import { api } from '@/src/lib/api';
 import { useAuth } from '@/src/state/AuthContext';
 import { useLanguage } from '@/src/lib/i18n';
 import { storage } from '@/src/utils/storage';
+import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { themedStyles } from '@/src/components/motion';
 
 // Tum ekranlarin ustunde (TopHeader altinda) duran abonelik seridi:
@@ -83,7 +84,8 @@ export default function ProBanner() {
     return () => { alive = false; listeners.delete(onUpdate); };
   }, [user, dismissKey]);
 
-  if (!user || user.is_staff || !status || dismissedToday !== false) return null;
+  // iOS'ta abonelik/yenileme çağrısı gösterilmez (App Store 3.1.1).
+  if (IOS_STORE_MODE || !user || user.is_staff || !status || dismissedToday !== false) return null;
 
   const days = Math.max(0, status.days_left ?? 0);
   const isPromo = status.subscription_plan === 'promo';

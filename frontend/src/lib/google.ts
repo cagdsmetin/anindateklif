@@ -60,6 +60,8 @@ export async function runGoogleFlow(url: string, returnUrl: string): Promise<Goo
 export function googleLoginUrl(returnUrl: string, campaign?: string): string {
   const q = new URLSearchParams({ redirect: returnUrl });
   if (campaign) q.set('campaign', campaign);
+  // iOS: Google ile giriş yalnızca mevcut hesaba girer, yeni hesap açmaz (App Store 3.1.1).
+  if (Platform.OS === 'ios') q.set('app', 'ios');
   return `${API_BASE_URL}/auth/google/start?${q.toString()}`;
 }
 

@@ -18,6 +18,7 @@ import { theme } from '@/src/lib/theme';
 import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
 import { useLanguage, LANGUAGES, upper } from '@/src/lib/i18n';
+import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { useAppTheme } from '@/src/lib/theme-context';
 import TopHeader from '@/src/components/TopHeader';
 import { api, BankAccountT, CompanyT } from '@/src/lib/api';
@@ -382,8 +383,9 @@ export default function CompanyScreen() {
               ve hediye kodu durumu burada goruunur -- eskiden sadece kucuk
               bir karoydu ve "sonuk" kaliyordu. */}
           {/* Mobil uygulamada abonelik satın alınmadığı için kart yalnızca
-              zaten aktif bir abonelik varken (durum/iptal için) görünür. */}
-          {(Platform.OS === 'web' || subStatus?.subscription_active) && (
+              zaten aktif bir abonelik varken (durum/iptal için) görünür.
+              iOS'ta hiç gösterilmez (App Store 3.1.1). */}
+          {!IOS_STORE_MODE && (Platform.OS === 'web' || subStatus?.subscription_active) && (
           <Reveal variant="up" distance={18}>
             <AnimatedPressable style={s.subCard} onPress={() => router.push('/subscription')} testID="subscription-btn" scaleTo={0.985}>
               <LinearGradient

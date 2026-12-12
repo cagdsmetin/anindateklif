@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { authTheme, authRadius, authSpacing } from '@/src/lib/auth-theme';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import BlackHoleBackground from '@/src/components/BlackHoleBackground';
@@ -12,7 +13,13 @@ import { useAuth } from '@/src/state/AuthContext';
 // kullanıcıyı buraya yönlendirir (?status=success | failed). Abonelik
 // backend'de zaten uzatılmış olur; burada yalnızca sonucu gösterip
 // kullanıcı bilgisini tazeliyoruz.
+// iOS: ödeme sonucu ekranı kullanılmaz (App Store 3.1.1).
 export default function SubscriptionResultScreen() {
+  if (IOS_STORE_MODE) return <Redirect href="/(tabs)" />;
+  return <SubscriptionResultScreenInner />;
+}
+
+function SubscriptionResultScreenInner() {
   const router = useRouter();
   const { user, refreshUser } = useAuth();
   const params = useLocalSearchParams<{ status?: string }>();

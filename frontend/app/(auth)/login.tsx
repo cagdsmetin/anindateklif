@@ -21,6 +21,7 @@ import { useAuth } from '@/src/state/AuthContext';
 import { ApiError } from '@/src/lib/api';
 import { useLanguage } from '@/src/lib/i18n';
 import { MotionInput, MotionScrollView, themedStyles } from '@/src/components/motion';
+import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 
 export default function LoginScreen() {
   const { t } = useLanguage();
@@ -148,12 +149,14 @@ export default function LoginScreen() {
               )}
             </TouchableOpacity>
 
+            {!IOS_STORE_MODE && (
             <View style={s.footer}>
               <Text style={s.footerText}>{t('login.s013')}</Text>
               <TouchableOpacity onPress={() => router.replace('/register')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                 <Text style={s.footerLink}>{t('login.s014')}</Text>
               </TouchableOpacity>
             </View>
+            )}
           </View>
         </MotionScrollView>
       </KeyboardAvoidingView>

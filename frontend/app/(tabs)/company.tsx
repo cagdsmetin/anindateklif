@@ -18,6 +18,7 @@ import { theme } from '@/src/lib/theme';
 import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
 import { useLanguage, LANGUAGES, upper } from '@/src/lib/i18n';
+import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { useAppTheme } from '@/src/lib/theme-context';
 import TopHeader from '@/src/components/TopHeader';
 import { api, BankAccountT, CompanyT } from '@/src/lib/api';
@@ -381,6 +382,8 @@ export default function CompanyScreen() {
           {/* Abonelik: kisayol karolarindan once, kendi kartiyla. Kalan sure
               ve hediye kodu durumu burada goruunur -- eskiden sadece kucuk
               bir karoydu ve "sonuk" kaliyordu. */}
+          {/* iOS'ta abonelik kartı gösterilmez (App Store 3.1.1). */}
+          {!IOS_STORE_MODE && (
           <Reveal variant="up" distance={18}>
             <AnimatedPressable style={s.subCard} onPress={() => router.push('/subscription')} testID="subscription-btn" scaleTo={0.985}>
               <LinearGradient
@@ -422,6 +425,7 @@ export default function CompanyScreen() {
               </View>
             </AnimatedPressable>
           </Reveal>
+          )}
 
           <View style={s.tileGrid}>
             {[

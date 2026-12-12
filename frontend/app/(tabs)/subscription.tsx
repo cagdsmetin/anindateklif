@@ -12,7 +12,8 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
+import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { theme } from '@/src/lib/theme';
 import { api, RatesT } from '@/src/lib/api';
 import { refreshProBanner } from '@/src/components/ProBanner';
@@ -103,7 +104,13 @@ function approxTryLabel(plan: PlanT, lang: 'tr' | 'en' | 'it', rates: RatesT | n
   return `≈ ₺${val.toFixed(2)}`;
 }
 
+// iOS: abonelik/fiyat/ödeme ekranı gösterilmez (App Store 3.1.1).
 export default function SubscriptionScreen() {
+  if (IOS_STORE_MODE) return <Redirect href="/(tabs)" />;
+  return <SubscriptionScreenInner />;
+}
+
+function SubscriptionScreenInner() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();

@@ -13,7 +13,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
+import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { authTheme, authRadius, authSpacing } from '@/src/lib/auth-theme';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { LanguageFlagSwitcher } from '@/src/components/LanguageFlagSwitcher';
@@ -30,7 +31,13 @@ import {
 import { useLanguage } from '@/src/lib/i18n';
 import { MotionInput, MotionScrollView, themedStyles } from '@/src/components/motion';
 
+// iOS: yeni firma kaydı uygulamada yapılmaz (App Store 3.1.1); giriş ekranına dön.
 export default function RegisterScreen() {
+  if (IOS_STORE_MODE) return <Redirect href="/login" />;
+  return <RegisterScreenInner />;
+}
+
+function RegisterScreenInner() {
   const { t } = useLanguage();
   const router = useRouter();
   const { register } = useAuth();

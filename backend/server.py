@@ -891,6 +891,9 @@ def _is_ios_app_user_agent(ua: str) -> bool:
     return "CFNetwork/" in ua and "Darwin/" in ua
 
 
+IOS_NO_SIGNUP_MSG = "Yeni hesap bu uygulamadan açılamıyor. Mevcut hesabınızla giriş yapın."
+
+
 async def _get_quota_state(user: Dict[str, Any]) -> Dict[str, Any]:
     period = _current_period_key()
     stored_period = user.get("monthly_quote_period")
@@ -965,6 +968,10 @@ async def _reject_fake_email(email: str) -> None:
 
 @api_router.post("/auth/register", response_model=AuthResponse, status_code=201)
 async def register(payload: RegisterRequest, request: Request):
+    # App Store 3.1.1: iOS uygulamasında işletme hesabı açılmaz; iOS yalnızca
+    # mevcut hesaplarla giriş yapılan bir istemcidir.
+    if _ios_app_request.get():
+        raise HTTPException(status_code=403, detail=IOS_NO_SIGNUP_MSG)
     _rate_limit(f"register:ip:{_client_ip(request)}", 8, 3600)
     email = _normalize_email(payload.email)
     await _reject_fake_email(email)
@@ -9862,29 +9869,32 @@ async def google_config():
 
 # ---- Google ile giriş ----
 @api_router.get("/auth/google/start")
-async def google_login_start(request: Request, redirect: str = Query(...), campaign: str = Query("")):
+async def google_login_start(request: Request, redirect: str = Query(...), campaign: str = Query(""), app: str = Query("")):
     if not GOOGLE_ENABLED:
         raise HTTPException(503, "Google ile giriş henüz yapılandırılmadı")
     if not _allowed_app_redirect(redirect):
         raise HTTPException(400, "Geçersiz dönüş adresi")
     _rate_limit(f"google-start:ip:{_client_ip(request)}", 30, 600)
-    state = _google_state("login", redirect, campaign=(campaign or "")[:40])
+    # iOS uygulaması app=ios gönderir; Google penceresi tarayıcıda açıldığı
+    # için User-Agent'tan tanınamaz. Bu girişte yeni hesap açılmaz (3.1.1).
+    state = _google_state("login", redirect, campaign=(campaign or "")[:40], no_signup=(app == "ios"))
     return RedirectResponse(_google_auth_url("login", state), status_code=302)
 
 
-async def _google_login_user(claims: Dict[str, Any], campaign: str = "") -> Dict[str, Any]:
+async def _google_login_user(claims: Dict[str, Any], campaign: str = "", allow_create: bool = True) -> Dict[str, Any]:
     email = _normalize_email(claims.get("email", ""))
     sub = str(claims.get("sub") or "")
     if not email or not sub or not claims.get("email_verified"):
         raise HTTPException(400, "Google hesabınızın e-posta adresi doğrulanmamış")
     return await _social_login_user(
         "google_sub", sub, email, (claims.get("name") or "").strip(),
-        claims.get("picture") or "", campaign, "Google",
+        claims.get("picture") or "", campaign, "Google", allow_create=allow_create,
     )
 
 
 async def _social_login_user(sub_field: str, sub: str, email: str, name: str,
-                             picture: str, campaign: str, provider: str) -> Dict[str, Any]:
+                             picture: str, campaign: str, provider: str,
+                             allow_create: bool = True) -> Dict[str, Any]:
     """Google/Apple girişinde ortak kullanıcı bul-bağla-oluştur akışı.
     email boş olabilir (Apple ikinci girişte e-posta göndermeyebilir); o
     durumda yalnızca daha önce bağlanmış hesap bulunabilir."""
@@ -9907,6 +9917,11 @@ async def _social_login_user(sub_field: str, sub: str, email: str, name: str,
             upd["picture"] = picture
         await db.users.update_one({"user_id": u["user_id"]}, {"$set": upd})
         return {**u, **upd}
+
+    # App Store 3.1.1: iOS uygulamasından gelen Apple/Google girişi yeni hesap
+    # açmaz; yalnızca mevcut bir hesaba giriş yapar.
+    if not allow_create:
+        raise HTTPException(403, IOS_NO_SIGNUP_MSG)
 
     domain = email.split("@")[-1]
     if domain in _BLOCKED_EMAIL_DOMAINS or any(domain.endswith("." + d) for d in _BLOCKED_EMAIL_DOMAINS):
@@ -10017,7 +10032,7 @@ async def apple_login(payload: AppleLoginRequest, request: Request):
     email = _normalize_email(claims.get("email", "")) if verified else ""
     u = await _social_login_user(
         "apple_sub", sub, email, (payload.fullName or "").strip()[:120], "",
-        (payload.campaign or "")[:40], "Apple",
+        (payload.campaign or "")[:40], "Apple", allow_create=not _ios_app_request.get(),
     )
     return AuthResponse(access_token=_make_access_token(u), user=_user_out(u))
 
@@ -10112,7 +10127,7 @@ async def google_oauth_callback(state: str = "", code: str = "", error: str = ""
 
     if purpose == "login":
         try:
-            u = await _google_login_user(claims, st.get("campaign", ""))
+            u = await _google_login_user(claims, st.get("campaign", ""), allow_create=not st.get("no_signup"))
         except HTTPException as e:
             return RedirectResponse(_with_query(redirect, google_error=str(e.detail)), status_code=302)
         raw = py_secrets.token_urlsafe(32)

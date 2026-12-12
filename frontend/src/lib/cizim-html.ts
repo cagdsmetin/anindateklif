@@ -1,5 +1,6 @@
 import type { CizimModeli } from '@/src/components/albert/Cizim';
 import type { CompanyT, QuoteT } from './api';
+import { guvenliJpeg, svgResim, type Tasarim3dModeli } from './tasarim3d';
 import { zipDokumSatirlari, zipTeknikSvg } from './zip-cizim';
 
 // ============================================================================
@@ -271,7 +272,7 @@ function giyotinSvg(model: Extract<CizimModeli, { kind: 'giyotin' }>): string {
 
 // --- döküm tablosu ----------------------------------------------------------
 
-function dokumHtml(model: CizimModeli): string {
+function dokumHtml(model: Exclude<CizimModeli, Tasarim3dModeli>): string {
   if (model.kind === 'zip') {
     const satirlar = zipDokumSatirlari(model)
       .map(([k, v]) => `<tr><th style="width:38%">${esc(k)}</th><td>${esc(v)}</td></tr>`)
@@ -350,7 +351,7 @@ function dokumHtml(model: CizimModeli): string {
   } hareket grubu · ${model.toplamAlanM2} m²</div>`;
 }
 
-function svgFor(model: CizimModeli): string {
+function svgFor(model: Exclude<CizimModeli, Tasarim3dModeli>): string {
   if (model.kind === 'zip') return zipTeknikSvg(model);
   if (model.kind === 'cephe') return cepheSvg(model);
   if (model.kind === 'modul') return modulSvg(model);
@@ -373,8 +374,39 @@ export const CIZIM_CSS = `
                border:1px solid #cbd5e1; font-weight:700; }
   .cz-tbl td { padding:5px 7px; border:1px solid #e2e8f0; color:${CIZGI}; }
   .cz-ozet { margin-top:8px; font-size:11px; font-weight:700; color:${CIZGI}; }
+  /* object-fit kullanma: web PDF'i üreten html2canvas desteklemez, resmi esnetir. */
+  .cz-foto { display:block; width:auto; height:auto; max-width:100%; max-height:412px; margin:0 auto 8px; }
+  .cz-3lu { display:block; width:auto; height:auto; max-width:100%; max-height:250px; margin:0 auto; }
+  .cz-cift { width:100%; border-collapse:collapse; } .cz-cift td { width:50%; vertical-align:top; padding:0 4px; }
+  .cz-bas { font-size:10px; font-weight:800; color:${CIZGI}; margin:8px 0 2px; }
   .cz-not { margin-top:6px; font-size:9.5px; color:${SOLUK}; line-height:1.5; }
 `;
+
+/** 3B tasarım: 1. sayfa görseller, 2. sayfa ölçülü çizimler ve teknik özet. */
+function tasarim3dSayfalari(model: Tasarim3dModeli, ust: string): string {
+  const resim = (src: string | null, sinif: string) => (src ? `<img class="${sinif}" src="${src}"/>` : '');
+  const cizim = (ad: string, svg: unknown) => {
+    const src = svgResim(svg);
+    return src ? `<div class="cz-bas">${ad}</div>${resim(src, 'cz-3lu')}` : '';
+  };
+  const foto = (ad: string, j: unknown) => {
+    const src = guvenliJpeg(j);
+    return src ? `<div class="cz-bas">${ad}</div>${resim(src, 'cz-foto')}` : '';
+  };
+  const satirlar = (model.satirlar || [])
+    .map(([k, v]) => `<tr><th style="width:22%">${esc(k)}</th><td>${esc(v)}</td></tr>`)
+    .join('');
+  return `
+  <div class="cz-page">${ust}
+    ${foto('TASARIM', model.gorsel)}${foto('YERİNDE GÖRÜNÜM', model.render)}
+  </div>
+  <div class="cz-page">${ust}
+    ${cizim('KAT PLANI', model.svg?.plan)}
+    <table class="cz-cift"><tr><td>${cizim('ÖN CEPHE', model.svg?.on)}</td><td>${cizim('YAN CEPHE', model.svg?.yan)}</td></tr></table>
+    <table class="cz-tbl"><tbody>${satirlar}</tbody></table>
+    <div class="cz-not">Ön tasarım çizimidir, imalat çizimi değildir. Ölçü, kesit, ankraj ve cam seçimi yerinde ölçü ve statik kontrol sonrası kesinleşir.</div>
+  </div>`;
+}
 
 /** Teklifteki çizimli kalemler için sayfa üretir. Çizimi olmayan kalem
  *  atlanır -- eski teklifler ve elle girilen kalemler etkilenmez. */
@@ -389,8 +421,7 @@ export function buildCizimPagesHtml(company: CompanyT, quote: QuoteT): string {
       const notlar = (model.uyarilar || [])
         .map((u) => `<div class="cz-not">${esc(u)}</div>`)
         .join('');
-      return `
-  <div class="cz-page">
+      const ust = `
     <div class="cz-hdr">
       <div class="cz-brand">${esc(company.sirketAdi || '')}</div>
       <div class="cz-meta">Teklif No: <b>${esc(quote.teklifNo)}</b> · Teknik Çizim ${i + 1}/${
@@ -398,7 +429,10 @@ export function buildCizimPagesHtml(company: CompanyT, quote: QuoteT): string {
       }</div>
     </div>
     <div class="cz-title">${esc(baslik)}</div>
-    <div class="cz-sub">${esc(it.aciklama || '')}</div>
+    <div class="cz-sub">${esc(it.aciklama || '')}</div>`;
+      if (model.kind === '3d') return tasarim3dSayfalari(model, ust);
+      return `
+  <div class="cz-page">${ust}
     <div class="cz-draw">${svgFor(model)}</div>
     ${dokumHtml(model)}
     ${notlar}

@@ -97,7 +97,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
   // kendi mesaj gönderme çubuğu aynı sağ-alt köşede duruyor ve sabit
   // baloncuk üstüne binip gönder butonunu görünmez/tıklanamaz hale
   // getiriyordu (kullanıcı raporu: "gönder tuşu yok").
-  const bubbleHiddenRoutes = ['/assistant', '/team-chat', '/mcp-onay'];
+  const bubbleHiddenRoutes = ['/assistant', '/team-chat', '/mcp-onay', '/tasarim-3d'];
   const showSupportBubble = !!user && !user.email_verification_pending && user.onboarding_completed && !bubbleHiddenRoutes.includes(pathname);
   return (
     <>

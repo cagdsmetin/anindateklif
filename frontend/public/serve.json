@@ -25,6 +25,10 @@
           "value": "public, max-age=86400"
         }
       ]
+    },
+    {
+      "source": "tasarim3d/*",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     }
   ]
 }

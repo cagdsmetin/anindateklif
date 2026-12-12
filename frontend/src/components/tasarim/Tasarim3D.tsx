@@ -1,0 +1,110 @@
+import React, { useCallback, useEffect, useRef } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import * as ImagePicker from 'expo-image-picker';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+import * as FileSystem from 'expo-file-system/legacy';
+import type { Tasarim3dModeli } from '@/src/lib/tasarim3d';
+
+// 3B yapılandırıcı statik bir sayfadır (public/tasarim3d). Web'de aynı
+// kökten iframe, telefonda WebView ile açılır; iki yönde de mesajla konuşur.
+// Yeni bir native bağımlılık gerekmediği için OTA ile yayınlanabilir.
+const NATIVE_URL = 'https://www.anindateklif.co/tasarim3d/index.html';
+
+export type Tasarim3dSonuc = { cizim: Tasarim3dModeli; kalem: { urunAdi: string; aciklama: string } };
+
+type Mesaj =
+  | { type: 'hazir' }
+  | { type: 'fotoSec' }
+  | { type: 'pdf'; html: string }
+  | { type: 'dosya'; ad: string; mime: string; b64: string }
+  | ({ type: 'ekle' } & Tasarim3dSonuc);
+
+export default function Tasarim3D({ spec, render, firma, logo, musteri, onEkle, onHata }: {
+  spec?: Record<string, unknown> | null;
+  /** Kayıtlı fotoğraf render'ı; tasarım değişmediği sürece korunur. */
+  render?: string | null;
+  firma?: string;
+  logo?: string;
+  musteri?: string;
+  onEkle: (s: Tasarim3dSonuc) => void;
+  onHata: (mesaj: string) => void;
+}) {
+  const webRef = useRef<WebView>(null);
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const basla = { spec: spec ?? null, render: render ?? null, firma: firma || '', logo: logo || '', musteri: musteri || '' };
+  const baslaRef = useRef(basla);
+  baslaRef.current = basla;
+
+  const isle = useCallback(async (m: Mesaj) => {
+    const cagir = (fn: string, v: unknown) => {
+      const j = JSON.stringify(v).replace(/</g, '\\u003c'); // veri, çalıştırılan metne gömülüyor
+      webRef.current?.injectJavaScript(`window.${fn}(${j});true;`);
+    };
+    try {
+      if (m.type === 'hazir') {
+        if (Platform.OS === 'web') {
+          frameRef.current?.contentWindow?.postMessage({ kaynak: 'anindateklif', type: 'basla', ...baslaRef.current }, window.location.origin);
+        } else cagir('tasarimBasla', baslaRef.current);
+      } else if (m.type === 'ekle') {
+        onEkle({ cizim: m.cizim, kalem: m.kalem });
+      } else if (m.type === 'fotoSec') {
+        // WebView'in kendi dosya seçicisi iOS'ta "Fotoğraf Çek" de sunar; kamera
+        // izni metni tanımlı olmadığından uygulamayı kapatır. Galeri buradan açılır.
+        const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], base64: true, quality: 0.75 });
+        const a = r.canceled ? null : r.assets?.[0];
+        if (a?.base64) cagir('tasarimFoto', `data:${a.mimeType || 'image/jpeg'};base64,${a.base64}`);
+      } else if (m.type === 'pdf') {
+        const { uri } = await Print.printToFileAsync({ html: m.html, width: 842, height: 595 });
+        await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: 'Teknik çizim', UTI: 'com.adobe.pdf' });
+      } else if (m.type === 'dosya') {
+        const uri = `${FileSystem.cacheDirectory || ''}${m.ad.replace(/[^A-Za-z0-9._-]/g, '_')}`;
+        await FileSystem.writeAsStringAsync(uri, m.b64, { encoding: FileSystem.EncodingType.Base64 });
+        await Sharing.shareAsync(uri, { mimeType: m.mime, dialogTitle: m.ad });
+      }
+    } catch (e: any) {
+      onHata(e?.message || 'İşlem tamamlanamadı');
+    }
+  }, [onEkle, onHata]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const f = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow) return;
+      if (e.data?.kaynak === 'tasarim3d') isle(e.data as Mesaj);
+    };
+    window.addEventListener('message', f);
+    return () => window.removeEventListener('message', f);
+  }, [isle]);
+
+  if (Platform.OS === 'web') {
+    return React.createElement('iframe', {
+      ref: frameRef,
+      src: '/tasarim3d/index.html',
+      title: '3B Tasarım',
+      allow: 'web-share',
+      style: { flex: 1, width: '100%', height: '100%', border: 'none', background: '#1b2529' },
+    });
+  }
+  return (
+    <View style={st.kap}>
+      <WebView
+        ref={webRef}
+        source={{ uri: NATIVE_URL }}
+        originWhitelist={['https://www.anindateklif.co']}
+        onMessage={(e: WebViewMessageEvent) => { try { isle(JSON.parse(e.nativeEvent.data)); } catch {} }}
+        onError={() => onHata('3B Tasarım açılamadı. İnternet bağlantınızı kontrol edin.')}
+        javaScriptEnabled
+        domStorageEnabled
+        allowsInlineMediaPlayback
+        mediaPlaybackRequiresUserAction={false}
+        bounces={false}
+        overScrollMode="never"
+        style={st.web}
+      />
+    </View>
+  );
+}
+
+const st = StyleSheet.create({ kap: { flex: 1, backgroundColor: '#1b2529' }, web: { flex: 1, backgroundColor: '#1b2529' } });

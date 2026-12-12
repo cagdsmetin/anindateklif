@@ -1402,6 +1402,8 @@ class Company(BaseModel):
     # Ucretli "asistanla teklif" paketi -- sadece platform admini acar
     # (bkz. /admin/companies/{id}/asistan-paketi), CompanyCreate'de YOK.
     asistanPaketi: bool = False
+    # Ucretli 3B Tasarim eki -- sadece platform admini acar, CompanyCreate'de YOK.
+    tasarim3dPaketi: bool = False
     # Katalogdan eklenen kalemlerin alış fiyatı teklif maliyetine otomatik
     # geçsin mi (bkz. _apply_alis_maliyet). CompanyCreate'de YOK: tam-kayıt
     # PUT'u eski istemcilerde bunu sıfırlamasın diye ayrı uçtan değişir.
@@ -2033,6 +2035,14 @@ async def health():
     return {"status": "ok"}
 
 
+def _company_out(doc: Dict[str, Any], user: Dict[str, Any]) -> Company:
+    """3B Tasarim eki platform admininin kendi firmasinda hep acik gorunur."""
+    out = Company(**doc)
+    if (user.get("email") or "").strip().lower() in ADMIN_EMAILS:
+        out.tasarim3dPaketi = True
+    return out
+
+
 @api_router.get("/companies", response_model=List[Company])
 async def list_companies(user=Depends(get_current_user)):
     if user.get("is_staff") and user.get("staff_of_company_id"):
@@ -2041,7 +2051,7 @@ async def list_companies(user=Depends(get_current_user)):
         ).to_list(1000)
     else:
         docs = await db.companies.find({"userId": user["user_id"]}, {"_id": 0}).to_list(1000)
-    return [Company(**d) for d in docs]
+    return [_company_out(d, user) for d in docs]
 
 
 @api_router.post("/companies", response_model=Company)
@@ -2054,7 +2064,7 @@ async def create_company(payload: CompanyCreate, user=Depends(get_current_user))
 @api_router.get("/companies/{company_id}", response_model=Company)
 async def get_company(company_id: str, user=Depends(get_current_user)):
     doc = await _own_company(user, company_id)
-    return Company(**doc)
+    return _company_out(doc, user)
 
 
 @api_router.put("/companies/{company_id}", response_model=Company)
@@ -2071,7 +2081,7 @@ async def update_company(company_id: str, payload: CompanyCreate, user=Depends(g
             raise HTTPException(status_code=403, detail="Hizmet/Ürün Yapılandırıcı'yı sadece firma sahibi düzenleyebilir")
     updated = {**doc, **payload.dict(), "userId": user["user_id"], "updatedAt": utc_now_iso()}
     await db.companies.replace_one({"id": company_id, "userId": user["user_id"]}, updated)
-    return Company(**updated)
+    return _company_out(updated, user)
 
 
 class AlisOtoMaliyetUpdate(BaseModel):
@@ -2083,7 +2093,7 @@ async def set_alis_oto_maliyet(company_id: str, payload: AlisOtoMaliyetUpdate, u
     _require_manager(user)
     doc = await _own_company(user, company_id)
     await db.companies.update_one({"id": company_id, "userId": user["user_id"]}, {"$set": {"alisOtoMaliyet": payload.acik}})
-    return Company(**{**doc, "alisOtoMaliyet": payload.acik})
+    return _company_out({**doc, "alisOtoMaliyet": payload.acik}, user)
 
 
 @api_router.delete("/companies/{company_id}")
@@ -8118,6 +8128,7 @@ class AdminCustomerOut(BaseModel):
     albert_genau_claimed: bool = False
     zip_perde_enabled: bool = False
     asistan_paketi: bool = False
+    tasarim3d_paketi: bool = False
     created_at: Optional[str] = None
     subscription_active: bool = False
 
@@ -8148,7 +8159,7 @@ async def admin_list_customers(user=Depends(get_current_user)):
             continue
         company = await db.companies.find_one(
             {"userId": d["user_id"]},
-            {"_id": 0, "id": 1, "sirketAdi": 1, "albertGenauEnabled": 1, "albertGenauClaimed": 1, "zipPerdeEnabled": 1, "asistanPaketi": 1},
+            {"_id": 0, "id": 1, "sirketAdi": 1, "albertGenauEnabled": 1, "albertGenauClaimed": 1, "zipPerdeEnabled": 1, "asistanPaketi": 1, "tasarim3dPaketi": 1},
         )
         out.append(AdminCustomerOut(
             user_id=d["user_id"],
@@ -8161,6 +8172,7 @@ async def admin_list_customers(user=Depends(get_current_user)):
             albert_genau_claimed=bool((company or {}).get("albertGenauClaimed", False)),
             zip_perde_enabled=bool((company or {}).get("zipPerdeEnabled", False)),
             asistan_paketi=bool((company or {}).get("asistanPaketi", False)),
+            tasarim3d_paketi=bool((company or {}).get("tasarim3dPaketi", False)),
             created_at=d.get("createdAt"),
             subscription_active=_is_subscription_active(d),
         ))
@@ -8343,6 +8355,18 @@ async def admin_set_asistan_paketi(company_id: str, payload: AlbertGenauEnabledR
     if not result.matched_count:
         raise HTTPException(status_code=404, detail="Firma bulunamadı")
     return {"ok": True, "companyId": company_id, "asistanPaketi": bool(payload.enabled)}
+
+
+@api_router.patch("/admin/companies/{company_id}/tasarim3d-paketi")
+async def admin_set_tasarim3d_paketi(company_id: str, payload: AlbertGenauEnabledRequest, user=Depends(get_current_user)):
+    _require_admin(user)
+    result = await db.companies.update_one(
+        {"id": company_id},
+        {"$set": {"tasarim3dPaketi": bool(payload.enabled), "updatedAt": utc_now_iso()}},
+    )
+    if not result.matched_count:
+        raise HTTPException(status_code=404, detail="Firma bulunamadı")
+    return {"ok": True, "companyId": company_id, "tasarim3dPaketi": bool(payload.enabled)}
 
 
 @api_router.post("/admin/impersonate/{target_user_id}", response_model=ImpersonateResponse)

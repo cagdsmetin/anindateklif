@@ -786,6 +786,20 @@ export default function CatalogScreen() {
           </TouchableOpacity>
         )}
 
+        {/* 3B Tasarım -- ücretli ek; sadece paketi açık firmada görünür. */}
+        {!!activeCompany?.tasarim3dPaketi && (
+          <TouchableOpacity style={s.agCard} onPress={() => router.push('/tasarim-3d' as any)} testID="open-tasarim-3d" activeOpacity={0.9}>
+            <View style={[s.agIcon, { backgroundColor: '#1F7F7C' }]}>
+              <Ionicons name="cube" size={22} color="#fff" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.agTitle}>3B Tasarım</Text>
+              <Text style={s.agDesc}>Yapıyı çizin, fotoğrafa yerleştirin, video ve teknik PDF alın</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
+          </TouchableOpacity>
+        )}
+
         {/* System Configurator — the star of the show */}
         <Text style={s.sectionH}>{t('catalog.s026')}</Text>
         <Text style={s.hint}>{t('catalog.s027')}</Text>

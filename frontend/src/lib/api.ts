@@ -496,6 +496,8 @@ export const api = {
     req(`/mcp/request/${encodeURIComponent(reqId)}/deny`, { method: 'POST' }),
   adminSetAsistanPaketi: (companyId: string, enabled: boolean): Promise<{ ok: boolean; asistanPaketi: boolean }> =>
     req(`/admin/companies/${companyId}/asistan-paketi`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
+  adminSetTasarim3dPaketi: (companyId: string, enabled: boolean): Promise<{ ok: boolean; tasarim3dPaketi: boolean }> =>
+    req(`/admin/companies/${companyId}/tasarim3d-paketi`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
 
   // Albert Genau (parametrik pergola/bioklimatik hesaplayıcı) — ayrı katalog
   // türü: dealer genişlik/derinlik/yükseklik girer, Excel'den çıkarılmış
@@ -681,6 +683,7 @@ export type AdminCustomerT = {
   albert_genau_claimed?: boolean;
   zip_perde_enabled?: boolean;
   asistan_paketi?: boolean;
+  tasarim3d_paketi?: boolean;
   created_at?: string | null;
   subscription_active: boolean;
 };
@@ -818,6 +821,8 @@ export type CompanyT = {
   albertGenauClaimed?: boolean;
   // Zip Perde bayiliği -- sadece admin açar (bkz. adminSetZipPerdeEnabled).
   zipPerdeEnabled?: boolean;
+  // Ücretli 3B Tasarım eki -- sadece admin açar; admin hesabında hep açık gelir.
+  tasarim3dPaketi?: boolean;
   // Katalogdaki alış fiyatı teklif maliyetine otomatik geçsin mi (varsayılan açık).
   alisOtoMaliyet?: boolean;
 };

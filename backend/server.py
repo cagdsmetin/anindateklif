@@ -18,6 +18,7 @@ import bcrypt
 import jwt
 import requests
 from pathlib import Path
+from email_validator import EmailNotValidError, validate_email
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import List, Optional, Dict, Any, Tuple
 import uuid
@@ -625,6 +626,7 @@ class UserOut(BaseModel):
     user_id: str
     email: str
     email_verified: bool = True
+    email_verification_pending: bool = False
     name: str = ""
     phone: str = ""
     phone_verified: bool = False
@@ -673,7 +675,19 @@ class UserProfileUpdate(BaseModel):
         return v
 
 
-async def get_current_user(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
+# E-postasi dogrulanmamis YENI hesaplarin (email_verify_required) erisebildigi
+# uclar: durumu gormek, baglantiyi yeniden istemek, adresi duzeltmek, cikmak.
+_UNVERIFIED_ALLOWED_PATHS = {
+    "/api/auth/me", "/api/auth/resend-verification", "/api/auth/change-unverified-email",
+    "/api/auth/logout", "/api/auth/account",
+}
+
+
+def _email_pending(account: Dict[str, Any]) -> bool:
+    return bool(account.get("email_verify_required")) and not account.get("email_verified")
+
+
+async def get_current_user(authorization: Optional[str] = Header(None), request: Request = None) -> Dict[str, Any]:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing bearer token")
     token = authorization[7:].strip()
@@ -720,6 +734,10 @@ async def get_current_user(authorization: Optional[str] = Header(None)) -> Dict[
             iat_dt = datetime.fromtimestamp(payload["iat"], tz=timezone.utc)
             if iat_dt < pw_changed_at:
                 raise HTTPException(status_code=401, detail="Session expired")
+
+    if _email_pending(account) and not payload.get("imp"):
+        if request is None or request.url.path not in _UNVERIFIED_ALLOWED_PATHS:
+            raise HTTPException(status_code=403, detail="Devam etmek için e-posta adresinizi doğrulayın")
 
     # Admin destek/impersonasyon oturumu ise (bkz. /admin/impersonate) bu
     # bilgiyi çözümlenen kullanıcı sözlüğüne taşı ki auth/me üzerinden
@@ -785,6 +803,7 @@ def _user_out(u: Dict[str, Any]) -> UserOut:
         user_id=u["user_id"],
         email=u["email"],
         email_verified=bool(u.get("email_verified", True)),
+        email_verification_pending=_email_pending(u),
         name=u.get("name", ""),
         phone=u.get("phone", ""),
         phone_verified=bool(u.get("phone_verified", False)),
@@ -872,6 +891,9 @@ def _is_ios_app_user_agent(ua: str) -> bool:
     return "CFNetwork/" in ua and "Darwin/" in ua
 
 
+IOS_NO_SIGNUP_MSG = "Yeni hesap bu uygulamadan açılamıyor. Mevcut hesabınızla giriş yapın."
+
+
 async def _get_quota_state(user: Dict[str, Any]) -> Dict[str, Any]:
     period = _current_period_key()
     stored_period = user.get("monthly_quote_period")
@@ -929,15 +951,30 @@ async def _enforce_and_increment_quota(user: Dict[str, Any]):
         )
 
 
+async def _reject_fake_email(email: str) -> None:
+    """Tek kullanimlik ya da posta alamayan (MX'siz, yanlis yazilmis) alan
+    adlarini reddeder. Kutunun gercekten var oldugunu ise yalniz dogrulama
+    baglantisi kanitlar."""
+    domain = email.split("@")[-1].lower() if "@" in email else ""
+    if domain in _BLOCKED_EMAIL_DOMAINS or any(domain.endswith("." + d) for d in _BLOCKED_EMAIL_DOMAINS):
+        raise HTTPException(status_code=400, detail="Geçici/tek kullanımlık e-posta adresleriyle kayıt olunamaz. Lütfen gerçek bir e-posta adresi kullanın.")
+    if not RESEND_API_KEY:
+        return  # gonderim yoksa (yerel/test) alan adi da sorgulanmaz
+    try:
+        await asyncio.to_thread(validate_email, email, check_deliverability=True)
+    except EmailNotValidError:
+        raise HTTPException(status_code=400, detail="Bu e-posta adresine posta gönderilemiyor. Adresi kontrol edin.")
+
+
 @api_router.post("/auth/register", response_model=AuthResponse, status_code=201)
 async def register(payload: RegisterRequest, request: Request):
+    # App Store 3.1.1: iOS uygulamasında işletme hesabı açılmaz; iOS yalnızca
+    # mevcut hesaplarla giriş yapılan bir istemcidir.
+    if _ios_app_request.get():
+        raise HTTPException(status_code=403, detail=IOS_NO_SIGNUP_MSG)
     _rate_limit(f"register:ip:{_client_ip(request)}", 8, 3600)
     email = _normalize_email(payload.email)
-    domain = email.split("@")[-1].lower() if "@" in email else ""
-    if domain in _BLOCKED_EMAIL_DOMAINS or any(
-        domain == d or domain.endswith("." + d) for d in _BLOCKED_EMAIL_DOMAINS
-    ):
-        raise HTTPException(status_code=400, detail="Geçici/tek kullanımlık e-posta adresleriyle kayıt olunamaz. Lütfen gerçek bir e-posta adresi kullanın.")
+    await _reject_fake_email(email)
     if await db.users.find_one({"email": email}, {"_id": 0}):
         raise HTTPException(status_code=409, detail="Bu e-posta zaten kayıtlı")
     email_canonical = _canonical_email_key(email)
@@ -963,6 +1000,8 @@ async def register(payload: RegisterRequest, request: Request):
         "email": email,
         "email_canonical": email_canonical,
         "email_verified": email_verified,
+        # Dogrulayana kadar program kullanilamaz (eski hesaplar etkilenmez).
+        "email_verify_required": not email_verified,
         "hashed_password": _hash_password(payload.password),
         "name": (payload.name or "").strip(),
         "phone": (payload.phone or "").strip(),
@@ -1030,6 +1069,30 @@ async def resend_verification(request: Request, user=Depends(get_current_user)):
         return {"message": "E-posta zaten doğrulanmış"}
     await _issue_email_verification(self_id, u["email"])
     return {"message": "Doğrulama bağlantısı tekrar gönderildi"}
+
+
+class ChangeUnverifiedEmailRequest(BaseModel):
+    email: EmailStr
+
+
+@api_router.post("/auth/change-unverified-email", response_model=UserOut)
+async def change_unverified_email(payload: ChangeUnverifiedEmailRequest, user=Depends(get_current_user)):
+    """Kayitta adresini yanlis yazan, dogrulamadan once duzeltebilsin."""
+    self_id = _self_id(user)
+    _rate_limit(f"change-email:user:{self_id}", 4, 3600)
+    u = await db.users.find_one({"user_id": self_id}, {"_id": 0})
+    if not u or not _email_pending(u):
+        raise HTTPException(status_code=400, detail="E-posta adresi yalnız doğrulamadan önce değiştirilebilir")
+    email = _normalize_email(payload.email)
+    await _reject_fake_email(email)
+    canonical = _canonical_email_key(email)
+    if await db.users.find_one({"user_id": {"$ne": self_id}, "$or": [{"email": email}, {"email_canonical": canonical}]}, {"_id": 0}):
+        raise HTTPException(status_code=409, detail="Bu e-posta zaten kayıtlı")
+    # Eski adrese gitmis baglanti yeni adresi dogrulamasin.
+    await db.email_verifications.delete_many({"user_id": self_id})
+    await db.users.update_one({"user_id": self_id}, {"$set": {"email": email, "email_canonical": canonical}})
+    await _issue_email_verification(self_id, email)
+    return _user_out({**u, "email": email})
 
 
 @api_router.post("/auth/login", response_model=AuthResponse)
@@ -1339,6 +1402,8 @@ class Company(BaseModel):
     # Ucretli "asistanla teklif" paketi -- sadece platform admini acar
     # (bkz. /admin/companies/{id}/asistan-paketi), CompanyCreate'de YOK.
     asistanPaketi: bool = False
+    # Ucretli 3B Tasarim eki -- sadece platform admini acar, CompanyCreate'de YOK.
+    tasarim3dPaketi: bool = False
     # Katalogdan eklenen kalemlerin alış fiyatı teklif maliyetine otomatik
     # geçsin mi (bkz. _apply_alis_maliyet). CompanyCreate'de YOK: tam-kayıt
     # PUT'u eski istemcilerde bunu sıfırlamasın diye ayrı uçtan değişir.
@@ -1970,6 +2035,14 @@ async def health():
     return {"status": "ok"}
 
 
+def _company_out(doc: Dict[str, Any], user: Dict[str, Any]) -> Company:
+    """3B Tasarim eki platform admininin kendi firmasinda hep acik gorunur."""
+    out = Company(**doc)
+    if (user.get("email") or "").strip().lower() in ADMIN_EMAILS:
+        out.tasarim3dPaketi = True
+    return out
+
+
 @api_router.get("/companies", response_model=List[Company])
 async def list_companies(user=Depends(get_current_user)):
     if user.get("is_staff") and user.get("staff_of_company_id"):
@@ -1978,7 +2051,7 @@ async def list_companies(user=Depends(get_current_user)):
         ).to_list(1000)
     else:
         docs = await db.companies.find({"userId": user["user_id"]}, {"_id": 0}).to_list(1000)
-    return [Company(**d) for d in docs]
+    return [_company_out(d, user) for d in docs]
 
 
 @api_router.post("/companies", response_model=Company)
@@ -1991,7 +2064,7 @@ async def create_company(payload: CompanyCreate, user=Depends(get_current_user))
 @api_router.get("/companies/{company_id}", response_model=Company)
 async def get_company(company_id: str, user=Depends(get_current_user)):
     doc = await _own_company(user, company_id)
-    return Company(**doc)
+    return _company_out(doc, user)
 
 
 @api_router.put("/companies/{company_id}", response_model=Company)
@@ -2008,7 +2081,7 @@ async def update_company(company_id: str, payload: CompanyCreate, user=Depends(g
             raise HTTPException(status_code=403, detail="Hizmet/Ürün Yapılandırıcı'yı sadece firma sahibi düzenleyebilir")
     updated = {**doc, **payload.dict(), "userId": user["user_id"], "updatedAt": utc_now_iso()}
     await db.companies.replace_one({"id": company_id, "userId": user["user_id"]}, updated)
-    return Company(**updated)
+    return _company_out(updated, user)
 
 
 class AlisOtoMaliyetUpdate(BaseModel):
@@ -2020,7 +2093,7 @@ async def set_alis_oto_maliyet(company_id: str, payload: AlisOtoMaliyetUpdate, u
     _require_manager(user)
     doc = await _own_company(user, company_id)
     await db.companies.update_one({"id": company_id, "userId": user["user_id"]}, {"$set": {"alisOtoMaliyet": payload.acik}})
-    return Company(**{**doc, "alisOtoMaliyet": payload.acik})
+    return _company_out({**doc, "alisOtoMaliyet": payload.acik}, user)
 
 
 @api_router.delete("/companies/{company_id}")
@@ -8055,6 +8128,7 @@ class AdminCustomerOut(BaseModel):
     albert_genau_claimed: bool = False
     zip_perde_enabled: bool = False
     asistan_paketi: bool = False
+    tasarim3d_paketi: bool = False
     created_at: Optional[str] = None
     subscription_active: bool = False
 
@@ -8085,7 +8159,7 @@ async def admin_list_customers(user=Depends(get_current_user)):
             continue
         company = await db.companies.find_one(
             {"userId": d["user_id"]},
-            {"_id": 0, "id": 1, "sirketAdi": 1, "albertGenauEnabled": 1, "albertGenauClaimed": 1, "zipPerdeEnabled": 1, "asistanPaketi": 1},
+            {"_id": 0, "id": 1, "sirketAdi": 1, "albertGenauEnabled": 1, "albertGenauClaimed": 1, "zipPerdeEnabled": 1, "asistanPaketi": 1, "tasarim3dPaketi": 1},
         )
         out.append(AdminCustomerOut(
             user_id=d["user_id"],
@@ -8098,6 +8172,7 @@ async def admin_list_customers(user=Depends(get_current_user)):
             albert_genau_claimed=bool((company or {}).get("albertGenauClaimed", False)),
             zip_perde_enabled=bool((company or {}).get("zipPerdeEnabled", False)),
             asistan_paketi=bool((company or {}).get("asistanPaketi", False)),
+            tasarim3d_paketi=bool((company or {}).get("tasarim3dPaketi", False)),
             created_at=d.get("createdAt"),
             subscription_active=_is_subscription_active(d),
         ))
@@ -8280,6 +8355,18 @@ async def admin_set_asistan_paketi(company_id: str, payload: AlbertGenauEnabledR
     if not result.matched_count:
         raise HTTPException(status_code=404, detail="Firma bulunamadı")
     return {"ok": True, "companyId": company_id, "asistanPaketi": bool(payload.enabled)}
+
+
+@api_router.patch("/admin/companies/{company_id}/tasarim3d-paketi")
+async def admin_set_tasarim3d_paketi(company_id: str, payload: AlbertGenauEnabledRequest, user=Depends(get_current_user)):
+    _require_admin(user)
+    result = await db.companies.update_one(
+        {"id": company_id},
+        {"$set": {"tasarim3dPaketi": bool(payload.enabled), "updatedAt": utc_now_iso()}},
+    )
+    if not result.matched_count:
+        raise HTTPException(status_code=404, detail="Firma bulunamadı")
+    return {"ok": True, "companyId": company_id, "tasarim3dPaketi": bool(payload.enabled)}
 
 
 @api_router.post("/admin/impersonate/{target_user_id}", response_model=ImpersonateResponse)
@@ -9806,29 +9893,32 @@ async def google_config():
 
 # ---- Google ile giriş ----
 @api_router.get("/auth/google/start")
-async def google_login_start(request: Request, redirect: str = Query(...), campaign: str = Query("")):
+async def google_login_start(request: Request, redirect: str = Query(...), campaign: str = Query(""), app: str = Query("")):
     if not GOOGLE_ENABLED:
         raise HTTPException(503, "Google ile giriş henüz yapılandırılmadı")
     if not _allowed_app_redirect(redirect):
         raise HTTPException(400, "Geçersiz dönüş adresi")
     _rate_limit(f"google-start:ip:{_client_ip(request)}", 30, 600)
-    state = _google_state("login", redirect, campaign=(campaign or "")[:40])
+    # iOS uygulaması app=ios gönderir; Google penceresi tarayıcıda açıldığı
+    # için User-Agent'tan tanınamaz. Bu girişte yeni hesap açılmaz (3.1.1).
+    state = _google_state("login", redirect, campaign=(campaign or "")[:40], no_signup=(app == "ios"))
     return RedirectResponse(_google_auth_url("login", state), status_code=302)
 
 
-async def _google_login_user(claims: Dict[str, Any], campaign: str = "") -> Dict[str, Any]:
+async def _google_login_user(claims: Dict[str, Any], campaign: str = "", allow_create: bool = True) -> Dict[str, Any]:
     email = _normalize_email(claims.get("email", ""))
     sub = str(claims.get("sub") or "")
     if not email or not sub or not claims.get("email_verified"):
         raise HTTPException(400, "Google hesabınızın e-posta adresi doğrulanmamış")
     return await _social_login_user(
         "google_sub", sub, email, (claims.get("name") or "").strip(),
-        claims.get("picture") or "", campaign, "Google",
+        claims.get("picture") or "", campaign, "Google", allow_create=allow_create,
     )
 
 
 async def _social_login_user(sub_field: str, sub: str, email: str, name: str,
-                             picture: str, campaign: str, provider: str) -> Dict[str, Any]:
+                             picture: str, campaign: str, provider: str,
+                             allow_create: bool = True) -> Dict[str, Any]:
     """Google/Apple girişinde ortak kullanıcı bul-bağla-oluştur akışı.
     email boş olabilir (Apple ikinci girişte e-posta göndermeyebilir); o
     durumda yalnızca daha önce bağlanmış hesap bulunabilir."""
@@ -9851,6 +9941,11 @@ async def _social_login_user(sub_field: str, sub: str, email: str, name: str,
             upd["picture"] = picture
         await db.users.update_one({"user_id": u["user_id"]}, {"$set": upd})
         return {**u, **upd}
+
+    # App Store 3.1.1: iOS uygulamasından gelen Apple/Google girişi yeni hesap
+    # açmaz; yalnızca mevcut bir hesaba giriş yapar.
+    if not allow_create:
+        raise HTTPException(403, IOS_NO_SIGNUP_MSG)
 
     domain = email.split("@")[-1]
     if domain in _BLOCKED_EMAIL_DOMAINS or any(domain.endswith("." + d) for d in _BLOCKED_EMAIL_DOMAINS):
@@ -9961,7 +10056,7 @@ async def apple_login(payload: AppleLoginRequest, request: Request):
     email = _normalize_email(claims.get("email", "")) if verified else ""
     u = await _social_login_user(
         "apple_sub", sub, email, (payload.fullName or "").strip()[:120], "",
-        (payload.campaign or "")[:40], "Apple",
+        (payload.campaign or "")[:40], "Apple", allow_create=not _ios_app_request.get(),
     )
     return AuthResponse(access_token=_make_access_token(u), user=_user_out(u))
 
@@ -10056,7 +10151,7 @@ async def google_oauth_callback(state: str = "", code: str = "", error: str = ""
 
     if purpose == "login":
         try:
-            u = await _google_login_user(claims, st.get("campaign", ""))
+            u = await _google_login_user(claims, st.get("campaign", ""), allow_create=not st.get("no_signup"))
         except HTTPException as e:
             return RedirectResponse(_with_query(redirect, google_error=str(e.detail)), status_code=302)
         raw = py_secrets.token_urlsafe(32)

@@ -4,6 +4,7 @@ import {
   Animated,
   Easing,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   StyleSheet,
   Switch,
@@ -21,6 +22,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { theme } from '@/src/lib/theme';
 import Cizim, { type CizimModeli, type CizimPaleti } from '@/src/components/albert/Cizim';
 import CizimEkle from '@/src/components/albert/CizimEkle';
+import Tasarim3D from '@/src/components/tasarim/Tasarim3D';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
@@ -300,6 +302,7 @@ export default function EditorScreen() {
     // rakamını TL teklife yazmak sessizce yanlış fiyat verirdi).
     let kurEksik = false;
     const names = pendingAlbertGenauItems.map((d) => d.urunAdi);
+    const hepsi3d = pendingAlbertGenauItems.every((d) => d.agCizim?.kind === '3d');
     const cur = paraBirimi === 'TL' ? 'TRY' : paraBirimi;
     const added = pendingAlbertGenauItems.map((data) => {
       // Albert Genau (fiyatlar yok): TL hesap teklifin birimine çevrilir.
@@ -361,6 +364,7 @@ export default function EditorScreen() {
     setExpandedItemId(sonId);
     clearPendingAlbertGenauItems();
     if (added.some((a) => a.yerineItemId)) { showToast(kurEksik ? 'Kur alınamadı, fiyat TL bırakıldı -- elle düzeltin' : 'Albert Genau kalemi güncellendi'); return; }
+    if (hepsi3d) { showToast('3B tasarım teklife eklendi, fiyatını girin'); return; }
     showToast(kurEksik
       ? 'Kur alınamadı, fiyat TL bırakıldı -- elle düzeltin'
       : `${names.every((n) => n === 'Zip Perde') ? 'Zip Perde' : 'Albert Genau'} kalemi eklendi`);
@@ -1232,6 +1236,7 @@ export default function EditorScreen() {
               onMoveUp={() => moveItem(it.id, 'up')}
               onMoveDown={() => moveItem(it.id, 'down')}
               zip={zipTable ? { table: zipTable, rates: zipRates, kar: zipKar, onKarChange: onZipKarChange, montajTl: zipMontajTl, onMontajChange: onZipMontajChange } : null}
+              tasarim3d={activeCompany?.tasarim3dPaketi ? { firma: activeCompany.sirketAdi, logo: activeCompany.logoBase64, onHata: showToast } : null}
               alisBirim={isManager && it.alisBirimFiyat != null ? it.alisBirimFiyat : null}
             />
             </Reveal>
@@ -1610,7 +1615,7 @@ function zipYakin(a: number, b: number) {
 
 function ItemCard({
   item, idx, currency, sistemTipleri, expanded, onToggleExpand, onChange, onRemove, onDuplicate, onOpenSystemPicker, onOpenSelectPicker, onUpdateSystemFieldValue, leaving,
-  canMoveUp, canMoveDown, onMoveUp, onMoveDown, zip, alisBirim,
+  canMoveUp, canMoveDown, onMoveUp, onMoveDown, zip, tasarim3d, alisBirim,
 }: {
   item: QuoteItemT;
   idx: number;
@@ -1630,11 +1635,14 @@ function ItemCard({
   onMoveUp?: () => void;
   onMoveDown?: () => void;
   zip?: { table: ZipPerdeTableT; rates: RatesT | null; kar: number; onKarChange: (pct: number) => void; montajTl: number; onMontajChange: (tl: number) => void } | null;
+  /** Ücretli 3B Tasarım eki açıksa dolu gelir. */
+  tasarim3d?: { firma: string; logo: string; onHata: (m: string) => void } | null;
   /** Birim alış fiyatı (yalnız yöneticiye verilir) -- satış fiyatının altında alış ve kâr gösterilir. */
   alisBirim?: number | null;
 }) {
   const { t, lang } = useLanguage();
   const [cizimAcik, setCizimAcik] = useState(false);
+  const [tasarimAcik, setTasarimAcik] = useState(false);
   // Çizim önizlemesi kalem kartının içinde duruyor, o yüzden uygulamanın kendi
   // temasını kullanır -- Albert Genau ekranındaki kırmızı-koyu palet burada
   // yabancı dururdu. Editör modalı tam ekran açıldığı için kendi koyu
@@ -2112,10 +2120,10 @@ function ItemCard({
         {item.agCizim ? (
           <>
             <Cizim model={item.agCizim} palet={cizimPaleti} caption="teklife eklenecek" />
-            {item.agCizim.kind !== 'zip' && (
+            {item.agCizim.kind !== 'zip' && (item.agCizim.kind !== '3d' || !!tasarim3d) && (
             <TouchableOpacity
               style={itemStyles.cizimBtn}
-              onPress={() => setCizimAcik(true)}
+              onPress={() => (item.agCizim?.kind === '3d' ? setTasarimAcik(true) : setCizimAcik(true))}
               testID={`item-${idx}-cizim-duzenle`}
             >
               <Ionicons name="create-outline" size={14} color={theme.colors.primary} />
@@ -2133,6 +2141,12 @@ function ItemCard({
             <Text style={itemStyles.cizimBtnYazi}>Teknik çizim ekle</Text>
           </TouchableOpacity>
         )}
+        {!item.agCizim && tasarim3d ? (
+          <TouchableOpacity style={itemStyles.cizimBtn} onPress={() => setTasarimAcik(true)} testID={`item-${idx}-tasarim3d`}>
+            <Ionicons name="cube-outline" size={15} color={theme.colors.primary} />
+            <Text style={itemStyles.cizimBtnYazi}>3B tasarım ekle</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       <CizimEkle
@@ -2141,6 +2155,38 @@ function ItemCard({
         onKaydet={(model) => { onChange({ agCizim: model }); setCizimAcik(false); }}
         onKapat={() => setCizimAcik(false)}
       />
+      {tasarim3d && tasarimAcik ? (
+        <Modal visible animationType="slide" onRequestClose={() => setTasarimAcik(false)}>
+          <SafeAreaView style={{ flex: 1, backgroundColor: '#1b2529' }}>
+            <TouchableOpacity
+              onPress={() => setTasarimAcik(false)}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 44 }}
+              accessibilityRole="button"
+              testID="tasarim3d-kapat"
+            >
+              <Ionicons name="close" size={20} color="#fff" />
+              <Text style={{ color: '#fff', fontSize: 15, fontWeight: '600' }}>Teklife dön</Text>
+            </TouchableOpacity>
+            <Tasarim3D
+              spec={item.agCizim?.kind === '3d' ? item.agCizim.spec : null}
+              render={item.agCizim?.kind === '3d' ? item.agCizim.render : null}
+              firma={tasarim3d.firma}
+              logo={tasarim3d.logo}
+              onHata={tasarim3d.onHata}
+              onEkle={({ cizim, kalem }) => {
+                // Elle yazılmış ad korunur; açıklama yalnız boşsa ya da önceki tasarımdan geldiyse yenilenir.
+                const onceki = item.agCizim?.kind === '3d';
+                onChange({
+                  agCizim: cizim,
+                  urunAdi: item.urunAdi || kalem.urunAdi,
+                  aciklama: !item.aciklama || onceki ? kalem.aciklama : item.aciklama,
+                });
+                setTasarimAcik(false);
+              }}
+            />
+          </SafeAreaView>
+        </Modal>
+      ) : null}
 
       {/* Per-item PDF cell preview */}
       {(item.mode === 'technical' || item.mode === 'manual') && (

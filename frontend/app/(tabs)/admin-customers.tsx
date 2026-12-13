@@ -188,6 +188,20 @@ export default function AdminCustomersScreen() {
     }
   };
 
+  const onToggleTasarim = async (c: AdminCustomerT, next: boolean) => {
+    if (!c.company_id || agBusyId) return;
+    setAgBusyId(c.user_id);
+    setCustomers((prev) => prev.map((x) => (x.user_id === c.user_id ? { ...x, tasarim3d_paketi: next } : x)));
+    try {
+      await api.adminSetTasarim3dPaketi(c.company_id, next);
+    } catch {
+      setCustomers((prev) => prev.map((x) => (x.user_id === c.user_id ? { ...x, tasarim3d_paketi: !next } : x)));
+      setError('3B Tasarım paketi güncellenemedi.');
+    } finally {
+      setAgBusyId('');
+    }
+  };
+
   const onToggleZipPerde = async (c: AdminCustomerT, next: boolean) => {
     if (!c.company_id || agBusyId) return;
     setAgBusyId(c.user_id);
@@ -406,6 +420,19 @@ export default function AdminCustomersScreen() {
                         trackColor={{ false: '#E2E8F0', true: theme.colors.primary }}
                         thumbColor="#fff"
                         testID={`asistan-toggle-${c.user_id}`}
+                      />
+                    </View>
+                  ) : null}
+                  {c.company_id ? (
+                    <View style={s.agRow}>
+                      <Text style={s.agLabel}>3B Tasarım paketi (ücretli)</Text>
+                      <Switch
+                        value={!!c.tasarim3d_paketi}
+                        onValueChange={(v) => onToggleTasarim(c, v)}
+                        disabled={agBusyId === c.user_id}
+                        trackColor={{ false: '#E2E8F0', true: theme.colors.primary }}
+                        thumbColor="#fff"
+                        testID={`tasarim3d-toggle-${c.user_id}`}
                       />
                     </View>
                   ) : null}

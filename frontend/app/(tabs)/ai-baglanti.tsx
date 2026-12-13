@@ -8,6 +8,8 @@ import { api } from '@/src/lib/api';
 import type { McpInfoT } from '@/src/lib/api';
 import { useApp } from '@/src/state/AppContext';
 import { themedStyles } from '@/src/components/motion';
+import ClaudeSteps from '@/src/components/ClaudeSteps';
+import CopyButton from '@/src/components/CopyButton';
 
 // Müşterinin kendi yapay zekâ asistanını (Claude, ChatGPT, Gemini) bağladığı
 // yer: adres, adım adım anlatım ve açık bağlantılar.
@@ -17,13 +19,7 @@ const GUIDES: { key: string; title: string; note: string; steps: string[] }[] = 
     key: 'claude',
     title: 'Claude',
     note: 'claude.ai (ücretsiz planda tek özel bağlantı eklenebiliyor)',
-    steps: [
-      'Bilgisayarda claude.ai adresine girin.',
-      'Ayarlar (ya da Özelleştir) → Bağlayıcılar (Connectors) bölümünü açın.',
-      '"Özel bağlayıcı ekle" (Add custom connector) seçeneğine basın.',
-      'Ad: Anında Teklif. Adres alanına yukarıdaki adresi yapıştırın.',
-      '"Bağlan" deyin; açılan sayfada Anında Teklif hesabınızla "İzin ver"e basın.',
-    ],
+    steps: [], // resimli anlatım: ClaudeSteps
   },
   {
     key: 'chatgpt',
@@ -153,6 +149,7 @@ export default function AiBaglantiScreen() {
                 {open === g.key ? (
                   <View style={{ gap: 8, marginTop: 8 }}>
                     <Text style={s.muted}>{g.note}</Text>
+                    {g.key === 'claude' ? <ClaudeSteps url={info.url} /> : null}
                     {g.steps.map((step, i) => (
                       <View key={step} style={s.stepRow}>
                         <Text style={s.stepNo}>{i + 1}</Text>
@@ -169,7 +166,12 @@ export default function AiBaglantiScreen() {
 
             <Text style={s.section}>3. Deneyin</Text>
             <View style={s.card}>
-              {EXAMPLES.map((e) => <Text key={e} style={s.example} selectable>“{e}”</Text>)}
+              {EXAMPLES.map((e, i) => (
+                <View key={e} style={s.exampleRow}>
+                  <Text style={[s.example, { flex: 1 }]} selectable>“{e}”</Text>
+                  <CopyButton text={e} testID={`copy-example-${i}`} />
+                </View>
+              ))}
               <Text style={s.muted}>Kaydetmeden önce asistanın gösterdiği özeti kontrol edin.</Text>
             </View>
 
@@ -221,6 +223,7 @@ const s = themedStyles(() => StyleSheet.create({
   stepRow: { flexDirection: 'row', gap: 10 },
   stepNo: { width: 18, fontSize: 13.5, fontWeight: '800', color: theme.colors.primary },
   stepText: { flex: 1, fontSize: 13.5, lineHeight: 19, color: theme.colors.text },
+  exampleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   example: { fontSize: 13.5, color: theme.colors.text, lineHeight: 20 },
   connRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   danger: { color: '#DC2626', fontWeight: '800', fontSize: 12.5 },

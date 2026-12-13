@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import { Image, LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import { AG } from './ag-kit';
 import type { ZipCizimModeli } from '@/src/lib/zip-cizim';
 import ZipCizim from '@/src/components/zip/ZipCizim';
+import type { Tasarim3dModeli } from '@/src/lib/tasarim3d';
 
 // ============================================================================
 // Teknik çizim -- üç ürün ailesi, tek renderer
@@ -79,6 +80,7 @@ export type Cephe = {
 };
 
 export type CizimModeli =
+  | Tasarim3dModeli
   | {
       kind: 'cephe';
       cepheler: Cephe[];
@@ -381,7 +383,7 @@ export default function Cizim({
 }) {
   const st = useMemo(() => stiller(palet), [palet]);
   const altBilgi = useMemo(() => {
-    if (!model || model.kind === 'zip') return undefined;
+    if (!model || model.kind === 'zip' || model.kind === '3d') return undefined;
     if (model.kind === 'cephe') {
       const kose = model.koseDikmesi
         ? ` · ${model.koseDikmesi} köşe dikmesi`
@@ -401,6 +403,16 @@ export default function Cizim({
   }, [model]);
 
   if (model?.kind === 'zip') return <ZipCizim model={model} />;
+  if (model?.kind === '3d') {
+    return (
+      <Image
+        source={{ uri: model.render || model.gorsel }}
+        style={{ width: '100%', aspectRatio: 1.5, borderRadius: 10 }}
+        resizeMode="cover"
+        accessibilityLabel="3B tasarım görseli"
+      />
+    );
+  }
 
   const kind = model?.kind ?? kindIpucu;
   const etiket = kind === 'modul' ? 'PLAN' : kind === 'giyotin' ? 'GİYOTİN' : 'CEPHE';

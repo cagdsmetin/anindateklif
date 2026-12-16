@@ -35,7 +35,7 @@ export const ZIP_RENK = {
   kahve: { ad: 'Kahve', hex: '#5a4a3d' },
 };
 
-// Sky zip perde kumaş kataloğu (iki seri). Renkler katalog görselinden okunmuştur; ekranda yaklaşık görünür.
+// Sky zip perde kumaş kataloğu 2025 (Copaco Serge 600 %6 ve Serge Ferrari). Renkler katalog görselinden okunmuştur; ekranda yaklaşık görünür.
 const BK = `s6 02-02 #f2f2f0|s6 108-112 #7d7878|s6 008-002 #d8d4cf|s6 117-117 #a4a4a3|s6 B118-118 #7f848a|s6 108-118 #525257|s6 B108-108 #80868d|s6 118-118 #414045|s6 030-030 #333238|s6 032-032 #908984|s6 60207 #c0c0c0|s6 113-113 #4f4444|s6 108-108 #63656b|s6 047-047 #474c53|s6 033-033 #797071|sf 92-50690 #fdfefe|sf 92-2043 #5f5757|sf 92-2167 #737880|sf 92-50265 #d0c3ac|sf W96-1103 #fbf1d7|sf W96-2047 #494e58|sf W96-8102 #fdfaf3|sf W96-2171 #bbbbc0|sf 96-8102 #fefefe|sf 96-2171 #b7babd|sf 96-1103 #fbf3d8|sf 86-2171 #b8bbbd|sf 92-2171 #b7babc|sf 86-2043 #5d5454|sf 92-51176 #413f44|sf 86-2135 #c3bbb5|sf 86-2047 #4d5057|sf 86-2167 #6f747c|sf 86-51176 #424145|sf 86-2044 #fdfcf9`;
-export const ZIP_SERI = { s6: 'Sky Screen · %6 açıklık', sf: 'Serge Ferrari' };
+export const ZIP_SERI = { s6: 'Serge 600 · %6 açıklık', sf: 'Serge Ferrari' };
 for (const t of BK.split('|')) { const [seri, kod, hex] = t.split(' '); ZIP_RENK[kod] = { ad: kod, hex, seri, marka: 'Sky' }; }

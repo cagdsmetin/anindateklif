@@ -3,10 +3,11 @@
 // Yapı bir ya da daha çok dikdörtgen modülden oluşur (yan yana, L, U). Modül 0 ana modüldür; ek modüller
 // bir modülün kenarına bağlanır. Bitişik kenarlarda cephe ve dikme üretilmez, köşe dikmeleri ortaklaşır.
 import * as THREE from 'three';
+import { OBJELER, objeYap } from './objeler.js';
 import { bioflexYapi, bioflexDikme } from './sistem-bioflex.js';
 import { dolguGiyotin } from './sistem-giyotin.js';
 import { dolguSurme, dolguSabit } from './sistem-surme.js';
-import { RAL_POPULER, CAMLAR, DOKULAR, ZIP_RENK } from './renkler.js';
+import { RAL_POPULER, CAMLAR, DOKULAR, ZIP_RENK, ZIP_SERI } from './renkler.js';
 
 export const DOLGULAR = {
   bos: 'Boş (açık)',
@@ -31,14 +32,16 @@ export const ORTULER = {
   kumas: 'Pergola tente kumaşı',
 };
 export const doluTavan = (o) => o === 'panel' || o === 'kompozit';
+export const ISIKLAR = { yok: 'Aydınlatma yok', serit: 'LED şerit', spot: 'Gömme spot', 'serit+spot': 'LED şerit + spot' };
+export const ISIK_RENK = { sicak: { ad: 'Sıcak beyaz (3000 K)', hex: '#ffc27e' }, notr: { ad: 'Gün ışığı (4000 K)', hex: '#ffe2bd' }, soguk: { ad: 'Soğuk beyaz (6000 K)', hex: '#eef3ff' } };
 
 const TABAN = {
   sistem: 'camTavan', ad: '', musteri: '', en: 6, derinlik: 4, h1: 2.5, h2: 3.0,
   cati: 'tek', montaj: 'duvar', ortu: 'camSabit',
   cephe: { on: 'bos', arka: 'bos', sol: 'bos', sag: 'bos' },
   renk: RAL_POPULER[0].hex, renkAd: RAL_POPULER[0].ad, doku: 'ince',
-  camTip: 'seffaf', tavanCam: 'seffaf', zipRenk: 'antrasit',
-  cam: '4+12+4 temperli ısıcam', maxAks: 3.5, ekler: [],
+  camTip: 'seffaf', tavanCam: 'seffaf', zipRenk: '030-030',
+  cam: '4+12+4 temperli ısıcam', maxAks: 3.5, ekler: [], yon: 'z', isik: 'yok', isikRenk: 'sicak', binalar: [], duvarlar: [], objeler: [],
 };
 
 export const SISTEMLER = {
@@ -68,9 +71,17 @@ function modulNorm(m, ortu) {
   if ((ortu === 'lamel' || ortu === 'kumas') && m.cati === 'besik') m.cati = 'duz';
   if (ortu === 'lamel') m.cati = 'duz';
   if (m.cati === 'duz') m.h2 = m.h1;
+  if (m.yon !== 'x') m.yon = 'z';
   if (m.h2 < m.h1) m.h2 = m.h1;
-  m.cephe = { on: 'bos', arka: 'bos', sol: 'bos', sag: 'bos', ...(m.cephe || {}) };
-  for (const k of ['on', 'arka', 'sol', 'sag']) if (!DOLGULAR[m.cephe[k]]) m.cephe[k] = 'bos';
+  m.cephe = { on: 'bos', arka: 'bos', sol: 'bos', sag: 'bos', pah: 'bos', ...(m.cephe || {}) };
+  for (const k of ['on', 'arka', 'sol', 'sag', 'pah']) if (!DOLGULAR[m.cephe[k]]) m.cephe[k] = 'bos';
+  if (m.cephe.pah === 'duvar') m.cephe.pah = 'bos';
+  // pahlı (açılı) köşe: kose + x yönünde a, z yönünde b metre kesilir; bioklimatik lamel dikdörtgen kalır
+  const p = m.pah;
+  if (p && PAH_KOSE[p.kose] && ortu !== 'lamel') m.pah = { kose: p.kose, a: sayi(p.a, 0.2, m.en - 0.3, 1), b: sayi(p.b, 0.2, m.derinlik - 0.3, 1) };
+  else delete m.pah;
+  // tavan zip perde: çatı üstünde, arka kasadan öne doğru açılan yatay zip; kapalı çatılarda anlamsız
+  if (m.tavanZip && !doluTavan(ortu)) m.tavanZip = true; else delete m.tavanZip;
   return m;
 }
 export function normalize(s) {
@@ -83,31 +94,42 @@ export function normalize(s) {
   if (!CAMLAR[s.camTip]) s.camTip = 'seffaf';
   if (!CAMLAR[s.tavanCam]) s.tavanCam = 'seffaf';
   if (!DOKULAR[s.doku]) s.doku = 'ince';
-  if (!ZIP_RENK[s.zipRenk]) s.zipRenk = 'antrasit';
-  s.ekler = (Array.isArray(s.ekler) ? s.ekler : []).slice(0, 11).map((e, j) => {
-    e = modulNorm({ ...e }, s.ortu);
+  if (!ZIP_RENK[s.zipRenk]) s.zipRenk = '030-030';
+  if (!ISIKLAR[s.isik]) s.isik = 'yok';
+  if (!ISIK_RENK[s.isikRenk]) s.isikRenk = 'sicak';
+  const dizi = (v, n) => (Array.isArray(v) ? v : []).slice(0, n);
+  s.binalar = dizi(s.binalar, 20).map((b) => ({ x: sayi(b.x, -300, 300, 0), z: sayi(b.z, -300, 300, 0), en: sayi(b.en, 1, 200, 10), derinlik: sayi(b.derinlik, 1, 200, 8), h: sayi(b.h, 2, 60, 6) }));
+  s.duvarlar = dizi(s.duvarlar, 40).map((d) => ({ x1: sayi(d.x1, -300, 300, 0), z1: sayi(d.z1, -300, 300, 0), x2: sayi(d.x2, -300, 300, 1), z2: sayi(d.z2, -300, 300, 0), h: sayi(d.h, 0.3, 15, 2.5), k: sayi(d.k, 0.08, 1, 0.2) })).filter((d) => Math.hypot(d.x2 - d.x1, d.z2 - d.z1) > 0.15);
+  s.objeler = dizi(s.objeler, 60).filter((o) => OBJELER[o.tip]).map((o) => ({ tip: o.tip, x: sayi(o.x, -300, 300, 0), z: sayi(o.z, -300, 300, 0), aci: sayi(o.aci, -720, 720, 0) }));
+  s.ekler = (Array.isArray(s.ekler) ? s.ekler : []).slice(0, 15).map((e, j) => {
+    if (!ORTULER[e.ortu]) e.ortu = s.ortu;
+    e = modulNorm({ ...e }, e.ortu);
+    e.kay = sayi(e.kay, -30, 30, 0);
+    if (Number.isFinite(+e.x) && Number.isFinite(+e.z) && e.x !== null && e.z !== null) { e.x = sayi(e.x, -300, 300, 0); e.z = sayi(e.z, -300, 300, 0); } else { delete e.x; delete e.z; }
     if (!['sol', 'sag', 'arka', 'on'].includes(e.bag)) e.bag = 'sol';
     e.ana = Math.min(j, Math.max(0, Math.round(+e.ana || 0)));
-    if (e.hiza !== 'son') e.hiza = 'bas';
+    if (!['bas', 'son', 'orta'].includes(e.hiza)) e.hiza = 'bas';
     return e;
   });
   return s;
 }
 
-/** Modüllerin dünyadaki yerleri. bag: ana modülün hangi kenarına; hiza: bas = küçük koordinat ucu, son = büyük. */
+/** Modüllerin dünyadaki yerleri. bag: ana modülün hangi kenarına; hiza: bas = küçük koordinat ucu, son = büyük, orta = ortalı. */
 export function moduller(s) {
-  const L = [{ i: 0, x: 0, z: 0, en: s.en, derinlik: s.derinlik, h1: s.h1, h2: s.h2, cati: s.cati, cephe: s.cephe }];
+  const L = [{ i: 0, x: 0, z: 0, en: s.en, derinlik: s.derinlik, h1: s.h1, h2: s.h2, cati: s.cati, cephe: s.cephe, yon: s.yon, ortu: s.ortu, pah: s.pah, tavanZip: s.tavanZip }];
+  const hz = (e, a, b) => (e.hiza === 'son' ? a + b : e.hiza === 'orta' ? a + b / 2 : a);
   for (const e of s.ekler || []) {
     const p = L[Math.min(e.ana, L.length - 1)];
     let x, z;
-    if (e.bag === 'sol' || e.bag === 'sag') {
+    if (Number.isFinite(e.x) && Number.isFinite(e.z)) { x = e.x; z = e.z; } // planda serbest konum
+    else if (e.bag === 'sol' || e.bag === 'sag') {
       x = e.bag === 'sol' ? p.x + p.en : p.x - e.en;
-      z = e.hiza === 'son' ? p.z + p.derinlik - e.derinlik : p.z;
+      z = hz(e, p.z, p.derinlik - e.derinlik) + (e.kay || 0);
     } else {
       z = e.bag === 'arka' ? p.z + p.derinlik : p.z - e.derinlik;
-      x = e.hiza === 'son' ? p.x + p.en - e.en : p.x;
+      x = hz(e, p.x, p.en - e.en) - (e.kay || 0);
     }
-    L.push({ i: L.length, x, z, en: e.en, derinlik: e.derinlik, h1: e.h1, h2: e.h2, cati: e.cati, cephe: e.cephe });
+    L.push({ i: L.length, x, z, en: e.en, derinlik: e.derinlik, h1: e.h1, h2: e.h2, cati: e.cati, cephe: e.cephe, yon: e.yon, ortu: e.ortu || s.ortu, pah: e.pah, tavanZip: e.tavanZip });
   }
   return L;
 }
@@ -133,6 +155,7 @@ const KARSI = { on: 'arka', arka: 'on', sol: 'sag', sag: 'sol' };
 /** Kenarın başka modülle bitişik aralıkları, u cinsinden. */
 export function ortaklar(mods, m, yuz) {
   const k = kenar(m, yuz), L = [];
+  if (!k) return L;
   for (const o of mods) {
     if (o === m) continue;
     const q = kenar(o, KARSI[yuz]);
@@ -154,6 +177,67 @@ export function yuzNokta(m, yuz, u) {
   if (yuz === 'sol') return [m.x + m.en, m.z + u];
   return [m.x, m.z + m.derinlik - u];
 }
+
+// ---------- pahlı köşe ----------
+export const PAH_KOSE = { onSol: 'Ön sol', onSag: 'Ön sağ', arkaSol: 'Arka sol', arkaSag: 'Arka sağ' };
+/** Kesilen köşenin iki ucu (dünya): p1 ön/arka kenarda, p2 sol/sağ kenarda. */
+export function pahNoktalar(m) {
+  const { x, z, en: W, derinlik: D, pah: p } = m;
+  if (!p) return null;
+  return {
+    onSol: { c: [x + W, z], p1: [x + W - p.a, z], p2: [x + W, z + p.b], y1: 'on', y2: 'sol' },
+    onSag: { c: [x, z], p1: [x + p.a, z], p2: [x, z + p.b], y1: 'on', y2: 'sag' },
+    arkaSol: { c: [x + W, z + D], p1: [x + W - p.a, z + D], p2: [x + W, z + D - p.b], y1: 'arka', y2: 'sol' },
+    arkaSag: { c: [x, z + D], p1: [x + p.a, z + D], p2: [x, z + D - p.b], y1: 'arka', y2: 'sag' },
+  }[p.kose];
+}
+/** Köşe kesildiği için kenardan düşen aralık (u cinsinden). */
+export function kesikler(m, yuz) {
+  const p = m.pah; if (!p) return [];
+  const W = m.en, D = m.derinlik;
+  const t = {
+    onSol: { on: [W - p.a, W], sol: [0, p.b] }, onSag: { on: [0, p.a], sag: [D - p.b, D] },
+    arkaSol: { arka: [0, p.a], sol: [D - p.b, D] }, arkaSag: { arka: [W - p.a, W], sag: [0, p.b] },
+  }[p.kose][yuz];
+  return t ? [t] : [];
+}
+/** Modülün plan çokgeni (dünya). */
+export function modulPoligon(m) {
+  const { x, z, en: W, derinlik: D } = m, pn = pahNoktalar(m);
+  const K = [['onSag', [x, z]], ['onSol', [x + W, z]], ['arkaSol', [x + W, z + D]], ['arkaSag', [x, z + D]]];
+  const r = [];
+  for (const [k, c] of K) {
+    if (!pn || m.pah.kose !== k) { r.push(c); continue; }
+    r.push(...(k === 'onSol' || k === 'arkaSag' ? [pn.p1, pn.p2] : [pn.p2, pn.p1]));
+  }
+  return r;
+}
+export const modulAlan = (m) => m.en * m.derinlik - (m.pah ? (m.pah.a * m.pah.b) / 2 : 0);
+/** Kenarın bina ya da duvara dayanan aralıkları (u cinsinden): dikme ve cephe konmaz. */
+export function engeller(s, m, yuz) {
+  const k = kenar(m, yuz); if (!k) return [];
+  const yatay = yuz === 'on' || yuz === 'arka', L = [], tol = 0.06;
+  const ekle = (v, a, b, t = 0) => {
+    if (Math.abs(v - k.v) > t + tol) return;
+    const p = Math.max(k.a, a), q = Math.min(k.b, b);
+    if (q - p > 0.05) { const u0 = k.u(p), u1 = k.u(q); L.push([Math.min(u0, u1), Math.max(u0, u1)]); }
+  };
+  for (const b of s.binalar || []) {
+    if (yatay) { ekle(b.z, b.x, b.x + b.en); ekle(b.z + b.derinlik, b.x, b.x + b.en); }
+    else { ekle(b.x, b.z, b.z + b.derinlik); ekle(b.x + b.en, b.z, b.z + b.derinlik); }
+  }
+  for (const d of s.duvarlar || []) {
+    if (yatay && Math.abs(d.z2 - d.z1) < 1e-3) ekle((d.z1 + d.z2) / 2, Math.min(d.x1, d.x2), Math.max(d.x1, d.x2), d.k / 2);
+    if (!yatay && Math.abs(d.x2 - d.x1) < 1e-3) ekle((d.x1 + d.x2) / 2, Math.min(d.z1, d.z2), Math.max(d.z1, d.z2), d.k / 2);
+  }
+  return L.sort((p, q) => p[0] - q[0]);
+}
+/** Kenarın dikme ve cephe alan açık aralıkları: bitişik modül, bina/duvar ve kesik köşe düşülür. */
+export function acikAraliklar(s, mods, m, yuz) {
+  const L = yuz === 'on' || yuz === 'arka' ? m.en : m.derinlik;
+  return serbestler(L, [...ortaklar(mods, m, yuz), ...engeller(s, m, yuz), ...kesikler(m, yuz)].sort((p, q) => p[0] - q[0]));
+}
+const kapali = (L, ara) => ara.reduce((t, [a, b]) => t + b - a, 0) > L - 0.05;
 
 export function catiH(s, z) {
   const { h1, h2, derinlik: D, cati } = s;
@@ -185,7 +269,19 @@ export function yuzler(s) {
     { ad: 'sol', L: D, rot: -Math.PI / 2, org: [W, 0, 0], top: (u) => catiH(s, u) },
     { ad: 'arka', L: W, rot: Math.PI, org: [W, 0, D], top: () => catiH(s, D) },
     { ad: 'sag', L: D, rot: Math.PI / 2, org: [0, 0, D], top: (u) => catiH(s, D - u) },
+    ...(s.pah ? [pahYuzu(s)] : []),
   ];
+}
+// kesik köşenin cephesi: yerel x kenar boyunca, +z içeri
+function pahYuzu(s) {
+  const pn = pahNoktalar({ ...s, x: 0, z: 0 });
+  let [a, b] = [pn.p1, pn.p2];
+  const ic = (p, q) => { const dx = q[0] - p[0], dz = q[1] - p[1], th = Math.atan2(-dz, dx); return [Math.sin(th), Math.cos(th), th]; };
+  let [nx, nz, th] = ic(a, b);
+  const cx = s.en / 2 - a[0], cz = s.derinlik / 2 - a[1];
+  if (nx * cx + nz * cz < 0) { [a, b] = [b, a]; [nx, nz, th] = ic(a, b); }
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  return { ad: 'pah', L, rot: th, org: [a[0], 0, a[1]], top: (u) => catiH(s, a[1] + ((b[1] - a[1]) * u) / L), pah: true };
 }
 
 // ---------- yardımcılar ----------
@@ -254,7 +350,7 @@ function dolguZip(Lb, H, M) {
   const g = new THREE.Group();
   g.add(kutu(Lb, 0.13, 0.13, M.frame, Lb / 2, H - 0.065, 0));
   const kumas = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), M.zip);
-  kumas.renderOrder = 1;
+  kumas.renderOrder = 3;
   const bar = kutu(Lb, 0.05, 0.05, M.frame, Lb / 2, 0, 0);
   g.add(kumas, bar);
   const ust = H - 0.13;
@@ -324,7 +420,7 @@ const m_ = (v) => m(v);
 export function olustur(s, M) {
   s = normalize(s);
   const root = new THREE.Group();
-  const anim = { surme: [], giyotin: [], katlanir: [], zip: [], tavan: [] };
+  const anim = { surme: [], giyotin: [], katlanir: [], zip: [], tavan: [], tavanZip: [] };
   const olcu = new THREE.Group();
   const mods = moduller(s);
   const perg = pergolaMi(s);
@@ -335,24 +431,28 @@ export function olustur(s, M) {
   // duvar kenarları (dünya): üzerlerine dikme konmaz
   const duvarlar = [];
   for (const md of mods) for (const y of ['on', 'arka', 'sol', 'sag']) {
+    for (const [a, b] of engeller(s, md, y)) duvarlar.push([yuzNokta(md, y, a), yuzNokta(md, y, b)]); // bina / duvar dayanağı
     if (md.cephe[y] !== 'duvar') continue;
-    const L = y === 'on' || y === 'arka' ? md.en : md.derinlik;
-    for (const [a, b] of serbestler(L, ortaklar(mods, md, y))) duvarlar.push([yuzNokta(md, y, a), yuzNokta(md, y, b)]);
+    for (const [a, b] of acikAraliklar(s, mods, md, y)) duvarlar.push([yuzNokta(md, y, a), yuzNokta(md, y, b)]);
   }
   const duvarUstu = (x, z) => duvarlar.some(([[ax, az], [bx, bz]]) => Math.abs((bx - ax) * (z - az) - (bz - az) * (x - ax)) < 1e-6 && x >= Math.min(ax, bx) - 1e-4 && x <= Math.max(ax, bx) + 1e-4 && z >= Math.min(az, bz) - 1e-4 && z <= Math.max(az, bz) + 1e-4);
 
   // dikmeler dünya koordinatında tutulur; iki modülün köşe dikmesi yakınsa ortadaki tek dikmeye iner
   const dikmeler = [];
   const bilgiler = [];
+  const lambalar = [], isikBilgi = { metre: 0, spot: 0 };
   let P0 = 0.12, BH0 = 0.16;
 
   for (const md of mods) {
-    const ms = { ...s, en: md.en, derinlik: md.derinlik, h1: md.h1, h2: md.h2, cati: md.cati, cephe: md.cephe };
-    ms.montaj = md.cephe.arka === 'duvar' && !ortaklar(mods, md, 'arka').length ? 'duvar' : 'serbest';
+    const ms = { ...s, en: md.en, derinlik: md.derinlik, h1: md.h1, h2: md.h2, cati: md.cati, cephe: md.cephe, yon: md.yon, ortu: md.ortu, pah: md.pah, tavanZip: md.tavanZip };
+    ms.montaj = (md.cephe.arka === 'duvar' && !ortaklar(mods, md, 'arka').length) || kapali(md.en, engeller(s, md, 'arka')) ? 'duvar' : 'serbest';
     const W = ms.en, D = ms.derinlik;
-    const bio = s.ortu === 'lamel' ? bioflexYapi({ W, D, H: ms.h1, montaj: ms.montaj }, M) : null;
-    const P = bio ? bio.bilgi.P : perg ? 0.15 : 0.12;
-    const BH = bio ? bio.bilgi.BH : perg ? 0.24 : 0.16;
+    const capraz = ms.yon === 'x';
+    const bio = ms.ortu === 'lamel' ? bioflexYapi(capraz ? { W: D, D: W, H: ms.h1, montaj: ms.montaj } : { W, D, H: ms.h1, montaj: ms.montaj }, M) : null;
+    if (bio && capraz) { bio.g.rotation.y = Math.PI / 2; bio.g.position.z = D; } // lameller derinlik boyunca
+    if (bio) bio.bilgi.boy = (capraz ? D : W) / bio.bilgi.nb - 0.3;
+    const P = bio ? bio.bilgi.P : pergolaMi(ms) ? 0.15 : 0.12;
+    const BH = bio ? bio.bilgi.BH : pergolaMi(ms) ? 0.24 : 0.16;
     if (md.i === 0) { P0 = P; BH0 = BH; }
     const g = new THREE.Group();
     g.position.set(md.x, 0, md.z);
@@ -363,17 +463,19 @@ export function olustur(s, M) {
     pad.receiveShadow = true; pad.name = 'cevre'; g.add(pad);
 
     const YZ = yuzler(ms);
-    const aks = {}, cepheBilgi = {}, ortak = {};
+    const aks = {}, cepheBilgi = {}, ortak = {}, engel = {};
+    let pahFg = null;
     const maxH = Math.max(ms.h1, ms.h2);
 
     for (const y of YZ) {
       const tip = ms.cephe[y.ad];
-      const ort = ortaklar(mods, md, y.ad);
-      ortak[y.ad] = ort;
-      const aralik = serbestler(y.L, ort);
+      ortak[y.ad] = ortaklar(mods, md, y.ad);
+      engel[y.ad] = y.pah ? [] : engeller(s, md, y.ad);
+      const aralik = y.pah ? [[0, y.L]] : acikAraliklar(s, mods, md, y.ad);
       const fg = new THREE.Group();
       fg.position.set(...y.org); fg.rotation.y = y.rot;
       g.add(fg);
+      if (y.pah) pahFg = fg;
       if (tip === 'duvar') {
         for (const [a, b] of aralik) {
           const uz = tek ? b - a + 2.4 : b - a, hW = maxH + 0.9;
@@ -388,11 +490,12 @@ export function olustur(s, M) {
         const len = b - a, na = aksSayisi(ms, y.ad, len);
         n += na; Ls += len;
         // dikmeler
-        const araDikme = y.ad === 'on' || y.ad === 'arka' || tip !== 'bos' || (!perg && D > 6.5);
+        const araDikme = y.ad === 'on' || y.ad === 'arka' || tip !== 'bos' || (!pergolaMi(ms) && D > 6.5);
         for (let i = 0; i <= na; i++) {
           if (!araDikme && i > 0 && i < na) continue;
           const u = a + (i * len) / na;
-          const lx = y.org[0] + Math.cos(y.rot) * u, lz = y.org[2] - Math.sin(y.rot) * u;
+          let lx = y.org[0] + Math.cos(y.rot) * u, lz = y.org[2] - Math.sin(y.rot) * u;
+          if (y.pah) { lx += Math.sin(y.rot) * P * 0.5; lz += Math.cos(y.rot) * P * 0.5; } // açılı kenarda dikme içeri
           if (duvarUstu(md.x + lx, md.z + lz)) continue;
           const cx = Math.min(W - P / 2, Math.max(P / 2, lx)), cz = Math.min(D - P / 2, Math.max(P / 2, lz));
           const wx = md.x + cx, wz = md.z + cz;
@@ -471,12 +574,12 @@ export function olustur(s, M) {
     const roofG = new THREE.Group();
     g.add(roofG);
     const camM = M.tavanCam || M.glass;
-    if (s.ortu === 'camSabit' || s.ortu === 'camSurme' || doluTavan(s.ortu)) {
+    if (ms.ortu === 'camSabit' || ms.ortu === 'camSurme' || doluTavan(ms.ortu)) {
       const nr = Math.max(2, Math.ceil(W / 0.75));
       const xs = Array.from({ length: nr + 1 }, (_, i) => (i * W) / nr);
       for (const [z0, z1] of profil(ms)) {
         const y0 = catiH(ms, z0), y1 = catiH(ms, z1);
-        if (!doluTavan(s.ortu)) {
+        if (!doluTavan(ms.ortu)) {
           for (const x of xs) {
             const cx = Math.min(W - 0.03, Math.max(0.03, x));
             roofG.add(cubuk([cx, y0 + 0.05, z0], [cx, y1 + 0.05, z1], 0.06, 0.1, M.frame));
@@ -485,7 +588,7 @@ export function olustur(s, M) {
         const dz = z1 - z0, dy = y1 - y0, len = Math.hypot(dz, dy);
         const ang = -Math.atan2(dy, dz);
         const u = new THREE.Vector3(0, dy / len, dz / len);
-        if (s.ortu === 'panel') {
+        if (ms.ortu === 'panel') {
           const pn = kutu(W + 0.1, 0.06, len + 0.05, M.panel, W / 2, (y0 + y1) / 2 + 0.03, (z0 + z1) / 2);
           pn.rotation.x = ang; roofG.add(pn);
           const nrib = Math.ceil(W / 0.333);
@@ -495,7 +598,7 @@ export function olustur(s, M) {
           }
           continue;
         }
-        if (s.ortu === 'kompozit') { // düz yüzeyli alüminyum kompozit levha, 125 cm'de bir derz
+        if (ms.ortu === 'kompozit') { // düz yüzeyli alüminyum kompozit levha, 125 cm'de bir derz
           const kp = M.kompozit || M.panel;
           const pn = kutu(W + 0.08, 0.05, len + 0.04, kp, W / 2, (y0 + y1) / 2 + 0.03, (z0 + z1) / 2);
           pn.rotation.x = ang; roofG.add(pn);
@@ -505,19 +608,19 @@ export function olustur(s, M) {
         }
         for (let i = 0; i < nr; i++) {
           const xa = xs[i] + 0.03, xb = xs[i + 1] - 0.03, bw = xb - xa;
-          const parca = s.ortu === 'camSurme' ? 3 : 1;
+          const parca = ms.ortu === 'camSurme' ? 3 : 1;
           const pl = len / parca;
           for (let k = 0; k < parca; k++) {
             const geo = new THREE.PlaneGeometry(bw, pl * 1.02);
             geo.rotateX(-Math.PI / 2);
             const mesh = new THREE.Mesh(geo, camM); mesh.renderOrder = 2;
             const zc = z0 + (dz * (k + 0.5)) / parca, yc = y0 + (dy * (k + 0.5)) / parca + 0.11;
-            const off = s.ortu === 'camSurme' && k < parca - 1 ? -0.03 * (parca - 1 - k) : 0;
+            const off = ms.ortu === 'camSurme' && k < parca - 1 ? -0.03 * (parca - 1 - k) : 0;
             const base = new THREE.Vector3(xa + bw / 2, yc + off, zc);
             mesh.position.copy(base);
             mesh.rotation.x = ang;
             roofG.add(mesh);
-            if (s.ortu === 'camSurme' && k < parca - 1) {
+            if (ms.ortu === 'camSurme' && k < parca - 1) {
               const dist = (parca - 1 - k) * pl * 0.94;
               anim.tavan.push((t) => mesh.position.copy(base).addScaledVector(u, t * dist));
             }
@@ -527,7 +630,7 @@ export function olustur(s, M) {
     } else if (bio) {
       roofG.add(bio.g);
       anim.tavan.push(bio.upd);
-    } else if (s.ortu === 'kumas') {
+    } else if (ms.ortu === 'kumas') {
       const nb = Math.max(1, Math.ceil(W / 4.5 - 1e-6));
       const bw = W / nb;
       for (let j = 1; j < nb; j++) {
@@ -561,16 +664,116 @@ export function olustur(s, M) {
       anim.tavan.push(upd);
     }
 
+    // ---------- aydınlatma ----------
+    if (s.isik !== 'yok') {
+      const ust = (z) => (bio ? ms.h1 - 0.24 : catiH(ms, z) - BH - 0.004);
+      const ic = bio ? 0.2 : P + 0.03;
+      let metre = 0, spot = 0;
+      if (s.isik.includes('serit')) { // kirişlerin iç alt kenarında sürekli şerit
+        const L = [[ic, ic, W - ic, ic], [W - ic, ic, W - ic, D - ic], [W - ic, D - ic, ic, D - ic], [ic, D - ic, ic, ic]];
+        for (const [x0, z0, x1, z1] of L) {
+          g.add(cubuk([x0, ust(z0) - 0.006, z0], [x1, ust(z1) - 0.006, z1], 0.022, 0.01, M.ledSerit || M.led));
+          metre += Math.hypot(x1 - x0, z1 - z0);
+        }
+      }
+      if (s.isik.includes('spot')) { // tavan altında ızgara
+        const nx = Math.max(1, Math.round((W - 2 * ic) / 1.5)), nz = Math.max(1, Math.round((D - 2 * ic) / 1.5));
+        const sg = new THREE.CylinderGeometry(0.04, 0.04, 0.012, 16);
+        for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) {
+          const x = ic + ((a + 0.5) * (W - 2 * ic)) / nx, z = ic + ((b + 0.5) * (D - 2 * ic)) / nz;
+          const sm = new THREE.Mesh(sg, M.ledSpot || M.led); sm.position.set(x, ust(z) - 0.006, z); g.add(sm); spot++;
+        }
+      }
+      // aydınlatma etkisi: modül başına bir iki nokta ışık (gölgesiz)
+      const nl = Math.max(W, D) > 4.5 ? 2 : 1;
+      for (let k = 0; k < nl; k++) {
+        const t = (k + 0.5) / nl, x = W >= D ? W * t : W / 2, z = W >= D ? D / 2 : D * t;
+        const l = new THREE.PointLight(ISIK_RENK[s.isikRenk].hex, 0, Math.max(W, D) * 2.2, 1.6);
+        l.position.set(x, ust(z) - 0.25, z); l.userData.alan = (W * D) / nl; g.add(l); lambalar.push(l);
+      }
+      isikBilgi.metre += metre; isikBilgi.spot += spot;
+    }
+
+    // tavan zip perde: arkadaki kasadan çıkan kumaş yan raylarda öne doğru kayar (t=1 toplu)
+    if (ms.tavanZip) {
+      const yuk = BH + 0.06, kz = D - 0.09, ray = 0.06;
+      const y = (z) => catiH(ms, z) + yuk;
+      const kasa = kutu(W, 0.16, 0.16, M.frame, W / 2, y(kz) + 0.03, kz); g.add(kasa);
+      for (const x of [ray / 2, W - ray / 2]) g.add(cubuk([x, y(0.04), 0.04], [x, y(kz), kz], ray, 0.07, M.frame));
+      const kumas = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), M.zip); kumas.renderOrder = 3; g.add(kumas);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(W - ray * 2, 0.05, 0.07), M.frame); g.add(bar);
+      const z0 = 0.06, Lz = kz - 0.08 - z0;
+      const upd = (t) => {
+        const uc = z0 + Lz * t, b0 = kz - 0.08, ln = b0 - uc;
+        const ya = y(uc), yb = y(b0), boy = Math.hypot(ln, yb - ya);
+        kumas.visible = ln > 0.03;
+        kumas.scale.set(W - ray * 2, Math.max(0.01, boy), 1);
+        kumas.position.set(W / 2, (ya + yb) / 2 - 0.01, (uc + b0) / 2);
+        kumas.rotation.set(-Math.PI / 2 + Math.atan2(ya - yb, ln), 0, 0);
+        bar.position.set(W / 2, ya, uc);
+      };
+      upd(0); anim.tavanZip.push(upd);
+    }
+
+    // açılı köşe: modülün tüm parçaları kesik doğrusunda kırpılır, kesik boyunca kiriş eklenir
+    if (md.pah) {
+      const pn = pahNoktalar(md), [a, b] = [pn.p1, pn.p2];
+      let nx = a[1] - b[1], nz = b[0] - a[0]; const l = Math.hypot(nx, nz); nx /= l; nz /= l;
+      if (nx * (md.x + W / 2 - a[0]) + nz * (md.z + D / 2 - a[1]) < 0) { nx = -nx; nz = -nz; }
+      const pl = new THREE.Plane(new THREE.Vector3(nx, 0, nz), -(nx * a[0] + nz * a[1]) + 0.001);
+      const kopya = new Map();
+      const kl = (m0) => {
+        if (!kopya.has(m0)) {
+          const c = m0.clone(); c.clippingPlanes = [pl]; c.clipShadows = true;
+          c.onBeforeCompile = m0.onBeforeCompile; c.customProgramCacheKey = m0.customProgramCacheKey;
+          c.userData = { ...m0.userData, kaynak: m0.userData.kaynak || m0 };
+          kopya.set(m0, c);
+        }
+        return kopya.get(m0);
+      };
+      const gez = (o) => { if (o === pahFg) return; if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(kl) : kl(o.material); o.children.forEach(gez); };
+      gez(g);
+      if (!bio) {
+        const la = [a[0] - md.x, a[1] - md.z], lb = [b[0] - md.x, b[1] - md.z], ic = [nx * P / 2, nz * P / 2];
+        g.add(cubuk([la[0] + ic[0], catiH(ms, la[1]) - BH / 2, la[1] + ic[1]], [lb[0] + ic[0], catiH(ms, lb[1]) - BH / 2, lb[1] + ic[1]], P, BH, M.frame));
+      }
+    }
+
     const og = olculer(ms, md, mods);
     og.position.set(md.x, 0, md.z);
     olcu.add(og);
-    bilgiler.push({ i: md.i, x: md.x, z: md.z, en: W, derinlik: D, aks, cepheBilgi, ortak, P, BH, lamel: bio?.bilgi, montaj: ms.montaj });
+    bilgiler.push({ i: md.i, x: md.x, z: md.z, en: W, derinlik: D, aks, cepheBilgi, ortak, P, BH, lamel: bio?.bilgi, montaj: ms.montaj, engel, pah: md.pah });
+  }
+
+  // ---------- çevre: binalar, serbest duvarlar, objeler ----------
+  const cevre = new THREE.Group(); cevre.name = 'cevre'; yapi.add(cevre);
+  const binaM = M.bina || M.wall, pencM = M.binaCam || M.fitil || M.frame;
+  for (const b of s.binalar || []) {
+    cevre.add(kutu(b.en, b.h, b.derinlik, binaM, b.x + b.en / 2, b.h / 2, b.z + b.derinlik / 2));
+    cevre.add(kutu(b.en + 0.08, 0.1, b.derinlik + 0.08, M.pad, b.x + b.en / 2, b.h + 0.05, b.z + b.derinlik / 2));
+    const kat = Math.max(1, Math.floor(b.h / 3));
+    for (const [L, yuzF] of [[b.en, (u) => [b.x + u, b.z - 0.012, 0]], [b.en, (u) => [b.x + u, b.z + b.derinlik + 0.012, 0]], [b.derinlik, (u) => [b.x - 0.012, b.z + u, 1]], [b.derinlik, (u) => [b.x + b.en + 0.012, b.z + u, 1]]]) {
+      const n = Math.floor((L - 0.8) / 2.6);
+      for (let f = 0; f < kat; f++) for (let i = 0; i < n; i++) {
+        const [x, z, yan] = yuzF(((i + 0.5) * L) / n), y = f * 3 + 0.9 + 0.75;
+        cevre.add(yan ? kutu(0.025, 1.5, 1.3, pencM, x, y, z, false) : kutu(1.3, 1.5, 0.025, pencM, x, y, z, false));
+      }
+    }
+  }
+  for (const d of s.duvarlar || []) {
+    const L = Math.hypot(d.x2 - d.x1, d.z2 - d.z1), a = -Math.atan2(d.z2 - d.z1, d.x2 - d.x1);
+    const w = kutu(L + d.k, d.h, d.k, M.wall, (d.x1 + d.x2) / 2, d.h / 2, (d.z1 + d.z2) / 2); w.rotation.y = a; cevre.add(w);
+    const c = kutu(L + d.k + 0.04, 0.05, d.k + 0.04, M.pad, (d.x1 + d.x2) / 2, d.h + 0.025, (d.z1 + d.z2) / 2); c.rotation.y = a; cevre.add(c);
+  }
+  const objG = new THREE.Group(); yapi.add(objG);
+  for (const o of s.objeler || []) {
+    const g = objeYap(o.tip); g.position.set(o.x, 0.04, o.z); g.rotation.y = (o.aci * Math.PI) / 180; objG.add(g);
   }
 
   const b0 = bilgiler[0];
   return {
-    root, anim, olcu, spec: s,
-    bilgi: { aks: b0.aks, cepheBilgi: b0.cepheBilgi, P: P0, BH: BH0, lamel: b0.lamel, dikmeler: dikmeler.map((d) => [d.x, d.z]), moduller: bilgiler },
+    root, anim, olcu, spec: s, lambalar,
+    bilgi: { aks: b0.aks, cepheBilgi: b0.cepheBilgi, P: P0, BH: BH0, lamel: b0.lamel, dikmeler: dikmeler.map((d) => [d.x, d.z]), moduller: bilgiler, isik: isikBilgi },
   };
 }
 
@@ -585,28 +788,30 @@ function catiHesap(s, ms, mb) {
   const catiAlan = W * slopeLen * dilim;
   const egimTxt = egim ? ` · eğim ≈ ${f2((egim * 180) / Math.PI)}°` : '';
   let yazi = '', cam = 0;
-  if (s.ortu === 'camSabit' || s.ortu === 'camSurme') {
+  if (ms.ortu === 'camSabit' || ms.ortu === 'camSurme') {
     const nr = Math.max(2, Math.ceil(W / 0.75));
-    const parca = s.ortu === 'camSurme' ? 3 : 1;
+    const parca = ms.ortu === 'camSurme' ? 3 : 1;
     const adet = nr * dilim * parca;
-    yazi = `${ORTULER[s.ortu]} · ${dilim * parca > 1 ? [dilim, parca].filter((v) => v > 1).join(' × ') + ` × ${nr} = ` : ''}${adet} cam, her biri ≈ ${f2(W / nr)} × ${f2(slopeLen / parca)} m${egimTxt} · ≈ ${f2(catiAlan)} m²`;
+    yazi = `${ORTULER[ms.ortu]} · ${dilim * parca > 1 ? [dilim, parca].filter((v) => v > 1).join(' × ') + ` × ${nr} = ` : ''}${adet} cam, her biri ≈ ${f2(W / nr)} × ${f2(slopeLen / parca)} m${egimTxt} · ≈ ${f2(catiAlan)} m²`;
     cam = catiAlan;
-  } else if (doluTavan(s.ortu)) {
-    yazi = `${s.ortu === 'panel' ? 'Sandviç panel' : 'Alüminyum kompozit panel'} · ≈ ${f2(catiAlan)} m²${egimTxt}`;
-  } else if (s.ortu === 'lamel') {
-    const { nb = 1, nl = 1 } = mb?.lamel || {};
-    yazi = `Motorlu döner lamel · ${nb} modül × ${nl} = ${nb * nl} lamel, boy ≈ ${f2(W / nb - 0.3)} m`;
-  } else if (s.ortu === 'kumas') {
+  } else if (doluTavan(ms.ortu)) {
+    yazi = `${ms.ortu === 'panel' ? 'Sandviç panel' : 'Alüminyum kompozit panel'} · ≈ ${f2(catiAlan)} m²${egimTxt}`;
+  } else if (ms.ortu === 'lamel') {
+    const { nb = 1, nl = 1, boy = W / nb - 0.3 } = mb?.lamel || {};
+    yazi = `Motorlu döner lamel · ${nb} modül × ${nl} = ${nb * nl} lamel, boy ≈ ${f2(boy)} m · ${ms.yon === 'x' ? 'derinlik' : 'genişlik'} boyunca`;
+  } else if (ms.ortu === 'kumas') {
     const nb = Math.max(1, Math.ceil(W / 4.5 - 1e-6));
     yazi = `Motorlu katlanır tente · ${nb} modül · su itici kumaş ≈ ${f2(catiAlan)} m²`;
   }
   return { yazi, cam, catiAlan, egim };
 }
-const AD = { on: 'Ön cephe', arka: 'Arka cephe', sol: 'Sol yan', sag: 'Sağ yan' };
+const AD = { on: 'Ön cephe', arka: 'Arka cephe', sol: 'Sol yan', sag: 'Sağ yan', pah: 'Açılı köşe' };
 function cepheHesap(ms, mb, sat, on, tumu) {
   let cam = 0;
-  for (const k of ['on', 'arka', 'sol', 'sag']) {
+  for (const k of ['on', 'arka', 'sol', 'sag', ...(ms.pah ? ['pah'] : [])]) {
     const tip = ms.cephe[k];
+    const Lk = k === 'on' || k === 'arka' ? ms.en : ms.derinlik;
+    if (k !== 'pah' && mb?.engel?.[k] && kapali(Lk, mb.engel[k])) { sat.push([on + AD[k], 'Bina / duvar']); continue; }
     const ortakTam = mb?.ortak?.[k]?.length && !mb.cepheBilgi[k] && tip !== 'duvar';
     if (ortakTam) { if (tumu) sat.push([on + AD[k], 'Bitişik modül']); continue; }
     if (tip === 'duvar') { sat.push([on + AD[k], 'Mevcut duvar']); continue; }
@@ -623,33 +828,36 @@ export function hesapla(s, bilgi) {
   s = normalize(s);
   const mods = moduller(s), cok = mods.length > 1;
   const satir = [];
-  const alan = mods.reduce((t, md) => t + md.en * md.derinlik, 0);
+  const alan = mods.reduce((t, md) => t + modulAlan(md), 0);
   const yuk = (md) => (md.cati === 'duz' ? `${m(md.h1)}` : md.cati === 'besik' ? `saçak ${m(md.h1)} · mahya ${m(md.h2)}` : `ön ${m(md.h1)} · arka ${m(md.h2)}`);
   if (!cok) {
-    satir.push(['Ölçü', `${m(s.en)} × ${m(s.derinlik)} · ${f2(alan)} m²`]);
+    satir.push(['Ölçü', `${m(s.en)} × ${m(s.derinlik)}${s.pah ? ` · açılı köşe ${m(s.pah.a)} × ${m(s.pah.b)}` : ''} · ${f2(alan)} m²`]);
     satir.push(['Yükseklik', yuk(s)]);
     satir.push(['Montaj', s.montaj === 'duvar' ? 'Duvara bağlı' : 'Bağımsız (4 tarafı dikmeli)']);
   } else {
     const k = kapsam(s);
     satir.push(['Yerleşim', `${mods.length} modül · dış ölçü ${m(k.W)} × ${m(k.D)} · toplam ${f2(alan)} m²`]);
-    mods.forEach((md) => satir.push([`Modül ${md.i + 1}`, `${m(md.en)} × ${m(md.derinlik)} · ${yuk(md)}`]));
+    mods.forEach((md) => satir.push([`Modül ${md.i + 1}`, `${m(md.en)} × ${m(md.derinlik)}${md.pah ? ` · açılı köşe ${m(md.pah.a)} × ${m(md.pah.b)}` : ''} · ${yuk(md)}`]));
   }
   const rk = (c) => (c?.ad || '').toLowerCase();
-  satir.push(['Taşıyıcı', `${s.ortu === 'lamel' ? 'Alüminyum · dikme 16 × 16 cm, kiriş 5,9 × 22,7 cm' : 'Alüminyum / çelik takviyeli'} · ${s.renkAd} · ${rk(DOKULAR[s.doku])} boya`]);
+  satir.push(['Taşıyıcı', `${mods.every((md) => md.ortu === 'lamel') ? 'Alüminyum · dikme 16 × 16 cm, kiriş 5,9 × 22,7 cm' : 'Alüminyum / çelik takviyeli'} · ${s.renkAd} · ${rk(DOKULAR[s.doku])} boya`]);
   let camM2 = 0, catiAlan = 0, egim = 0;
   mods.forEach((md, j) => {
-    const ms = { ...s, en: md.en, derinlik: md.derinlik, h1: md.h1, h2: md.h2, cati: md.cati, cephe: md.cephe };
+    const ms = { ...s, en: md.en, derinlik: md.derinlik, h1: md.h1, h2: md.h2, cati: md.cati, cephe: md.cephe, yon: md.yon, ortu: md.ortu, pah: md.pah, tavanZip: md.tavanZip };
     const mb = bilgi?.moduller?.[j] || (j === 0 ? bilgi : null);
     const c = catiHesap(s, ms, mb);
     satir.push([cok ? `M${j + 1} çatı` : 'Çatı', c.yazi]);
     camM2 += c.cam; catiAlan += c.catiAlan; egim = Math.max(egim, c.egim);
     camM2 += cepheHesap(ms, mb, satir, cok ? `M${j + 1} ` : '', !cok);
   });
-  if (s.ortu === 'camSabit' || s.ortu === 'camSurme') satir.push(['Tavan camı', CAMLAR[s.tavanCam].ad]);
+  if (mods.some((md) => md.ortu === 'camSabit' || md.ortu === 'camSurme')) satir.push(['Tavan camı', CAMLAR[s.tavanCam].ad]);
   const zipli = mods.some((md) => Object.values(md.cephe).some((t) => t.includes('zip')));
-  if (zipli) satir.push(['Zip kumaş', ZIP_RENK[s.zipRenk].ad]);
+  const tz = mods.filter((md) => md.tavanZip);
+  if (tz.length) satir.push(['Tavan zip perde', `${tz.length} adet · ${f2(tz.reduce((t, md) => t + md.en * md.derinlik, 0))} m² · motorlu`]);
+  if (zipli || tz.length) { const z = ZIP_RENK[s.zipRenk]; satir.push(['Zip kumaş', z.marka ? `${z.marka} ${ZIP_SERI[z.seri]} · ${z.ad}` : z.ad]); }
+  if (s.isik !== 'yok') { const ib = bilgi?.isik; satir.push(['Aydınlatma', `${ISIKLAR[s.isik]} · ${ISIK_RENK[s.isikRenk].ad.toLowerCase()}${ib?.metre ? ` · şerit ≈ ${f2(ib.metre)} m` : ''}${ib?.spot ? ` · ${ib.spot} spot` : ''} · dimmerli`]); }
   if (camM2 > 0) satir.push(['Cam', `${s.cam} · ${CAMLAR[s.camTip].ad.toLowerCase()} · toplam ≈ ${f2(camM2)} m²`]);
   const olc = cok ? `${mods.length} modül, ${f2(alan)} m²` : `${f2(s.en)} × ${f2(s.derinlik)} m`;
-  const aciklama = `${olc} · ${ORTULER[s.ortu]} · ${s.renkAd}`;
+  const aciklama = `${olc} · ${[...new Set(mods.map((md) => ORTULER[md.ortu]))].join(' + ')} · ${s.renkAd}`;
   return { satir, aciklama, alan, catiAlan, camM2, egim };
 }

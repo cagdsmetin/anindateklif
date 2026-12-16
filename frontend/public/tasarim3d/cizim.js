@@ -27,18 +27,18 @@ function plan(s, b) {
   const W = 560, sol = 70, ust = 44, o = Math.min((W - 140) / k.W, 300 / k.D);
   const w = k.W * o, d = k.D * o, x = sol + (W - 140 - w) / 2, y = ust;
   const X = (wx) => x + (k.x1 - wx) * o, Y = (wz) => y + (k.z1 - wz) * o; // dıştan bakışa göre aynalı, ön altta
-  const dolu = doluTavan(s.ortu);
   let g = '';
   for (const md of mods) {
+    const dolu = doluTavan(md.ortu);
     const rx = X(md.x + md.en), ry = Y(md.z + md.derinlik), rw = md.en * o, rh = md.derinlik * o;
     g += `<rect x="${n(rx)}" y="${n(ry)}" width="${n(rw)}" height="${n(rh)}" fill="${dolu ? KOYU : '#fff'}" stroke="${K}" stroke-width="1.3"/>`;
-    if (s.ortu === 'lamel') for (let i = 1; i < 14; i++) g += ln(rx + 6, ry + (rh * i) / 14, rx + rw - 6, ry + (rh * i) / 14, '#b9cfd6', 0.8);
-    if (dolu) { const nd = Math.max(1, Math.round(md.en / (s.ortu === 'kompozit' ? 1.25 : 1))); for (let i = 1; i < nd; i++) g += ln(rx + (rw * i) / nd, ry, rx + (rw * i) / nd, ry + rh, '#7d8992', 0.7); }
+    if (md.ortu === 'lamel') { const nl = Math.max(4, Math.round((md.yon === 'x' ? md.en : md.derinlik) / 0.23)); for (let i = 1; i < nl; i++) g += md.yon === 'x' ? ln(rx + (rw * i) / nl, ry + 6, rx + (rw * i) / nl, ry + rh - 6, '#b9cfd6', 0.8) : ln(rx + 6, ry + (rh * i) / nl, rx + rw - 6, ry + (rh * i) / nl, '#b9cfd6', 0.8); }
+    if (dolu) { const nd = Math.max(1, Math.round(md.en / (md.ortu === 'kompozit' ? 1.25 : 1))); for (let i = 1; i < nd; i++) g += ln(rx + (rw * i) / nd, ry, rx + (rw * i) / nd, ry + rh, '#7d8992', 0.7); }
     const yc = dolu ? '#fff' : T;
     if (md.cati === 'besik') g += ln(rx, ry + rh / 2, rx + rw, ry + rh / 2, yc, 1.1, 'stroke-dasharray="6 4"') + yz(rx + rw / 2, ry + rh / 2 - 7, 'MAHYA', { b: 1, c: yc, s: 10 });
     if (md.cati === 'tek' && md.h2 > md.h1) g += ok(rx + rw / 2, ry + rh * 0.3, rx + rw / 2, ry + rh * 0.62, yc) + (cok ? '' : yz(rx + rw / 2 + 8, ry + rh * 0.48, 'EĞİM YÖNÜ', { c: yc, b: 1, s: 10, a: 'start' }));
     if (cok) g += yz(rx + rw / 2, ry + rh / 2 + (md.cati === 'tek' ? rh * 0.3 : 4), `M${md.i + 1} • ${mm(md.en)}×${mm(md.derinlik)}`, { b: 1, c: yc, s: 9.5 });
-    else if (md.cati === 'duz') g += yz(rx + rw / 2, ry + rh / 2 + 4, s.ortu === 'lamel' ? 'DÖNER LAMEL' : dolu ? (s.ortu === 'panel' ? 'SANDVİÇ PANEL' : 'KOMPOZİT PANEL') : 'TAVAN', { b: 1, c: yc });
+    else if (md.cati === 'duz') g += yz(rx + rw / 2, ry + rh / 2 + 4, md.ortu === 'lamel' ? 'DÖNER LAMEL' : dolu ? (md.ortu === 'panel' ? 'SANDVİÇ PANEL' : 'KOMPOZİT PANEL') : 'TAVAN', { b: 1, c: yc });
     // cephe bantları ve duvarlar (yalnız bitişik olmayan kısımlar)
     for (const f of ['on', 'arka', 'sol', 'sag']) {
       const L = f === 'on' || f === 'arka' ? md.en : md.derinlik, tip = md.cephe[f];

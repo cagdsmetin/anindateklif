@@ -117,7 +117,7 @@ export default function AiBaglantiScreen() {
         ) : !info.enabled ? (
           <View style={s.card} testID="mcp-locked">
             <Text style={s.cardTitle}>Bu firma için açık değil</Text>
-            <Text style={s.muted}>Yapay zekâ bağlantısı “Asistanla Teklif” paketinin parçasıdır.</Text>
+            {Platform.OS !== 'ios' && <Text style={s.muted}>Yapay zekâ bağlantısı “Asistanla Teklif” paketinin parçasıdır.</Text>}
             {Platform.OS !== 'ios' ? (
               <TouchableOpacity
                 style={s.primaryBtn}

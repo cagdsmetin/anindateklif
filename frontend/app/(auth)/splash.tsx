@@ -129,7 +129,7 @@ export default function SplashOnboarding() {
           testID="splash-cta"
         >
           <Text style={s.ctaText}>
-            {index === SLIDES.length - 1 ? t('splash.s010') : t('splash.s011')}
+            {index === SLIDES.length - 1 ? (IOS_STORE_MODE ? t('login.s012') : t('splash.s010')) : t('splash.s011')}
           </Text>
           <Ionicons name="arrow-forward" size={20} color="#fff" style={{ marginLeft: 8 }} />
         </TouchableOpacity>

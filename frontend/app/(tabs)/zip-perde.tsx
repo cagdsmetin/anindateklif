@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -129,7 +129,7 @@ export default function ZipPerdeScreen() {
         {Header}
         <View style={s.center}>
           <Ionicons name="lock-closed-outline" size={28} color={theme.colors.textMuted} />
-          <Text style={s.muted}>Zip Perde modülü bu firma için açık değil. Bayilik için bizimle iletişime geçin.</Text>
+          <Text style={s.muted}>{Platform.OS === 'ios' ? 'Zip Perde modülü bu firma için açık değil.' : 'Zip Perde modülü bu firma için açık değil. Bayilik için bizimle iletişime geçin.'}</Text>
         </View>
       </SafeAreaView>
     );

@@ -200,7 +200,7 @@ export default function CompanyScreen() {
             <View style={s.companyListBox}>
               <View style={s.compHdr}>
                 <Text style={s.sectionH2}>{t('firma.myCompanies')} ({companies.length})</Text>
-                <TouchableOpacity onPress={createNewCompany} testID="add-company-btn"><Ionicons name="add-circle" size={22} color={theme.colors.primary} /></TouchableOpacity>
+                {!IOS_STORE_MODE && (<TouchableOpacity onPress={createNewCompany} testID="add-company-btn"><Ionicons name="add-circle" size={22} color={theme.colors.primary} /></TouchableOpacity>)}
               </View>
               {companies.map((c) => {
                 const active = c.id === activeCompany?.id;

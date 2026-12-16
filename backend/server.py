@@ -2215,6 +2215,8 @@ async def _send_staff_invite_email(to_email: str, company_name: str, invite_link
 
 @api_router.post("/company/{company_id}/members/invite", response_model=StaffInviteResponse)
 async def invite_staff_member(company_id: str, payload: StaffInviteRequest, user=Depends(get_current_user)):
+    if _ios_app_request.get():
+        raise HTTPException(status_code=403, detail="Bu işlem uygulamada yapılamaz.")
     if user.get("is_staff"):
         raise HTTPException(status_code=403, detail="Sadece firma sahibi personel davet edebilir")
     # Davet e-postasi rastgele adrese gidebildigi icin kullanici basina
@@ -2277,6 +2279,8 @@ async def get_staff_invite(token: str):
 
 @api_router.post("/company/invites/{token}/accept", response_model=AuthResponse)
 async def accept_staff_invite(token: str, payload: StaffAcceptRequest, request: Request):
+    if _ios_app_request.get():
+        raise HTTPException(status_code=403, detail="Bu işlem uygulamada yapılamaz.")
     _rate_limit(f"invite-accept:ip:{_client_ip(request)}", 10, 3600)
     invite = await db.company_invites.find_one({"token": token}, {"_id": 0})
     if not invite or invite.get("status") != "pending":

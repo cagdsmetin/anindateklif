@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { theme } from '@/src/lib/theme';
 import { api, StaffInviteInfoT } from '@/src/lib/api';
 import { useAuth } from '@/src/state/AuthContext';
@@ -19,6 +20,8 @@ import { useLanguage } from '@/src/lib/i18n';
 import { MotionInput, MotionScrollView, themedStyles } from '@/src/components/motion';
 
 export default function JoinScreen() {
+  // iOS'ta davetle yeni hesap açılmaz (App Store 3.1.1); sabit koşul.
+  if (IOS_STORE_MODE) return <Redirect href="/login" />;
   const { t } = useLanguage();
   const router = useRouter();
   const params = useLocalSearchParams<{ token?: string }>();

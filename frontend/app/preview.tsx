@@ -301,6 +301,7 @@ export default function PreviewScreen() {
             style={s.webview}
             scalesPageToFit
             javaScriptEnabled={false}
+            onShouldStartLoadWithRequest={(r) => r.url === 'about:blank' || r.url.startsWith('data:')}
           />
         )}
       </View>

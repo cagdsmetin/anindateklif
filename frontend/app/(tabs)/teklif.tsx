@@ -832,7 +832,7 @@ export default function EditorScreen() {
       return saved;
     } catch (e: any) {
       if (e?.status === 402) {
-        showToast(t('teklifPage.s016'), 'error');
+        showToast(Platform.OS === 'ios' ? t('teklifPage.s017') : t('teklifPage.s016'), 'error');
         // Mobil uygulamada abonelik satın alınmadığı için yönlendirme yalnız web'de.
         if (Platform.OS === 'web') router.push('/subscription');
         return null;

@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { theme } from '@/src/lib/theme';
 import { api, StaffMemberT } from '@/src/lib/api';
 import { useApp } from '@/src/state/AppContext';
@@ -155,6 +156,8 @@ export default function PersonelScreen() {
                 { label: 'YÖNETİCİ', value: members.filter((m) => m.role === 'admin').length },
               ]}
             />
+            {/* iOS'ta yeni personel daveti yok (App Store 3.1.1); davetler web'den. */}
+            {!IOS_STORE_MODE && (<>
             <Text style={s.sectionLabel}>{upper(t('personel.s010'))}</Text>
             <View style={s.card}>
               <MotionInput
@@ -213,16 +216,19 @@ export default function PersonelScreen() {
                 </View>
               ) : null}
             </View>
+            </>)}
 
             <Text style={[s.sectionLabel, { marginTop: 22 }]}>{upper(t('personel.s016'))}{members.length})</Text>
             {members.length === 0 ? (
               <View style={s.emptyBox}>
                 <IconBadge icon="people-outline" color={theme.colors.gold} size={40} motion="float" />
                 <Text style={s.emptyTitle}>{t('personel.s018')}</Text>
+                {!IOS_STORE_MODE && (
                 <Text style={s.emptyText}>
                   Yukarıya bir e-posta yazıp davet linki oluşturun; ekip arkadaşınız linke tıkladığında
                   kendi hesabıyla firmanıza katılır.
                 </Text>
+                )}
               </View>
             ) : (
               members.map((m, idx) => (

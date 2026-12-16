@@ -1,0 +1,457 @@
+// Üstten plan editörü: modül, bina, duvar ve obje çizme / taşıma / boyutlandırma, açılı köşe, yakalama.
+// Dünya: x sağdan sola (sol cephe x = en tarafı), z önden arkaya. Ekranda ön altta, dıştan bakış gibi aynalı.
+import { moduller, modulPoligon, acikAraliklar, yuzNokta, pahNoktalar, ORTULER, doluTavan } from './model.js';
+import { OBJELER } from './objeler.js';
+
+const ARAC = [['sec', 'Seç'], ['modul', 'Modül'], ['bina', 'Bina'], ['duvar', 'Duvar'], ['obje', 'Obje']];
+const SIMGE = {
+  sec: '<path d="M5 3l12 6-5 2-2 5z"/>',
+  modul: '<rect x="3" y="5" width="14" height="10" rx="1"/><path d="M3 9h14M3 12h14" opacity=".5"/>',
+  bina: '<path d="M4 17V4h8v13M12 8h4v9M2 17h16M6 7h2M6 10h2M6 13h2"/>',
+  duvar: '<path d="M3 15L16 4" stroke-width="3"/>',
+  obje: '<circle cx="10" cy="8" r="4"/><path d="M10 12v5M7 17h6"/>',
+  sigdir: '<path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/>',
+  miknatis: '<path d="M5 3v7a5 5 0 0010 0V3M5 6h3M12 6h3"/>',
+  sil: '<path d="M4 6h12M8 6V4h4v2M6 6l1 11h6l1-11"/>',
+  dondur: '<path d="M15 10a5 5 0 11-2-4M13 3v3h3"/>',
+};
+const IPUCU = {
+  sec: 'Dokunup seçin, sürükleyip taşıyın. Kenardaki tutamakla boyutlandırın, köşedeki ◆ tutamağı içeri çekince köşe açılı kesilir. Ölçü yazısına dokunup santim yazabilirsiniz.',
+  modul: 'Boş yerde sürükleyerek yeni modül çizin. Kenarlar diğer modüllere, binalara ve duvarlara yapışır.',
+  bina: 'Sürükleyerek binayı çizin. Binaya dayanan kenarlara dikme ve cam konmaz.',
+  duvar: 'Başlangıçtan bitişe sürükleyerek duvar çizin. Açı 15°’lik adımlarla yakalanır, mıknatısı kapatınca serbest.',
+  obje: 'Aşağıdan bir obje seçip plana dokunun.',
+};
+const ORTU_RENK = { lamel: '#eef3f8', camSabit: '#e4f1f4', camSurme: '#e4f1f4', panel: '#4d5862', kompozit: '#4d5862', kumas: '#f3ede2' };
+const KISA = { lamel: 'Bioklimatik', camSabit: 'Sabit cam', camSurme: 'Açılır cam', panel: 'Sandviç', kompozit: 'Kompozit', kumas: 'Tente' };
+const OBJ_RENK = { agac: '#cfe2c0', saksi: '#cfe2c0', araba: '#cdd4db', insan: '#d8dde1', jakuzi: '#cfe6ee' };
+
+const yuvar = (v, a = 0.05) => Math.round(v / a) * a;
+const cm = (v) => Math.round(v * 100);
+const kis = (s, n) => Math.min(n, Math.max(-n, s));
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+
+/** api: { spec(), kaydet(yeniSpec, secim), sec(secim), bildir(metin), dikmeler() } */
+export function planKur(kap, api) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'planSvg');
+  const ust = el('div', 'planUst'), alt = el('div', 'planObjeler'), ipucu = el('p', 'planIpucu');
+  kap.append(svg, ust, alt, ipucu);
+
+  let gor = { cx: 300, cz: 300, sc: 40 }, ilk = true;
+  let arac = 'sec', objeTip = 'masa', miknatis = true, secim = null;
+  let taslak = null, sur = null, rehber = [], hatali = false;
+  const W = () => kap.clientWidth, H = () => kap.clientHeight;
+  const X = (x) => gor.cx - x * gor.sc, Y = (z) => gor.cz - z * gor.sc;
+  const dunya = (e) => { const r = svg.getBoundingClientRect(); return [(gor.cx - (e.clientX - r.left)) / gor.sc, (gor.cz - (e.clientY - r.top)) / gor.sc]; };
+  const s0 = () => taslak || api.spec();
+
+  // ---------- veri yardımcıları ----------
+  const mutlak = (s) => { const L = moduller(s); s.ekler.forEach((e, j) => { e.x = L[j + 1].x; e.z = L[j + 1].z; e.ana = 0; }); return s; };
+  const kaydir = (s, dx, dz) => {
+    for (const e of s.ekler) { e.x += dx; e.z += dz; }
+    for (const b of s.binalar) { b.x += dx; b.z += dz; }
+    for (const d of s.duvarlar) { d.x1 += dx; d.x2 += dx; d.z1 += dz; d.z2 += dz; }
+    for (const o of s.objeler) { o.x += dx; o.z += dz; }
+  };
+  const modulVeri = (s, i) => (i ? s.ekler[i - 1] : s);
+  /** Modülü dünyada bir dikdörtgene oturtur; ana modül hep (0,0)'da kalır, onun yerine diğerleri kayar. */
+  function dikdortgen(s, i, x, z, en, d, g0) {
+    const m = modulVeri(s, i);
+    m.en = en; m.derinlik = d;
+    if (m.pah) { m.pah.a = Math.min(m.pah.a, en - 0.3); m.pah.b = Math.min(m.pah.b, d - 0.3); }
+    if (i === 0) { kaydir(s, -x, -z); if (g0) { gor.cx = g0.cx - x * gor.sc; gor.cz = g0.cz - z * gor.sc; } }
+    else { m.x = x; m.z = z; }
+  }
+  const ustuste = (s) => {
+    const L = moduller(s);
+    return L.some((a, i) => L.some((b, j) => j > i && Math.min(a.x + a.en, b.x + b.en) - Math.max(a.x, b.x) > 0.01 && Math.min(a.z + a.derinlik, b.z + b.derinlik) - Math.max(a.z, b.z) > 0.01));
+  };
+  // yakalama adayları (taşınan öğe hariç)
+  function adaylar(s, haric) {
+    const xs = [0], zs = [0];
+    moduller(s).forEach((m) => { if (haric?.tur === 'modul' && haric.i === m.i) return; xs.push(m.x, m.x + m.en); zs.push(m.z, m.z + m.derinlik); });
+    s.binalar.forEach((b, i) => { if (haric?.tur === 'bina' && haric.i === i) return; xs.push(b.x, b.x + b.en); zs.push(b.z, b.z + b.derinlik); });
+    s.duvarlar.forEach((d, i) => {
+      if (haric?.tur === 'duvar' && haric.i === i) return;
+      xs.push(d.x1, d.x2); zs.push(d.z1, d.z2);
+      // eksene paralel duvarın yüzleri: modül duvara yaslanabilsin
+      if (Math.abs(d.z1 - d.z2) < 1e-3) zs.push(d.z1 - d.k / 2, d.z1 + d.k / 2);
+      if (Math.abs(d.x1 - d.x2) < 1e-3) xs.push(d.x1 - d.k / 2, d.x1 + d.k / 2);
+    });
+    return { xs, zs };
+  }
+  const tol = () => 11 / gor.sc;
+  // tek değeri yakala: [yeni değer, rehber]
+  function yakala1(v, liste, eksen) {
+    if (!miknatis) return [yuvar(v, 0.01), null];
+    let en = null;
+    for (const a of liste) if (Math.abs(a - v) < tol() && (!en || Math.abs(a - v) < Math.abs(en - v))) en = a;
+    return en != null ? [en, { eksen, v: en }] : [yuvar(v), null];
+  }
+  // aralığı (iki kenarı) birlikte kaydırarak yakala
+  function yakala2(a, b, liste, eksen) {
+    if (!miknatis) return [yuvar(a, 0.01) - a, null];
+    let en = null;
+    for (const c of liste) for (const k of [a, b]) { const d = c - k; if (Math.abs(d) < tol() && (!en || Math.abs(d) < Math.abs(en.d))) en = { d, v: c }; }
+    return en ? [en.d, { eksen, v: en.v }] : [yuvar(a) - a, null];
+  }
+
+  // ---------- çizim ----------
+  function sigdir() {
+    const s = api.spec(), L = moduller(s);
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    const at = (x, z) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); };
+    L.forEach((m) => { at(m.x, m.z); at(m.x + m.en, m.z + m.derinlik); });
+    s.binalar.forEach((b) => { at(b.x, b.z); at(b.x + b.en, b.z + b.derinlik); });
+    s.duvarlar.forEach((d) => { at(d.x1, d.z1); at(d.x2, d.z2); });
+    s.objeler.forEach((o) => { at(o.x - 1, o.z - 1); at(o.x + 1, o.z + 1); });
+    const w = Math.max(2, x1 - x0), d = Math.max(2, z1 - z0);
+    const pw = W() - 70, ph = H() - 64 - (W() < 600 ? 72 : 130);
+    gor.sc = kis(Math.min(pw / w, ph / d), 300) || 40; gor.sc = Math.max(6, gor.sc);
+    gor.cx = W() / 2 + ((x0 + x1) / 2) * gor.sc; gor.cz = 64 + ph / 2 + ((z0 + z1) / 2) * gor.sc;
+    ciz();
+  }
+
+  function izgara() {
+    const sc = gor.sc, w = W(), h = H();
+    const xa = (gor.cx - w) / sc, xb = gor.cx / sc, za = (gor.cz - h) / sc, zb = gor.cz / sc;
+    let p1 = '', p2 = '';
+    const adim = sc > 30 ? 0.5 : sc > 12 ? 1 : 5, ana = adim < 1 ? 1 : adim * 5;
+    for (let x = Math.floor(xa / adim) * adim; x <= xb; x += adim) { const k = `M${X(x).toFixed(1)} 0V${h}`; Math.abs(x / ana - Math.round(x / ana)) < 1e-6 ? (p2 += k) : (p1 += k); }
+    for (let z = Math.floor(za / adim) * adim; z <= zb; z += adim) { const k = `M0 ${Y(z).toFixed(1)}H${w}`; Math.abs(z / ana - Math.round(z / ana)) < 1e-6 ? (p2 += k) : (p1 += k); }
+    return `<path d="${p1}" stroke="#eef1f5" stroke-width="1"/><path d="${p2}" stroke="#dde3ea" stroke-width="1"/>`;
+  }
+  const pts = (L) => L.map(([x, z]) => `${X(x).toFixed(1)},${Y(z).toFixed(1)}`).join(' ');
+  const yz = (x, y, t, o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.s || 12}" text-anchor="${o.a || 'middle'}" fill="${o.c || '#0f172a'}" font-weight="${o.b ? 650 : 500}"${o.r ? ` transform="rotate(${o.r} ${x.toFixed(1)} ${y.toFixed(1)})"` : ''}${o.d ? ` ${o.d}` : ''}>${t}</text>`;
+  const sec = (t, i) => secim && secim.tur === t && secim.i === i;
+
+  function olcuEtiket(x1, y1, x2, y2, deger, d, dis = 22) { // iki nokta arasına ölçü çizgisi + dokunulabilir yazı
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    const a = [x1 + nx * dis, y1 + ny * dis], b = [x2 + nx * dis, y2 + ny * dis];
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    let ang = (Math.atan2(dy, dx) * 180) / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+    const yazi = `${cm(deger)}`;
+    return `<path d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}M${x1} ${y1}L${a[0] + nx * 4} ${a[1] + ny * 4}M${x2} ${y2}L${b[0] + nx * 4} ${b[1] + ny * 4}" stroke="#4f46e5" stroke-width="1"/>` +
+      `<g class="olcu" ${d}><rect x="${mx - 4 - yazi.length * 3.6}" y="${my - 10}" width="${8 + yazi.length * 7.2}" height="19" rx="5" fill="#fff" stroke="#4f46e5" transform="rotate(${ang} ${mx} ${my})"/>` +
+      yz(mx, my + 4.5, yazi, { s: 12, c: '#4338ca', b: 1, r: ang }) + '</g>';
+  }
+
+  function ciz() {
+    const s = s0(), mods = moduller(s), sc = gor.sc;
+    let g = `<defs><pattern id="tarama" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V8" stroke="#b9b2a5" stroke-width="1.2"/></pattern></defs>`;
+    g += `<rect width="100%" height="100%" fill="#fbfcfd"/>` + izgara();
+    // binalar
+    s.binalar.forEach((b, i) => {
+      const x = X(b.x + b.en), y = Y(b.z + b.derinlik), w = b.en * sc, h = b.derinlik * sc;
+      g += `<g data-t="bina" data-i="${i}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ebe7df"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#tarama)" stroke="${sec('bina', i) ? '#4f46e5' : '#6b6459'}" stroke-width="${sec('bina', i) ? 2.5 : 1.4}"/>`;
+      if (w > 60 && h > 30) g += yz(x + w / 2, y + h / 2 + 4, `BİNA · ${String(b.h).replace('.', ',')} m`, { s: 11, c: '#57514a', b: 1 });
+      g += '</g>';
+    });
+    // duvarlar
+    s.duvarlar.forEach((d, i) => {
+      g += `<g data-t="duvar" data-i="${i}"><path d="M${X(d.x1)} ${Y(d.z1)}L${X(d.x2)} ${Y(d.z2)}" stroke="transparent" stroke-width="${Math.max(18, d.k * sc)}"/><path d="M${X(d.x1)} ${Y(d.z1)}L${X(d.x2)} ${Y(d.z2)}" stroke="${sec('duvar', i) ? '#4f46e5' : '#5d6166'}" stroke-width="${Math.max(3, d.k * sc)}" stroke-linecap="square"/></g>`;
+    });
+    // modüller
+    mods.forEach((m) => {
+      const poly = modulPoligon(m), o = m.ortu, dolu = doluTavan(o), sel = sec('modul', m.i);
+      g += `<g data-t="modul" data-i="${m.i}"><clipPath id="kp${m.i}"><polygon points="${pts(poly)}"/></clipPath>`;
+      g += `<polygon points="${pts(poly)}" fill="${hatali && sel ? '#fde2e2' : ORTU_RENK[o] || '#fff'}"/>`;
+      let ic = '';
+      if (o === 'lamel') { const n = Math.max(3, Math.round((m.yon === 'x' ? m.en : m.derinlik) / 0.23)); for (let k = 1; k < n; k++) ic += m.yon === 'x' ? `M${X(m.x + (m.en * k) / n)} ${Y(m.z)}V${Y(m.z + m.derinlik)}` : `M${X(m.x)} ${Y(m.z + (m.derinlik * k) / n)}H${X(m.x + m.en)}`; }
+      else if (o === 'camSabit' || o === 'camSurme') { const n = Math.max(2, Math.ceil(m.en / 0.75)); for (let k = 1; k < n; k++) ic += `M${X(m.x + (m.en * k) / n)} ${Y(m.z)}V${Y(m.z + m.derinlik)}`; }
+      else if (dolu) { const n = Math.max(1, Math.round(m.en / 1.25)); for (let k = 1; k < n; k++) ic += `M${X(m.x + (m.en * k) / n)} ${Y(m.z)}V${Y(m.z + m.derinlik)}`; }
+      if (ic) g += `<path d="${ic}" stroke="${dolu ? '#6d7882' : '#a7bccb'}" stroke-width="1" clip-path="url(#kp${m.i})"/>`;
+      // cepheler: açık aralıklarda renkli bant, duvarlı kenarda tarama
+      for (const y of ['on', 'arka', 'sol', 'sag', ...(m.pah ? ['pah'] : [])]) {
+        const tip = m.cephe[y]; if (!tip || tip === 'bos') continue;
+        const ara = y === 'pah' ? [[pahNoktalar(m).p1, pahNoktalar(m).p2]] : acikAraliklar(s, mods, m, y).map(([a, b]) => [yuzNokta(m, y, a), yuzNokta(m, y, b)]);
+        for (const [p, q] of ara) g += `<path d="M${X(p[0])} ${Y(p[1])}L${X(q[0])} ${Y(q[1])}" stroke="${tip === 'duvar' ? '#8a8378' : tip.includes('zip') && !tip.includes('+') ? '#6b747b' : '#2f86a6'}" stroke-width="${tip === 'duvar' ? 7 : 4.5}" stroke-linecap="butt"${tip.includes('+') ? ' stroke-dasharray="7 3"' : ''}/>`;
+      }
+      g += `<polygon points="${pts(poly)}" fill="none" stroke="${sel ? '#4f46e5' : '#0f172a'}" stroke-width="${sel ? 2.6 : 1.4}"/>`;
+      const cx = X(m.x + m.en / 2), cy = Y(m.z + m.derinlik / 2), fs = kis(Math.min(m.en, m.derinlik) * sc / 7, 13);
+      if (m.en * sc > 70 && m.derinlik * sc > 34) {
+        const c = dolu ? '#fff' : '#0f172a';
+        g += yz(cx, cy - 2, `${mods.length > 1 ? `M${m.i + 1} · ` : ''}${KISA[o] || ''}`, { s: Math.max(9.5, fs), c, b: 1 });
+        g += yz(cx, cy + fs + 2, `${cm(m.en)} × ${cm(m.derinlik)}`, { s: Math.max(9, fs - 1.5), c: dolu ? '#dfe5ea' : '#475569' });
+      }
+      g += '</g>';
+    });
+    // dikmeler (modelden; sürüklerken gizli)
+    if (!taslak) { const q = Math.max(4, 0.15 * sc); for (const [px, pz] of api.dikmeler()) g += `<rect x="${X(px) - q / 2}" y="${Y(pz) - q / 2}" width="${q}" height="${q}" fill="#0f172a" pointer-events="none"/>`; }
+    // objeler
+    s.objeler.forEach((o, i) => {
+      const t = OBJELER[o.tip], w = t.en * sc, h = t.derinlik * sc, x = X(o.x), y = Y(o.z), sel = sec('obje', i);
+      const st = `fill="${OBJ_RENK[o.tip] || '#ece6da'}" stroke="${sel ? '#4f46e5' : '#7b7468'}" stroke-width="${sel ? 2.4 : 1.1}"`;
+      g += `<g data-t="obje" data-i="${i}" transform="translate(${x} ${y}) rotate(${-o.aci})">`;
+      g += t.sekil === 'daire' ? `<ellipse rx="${w / 2}" ry="${h / 2}" ${st}/>` : `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${Math.min(w, h) * 0.15}" ${st}/>`;
+      g += `<path d="M0 ${h / 2 + 1}l-4 -6h8z" fill="#7b7468"/>`; // ön yüz
+      if (Math.max(w, h) > 34) g += yz(0, 4, t.ad, { s: 10, c: '#4b463f' });
+      g += '</g>';
+    });
+    // rehber çizgileri
+    for (const r of rehber) g += r.eksen === 'x' ? `<path d="M${X(r.v)} 0V${H()}" stroke="#e11d74" stroke-dasharray="5 4" stroke-width="1"/>` : `<path d="M0 ${Y(r.v)}H${W()}" stroke="#e11d74" stroke-dasharray="5 4" stroke-width="1"/>`;
+    // seçimin tutamakları ve ölçüleri
+    if (secim) g += tutamaklar(s, mods);
+    // çizim önizlemesi
+    if (sur?.tip === 'ciz' && sur.b) {
+      const [a, b] = [sur.a, sur.b];
+      if (sur.arac === 'duvar') g += `<path d="M${X(a[0])} ${Y(a[1])}L${X(b[0])} ${Y(b[1])}" stroke="#4f46e5" stroke-width="${Math.max(3, 0.2 * sc)}" stroke-linecap="square" opacity=".7"/>` + olcuEtiket(X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), Math.hypot(b[0] - a[0], b[1] - a[1]), '');
+      else {
+        const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), z0 = Math.min(a[1], b[1]), z1 = Math.max(a[1], b[1]);
+        g += `<rect x="${X(x1)}" y="${Y(z1)}" width="${(x1 - x0) * sc}" height="${(z1 - z0) * sc}" fill="${sur.arac === 'bina' ? '#ebe7df' : '#eef2ff'}" stroke="#4f46e5" stroke-width="2" stroke-dasharray="6 4" opacity=".9"/>`;
+        g += olcuEtiket(X(x1), Y(z0), X(x0), Y(z0), x1 - x0, '') + olcuEtiket(X(x1), Y(z1), X(x1), Y(z0), z1 - z0, '');
+      }
+    }
+    // pusula: ön
+    g += yz(W() / 2, H() - 76, '▼ ÖN', { s: 11, c: '#94a3b8', b: 1, d: 'pointer-events="none"' });
+    svg.innerHTML = g;
+  }
+
+  function tutamaklar(s, mods) {
+    const sc = gor.sc; let g = '';
+    const nokta = (x, y, h, sekil = 'daire') => sekil === 'kare'
+      ? `<rect data-h="${h}" x="${x - 7}" y="${y - 7}" width="14" height="14" transform="rotate(45 ${x} ${y})" fill="#fff" stroke="#4f46e5" stroke-width="2" class="tut"/>`
+      : `<circle data-h="${h}" cx="${x}" cy="${y}" r="7.5" fill="#fff" stroke="#4f46e5" stroke-width="2" class="tut"/>`;
+    if (secim.tur === 'modul' || secim.tur === 'bina') {
+      const m = secim.tur === 'modul' ? mods[secim.i] : s.binalar[secim.i]; if (!m) return '';
+      const x0 = X(m.x + m.en), x1 = X(m.x), y0 = Y(m.z + m.derinlik), y1 = Y(m.z);
+      g += olcuEtiket(x0, y1, x1, y1, m.en, 'data-o="en"', -26) + olcuEtiket(x0, y0, x0, y1, m.derinlik, 'data-o="derinlik"', 26);
+      for (const [h, x, y] of [['e-on', (x0 + x1) / 2, y1], ['e-arka', (x0 + x1) / 2, y0], ['e-sol', x0, (y0 + y1) / 2], ['e-sag', x1, (y0 + y1) / 2]]) g += nokta(x, y, h);
+      if (secim.tur === 'modul' && m.ortu !== 'lamel') {
+        const pn = pahNoktalar(m);
+        for (const [k, x, z] of [['onSag', m.x, m.z], ['onSol', m.x + m.en, m.z], ['arkaSol', m.x + m.en, m.z + m.derinlik], ['arkaSag', m.x, m.z + m.derinlik]]) {
+          if (pn && m.pah.kose === k) { g += nokta(X((pn.p1[0] + pn.p2[0]) / 2), Y((pn.p1[1] + pn.p2[1]) / 2), 'k-' + k, 'kare'); g += olcuEtiket(X(pn.p1[0]), Y(pn.p1[1]), X(pn.p2[0]), Y(pn.p2[1]), Math.hypot(m.pah.a, m.pah.b), 'data-o="pah"', 0); }
+          else g += nokta(X(x), Y(z), 'k-' + k, 'kare');
+        }
+      }
+    } else if (secim.tur === 'duvar') {
+      const d = s.duvarlar[secim.i]; if (!d) return '';
+      g += olcuEtiket(X(d.x1), Y(d.z1), X(d.x2), Y(d.z2), Math.hypot(d.x2 - d.x1, d.z2 - d.z1), 'data-o="boy"', 20);
+      g += nokta(X(d.x1), Y(d.z1), 'u1') + nokta(X(d.x2), Y(d.z2), 'u2');
+    } else if (secim.tur === 'obje') {
+      const o = s.objeler[secim.i]; if (!o) return '';
+      const t = OBJELER[o.tip], r = (Math.max(t.en, t.derinlik) / 2) * sc + 18, a = (o.aci * Math.PI) / 180;
+      const hx = X(o.x) - Math.sin(a) * r, hy = Y(o.z) - Math.cos(a) * r; // arka yönde
+      g += `<path d="M${X(o.x)} ${Y(o.z)}L${hx} ${hy}" stroke="#4f46e5" stroke-dasharray="3 3"/>` + nokta(hx, hy, 'don');
+    }
+    return g;
+  }
+
+  // ---------- araç çubuğu ----------
+  function araclar() {
+    const b = (k, ad, basili, fn, ek = '') => { const d = el('button', ek, `<svg viewBox="0 0 20 20" aria-hidden="true">${SIMGE[k]}</svg><span>${ad}</span>`); d.setAttribute('aria-pressed', !!basili); d.title = ad; d.onclick = fn; return d; };
+    const g1 = el('div', 'planGrup'); g1.setAttribute('role', 'group'); g1.setAttribute('aria-label', 'Çizim aracı');
+    for (const [k, ad] of ARAC) g1.append(b(k, ad, arac === k, () => { arac = k; if (k !== 'sec') secimYap(null); guncelle(); }));
+    const g2 = el('div', 'planGrup');
+    g2.append(b('miknatis', 'Mıknatıs', miknatis, () => { miknatis = !miknatis; guncelle(); }, 'ikon'), b('sigdir', 'Sığdır', false, sigdir, 'ikon'));
+    if (secim?.tur === 'obje') g2.append(b('dondur', 'Döndür', false, () => degis((s) => { const o = s.objeler[secim.i]; o.aci = (o.aci + 45) % 360; }), 'ikon'));
+    if (secim) g2.append(b('sil', 'Sil', false, silSecili, 'ikon sil'));
+    ust.replaceChildren(g1, g2);
+    alt.hidden = arac !== 'obje';
+    if (arac === 'obje') alt.replaceChildren(...Object.entries(OBJELER).map(([k, v]) => { const d = el('button', '', v.ad); d.setAttribute('aria-pressed', objeTip === k); d.onclick = () => { objeTip = k; guncelle(); }; return d; }));
+    ipucu.textContent = IPUCU[arac];
+  }
+  function guncelle() { araclar(); ciz(); kap.dataset.arac = arac; }
+
+  // ---------- değişiklik ----------
+  function degis(fn, yeniSecim = secim) {
+    const s = mutlak(structuredClone(api.spec()));
+    fn(s);
+    if (ustuste(s)) { api.bildir('Modüller üst üste biniyor.'); ciz(); return; }
+    secim = yeniSecim; api.kaydet(s, secim);
+  }
+  function secimYap(sc) { secim = sc; api.sec(sc); }
+  function silSecili() {
+    if (!secim) return;
+    const { tur, i } = secim;
+    if (tur === 'modul' && i === 0) { api.bildir('Ana modül silinemez. Ölçüsünü değiştirin ya da diğer modülleri silin.'); return; }
+    degis((s) => {
+      if (tur === 'modul') s.ekler.splice(i - 1, 1);
+      if (tur === 'bina') s.binalar.splice(i, 1);
+      if (tur === 'duvar') s.duvarlar.splice(i, 1);
+      if (tur === 'obje') s.objeler.splice(i, 1);
+    }, null);
+    api.sec(null);
+  }
+
+  // ---------- işaretçi ----------
+  const P = new Map(); let iki = null;
+  svg.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); svg.setPointerCapture(e.pointerId);
+    P.set(e.pointerId, [e.clientX, e.clientY]);
+    if (P.size === 2) { // iki parmak: yakınlaştır + kaydır
+      if (sur?.tip === 'ciz') sur = null; taslak = null; rehber = [];
+      const [a, b] = [...P.values()]; iki = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], g: { ...gor } }; sur = null; return;
+    }
+    const w = dunya(e), hEl = e.target.closest('[data-h]'), oEl = e.target.closest('[data-o]'), tEl = e.target.closest('[data-t]');
+    if (oEl && secim) { olcuYaz(oEl, e); return; }
+    if (arac === 'sec' && hEl && secim) { sur = { tip: 'tut', h: hEl.dataset.h, w0: w, s0: mutlak(structuredClone(api.spec())), g0: { ...gor } }; return; }
+    if (arac === 'obje') { const [x, z] = [yuvar(w[0]), yuvar(w[1])]; const s = api.spec(); degis((t) => t.objeler.push({ tip: objeTip, x, z, aci: 0 }), { tur: 'obje', i: s.objeler.length }); arac = 'sec'; api.sec(secim); guncelle(); return; }
+    if (arac !== 'sec') { const s = api.spec(), { xs, zs } = adaylar(s); const a = [yakala1(w[0], xs, 'x')[0], yakala1(w[1], zs, 'z')[0]]; sur = { tip: 'ciz', arac, a, b: null }; return; }
+    if (tEl) {
+      const sc = { tur: tEl.dataset.t, i: +tEl.dataset.i };
+      if (!sec(sc.tur, sc.i)) { secimYap(sc); araclar(); }
+      sur = { tip: 'tasi', w0: w, s0: mutlak(structuredClone(api.spec())), g0: { ...gor }, oynadi: false };
+      ciz(); return;
+    }
+    sur = { tip: 'kay', e0: [e.clientX, e.clientY], g0: { ...gor }, oynadi: false };
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!P.has(e.pointerId)) { svg.style.cursor = e.target.closest('[data-h]') ? 'grab' : e.target.closest('[data-t]') && arac === 'sec' ? 'move' : ''; return; }
+    P.set(e.pointerId, [e.clientX, e.clientY]);
+    if (iki && P.size === 2) {
+      const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const r = svg.getBoundingClientRect(), k = kis(iki.g.sc * (d / iki.d), 400) / iki.g.sc;
+      gor.sc = Math.max(5, iki.g.sc * k);
+      const mx = iki.m[0] - r.left, my = iki.m[1] - r.top, f = gor.sc / iki.g.sc;
+      gor.cx = mx - (mx - iki.g.cx) * f + (m[0] - iki.m[0]); gor.cz = my - (my - iki.g.cz) * f + (m[1] - iki.m[1]);
+      ciz(); return;
+    }
+    if (!sur) return;
+    const w = dunya(e);
+    if (sur.tip === 'kay') { gor.cx = sur.g0.cx + e.clientX - sur.e0[0]; gor.cz = sur.g0.cz + e.clientY - sur.e0[1]; sur.oynadi ||= Math.hypot(e.clientX - sur.e0[0], e.clientY - sur.e0[1]) > 4; ciz(); return; }
+    if (sur.tip === 'ciz') {
+      const s = api.spec(), { xs, zs } = adaylar(s); rehber = [];
+      let b = [w[0], w[1]];
+      if (sur.arac === 'duvar') {
+        const dx = b[0] - sur.a[0], dz = b[1] - sur.a[1]; let L = Math.hypot(dx, dz), an = Math.atan2(dz, dx);
+        if (miknatis) { an = Math.round(an / (Math.PI / 12)) * (Math.PI / 12); L = yuvar(L); }
+        b = [sur.a[0] + Math.cos(an) * L, sur.a[1] + Math.sin(an) * L];
+        const ux = yakala1(b[0], xs, 'x'), uz = yakala1(b[1], zs, 'z');
+        if (ux[1] && Math.abs(Math.cos(an)) > 0.01) b[0] = ux[0]; if (uz[1] && Math.abs(Math.sin(an)) > 0.01) b[1] = uz[0];
+      } else { const ux = yakala1(b[0], xs, 'x'), uz = yakala1(b[1], zs, 'z'); b = [ux[0], uz[0]]; rehber = [ux[1], uz[1]].filter(Boolean); }
+      sur.b = b; ciz(); return;
+    }
+    const dx = w[0] - sur.w0[0], dz = w[1] - sur.w0[1];
+    if (Math.hypot(dx, dz) * gor.sc < 3 && !sur.oynadi) return;
+    sur.oynadi = true;
+    const s = structuredClone(sur.s0); rehber = [];
+    if (sur.tip === 'tasi') tasi(s, dx, dz);
+    else tutamak(s, w);
+    taslak = s; hatali = secim?.tur === 'modul' && ustuste(s);
+    ciz();
+  });
+  const birak = (e) => {
+    P.delete(e.pointerId);
+    if (iki) { if (P.size < 2) iki = null; return; }
+    if (!sur) return;
+    const t = sur; sur = null; rehber = [];
+    if (t.tip === 'kay') { if (!t.oynadi && secim) { secimYap(null); guncelle(); } return; }
+    if (t.tip === 'ciz') { if (t.b) olustur(t); ciz(); return; }
+    if (taslak) {
+      const s = taslak; taslak = null;
+      if (hatali) { hatali = false; api.bildir('Modüller üst üste binemez; eski yerine döndü.'); gor = { ...t.g0 }; ciz(); return; }
+      api.kaydet(s, secim);
+    }
+  };
+  svg.addEventListener('pointerup', birak); svg.addEventListener('pointercancel', birak);
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const r = svg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, f = Math.exp(-e.deltaY * 0.0015);
+    const yeni = kis(gor.sc * f, 400); if (yeni < 5) return; const k = yeni / gor.sc;
+    gor.cx = mx - (mx - gor.cx) * k; gor.cz = my - (my - gor.cz) * k; gor.sc = yeni; ciz();
+  }, { passive: false });
+
+  function tasi(s, dx, dz) {
+    const { tur, i } = secim, { xs, zs } = adaylar(s, secim);
+    if (tur === 'modul') {
+      const m = moduller(s)[i];
+      let [x, z] = [m.x + dx, m.z + dz];
+      const [ddx, rx] = yakala2(x, x + m.en, xs, 'x'), [ddz, rz] = yakala2(z, z + m.derinlik, zs, 'z');
+      x += ddx; z += ddz; rehber = [rx, rz].filter(Boolean);
+      dikdortgen(s, i, x, z, m.en, m.derinlik, sur.g0);
+    } else if (tur === 'bina') {
+      const b = s.binalar[i]; let [x, z] = [b.x + dx, b.z + dz];
+      const [ddx, rx] = yakala2(x, x + b.en, xs, 'x'), [ddz, rz] = yakala2(z, z + b.derinlik, zs, 'z');
+      b.x = x + ddx; b.z = z + ddz; rehber = [rx, rz].filter(Boolean);
+    } else if (tur === 'duvar') {
+      const d = s.duvarlar[i]; const [ddx, rx] = yakala2(d.x1 + dx, d.x2 + dx, xs, 'x'), [ddz, rz] = yakala2(d.z1 + dz, d.z2 + dz, zs, 'z');
+      d.x1 += dx + ddx; d.x2 += dx + ddx; d.z1 += dz + ddz; d.z2 += dz + ddz; rehber = [rx, rz].filter(Boolean);
+    } else if (tur === 'obje') { const o = s.objeler[i]; o.x = yuvar(o.x + dx); o.z = yuvar(o.z + dz); }
+  }
+  function tutamak(s, w) {
+    const { tur, i } = secim, h = sur.h, { xs, zs } = adaylar(s, secim);
+    if (tur === 'obje' && h === 'don') { const o = s.objeler[i]; let a = (Math.atan2(w[0] - o.x, w[1] - o.z) * 180) / Math.PI; if (miknatis) a = Math.round(a / 15) * 15; o.aci = a; return; }
+    if (tur === 'duvar') {
+      const d = s.duvarlar[i], [ax, az, bk] = h === 'u1' ? [d.x2, d.z2, 1] : [d.x1, d.z1, 2];
+      let L = Math.hypot(w[0] - ax, w[1] - az), an = Math.atan2(w[1] - az, w[0] - ax);
+      if (miknatis) { an = Math.round(an / (Math.PI / 12)) * (Math.PI / 12); L = yuvar(L); }
+      let p = [ax + Math.cos(an) * L, az + Math.sin(an) * L];
+      const ux = yakala1(p[0], xs, 'x'), uz = yakala1(p[1], zs, 'z'); if (ux[1]) { p[0] = ux[0]; rehber.push(ux[1]); } if (uz[1]) { p[1] = uz[0]; rehber.push(uz[1]); }
+      if (bk === 1) { d.x1 = p[0]; d.z1 = p[1]; } else { d.x2 = p[0]; d.z2 = p[1]; }
+      return;
+    }
+    const m = tur === 'modul' ? moduller(s)[i] : s.binalar[i];
+    let x0 = m.x, x1 = m.x + m.en, z0 = m.z, z1 = m.z + m.derinlik;
+    if (h.startsWith('k-')) { // açılı köşe
+      const kose = h.slice(2), cX = kose.endsWith('Sol') ? x1 : x0, cZ = kose.startsWith('on') ? z0 : z1;
+      const a = yuvar(Math.abs(w[0] - cX)), b = yuvar(Math.abs(w[1] - cZ)), mv = modulVeri(s, i);
+      if (Math.min(a, b) < 0.15) delete mv.pah;
+      else mv.pah = { kose, a: Math.min(a, m.en - 0.3), b: Math.min(b, m.derinlik - 0.3) };
+      return;
+    }
+    const kenar = h.slice(2), en = 0.5;
+    if (kenar === 'sol') { const [v, r] = yakala1(w[0], xs, 'x'); x1 = Math.max(x0 + en, v); if (r) rehber.push(r); }
+    if (kenar === 'sag') { const [v, r] = yakala1(w[0], xs, 'x'); x0 = Math.min(x1 - en, v); if (r) rehber.push(r); }
+    if (kenar === 'arka') { const [v, r] = yakala1(w[1], zs, 'z'); z1 = Math.max(z0 + en, v); if (r) rehber.push(r); }
+    if (kenar === 'on') { const [v, r] = yakala1(w[1], zs, 'z'); z0 = Math.min(z1 - en, v); if (r) rehber.push(r); }
+    if (tur === 'modul') dikdortgen(s, i, x0, z0, x1 - x0, z1 - z0, sur.g0);
+    else Object.assign(m, { x: x0, z: z0, en: x1 - x0, derinlik: z1 - z0 });
+  }
+  function olustur(t) {
+    const [a, b] = [t.a, t.b], s = api.spec();
+    if (t.arac === 'duvar') {
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.2) return;
+      degis((n) => n.duvarlar.push({ x1: a[0], z1: a[1], x2: b[0], z2: b[1], h: 2.5, k: 0.2 }), { tur: 'duvar', i: s.duvarlar.length });
+      api.sec(secim); araclar(); return;
+    }
+    const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), z0 = Math.min(a[1], b[1]), z1 = Math.max(a[1], b[1]);
+    if (x1 - x0 < 0.5 || z1 - z0 < 0.5) { api.bildir('Biraz daha büyük sürükleyin (en az 50 cm).'); return; }
+    if (t.arac === 'bina') { degis((n) => n.binalar.push({ x: x0, z: z0, en: x1 - x0, derinlik: z1 - z0, h: 6 }), { tur: 'bina', i: s.binalar.length }); }
+    else {
+      const sec0 = secim?.tur === 'modul' ? moduller(s)[secim.i] : moduller(s)[0];
+      const ortu = sec0.ortu, duz = ortu === 'lamel' || ortu === 'kumas' || ortu === 'kompozit' || ortu === 'panel';
+      degis((n) => n.ekler.push({ x: x0, z: z0, en: x1 - x0, derinlik: z1 - z0, h1: sec0.h1, h2: duz ? sec0.h1 : sec0.h2, cati: duz ? 'duz' : sec0.cati, ortu, yon: sec0.yon, bag: 'sol', ana: 0, hiza: 'bas', cephe: { on: 'bos', arka: 'bos', sol: 'bos', sag: 'bos' } }), { tur: 'modul', i: s.ekler.length + 1 });
+    }
+    arac = 'sec'; api.sec(secim); guncelle();
+  }
+
+  // ölçüye dokununca santim yazılır
+  function olcuYaz(oEl, e) {
+    const k = oEl.dataset.o, s = api.spec(), { tur, i } = secim;
+    const m = tur === 'modul' ? moduller(s)[i] : tur === 'bina' ? s.binalar[i] : null, d = tur === 'duvar' ? s.duvarlar[i] : null;
+    const eski = k === 'boy' ? Math.hypot(d.x2 - d.x1, d.z2 - d.z1) : k === 'pah' ? m.pah.a : m[k];
+    const r = kap.getBoundingClientRect(), inp = el('input', 'planGiris');
+    inp.type = 'number'; inp.inputMode = 'numeric'; inp.value = cm(eski); inp.setAttribute('aria-label', 'Ölçü, santimetre');
+    inp.style.left = `${e.clientX - r.left - 44}px`; inp.style.top = `${e.clientY - r.top - 20}px`;
+    kap.append(inp); inp.focus(); inp.select();
+    let bitti = false;
+    const uygula = () => {
+      if (bitti) return; bitti = true; inp.remove();
+      const v = +inp.value / 100; if (!(v > 0.1) || Math.abs(v - eski) < 0.001) return;
+      degis((n) => {
+        if (k === 'boy') { const w = n.duvarlar[i], L = Math.hypot(w.x2 - w.x1, w.z2 - w.z1); w.x2 = w.x1 + ((w.x2 - w.x1) * v) / L; w.z2 = w.z1 + ((w.z2 - w.z1) * v) / L; }
+        else if (k === 'pah') { const mv = modulVeri(n, i); mv.pah.a = mv.pah.b = v / Math.SQRT2; }
+        else if (tur === 'modul') { const mm = moduller(n)[i]; dikdortgen(n, i, mm.x, mm.z, k === 'en' ? v : mm.en, k === 'derinlik' ? v : mm.derinlik); }
+        else n.binalar[i][k] = v;
+      });
+    };
+    inp.onkeydown = (ev) => { if (ev.key === 'Enter') uygula(); if (ev.key === 'Escape') { bitti = true; inp.remove(); } };
+    inp.onblur = uygula;
+  }
+
+  addEventListener('keydown', (e) => {
+    if (kap.hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
+    if ((e.key === 'Delete' || e.key === 'Backspace') && secim) { e.preventDefault(); silSecili(); }
+    if (e.key === 'Escape') { arac = 'sec'; secimYap(null); guncelle(); }
+  });
+  new ResizeObserver(() => { if (kap.hidden) return; if (ilk) { ilk = false; requestAnimationFrame(sigdir); } else ciz(); }).observe(kap);
+
+  return {
+    ciz: () => { if (!kap.hidden) { araclar(); ciz(); } },
+    sigdir, goster(v) { kap.hidden = !v; if (v) { araclar(); if (ilk) { ilk = false; requestAnimationFrame(sigdir); } else ciz(); } },
+    sec(sc) { secim = sc; if (!kap.hidden) { araclar(); ciz(); } },
+    get secim() { return secim; },
+  };
+}

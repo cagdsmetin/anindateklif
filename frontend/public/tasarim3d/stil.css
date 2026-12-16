@@ -167,3 +167,57 @@ dialog header button{background:none;border:0;width:40px;padding:0;margin-right:
   #cubuk{left:16px;right:16px;bottom:16px}
 }
 @media(prefers-reduced-motion:reduce){button:active{transform:none}button{transition:none}}
+
+/* ---------- plan editörü ---------- */
+#plan{position:absolute;inset:0;z-index:3;background:#fbfcfd;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#plan[hidden]{display:none}
+.planSvg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.planSvg .tut{cursor:grab}.planSvg .olcu{cursor:text}
+.planUst{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;pointer-events:none}
+.planGrup{display:flex;gap:2px;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:4px;border-radius:12px;box-shadow:0 1px 2px #0f172a14,0 4px 14px #0f172a12;pointer-events:auto}
+.planGrup button{border:0;background:none;min-height:40px;padding:0 10px;border-radius:9px;display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--metin2);box-shadow:none}
+.planGrup button:hover{background:var(--yuzey2)}
+.planGrup button[aria-pressed=true]{background:var(--metin);color:#fff;box-shadow:none}
+.planGrup button.ikon span{display:none}.planGrup button.ikon{padding:0 9px}
+.planGrup button.ikon[aria-pressed=true]{background:var(--anaY);color:var(--anaK)}
+.planGrup button.sil{color:var(--sil)}
+.planGrup svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.planObjeler{position:absolute;left:12px;right:12px;top:68px;display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none}
+.planObjeler[hidden]{display:none}
+.planObjeler button{min-height:36px;font-size:13px;background:rgba(255,255,255,.96);box-shadow:0 1px 4px #0f172a14}
+.planIpucu{position:absolute;left:12px;bottom:66px;right:12px;margin:0;font-size:12.5px;color:var(--soluk);pointer-events:none;text-wrap:pretty;max-width:62ch}
+.planGiris{position:absolute;width:88px;height:38px;font:600 15px/1 inherit;text-align:center;border:2px solid var(--ana);border-radius:8px;box-shadow:0 4px 14px #4f46e533;z-index:4;background:#fff;color:var(--metin)}
+@media (max-width:600px){.planGrup button span{display:none}.planGrup button{padding:0 9px}.planIpucu{display:none}}
+.hiz{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soluk)}.hiz input{flex:1;accent-color:var(--ana)}
+#cubuk,#bildirim{z-index:5}
+
+.kumasSeri{display:grid;gap:6px;margin-top:6px}
+.kumaslar{gap:6px}
+button.kumas{min-height:0;padding:3px 3px 5px;display:grid;gap:3px;justify-items:center;width:64px;border-radius:10px;font-size:10.5px;font-weight:600;color:var(--metin2)}
+button.kumas i{display:block;width:54px;height:36px;border-radius:7px;background:var(--k);box-shadow:inset 0 0 0 1px #0f172a1f;background-image:repeating-linear-gradient(45deg,#ffffff14 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,#0000000f 0 1px,transparent 1px 3px)}
+button.kumas span{max-width:60px;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- canlı arayüz: balonlar ve küçük hareketler ---------- */
+.balon{display:block;bottom:auto;position:fixed;z-index:50;max-width:min(300px,calc(100vw - 16px));background:var(--metin);color:#fff;border-radius:14px;padding:12px 14px 10px;box-shadow:0 12px 32px #0f172a40,0 2px 6px #0f172a26;font-size:14px;line-height:1.45;transform-origin:var(--ok) 0;animation:balonGel .46s cubic-bezier(.34,1.56,.64,1) both}
+.balon.b-ust{transform-origin:var(--ok) 100%}.balon.b-sag{transform-origin:0 var(--okY)}.balon.b-sol{transform-origin:100% var(--okY)}
+.balon p{margin:0 0 8px;text-wrap:pretty}
+.balon button{min-height:32px;padding:0 12px;font-size:13px;background:#fff;color:var(--metin);border:0;border-radius:8px}
+.balon::after{content:"";position:absolute;width:12px;height:12px;background:inherit;transform:rotate(45deg);border-radius:2px}
+.balon.b-alt::after{top:-5px;left:calc(var(--ok) - 6px)}.balon.b-ust::after{bottom:-5px;left:calc(var(--ok) - 6px)}
+.balon.b-sag::after{left:-5px;top:calc(var(--okY) - 6px)}.balon.b-sol::after{right:-5px;top:calc(var(--okY) - 6px)}
+.balon.git{animation:balonGit .2s ease-in both}
+@keyframes balonGel{from{opacity:0;transform:scale(.6) translateY(6px)}to{opacity:1;transform:none}}
+@keyframes balonGit{to{opacity:0;transform:scale(.85)}}
+.nabiz{animation:nabiz 1.2s ease-out 2}
+@keyframes nabiz{0%{box-shadow:0 0 0 0 #4f46e573}100%{box-shadow:0 0 0 14px #4f46e500}}
+button{transition:background .14s,border-color .14s,color .14s,transform .16s cubic-bezier(.34,1.56,.64,1),box-shadow .14s}
+button:active{transform:scale(.95)}
+.tik{animation:secildi .34s cubic-bezier(.34,1.56,.64,1)}
+@keyframes secildi{0%{transform:scale(.92)}100%{transform:none}}
+#bildirim:not([hidden]){animation:bildirimGel .38s cubic-bezier(.34,1.56,.64,1)}
+@keyframes bildirimGel{from{opacity:0;transform:translate(-50%,16px) scale(.94)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes yukari{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.planSvg .tut{transition:r .15s}.planSvg .tut:hover{stroke-width:3}
+@keyframes belir{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+button.kumas[aria-pressed=true] i{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ana)}
+@media (prefers-reduced-motion:reduce){.balon,.balon.git,.nabiz,#bildirim:not([hidden]),.tik{animation:none}button:active{transform:none}}

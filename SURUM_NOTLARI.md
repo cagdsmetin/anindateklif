@@ -2,7 +2,13 @@
 
 Mağazalarda "Bu sürümdeki yenilikler" alanına aynen girilir (Play: dil başına en çok 500 karakter).
 
-## 1.0.1 — 16 Aralık 2026
+Numaralandırma (her güncellemede uygulanır):
+- Büyük güncelleme → ilk rakam: 2.0.0
+- Yeni özellik → ortadaki rakam: 1.1.0
+- Düzeltme → son rakam: 1.0.1
+Aynı numara iki kez kullanılmaz; build numarasını EAS kendisi artırır.
+
+## 1.1.0 — 16 Aralık 2026
 
 ### Türkçe
 Yeni: 3B Tasarım

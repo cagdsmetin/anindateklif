@@ -833,7 +833,7 @@ export default function EditorScreen() {
       return saved;
     } catch (e: any) {
       if (e?.status === 402) {
-        showToast(t('teklifPage.s016'), 'error');
+        showToast(IOS_STORE_MODE ? t('teklifPage.s017') : t('teklifPage.s016'), 'error');
         if (!IOS_STORE_MODE) router.push('/subscription');
         return null;
       }

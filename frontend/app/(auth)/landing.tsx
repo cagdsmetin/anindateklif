@@ -1,4 +1,5 @@
 import React from 'react';
+import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import {
   Linking,
   Platform,
@@ -10,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { authTheme, authRadius, authSpacing } from '@/src/lib/auth-theme';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { LanguageFlagSwitcher } from '@/src/components/LanguageFlagSwitcher';
@@ -156,6 +157,8 @@ function AiConnectSection({ isDesktop, onStart }: { isDesktop: boolean; onStart:
 }
 
 export default function LandingScreen() {
+  // iOS'ta tanıtım/kayıt sayfası yok (App Store 3.1.1); sabit koşul, kanca sırası değişmez.
+  if (IOS_STORE_MODE) return <Redirect href="/login" />;
   const { t } = useLanguage();
   const router = useRouter();
   const isDesktop = useIsDesktop();

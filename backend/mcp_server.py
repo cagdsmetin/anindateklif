@@ -144,7 +144,8 @@ def register(S) -> None:
 
     def has_package(user: Dict[str, Any], company: Dict[str, Any]) -> bool:
         email = (user.get("email") or "").strip().lower()
-        return email in S.ADMIN_EMAILS or bool(company.get("asistanPaketi"))
+        # iOS uygulamasinda ucretli ekler simdilik acik (App Store 3.1.1).
+        return email in S.ADMIN_EMAILS or bool(company.get("asistanPaketi")) or S._ios_app_request.get()
 
     async def user_for_grant(grant: Dict[str, Any]) -> Dict[str, Any]:
         """Uygulamadaki oturumla AYNI kullanici sozlugu (silinmis hesap ve

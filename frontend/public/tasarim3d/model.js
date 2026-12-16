@@ -350,7 +350,7 @@ function dolguZip(Lb, H, M) {
   const g = new THREE.Group();
   g.add(kutu(Lb, 0.13, 0.13, M.frame, Lb / 2, H - 0.065, 0));
   const kumas = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), M.zip);
-  kumas.renderOrder = 1;
+  kumas.renderOrder = 3;
   const bar = kutu(Lb, 0.05, 0.05, M.frame, Lb / 2, 0, 0);
   g.add(kumas, bar);
   const ust = H - 0.13;
@@ -700,7 +700,7 @@ export function olustur(s, M) {
       const y = (z) => catiH(ms, z) + yuk;
       const kasa = kutu(W, 0.16, 0.16, M.frame, W / 2, y(kz) + 0.03, kz); g.add(kasa);
       for (const x of [ray / 2, W - ray / 2]) g.add(cubuk([x, y(0.04), 0.04], [x, y(kz), kz], ray, 0.07, M.frame));
-      const kumas = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), M.zip); kumas.renderOrder = 1; g.add(kumas);
+      const kumas = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), M.zip); kumas.renderOrder = 3; g.add(kumas);
       const bar = new THREE.Mesh(new THREE.BoxGeometry(W - ray * 2, 0.05, 0.07), M.frame); g.add(bar);
       const z0 = 0.06, Lz = kz - 0.08 - z0;
       const upd = (t) => {

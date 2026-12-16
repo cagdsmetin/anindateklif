@@ -62,7 +62,7 @@ const M = {
   glass: new THREE.MeshPhysicalMaterial({ color: '#b9d6d2', roughness: 0.03, metalness: 0, ior: 1.92, transparent: true, opacity: 0.1, premultipliedAlpha: true, side: THREE.DoubleSide, depthWrite: false }),
   panel: new THREE.MeshStandardMaterial({ color: '#dcdedf', roughness: 0.6, metalness: 0.15 }),
   fabric: new THREE.MeshStandardMaterial({ color: '#e9e3d5', roughness: 0.95, side: THREE.DoubleSide }),
-  zip: new THREE.MeshStandardMaterial({ color: '#666c70', roughness: 0.95, transparent: true, opacity: 0.84, side: THREE.DoubleSide }),
+  zip: new THREE.MeshStandardMaterial({ color: '#666c70', roughness: 0.95, transparent: true, opacity: 0.84, side: THREE.DoubleSide, depthWrite: false }),
   pad: new THREE.MeshStandardMaterial({ color: '#d3cfc5', roughness: 0.95 }),
   wall: new THREE.MeshStandardMaterial({ color: '#e6dfd1', roughness: 0.96 }),
   fitil: new THREE.MeshStandardMaterial({ color: '#17191b', roughness: 0.9, metalness: 0 }),

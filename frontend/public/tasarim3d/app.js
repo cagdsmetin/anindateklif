@@ -499,7 +499,7 @@ function cizimKur() {
   if (camli) renk.push(secim('tavanCam', 'Tavan camı', Object.entries(CAMLAR).map(([k, v]) => [k, `<i class="cam" style="background:${v.hex};opacity:${0.35 + v.a * 0.65}"></i>${v.ad}`]), spec.tavanCam, (v) => { spec.tavanCam = v; }));
   if (zipli) {
     const zr = ZIP_RENK[spec.zipRenk], kart = (k, v) => { const b = d('z' + k, '', spec.zipRenk === k, () => degisti(() => { spec.zipRenk = k; })); b.className = 'kumas'; b.title = v.ad; b.setAttribute('aria-label', `Kumaş ${v.ad}`); b.style.setProperty('--k', v.hex); b.innerHTML = `<i></i><span>${v.ad}</span>`; return b; };
-    renk.push(et('div', 'alan', et('span', 'etiket', `Zip perde kumaşı · ${zr.marka ? `Bayedi ${zr.ad}` : zr.ad}`),
+    renk.push(et('div', 'alan', et('span', 'etiket', `Zip perde kumaşı · ${zr.marka ? `${zr.marka} ${zr.ad}` : zr.ad}`),
       ...Object.entries(ZIP_SERI).map(([sk, sa]) => et('div', 'kumasSeri', et('span', 'kucuk', sa), et('div', 'sar kumaslar', ...Object.entries(ZIP_RENK).filter(([, v]) => v.seri === sk).map(([k, v]) => kart(k, v))))),
       et('details', 'ralTum', et('summary', '', 'Düz renkler'), et('div', 'sar kumaslar', ...Object.entries(ZIP_RENK).filter(([, v]) => !v.seri).map(([k, v]) => kart(k, v))))));
   }

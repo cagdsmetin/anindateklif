@@ -104,6 +104,7 @@ async function req(path: string, opts: RequestInit = {}, timeoutMs: number = 200
     ...((opts.headers as any) || {}),
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
+  if (Platform.OS === 'ios') headers['X-App-Platform'] = 'ios';
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);

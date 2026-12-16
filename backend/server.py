@@ -2040,6 +2040,11 @@ def _company_out(doc: Dict[str, Any], user: Dict[str, Any]) -> Company:
     out = Company(**doc)
     if (user.get("email") or "").strip().lower() in ADMIN_EMAILS:
         out.tasarim3dPaketi = True
+    # iOS uygulamasinda satin alma yok (App Store 3.1.1): ucretli ekler
+    # simdilik herkese acik. Uygulama ici satin alma gelince kaldirilir.
+    if _ios_app_request.get():
+        out.tasarim3dPaketi = True
+        out.asistanPaketi = True
     return out
 
 
@@ -2056,6 +2061,9 @@ async def list_companies(user=Depends(get_current_user)):
 
 @api_router.post("/companies", response_model=Company)
 async def create_company(payload: CompanyCreate, user=Depends(get_current_user)):
+    # iOS uygulamasindan ek firma acilmaz (App Store 3.1.1); ilk firma kurulumu serbest.
+    if _ios_app_request.get() and await db.companies.count_documents({"userId": user["user_id"]}) > 0:
+        raise HTTPException(status_code=403, detail="Yeni firma bu uygulamadan eklenemez.")
     obj = Company(userId=user["user_id"], **payload.dict())
     await db.companies.insert_one(obj.dict())
     return obj
@@ -6711,6 +6719,17 @@ class AppConfig(BaseModel):
 
 @api_router.get("/config", response_model=AppConfig)
 async def get_app_config():
+    if _ios_app_request.get():
+        # iOS uygulamasinda fiyat ve odeme bilgisi yok (App Store 3.1.1).
+        return AppConfig(
+            whatsapp_number=WHATSAPP_SUPPORT_NUMBER,
+            ai_assistant_enabled=bool(_anthropic_client),
+            subscription_price_try=0,
+            subscription_weekly_price_try=0,
+            subscription_yearly_price_try=0,
+            subscription_yearly_list_price_try=0,
+            payment_enabled=False,
+        )
     return AppConfig(
         whatsapp_number=WHATSAPP_SUPPORT_NUMBER,
         ai_assistant_enabled=bool(_anthropic_client),
@@ -6981,7 +7000,7 @@ async def subscription_status(user=Depends(get_current_user)):
         # bilgisi gösterilmez (App Store 3.1.1) -- bkz. _ios_app_request.
         return SubscriptionStatus(
             subscription_active=False,
-            plan_price_try=plans[DEFAULT_SUBSCRIPTION_PLAN]["price_try"],
+            plan_price_try=0,
             seat_count=seats,
             period=state["period"],
             quotes_used_this_month=state["count"],
@@ -7025,6 +7044,8 @@ class SubscriptionCheckoutResponse(BaseModel):
 
 @api_router.post("/subscription/checkout", response_model=SubscriptionCheckoutResponse)
 async def create_subscription_checkout(payload: SubscriptionCheckoutRequest, user=Depends(get_current_user)):
+    if _ios_app_request.get():
+        raise HTTPException(status_code=403, detail="Bu işlem uygulamada yapılamaz.")
     if user.get("is_staff"):
         raise HTTPException(status_code=403, detail="Abonelik işlemlerini sadece firma sahibi yapabilir")
     if not IYZICO_API_KEY or not IYZICO_SECRET_KEY:
@@ -8490,6 +8511,8 @@ async def _redeem_campaign_code(user: Dict[str, Any], code: str, cfg: Dict[str, 
 
 @api_router.post("/promo/redeem")
 async def redeem_promo_code(payload: PromoRedeemRequest, user=Depends(get_current_user)):
+    if _ios_app_request.get():
+        raise HTTPException(status_code=403, detail="Bu işlem uygulamada yapılamaz.")
     _rate_limit(f"promo-redeem:user:{user['user_id']}", 10, 3600)
     if user.get("is_staff"):
         raise HTTPException(status_code=403, detail="Hediye kodunu sadece firma sahibi kullanabilir")
@@ -8750,7 +8773,7 @@ async def _assistant_quote_context(user: Dict[str, Any], company_id: Optional[st
         return None
     company = await _own_company(user, company_id)
     email = (user.get("email") or "").strip().lower()
-    if email not in ADMIN_EMAILS and not company.get("asistanPaketi"):
+    if email not in ADMIN_EMAILS and not company.get("asistanPaketi") and not _ios_app_request.get():
         return None
     scope = {"companyId": company_id, "userId": user["user_id"]}
     catalog = await db.catalog.find(scope, {"_id": 0}).to_list(400)
@@ -11832,6 +11855,11 @@ async def _notify_user(uid: str, key: str, tip: str, baslik: str, mesaj: str, li
     return True
 
 
+def _is_purchase_notification(doc: Dict[str, Any]) -> bool:
+    link = str(doc.get("link") or "")
+    return doc.get("kind") == "abonelik" or link.startswith("/subscription") or link.startswith("/hediye")
+
+
 async def _push_send(uid: str, doc: Dict[str, Any]) -> int:
     subs = await db.push_subs.find({"userId": uid}, {"_id": 0}).to_list(20)
     if not subs:
@@ -11840,6 +11868,9 @@ async def _push_send(uid: str, doc: Dict[str, Any]) -> int:
     data = {"id": doc["id"], "link": doc.get("link", "")}
     sent = 0
     expo = [s for s in subs if s.get("kind") == "expo" and s.get("token")]
+    if _is_purchase_notification(doc):
+        # iOS cihazlara abonelik/satin alma bildirimi gitmez (App Store 3.1.1).
+        expo = [s for s in expo if s.get("platform") != "ios"]
     if expo:
         msgs = [{"to": s["token"], "title": doc["baslik"], "body": doc["mesaj"], "data": data,
                  "sound": "default", "badge": unread, "channelId": "default"} for s in expo]
@@ -11884,6 +11915,8 @@ async def list_user_notifications(limit: int = 50, before: str = "", lang: str =
     if before:
         q["createdAt"] = {"$lt": before}
     docs = await db.user_notifications.find(q, {"_id": 0}).sort("createdAt", -1).to_list(max(1, min(limit, 100)))
+    if _ios_app_request.get():
+        docs = [d for d in docs if not _is_purchase_notification(d)]
     unread = await db.user_notifications.count_documents({"userId": uid, "readAt": None})
     return {"items": [UserNotificationOut(**d).model_dump() for d in docs], "unread": unread}
 
@@ -12282,7 +12315,10 @@ app.add_middleware(
 
 @app.middleware("http")
 async def _mark_ios_app(request: Request, call_next):
-    _ios_app_request.set(_is_ios_app_user_agent(request.headers.get("user-agent", "")))
+    _ios_app_request.set(
+        (request.headers.get("x-app-platform", "").lower() == "ios")
+        or _is_ios_app_user_agent(request.headers.get("user-agent", ""))
+    )
     return await call_next(request)
 
 

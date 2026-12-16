@@ -118,12 +118,12 @@ export function malzemeIsle(M) {
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 p=vDunya*420.; float sil=1.-smoothstep(.25,1.1,length(fwidth(p)));
         normal=normalize(normal+(vec3(gr(p),gr(p+31.),gr(p+67.))-.5)*.16*sil+(vec3(gr(vDunya*3.),gr(vDunya*3.+9.),gr(vDunya*3.+21.))-.5)*.02); }`));
-  yama(M.glass, 'cam', (f) => f
+  for (const cm of [M.glass, M.tavanCam].filter(Boolean)) yama(cm, 'cam', (f) => f
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       normal=normalize(normal+(vec3(kr(vYer*3.7),kr(vYer*5.1+2.),kr(vYer*7.3+5.))-.5)*.022+(vec3(gr(vDunya*1.7),gr(vDunya*1.7+9.),gr(vDunya*1.7+21.))-.5)*.016);`)
     .replace('#include <opaque_fragment>', `
       float fr=.1+.9*pow(1.-clamp(abs(dot(normal,geometryViewDir)),0.,1.),5.);
-      gl_FragColor=vec4(reflectedLight.indirectSpecular+min(reflectedLight.directSpecular*.04,vec3(.25))+totalDiffuse*.05,1.-(1.-fr)*(1.-opacity));`)
+      gl_FragColor=vec4(reflectedLight.indirectSpecular+min(reflectedLight.directSpecular*.04,vec3(.25))+totalDiffuse*(.05+.7*max(opacity-.12,0.)),1.-(1.-fr)*(1.-opacity));`)
     .replace('#include <premultiplied_alpha_fragment>', ''));
 }
 

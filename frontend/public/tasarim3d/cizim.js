@@ -1,5 +1,5 @@
 // Ölçülü teknik çizimler (SVG) ve A4 teknik föy. Sayılar modelle aynı kaynaktan (bilgi) gelir.
-import { catiH } from './model.js';
+import { catiH, moduller, kapsam, ortaklar, serbestler, yuzNokta, doluTavan } from './model.js';
 
 const K = '#172f42', G = '#5b7280', T = '#14808a', C = '#e0f0f3';
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -17,39 +17,64 @@ const olcuY = (x1, x2, y, t) => ok((x1 + x2) / 2, y, x1, y, G) + ok((x1 + x2) / 
 const olcuD = (x, y1, y2, t, yan = -1) => ok(x, (y1 + y2) / 2, x, y1, G) + ok(x, (y1 + y2) / 2, x, y2, G) + yz(x + yan * 7, (y1 + y2) / 2, t, { b: 1, c: G, r: -90 });
 const svg = (w, h, g) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${Math.round(h)}" width="${w}" height="${Math.round(h)}"><rect width="${w}" height="${Math.round(h)}" fill="#fff"/>${g}</svg>`;
 
-const TUR = { bos: 'AÇIK', sabit: 'SABİT CAM', surme: 'SÜRME', giyotin: 'GİYOTİN', katlanir: 'KATLANIR', zip: 'ZİP PERDE' };
+const TUR_ = { bos: 'AÇIK', sabit: 'SABİT CAM', surme: 'SÜRME', giyotin: 'GİYOTİN', katlanir: 'KATLANIR', zip: 'ZİP PERDE', duvar: 'MEVCUT DUVAR' };
+const TUR = new Proxy(TUR_, { get: (o, k) => String(k).split('+').map((t) => o[t] || t).join(' + ') });
 const yanYazi = (s, k) => (k === 'arka' && s.montaj === 'duvar' ? 'MEVCUT DUVAR' : TUR[s.cephe[k]]);
+const KOYU = '#4d5862'; // dolu (sandviç / kompozit) tavan
 
 function plan(s, b) {
-  const W = 560, sol = 70, ust = 44, o = Math.min((W - 140) / s.en, 300 / s.derinlik);
-  const w = s.en * o, d = s.derinlik * o, x = sol + (W - 140 - w) / 2, y = ust;
-  let g = `<rect x="${n(x)}" y="${y}" width="${n(w)}" height="${n(d)}" fill="#fff" stroke="${K}" stroke-width="1.3"/>`;
-  const band = (k, bx, by, bw, bh) => { if (s.cephe[k] !== 'bos') g += `<rect x="${n(bx)}" y="${n(by)}" width="${n(bw)}" height="${n(bh)}" fill="${C}" stroke="${K}" stroke-width="1"/>`; };
-  band('on', x, y + d - 5, w, 5); band('sol', x, y, 5, d); band('sag', x + w - 5, y, 5, d);
-  if (s.montaj === 'duvar') {
-    g += `<rect x="${n(x - 14)}" y="${y - 12}" width="${n(w + 28)}" height="12" fill="#d5d0c6" stroke="${K}" stroke-width="1"/>`;
-    for (let i = x - 8; i < x + w + 10; i += 12) g += ln(i, y, i + 8, y - 12, G, 0.6);
-  } else band('arka', x, y, w, 5);
-  // dikmeler: modeldeki gerçek konumlar (x ekseni dıştan bakışa göre aynalanır)
-  const q = Math.max(5, b.P * o);
-  for (const [px, pz] of b.dikmeler) {
-    const cx = x + (s.en - px) * o, cy = y + (s.derinlik - pz) * o;
-    g += `<rect x="${n(cx - q / 2)}" y="${n(cy - q / 2)}" width="${n(q)}" height="${n(q)}" fill="${K}"/>`;
+  const mods = moduller(s), k = kapsam(s), cok = mods.length > 1;
+  const W = 560, sol = 70, ust = 44, o = Math.min((W - 140) / k.W, 300 / k.D);
+  const w = k.W * o, d = k.D * o, x = sol + (W - 140 - w) / 2, y = ust;
+  const X = (wx) => x + (k.x1 - wx) * o, Y = (wz) => y + (k.z1 - wz) * o; // dıştan bakışa göre aynalı, ön altta
+  const dolu = doluTavan(s.ortu);
+  let g = '';
+  for (const md of mods) {
+    const rx = X(md.x + md.en), ry = Y(md.z + md.derinlik), rw = md.en * o, rh = md.derinlik * o;
+    g += `<rect x="${n(rx)}" y="${n(ry)}" width="${n(rw)}" height="${n(rh)}" fill="${dolu ? KOYU : '#fff'}" stroke="${K}" stroke-width="1.3"/>`;
+    if (s.ortu === 'lamel') for (let i = 1; i < 14; i++) g += ln(rx + 6, ry + (rh * i) / 14, rx + rw - 6, ry + (rh * i) / 14, '#b9cfd6', 0.8);
+    if (dolu) { const nd = Math.max(1, Math.round(md.en / (s.ortu === 'kompozit' ? 1.25 : 1))); for (let i = 1; i < nd; i++) g += ln(rx + (rw * i) / nd, ry, rx + (rw * i) / nd, ry + rh, '#7d8992', 0.7); }
+    const yc = dolu ? '#fff' : T;
+    if (md.cati === 'besik') g += ln(rx, ry + rh / 2, rx + rw, ry + rh / 2, yc, 1.1, 'stroke-dasharray="6 4"') + yz(rx + rw / 2, ry + rh / 2 - 7, 'MAHYA', { b: 1, c: yc, s: 10 });
+    if (md.cati === 'tek' && md.h2 > md.h1) g += ok(rx + rw / 2, ry + rh * 0.3, rx + rw / 2, ry + rh * 0.62, yc) + (cok ? '' : yz(rx + rw / 2 + 8, ry + rh * 0.48, 'EĞİM YÖNÜ', { c: yc, b: 1, s: 10, a: 'start' }));
+    if (cok) g += yz(rx + rw / 2, ry + rh / 2 + (md.cati === 'tek' ? rh * 0.3 : 4), `M${md.i + 1} • ${mm(md.en)}×${mm(md.derinlik)}`, { b: 1, c: yc, s: 9.5 });
+    else if (md.cati === 'duz') g += yz(rx + rw / 2, ry + rh / 2 + 4, s.ortu === 'lamel' ? 'DÖNER LAMEL' : dolu ? (s.ortu === 'panel' ? 'SANDVİÇ PANEL' : 'KOMPOZİT PANEL') : 'TAVAN', { b: 1, c: yc });
+    // cephe bantları ve duvarlar (yalnız bitişik olmayan kısımlar)
+    for (const f of ['on', 'arka', 'sol', 'sag']) {
+      const L = f === 'on' || f === 'arka' ? md.en : md.derinlik, tip = md.cephe[f];
+      for (const [a, c] of serbestler(L, ortaklar(mods, md, f))) {
+        const [ax, az] = yuzNokta(md, f, a), [bx, bz] = yuzNokta(md, f, c);
+        const x0 = Math.min(X(ax), X(bx)), x1 = Math.max(X(ax), X(bx)), y0 = Math.min(Y(az), Y(bz)), y1 = Math.max(Y(az), Y(bz));
+        const yatay = f === 'on' || f === 'arka', dis = { on: [0, 1], arka: [0, -1], sol: [-1, 0], sag: [1, 0] }[f];
+        if (tip === 'duvar') {
+          const t = 12, bx0 = yatay ? x0 - (cok ? 0 : 14) : dis[0] < 0 ? x0 - t : x0, by0 = yatay ? (dis[1] < 0 ? y0 - t : y0) : y0 - (cok ? 0 : 14);
+          const bw = yatay ? x1 - x0 + (cok ? 0 : 28) : t, bh = yatay ? t : y1 - y0 + (cok ? 0 : 28);
+          g += `<rect x="${n(bx0)}" y="${n(by0)}" width="${n(bw)}" height="${n(bh)}" fill="#d5d0c6" stroke="${K}" stroke-width="1"/>`;
+          if (yatay) for (let i = bx0 + 6; i < bx0 + bw - 4; i += 12) g += ln(i, by0 + t, i + 8, by0, G, 0.6);
+          else for (let i = by0 + 6; i < by0 + bh - 4; i += 12) g += ln(bx0, i + 8, bx0 + t, i, G, 0.6);
+        } else if (tip !== 'bos') {
+          const t = 5, bx0 = yatay ? x0 : dis[0] < 0 ? x0 : x0 - t, by0 = yatay ? (dis[1] > 0 ? y0 - t : y0) : y0;
+          g += `<rect x="${n(bx0)}" y="${n(by0)}" width="${n(yatay ? x1 - x0 : t)}" height="${n(yatay ? t : y1 - y0)}" fill="${tip.includes('zip') ? '#9aa6ad' : C}" stroke="${K}" stroke-width="1"/>`;
+        }
+      }
+    }
   }
-  if (s.cati === 'besik') g += ln(x, y + d / 2, x + w, y + d / 2, T, 1.1, 'stroke-dasharray="6 4"') + yz(x + w / 2, y + d / 2 - 7, 'MAHYA', { b: 1, c: T, s: 10 });
-  if (s.cati === 'tek') g += ok(x + w / 2, y + d * 0.3, x + w / 2, y + d * 0.62) + yz(x + w / 2 + 8, y + d * 0.48, 'EĞİM YÖNÜ', { c: T, b: 1, s: 10, a: 'start' });
-  if (s.ortu === 'lamel') for (let i = 1; i < 14; i++) g += ln(x + 8, y + (d * i) / 14, x + w - 8, y + (d * i) / 14, '#b9cfd6', 0.8);
-  if (s.cati === 'duz') g += yz(x + w / 2, y + d / 2 + 4, s.ortu === 'lamel' ? 'DÖNER LAMEL' : 'TAVAN', { b: 1, c: T });
-  g += yz(x + w / 2, y - 18, 'ARKA • ' + yanYazi(s, 'arka'), { b: 1, c: T, s: 10 });
-  g += yz(x + w / 2, y + d + 46, 'ÖN • ' + yanYazi(s, 'on'), { b: 1, c: T, s: 10 });
-  g += yz(x + w + 18, y + d / 2, 'SAĞ • ' + yanYazi(s, 'sag'), { b: 1, c: T, s: 10, r: 90 });
-  g += yz(x - 12, y + d / 2, 'SOL • ' + yanYazi(s, 'sol'), { b: 1, c: T, s: 10, r: -90 });
-  g += olcuY(x, x + w, y + d + 28, mm(s.en) + ' mm') + olcuD(x - 34, y, y + d, mm(s.derinlik) + ' mm');
+  // dikmeler: modeldeki gerçek konumlar
+  const q = Math.max(5, b.P * o);
+  for (const [px, pz] of b.dikmeler) g += `<rect x="${n(X(px) - q / 2)}" y="${n(Y(pz) - q / 2)}" width="${n(q)}" height="${n(q)}" fill="${K}"/>`;
+  if (!cok) {
+    g += yz(x + w / 2, y - 18, 'ARKA • ' + yanYazi(s, 'arka'), { b: 1, c: T, s: 10 });
+    g += yz(x + w / 2, y + d + 46, 'ÖN • ' + yanYazi(s, 'on'), { b: 1, c: T, s: 10 });
+    g += yz(x + w + 18, y + d / 2, 'SAĞ • ' + yanYazi(s, 'sag'), { b: 1, c: T, s: 10, r: 90 });
+    g += yz(x - 12, y + d / 2, 'SOL • ' + yanYazi(s, 'sol'), { b: 1, c: T, s: 10, r: -90 });
+  } else g += yz(x + w / 2, y + d + 46, 'ÖN', { b: 1, c: T, s: 10 });
+  g += olcuY(x, x + w, y + d + 28, mm(k.W) + ' mm') + olcuD(x - 34, y, y + d, mm(k.D) + ' mm');
   return svg(W, y + d + 60, g);
 }
 
-function dolgu(tip, x, y, w, h, cb) {
-  if (tip === 'bos' || !cb) return '';
+function dolgu(tipT, x, y, w, h, cb) {
+  if (tipT === 'bos' || tipT === 'duvar' || !cb) return '';
+  const [tip, ek] = tipT.split('+');
   let g = '';
   const aw = w / cb.aks, k = cb.kanat / cb.aks;
   for (let i = 0; i < cb.aks; i++) {
@@ -68,6 +93,7 @@ function dolgu(tip, x, y, w, h, cb) {
         g += ln(a, y + h, c, y, T, 0.8, 'stroke-dasharray="4 3"') + ln(c, y, e, y + h, T, 0.8, 'stroke-dasharray="4 3"');
       }
     }
+    if (ek === 'zip') g += `<rect x="${n(ax)}" y="${n(y)}" width="${n(aw)}" height="6" fill="${K}"/>` + ln(ax + 3, y + 6, ax + 3, y + h, K, 1.4) + ln(ax + aw - 3, y + 6, ax + aw - 3, y + h, K, 1.4);
   }
   return g;
 }
@@ -77,7 +103,7 @@ function onGorunus(s, b) {
   const w = s.en * o, x = sol + (W - 140 - w) / 2, y0 = 20 + tepe * o, yS = y0 - s.h1 * o, yT = y0 - tepe * o;
   let g = '';
   if (yS - yT > 1) {
-    g += pg([[x, yS], [x + w, yS], [x + w, yT], [x, yT]], s.ortu === 'panel' ? '#e3e5e7' : C);
+    g += pg([[x, yS], [x + w, yS], [x + w, yT], [x, yT]], doluTavan(s.ortu) ? KOYU : C);
     const nr = s.ortu === 'kumas' ? 6 : Math.max(2, Math.ceil(s.en / 0.75));
     for (let i = 1; i < nr; i++) g += ln(x + (w * i) / nr, yS, x + (w * i) / nr, yT, G, 0.8);
   }

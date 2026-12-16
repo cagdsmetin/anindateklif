@@ -1,0 +1,36 @@
+// RAL Classic kartelası (yaklaşık sRGB; ekranda baskıdaki kadar kesin değildir), cam tipleri, doku ve zip kumaş renkleri.
+const L = `1000 Yeşil bej #CDBA88|1001 Bej #D0B084|1002 Kum sarısı #D2AA6D|1003 Sinyal sarısı #F9A800|1004 Altın sarısı #E49E00|1005 Bal sarısı #CB8E00|1006 Mısır sarısı #E29000|1007 Nergis sarısı #E88C00|1011 Kahve bej #AF804F|1012 Limon sarısı #DDAF27|1013 İstiridye beyazı #E3D9C6|1014 Fildişi #DDC49A|1015 Açık fildişi #E6D2B5|1016 Kükürt sarısı #F1DD38|1017 Safran sarısı #F6A950|1018 Çinko sarısı #FACA30|1019 Gri bej #A48F7A|1020 Zeytin sarısı #A08F65|1021 Kolza sarısı #F6B600|1023 Trafik sarısı #F7B500|1024 Okra sarısı #BA8F4C|1026 Parlak sarı #FFFF00|1027 Köri sarısı #A77F0E|1028 Kavun sarısı #FF9B00|1032 Süpürge sarısı #E2A300|1033 Dahlia sarısı #F99A1C|1034 Pastel sarı #EB9C52|1035 Sedef bej #908370|1036 Sedef altın #80643F|1037 Güneş sarısı #F09200|2000 Sarı turuncu #DA6E00|2001 Kırmızı turuncu #BA481B|2002 Kan turuncusu #BF3922|2003 Pastel turuncu #F67828|2004 Saf turuncu #E25303|2005 Parlak turuncu #FF4D06|2007 Parlak açık turuncu #FFB200|2008 Açık kırmızı turuncu #EC6B22|2009 Trafik turuncusu #DE5307|2010 Sinyal turuncusu #D05D28|2011 Koyu turuncu #E26E0E|2012 Somon turuncusu #D5654D|2013 Sedef turuncu #923E25|3000 Ateş kırmızısı #A72920|3001 Sinyal kırmızısı #9B2423|3002 Karmin kırmızısı #9B2321|3003 Yakut kırmızısı #861A22|3004 Bordo #6B1C23|3005 Şarap kırmızısı #59191F|3007 Siyah kırmızı #3E2022|3009 Oksit kırmızısı #6D342D|3011 Kahve kırmızısı #782423|3012 Bej kırmızı #C5856D|3013 Domates kırmızısı #972E25|3014 Antik pembe #CB7375|3015 Açık pembe #D8A0A6|3016 Mercan kırmızısı #A63D2F|3017 Gül kırmızısı #CB555D|3018 Çilek kırmızısı #C73F4A|3020 Trafik kırmızısı #BB1E10|3022 Somon kırmızısı #CF6955|3024 Parlak kırmızı #FF2D21|3026 Parlak açık kırmızı #FF2A1B|3027 Ahududu kırmızısı #AB273C|3028 Saf kırmızı #CC2C24|3031 Doğu kırmızısı #A63437|3032 Sedef yakut #701D23|3033 Sedef pembe #A53A2D|4001 Kırmızı leylak #816183|4002 Kırmızı mor #8D3C4B|4003 Funda moru #C4618C|4004 Bordo mor #651E38|4005 Mavi leylak #76689A|4006 Trafik moru #903373|4007 Mor #47243C|4008 Sinyal moru #844C82|4009 Pastel mor #9D8692|4010 Tele magenta #BC4077|4011 Sedef mor #6E6387|4012 Sedef böğürtlen #6B6B7F|5000 Mor mavi #314F6F|5001 Yeşil mavi #0F4C64|5002 Lacivert #00387B|5003 Safir mavisi #1F3855|5004 Siyah mavi #191E28|5005 Sinyal mavisi #005387|5007 Parlak mavi #376B8C|5008 Gri mavi #2B3A44|5009 Gök mavisi #225F78|5010 Gentiyan mavisi #004F7C|5011 Çelik mavisi #1A2B3C|5012 Açık mavi #0089B6|5013 Kobalt mavisi #193153|5014 Güvercin mavisi #637D96|5015 Gök mavisi açık #007CB0|5017 Trafik mavisi #005B8C|5018 Turkuaz mavi #058B8C|5019 Capri mavisi #005E83|5020 Okyanus mavisi #00414B|5021 Su mavisi #007577|5022 Gece mavisi #222D5A|5023 Uzak mavi #42698C|5024 Pastel mavi #6093AC|5025 Sedef gentiyan #21697C|5026 Sedef gece #0F3052|6000 Patina yeşili #3C7460|6001 Zümrüt yeşili #366735|6002 Yaprak yeşili #325928|6003 Zeytin yeşili #50533C|6004 Mavi yeşil #024442|6005 Yosun yeşili #114232|6006 Gri zeytin #3C392E|6007 Şişe yeşili #2C3222|6008 Kahve yeşil #37342A|6009 Köknar yeşili #27352A|6010 Çimen yeşili #4D6F39|6011 Reseda yeşili #6B7C59|6012 Siyah yeşil #2F3D3A|6013 Kamış yeşili #7C765A|6014 Sarı zeytin #474135|6015 Siyah zeytin #3D3D36|6016 Turkuaz yeşil #00694C|6017 Mayıs yeşili #587F40|6018 Sarı yeşil #61993B|6019 Pastel yeşil #B9CEAC|6020 Krom yeşili #37422F|6021 Soluk yeşil #8A9977|6022 Kahve zeytin #3A3327|6024 Trafik yeşili #008351|6025 Eğrelti yeşili #5E6E3B|6026 Opal yeşili #005F4E|6027 Açık yeşil #7EBAB5|6028 Çam yeşili #315442|6029 Nane yeşili #006F3D|6032 Sinyal yeşili #237F52|6033 Nane turkuaz #46877F|6034 Pastel turkuaz #7AACAC|6035 Sedef yeşil #194D25|6036 Sedef opal #04574B|6037 Saf yeşil #008B29|6038 Parlak yeşil #00B51B|7000 Sincap grisi #7A888E|7001 Gümüş grisi #8C969D|7002 Zeytin grisi #817863|7003 Yosun grisi #7A7669|7004 Sinyal grisi #9B9B9B|7005 Fare grisi #6C6E6B|7006 Bej gri #766A5E|7008 Haki gri #745E3D|7009 Yeşil gri #5D6058|7010 Branda grisi #585C56|7011 Demir grisi #52595D|7012 Bazalt grisi #575D5E|7013 Kahve gri #575044|7015 Arduvaz grisi #4F5358|7016 Antrasit gri #383E42|7021 Siyah gri #2F3234|7022 Umbra grisi #4C4A44|7023 Beton grisi #808076|7024 Grafit grisi #45494E|7026 Granit grisi #374345|7030 Taş grisi #928E85|7031 Mavi gri #5B686D|7032 Çakıl grisi #B5B0A1|7033 Çimento grisi #7F8274|7034 Sarı gri #92886F|7035 Açık gri #C5C7C4|7036 Platin grisi #979392|7037 Toz grisi #7A7B7A|7038 Akik grisi #B0B0A9|7039 Kuvars grisi #6B665E|7040 Pencere grisi #989EA1|7042 Trafik grisi A #8E9291|7043 Trafik grisi B #4F5250|7044 İpek grisi #B7B3A8|7045 Tele gri 1 #8D9295|7046 Tele gri 2 #7F868A|7047 Tele gri 4 #C8C8C7|7048 Sedef fare grisi #817B73|8000 Yeşil kahve #89693E|8001 Okra kahve #9D622B|8002 Sinyal kahve #794D3E|8003 Kil kahve #7E4B26|8004 Bakır kahve #8D4931|8007 Ceylan kahve #70452A|8008 Zeytin kahve #724A25|8011 Fındık kahve #5A3826|8012 Kırmızı kahve #66332B|8014 Sepya kahve #4A3526|8015 Kestane #5E2F26|8016 Maun #4C2B20|8017 Çikolata #442F29|8019 Gri kahve #3D3635|8022 Siyah kahve #1A1718|8023 Turuncu kahve #A45729|8024 Bej kahve #795038|8025 Soluk kahve #755847|8028 Toprak kahve #513A2A|8029 Sedef bakır #7F4031|9001 Krem #E9E0D2|9002 Gri beyaz #D7D5CB|9003 Sinyal beyazı #ECECE7|9004 Sinyal siyahı #2B2B2C|9005 Kuzgun siyahı #0E0E10|9006 Beyaz alüminyum #A1A1A0|9007 Gri alüminyum #878581|9010 Saf beyaz #F1ECE1|9011 Grafit siyahı #27292B|9012 Temiz oda beyazı #F8F2E1|9016 Trafik beyazı #F1F0EA|9017 Trafik siyahı #29292A|9018 Papirüs beyazı #C8CBC4|9022 Sedef açık gri #858583|9023 Sedef koyu gri #797B7A`;
+
+export const RAL = L.split('|').map((t) => { const m = t.match(/^(\d{4}) (.+) (#[0-9A-F]{6})$/); return { kod: m[1], ad: `RAL ${m[1]} ${m[2]}`, hex: m[3].toLowerCase() }; });
+const POP = ['7016', '9016', '9005', '7021', '7035', '9006', '9007', '7022', '7039', '8017', '8019', '1013', '1015', '9001', '7024', '6005'];
+export const RAL_POPULER = POP.map((k) => RAL.find((r) => r.kod === k));
+export const ralBul = (hex) => RAL.find((r) => r.hex === String(hex).toLowerCase());
+
+// ışık geçirme değerleri değil, ekrandaki görünüm yaklaşımı
+export const CAMLAR = {
+  seffaf: { ad: 'Şeffaf', hex: '#b9d6d2', a: 0.1 },
+  ultra: { ad: 'Ultra şeffaf', hex: '#e2efee', a: 0.06 },
+  lowe: { ad: 'Low-E (ısı kontrol)', hex: '#b6cfc8', a: 0.16, p: 0.2 },
+  fume: { ad: 'Füme', hex: '#3d4447', a: 0.5 },
+  gri: { ad: 'Gri', hex: '#666d70', a: 0.36 },
+  bronz: { ad: 'Bronz', hex: '#74553b', a: 0.46 },
+  yesil: { ad: 'Yeşil', hex: '#6f9c86', a: 0.32 },
+  mavi: { ad: 'Mavi', hex: '#5e8eae', a: 0.36 },
+  refGumus: { ad: 'Reflekte gümüş', hex: '#a9b3b9', a: 0.68, p: 0.7 },
+  refBronz: { ad: 'Reflekte bronz', hex: '#7c6650', a: 0.68, p: 0.6 },
+  buzlu: { ad: 'Buzlu / satine', hex: '#e3e9e9', a: 0.8, r: 0.45 },
+};
+export const DOKULAR = {
+  ince: { ad: 'İnce doku', r: 0.62, m: 0.15 },
+  mat: { ad: 'Mat', r: 0.5, m: 0.2 },
+  parlak: { ad: 'Parlak', r: 0.24, m: 0.12 },
+  metalik: { ad: 'Metalik', r: 0.36, m: 0.62 },
+};
+export const ZIP_RENK = {
+  antrasit: { ad: 'Antrasit', hex: '#3a3e41' },
+  gri: { ad: 'Gri', hex: '#7a7f82' },
+  bej: { ad: 'Bej', hex: '#c9bea6' },
+  beyaz: { ad: 'Beyaz', hex: '#e6e5e0' },
+  siyah: { ad: 'Siyah', hex: '#1c1d1f' },
+  kahve: { ad: 'Kahve', hex: '#5a4a3d' },
+};

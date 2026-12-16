@@ -14,7 +14,12 @@ const SIMGE = {
   miknatis: '<path d="M5 3v7a5 5 0 0010 0V3M5 6h3M12 6h3"/>',
   sil: '<path d="M4 6h12M8 6V4h4v2M6 6l1 11h6l1-11"/>',
   dondur: '<path d="M15 10a5 5 0 11-2-4M13 3v3h3"/>',
+  genis: '<path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5M3 3l5 5M17 3l-5 5M17 17l-5-5M3 17l5-5"/>',
+  dar: '<path d="M8 3v5H3M17 8h-5V3M12 17v-5h5M3 12h5v5"/>',
 };
+// Tam ekran çizim: adım çubuğu ve alt panel gizlenir, sahne tüm ekranı alır.
+const uygEl = () => document.getElementById('uyg');
+const genisMi = () => !!uygEl()?.classList.contains('genis');
 const IPUCU = {
   sec: 'Dokunup seçin, sürükleyip taşıyın. Kenardaki tutamakla boyutlandırın, köşedeki ◆ tutamağı içeri çekince köşe açılı kesilir. Ölçü yazısına dokunup santim yazabilirsiniz.',
   modul: 'Boş yerde sürükleyerek yeni modül çizin. Kenarlar diğer modüllere, binalara ve duvarlara yapışır.',
@@ -37,6 +42,7 @@ export function planKur(kap, api) {
   svg.setAttribute('class', 'planSvg');
   const ust = el('div', 'planUst'), alt = el('div', 'planObjeler'), ipucu = el('p', 'planIpucu');
   kap.append(svg, ust, alt, ipucu);
+  svg.addEventListener('pointerdown', () => ipucu.classList.add('gizli'));
 
   let gor = { cx: 300, cz: 300, sc: 40 }, ilk = true;
   let arac = 'sec', objeTip = 'masa', miknatis = true, secim = null;
@@ -244,13 +250,17 @@ export function planKur(kap, api) {
     const g1 = el('div', 'planGrup'); g1.setAttribute('role', 'group'); g1.setAttribute('aria-label', 'Çizim aracı');
     for (const [k, ad] of ARAC) g1.append(b(k, ad, arac === k, () => { arac = k; if (k !== 'sec') secimYap(null); guncelle(); }));
     const g2 = el('div', 'planGrup');
-    g2.append(b('miknatis', 'Mıknatıs', miknatis, () => { miknatis = !miknatis; guncelle(); }, 'ikon'), b('sigdir', 'Sığdır', false, sigdir, 'ikon'));
+    g2.append(b('miknatis', 'Mıknatıs', miknatis, () => { miknatis = !miknatis; guncelle(); }, 'ikon'), b('sigdir', 'Sığdır', false, sigdir, 'ikon'), b(genisMi() ? 'dar' : 'genis', genisMi() ? 'Küçült' : 'Tam ekran', genisMi(), () => genisAyarla(!genisMi()), 'ikon'));
     if (secim?.tur === 'obje') g2.append(b('dondur', 'Döndür', false, () => degis((s) => { const o = s.objeler[secim.i]; o.aci = (o.aci + 45) % 360; }), 'ikon'));
     if (secim) g2.append(b('sil', 'Sil', false, silSecili, 'ikon sil'));
     ust.replaceChildren(g1, g2);
     alt.hidden = arac !== 'obje';
     if (arac === 'obje') alt.replaceChildren(...Object.entries(OBJELER).map(([k, v]) => { const d = el('button', '', v.ad); d.setAttribute('aria-pressed', objeTip === k); d.onclick = () => { objeTip = k; guncelle(); }; return d; }));
-    ipucu.textContent = IPUCU[arac];
+    ipucu.textContent = IPUCU[arac]; ipucu.classList.remove('gizli');
+  }
+  function genisAyarla(v) {
+    uygEl()?.classList.toggle('genis', v); araclar();
+    requestAnimationFrame(() => requestAnimationFrame(sigdir));
   }
   function guncelle() { araclar(); ciz(); kap.dataset.arac = arac; }
 
@@ -444,7 +454,7 @@ export function planKur(kap, api) {
   addEventListener('keydown', (e) => {
     if (kap.hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
     if ((e.key === 'Delete' || e.key === 'Backspace') && secim) { e.preventDefault(); silSecili(); }
-    if (e.key === 'Escape') { arac = 'sec'; secimYap(null); guncelle(); }
+    if (e.key === 'Escape') { if (genisMi()) { genisAyarla(false); return; } arac = 'sec'; secimYap(null); guncelle(); }
   });
   new ResizeObserver(() => { if (kap.hidden) return; if (ilk) { ilk = false; requestAnimationFrame(sigdir); } else ciz(); }).observe(kap);
 

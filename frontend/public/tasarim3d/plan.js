@@ -22,9 +22,9 @@ const IPUCU = {
   duvar: 'Başlangıçtan bitişe sürükleyerek duvar çizin. Açı 15°’lik adımlarla yakalanır, mıknatısı kapatınca serbest.',
   obje: 'Aşağıdan bir obje seçip plana dokunun.',
 };
-const ORTU_RENK = { lamel: '#eef3f8', camSabit: '#e4f1f4', camSurme: '#e4f1f4', panel: '#4d5862', kompozit: '#4d5862', kumas: '#f3ede2' };
+const ORTU_RENK = { lamel: '#3a2c20', camSabit: '#1f2d2c', camSurme: '#1f2d2c', panel: '#6c5f51', kompozit: '#6c5f51', kumas: '#4a3a2a' };
 const KISA = { lamel: 'Bioklimatik', camSabit: 'Sabit cam', camSurme: 'Açılır cam', panel: 'Sandviç', kompozit: 'Kompozit', kumas: 'Tente' };
-const OBJ_RENK = { agac: '#cfe2c0', saksi: '#cfe2c0', araba: '#cdd4db', insan: '#d8dde1', jakuzi: '#cfe6ee' };
+const OBJ_RENK = { agac: '#3d4a2c', saksi: '#3d4a2c', araba: '#3b3632', insan: '#4a423a', jakuzi: '#23383d' };
 
 const yuvar = (v, a = 0.05) => Math.round(v / a) * a;
 const cm = (v) => Math.round(v * 100);
@@ -120,10 +120,10 @@ export function planKur(kap, api) {
     const adim = sc > 30 ? 0.5 : sc > 12 ? 1 : 5, ana = adim < 1 ? 1 : adim * 5;
     for (let x = Math.floor(xa / adim) * adim; x <= xb; x += adim) { const k = `M${X(x).toFixed(1)} 0V${h}`; Math.abs(x / ana - Math.round(x / ana)) < 1e-6 ? (p2 += k) : (p1 += k); }
     for (let z = Math.floor(za / adim) * adim; z <= zb; z += adim) { const k = `M0 ${Y(z).toFixed(1)}H${w}`; Math.abs(z / ana - Math.round(z / ana)) < 1e-6 ? (p2 += k) : (p1 += k); }
-    return `<path d="${p1}" stroke="#eef1f5" stroke-width="1"/><path d="${p2}" stroke="#dde3ea" stroke-width="1"/>`;
+    return `<path d="${p1}" stroke="#1d140c" stroke-width="1"/><path d="${p2}" stroke="#2c2016" stroke-width="1"/>`;
   }
   const pts = (L) => L.map(([x, z]) => `${X(x).toFixed(1)},${Y(z).toFixed(1)}`).join(' ');
-  const yz = (x, y, t, o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.s || 12}" text-anchor="${o.a || 'middle'}" fill="${o.c || '#0f172a'}" font-weight="${o.b ? 650 : 500}"${o.r ? ` transform="rotate(${o.r} ${x.toFixed(1)} ${y.toFixed(1)})"` : ''}${o.d ? ` ${o.d}` : ''}>${t}</text>`;
+  const yz = (x, y, t, o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.s || 12}" text-anchor="${o.a || 'middle'}" fill="${o.c || '#ffedd7'}" font-weight="${o.b ? 650 : 500}"${o.r ? ` transform="rotate(${o.r} ${x.toFixed(1)} ${y.toFixed(1)})"` : ''}${o.d ? ` ${o.d}` : ''}>${t}</text>`;
   const sec = (t, i) => secim && secim.tur === t && secim.i === i;
 
   function olcuEtiket(x1, y1, x2, y2, deger, d, dis = 22) { // iki nokta arasına ölçü çizgisi + dokunulabilir yazı
@@ -132,87 +132,87 @@ export function planKur(kap, api) {
     const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
     let ang = (Math.atan2(dy, dx) * 180) / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
     const yazi = `${cm(deger)}`;
-    return `<path d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}M${x1} ${y1}L${a[0] + nx * 4} ${a[1] + ny * 4}M${x2} ${y2}L${b[0] + nx * 4} ${b[1] + ny * 4}" stroke="#4f46e5" stroke-width="1"/>` +
-      `<g class="olcu" ${d}><rect x="${mx - 4 - yazi.length * 3.6}" y="${my - 10}" width="${8 + yazi.length * 7.2}" height="19" rx="5" fill="#fff" stroke="#4f46e5" transform="rotate(${ang} ${mx} ${my})"/>` +
-      yz(mx, my + 4.5, yazi, { s: 12, c: '#4338ca', b: 1, r: ang }) + '</g>';
+    return `<path d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}M${x1} ${y1}L${a[0] + nx * 4} ${a[1] + ny * 4}M${x2} ${y2}L${b[0] + nx * 4} ${b[1] + ny * 4}" stroke="#ffedd7" stroke-width="1"/>` +
+      `<g class="olcu" ${d}><rect x="${mx - 4 - yazi.length * 3.6}" y="${my - 10}" width="${8 + yazi.length * 7.2}" height="19" rx="5" fill="#100904" stroke="#ffedd7" transform="rotate(${ang} ${mx} ${my})"/>` +
+      yz(mx, my + 4.5, yazi, { s: 12, c: '#ffedd7', b: 1, r: ang }) + '</g>';
   }
 
   function ciz() {
     const s = s0(), mods = moduller(s), sc = gor.sc;
-    let g = `<defs><pattern id="tarama" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V8" stroke="#b9b2a5" stroke-width="1.2"/></pattern></defs>`;
-    g += `<rect width="100%" height="100%" fill="#fbfcfd"/>` + izgara();
+    let g = `<defs><pattern id="tarama" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V8" stroke="#4a3a2a" stroke-width="1.2"/></pattern></defs>`;
+    g += `<rect width="100%" height="100%" fill="#100904"/>` + izgara();
     // binalar
     s.binalar.forEach((b, i) => {
       const x = X(b.x + b.en), y = Y(b.z + b.derinlik), w = b.en * sc, h = b.derinlik * sc;
-      g += `<g data-t="bina" data-i="${i}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ebe7df"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#tarama)" stroke="${sec('bina', i) ? '#4f46e5' : '#6b6459'}" stroke-width="${sec('bina', i) ? 2.5 : 1.4}"/>`;
-      if (w > 60 && h > 30) g += yz(x + w / 2, y + h / 2 + 4, `BİNA · ${String(b.h).replace('.', ',')} m`, { s: 11, c: '#57514a', b: 1 });
+      g += `<g data-t="bina" data-i="${i}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#2a1d12"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#tarama)" stroke="${sec('bina', i) ? '#ffedd7' : '#a8957f'}" stroke-width="${sec('bina', i) ? 2.5 : 1.4}"/>`;
+      if (w > 60 && h > 30) g += yz(x + w / 2, y + h / 2 + 4, `BİNA · ${String(b.h).replace('.', ',')} m`, { s: 11, c: '#c9b49b', b: 1 });
       g += '</g>';
     });
     // duvarlar
     s.duvarlar.forEach((d, i) => {
-      g += `<g data-t="duvar" data-i="${i}"><path d="M${X(d.x1)} ${Y(d.z1)}L${X(d.x2)} ${Y(d.z2)}" stroke="transparent" stroke-width="${Math.max(18, d.k * sc)}"/><path d="M${X(d.x1)} ${Y(d.z1)}L${X(d.x2)} ${Y(d.z2)}" stroke="${sec('duvar', i) ? '#4f46e5' : '#5d6166'}" stroke-width="${Math.max(3, d.k * sc)}" stroke-linecap="square"/></g>`;
+      g += `<g data-t="duvar" data-i="${i}"><path d="M${X(d.x1)} ${Y(d.z1)}L${X(d.x2)} ${Y(d.z2)}" stroke="transparent" stroke-width="${Math.max(18, d.k * sc)}"/><path d="M${X(d.x1)} ${Y(d.z1)}L${X(d.x2)} ${Y(d.z2)}" stroke="${sec('duvar', i) ? '#ffedd7' : '#5d6166'}" stroke-width="${Math.max(3, d.k * sc)}" stroke-linecap="square"/></g>`;
     });
     // modüller
     mods.forEach((m) => {
       const poly = modulPoligon(m), o = m.ortu, dolu = doluTavan(o), sel = sec('modul', m.i);
       g += `<g data-t="modul" data-i="${m.i}"><clipPath id="kp${m.i}"><polygon points="${pts(poly)}"/></clipPath>`;
-      g += `<polygon points="${pts(poly)}" fill="${hatali && sel ? '#fde2e2' : ORTU_RENK[o] || '#fff'}"/>`;
+      g += `<polygon points="${pts(poly)}" fill="${hatali && sel ? '#5a1d12' : ORTU_RENK[o] || '#2a1d12'}"/>`;
       let ic = '';
       if (o === 'lamel') { const n = Math.max(3, Math.round((m.yon === 'x' ? m.en : m.derinlik) / 0.23)); for (let k = 1; k < n; k++) ic += m.yon === 'x' ? `M${X(m.x + (m.en * k) / n)} ${Y(m.z)}V${Y(m.z + m.derinlik)}` : `M${X(m.x)} ${Y(m.z + (m.derinlik * k) / n)}H${X(m.x + m.en)}`; }
       else if (o === 'camSabit' || o === 'camSurme') { const n = Math.max(2, Math.ceil(m.en / 0.75)); for (let k = 1; k < n; k++) ic += `M${X(m.x + (m.en * k) / n)} ${Y(m.z)}V${Y(m.z + m.derinlik)}`; }
       else if (dolu) { const n = Math.max(1, Math.round(m.en / 1.25)); for (let k = 1; k < n; k++) ic += `M${X(m.x + (m.en * k) / n)} ${Y(m.z)}V${Y(m.z + m.derinlik)}`; }
-      if (ic) g += `<path d="${ic}" stroke="${dolu ? '#6d7882' : '#a7bccb'}" stroke-width="1" clip-path="url(#kp${m.i})"/>`;
+      if (ic) g += `<path d="${ic}" stroke="${dolu ? '#8d7c69' : '#5a4a3b'}" stroke-width="1" clip-path="url(#kp${m.i})"/>`;
       // cepheler: açık aralıklarda renkli bant, duvarlı kenarda tarama
       for (const y of ['on', 'arka', 'sol', 'sag', ...(m.pah ? ['pah'] : [])]) {
         const tip = m.cephe[y]; if (!tip || tip === 'bos') continue;
         const ara = y === 'pah' ? [[pahNoktalar(m).p1, pahNoktalar(m).p2]] : acikAraliklar(s, mods, m, y).map(([a, b]) => [yuzNokta(m, y, a), yuzNokta(m, y, b)]);
-        for (const [p, q] of ara) g += `<path d="M${X(p[0])} ${Y(p[1])}L${X(q[0])} ${Y(q[1])}" stroke="${tip === 'duvar' ? '#8a8378' : tip.includes('zip') && !tip.includes('+') ? '#6b747b' : '#2f86a6'}" stroke-width="${tip === 'duvar' ? 7 : 4.5}" stroke-linecap="butt"${tip.includes('+') ? ' stroke-dasharray="7 3"' : ''}/>`;
+        for (const [p, q] of ara) g += `<path d="M${X(p[0])} ${Y(p[1])}L${X(q[0])} ${Y(q[1])}" stroke="${tip === 'duvar' ? '#a8957f' : tip.includes('zip') && !tip.includes('+') ? '#8d7c69' : '#7cc3d6'}" stroke-width="${tip === 'duvar' ? 7 : 4.5}" stroke-linecap="butt"${tip.includes('+') ? ' stroke-dasharray="7 3"' : ''}/>`;
       }
-      g += `<polygon points="${pts(poly)}" fill="none" stroke="${sel ? '#4f46e5' : '#0f172a'}" stroke-width="${sel ? 2.6 : 1.4}"/>`;
+      g += `<polygon points="${pts(poly)}" fill="none" stroke="${sel ? '#ffedd7' : '#c9b49b'}" stroke-width="${sel ? 2.6 : 1.4}"/>`;
       const cx = X(m.x + m.en / 2), cy = Y(m.z + m.derinlik / 2), fs = kis(Math.min(m.en, m.derinlik) * sc / 7, 13);
       if (m.en * sc > 70 && m.derinlik * sc > 34) {
-        const c = dolu ? '#fff' : '#0f172a';
+        const c = dolu ? '#ffedd7' : '#ffedd7';
         g += yz(cx, cy - 2, `${mods.length > 1 ? `M${m.i + 1} · ` : ''}${KISA[o] || ''}`, { s: Math.max(9.5, fs), c, b: 1 });
-        g += yz(cx, cy + fs + 2, `${cm(m.en)} × ${cm(m.derinlik)}`, { s: Math.max(9, fs - 1.5), c: dolu ? '#dfe5ea' : '#475569' });
+        g += yz(cx, cy + fs + 2, `${cm(m.en)} × ${cm(m.derinlik)}`, { s: Math.max(9, fs - 1.5), c: dolu ? '#e6d3bc' : '#a8957f' });
       }
       g += '</g>';
     });
     // dikmeler (modelden; sürüklerken gizli)
-    if (!taslak) { const q = Math.max(4, 0.15 * sc); for (const [px, pz] of api.dikmeler()) g += `<rect x="${X(px) - q / 2}" y="${Y(pz) - q / 2}" width="${q}" height="${q}" fill="#0f172a" pointer-events="none"/>`; }
+    if (!taslak) { const q = Math.max(4, 0.15 * sc); for (const [px, pz] of api.dikmeler()) g += `<rect x="${X(px) - q / 2}" y="${Y(pz) - q / 2}" width="${q}" height="${q}" fill="#ffedd7" pointer-events="none"/>`; }
     // objeler
     s.objeler.forEach((o, i) => {
       const t = OBJELER[o.tip], w = t.en * sc, h = t.derinlik * sc, x = X(o.x), y = Y(o.z), sel = sec('obje', i);
-      const st = `fill="${OBJ_RENK[o.tip] || '#ece6da'}" stroke="${sel ? '#4f46e5' : '#7b7468'}" stroke-width="${sel ? 2.4 : 1.1}"`;
+      const st = `fill="${OBJ_RENK[o.tip] || '#3a2c20'}" stroke="${sel ? '#ffedd7' : '#a8957f'}" stroke-width="${sel ? 2.4 : 1.1}"`;
       g += `<g data-t="obje" data-i="${i}" transform="translate(${x} ${y}) rotate(${-o.aci})">`;
       g += t.sekil === 'daire' ? `<ellipse rx="${w / 2}" ry="${h / 2}" ${st}/>` : `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${Math.min(w, h) * 0.15}" ${st}/>`;
-      g += `<path d="M0 ${h / 2 + 1}l-4 -6h8z" fill="#7b7468"/>`; // ön yüz
-      if (Math.max(w, h) > 34) g += yz(0, 4, t.ad, { s: 10, c: '#4b463f' });
+      g += `<path d="M0 ${h / 2 + 1}l-4 -6h8z" fill="#a8957f"/>`; // ön yüz
+      if (Math.max(w, h) > 34) g += yz(0, 4, t.ad, { s: 10, c: '#e6d3bc' });
       g += '</g>';
     });
     // rehber çizgileri
-    for (const r of rehber) g += r.eksen === 'x' ? `<path d="M${X(r.v)} 0V${H()}" stroke="#e11d74" stroke-dasharray="5 4" stroke-width="1"/>` : `<path d="M0 ${Y(r.v)}H${W()}" stroke="#e11d74" stroke-dasharray="5 4" stroke-width="1"/>`;
+    for (const r of rehber) g += r.eksen === 'x' ? `<path d="M${X(r.v)} 0V${H()}" stroke="#dc5000" stroke-dasharray="5 4" stroke-width="1"/>` : `<path d="M0 ${Y(r.v)}H${W()}" stroke="#dc5000" stroke-dasharray="5 4" stroke-width="1"/>`;
     // seçimin tutamakları ve ölçüleri
     if (secim) g += tutamaklar(s, mods);
     // çizim önizlemesi
     if (sur?.tip === 'ciz' && sur.b) {
       const [a, b] = [sur.a, sur.b];
-      if (sur.arac === 'duvar') g += `<path d="M${X(a[0])} ${Y(a[1])}L${X(b[0])} ${Y(b[1])}" stroke="#4f46e5" stroke-width="${Math.max(3, 0.2 * sc)}" stroke-linecap="square" opacity=".7"/>` + olcuEtiket(X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), Math.hypot(b[0] - a[0], b[1] - a[1]), '');
+      if (sur.arac === 'duvar') g += `<path d="M${X(a[0])} ${Y(a[1])}L${X(b[0])} ${Y(b[1])}" stroke="#ffedd7" stroke-width="${Math.max(3, 0.2 * sc)}" stroke-linecap="square" opacity=".7"/>` + olcuEtiket(X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), Math.hypot(b[0] - a[0], b[1] - a[1]), '');
       else {
         const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), z0 = Math.min(a[1], b[1]), z1 = Math.max(a[1], b[1]);
-        g += `<rect x="${X(x1)}" y="${Y(z1)}" width="${(x1 - x0) * sc}" height="${(z1 - z0) * sc}" fill="${sur.arac === 'bina' ? '#ebe7df' : '#eef2ff'}" stroke="#4f46e5" stroke-width="2" stroke-dasharray="6 4" opacity=".9"/>`;
+        g += `<rect x="${X(x1)}" y="${Y(z1)}" width="${(x1 - x0) * sc}" height="${(z1 - z0) * sc}" fill="${sur.arac === 'bina' ? '#2a1d12' : '#2a1d12'}" stroke="#ffedd7" stroke-width="2" stroke-dasharray="6 4" opacity=".9"/>`;
         g += olcuEtiket(X(x1), Y(z0), X(x0), Y(z0), x1 - x0, '') + olcuEtiket(X(x1), Y(z1), X(x1), Y(z0), z1 - z0, '');
       }
     }
     // pusula: ön
-    g += yz(W() / 2, H() - 76, '▼ ÖN', { s: 11, c: '#94a3b8', b: 1, d: 'pointer-events="none"' });
+    g += yz(W() / 2, H() - 76, '▼ ÖN', { s: 11, c: '#6c5f51', b: 1, d: 'pointer-events="none"' });
     svg.innerHTML = g;
   }
 
   function tutamaklar(s, mods) {
     const sc = gor.sc; let g = '';
     const nokta = (x, y, h, sekil = 'daire') => sekil === 'kare'
-      ? `<rect data-h="${h}" x="${x - 7}" y="${y - 7}" width="14" height="14" transform="rotate(45 ${x} ${y})" fill="#fff" stroke="#4f46e5" stroke-width="2" class="tut"/>`
-      : `<circle data-h="${h}" cx="${x}" cy="${y}" r="7.5" fill="#fff" stroke="#4f46e5" stroke-width="2" class="tut"/>`;
+      ? `<rect data-h="${h}" x="${x - 7}" y="${y - 7}" width="14" height="14" transform="rotate(45 ${x} ${y})" fill="#100904" stroke="#ffedd7" stroke-width="2" class="tut"/>`
+      : `<circle data-h="${h}" cx="${x}" cy="${y}" r="7.5" fill="#100904" stroke="#ffedd7" stroke-width="2" class="tut"/>`;
     if (secim.tur === 'modul' || secim.tur === 'bina') {
       const m = secim.tur === 'modul' ? mods[secim.i] : s.binalar[secim.i]; if (!m) return '';
       const x0 = X(m.x + m.en), x1 = X(m.x), y0 = Y(m.z + m.derinlik), y1 = Y(m.z);
@@ -233,7 +233,7 @@ export function planKur(kap, api) {
       const o = s.objeler[secim.i]; if (!o) return '';
       const t = OBJELER[o.tip], r = (Math.max(t.en, t.derinlik) / 2) * sc + 18, a = (o.aci * Math.PI) / 180;
       const hx = X(o.x) - Math.sin(a) * r, hy = Y(o.z) - Math.cos(a) * r; // arka yönde
-      g += `<path d="M${X(o.x)} ${Y(o.z)}L${hx} ${hy}" stroke="#4f46e5" stroke-dasharray="3 3"/>` + nokta(hx, hy, 'don');
+      g += `<path d="M${X(o.x)} ${Y(o.z)}L${hx} ${hy}" stroke="#ffedd7" stroke-dasharray="3 3"/>` + nokta(hx, hy, 'don');
     }
     return g;
   }

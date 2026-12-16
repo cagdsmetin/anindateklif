@@ -6,6 +6,7 @@ import { teknikCizimler, teknikFoy } from './cizim.js';
 import { kameraCoz, kameraYansit } from './perspektif.js';
 import { planKur } from './plan.js';
 import { balon, balonKapat } from './balon.js';
+import './hareket.js';
 import { OBJELER } from './objeler.js';
 import { fotoAnaliz, ortamYap, malzemeIsle, golgeMalzeme, hatKur, firca } from './foto.js';
 
@@ -47,8 +48,11 @@ sahne.add(zemin, golge);
 const pm = new THREE.PMREMGenerator(R);
 const STUDYO = { ust: [0.16, 0.33, 0.62], ufuk: [0.66, 0.76, 0.84], zem: [0.42, 0.41, 0.38], goklu: true, bulut: true };
 const studyoGok = ortamYap(STUDYO), studyoOrtam = pm.fromEquirectangular(studyoGok);
-const sis = new THREE.Fog(new THREE.Color().setRGB(...[0, 1, 2].map((k) => THREE.DataUtils.fromHalfFloat(studyoGok.image.data[256 * 1024 * 4 + k]))), 45, 150); // ufukla aynı renk
-sahne.environment = studyoOrtam.texture; sahne.background = studyoGok; sahne.fog = sis;
+// karanlık oda sergisi: ışık stüdyo gökyüzünden gelir ama görünen arka plan ceviz karanlığıdır; zemin sise karışıp kaybolur
+const KARANLIK = new THREE.Color('#140c06'), ZEMIN_TON = new THREE.Color(0.22, 0.18, 0.14);
+const sis = new THREE.Fog(KARANLIK.clone(), 18, 70);
+sahne.environment = studyoOrtam.texture; sahne.background = KARANLIK.clone(); sahne.fog = sis;
+zemin.material.color.copy(ZEMIN_TON);
 const hat = hatKur({ R, sahne, kam, gunes, gok, golge });
 const ORNEK = telefon ? 24 : 48;
 
@@ -124,8 +128,8 @@ function isikUygula() {
   for (const l of model?.lambalar || []) l.intensity = on ? (foto ? 1.2 : 2.6) * Math.sqrt(l.userData.alan) * (spot && serit ? 1.25 : 1) : 0;
   model?.root.traverse((o) => { const k = o.material?.userData?.kaynak; if (k?.emissive) { o.material.emissive.copy(k.emissive); o.material.emissiveIntensity = k.emissiveIntensity; } });
   const gece = on && !foto;
-  sahne.backgroundIntensity = gece ? 0.1 : 1; sis.color.copy(sisRenk).multiplyScalar(gece ? 0.1 : 1);
-  zemin.material.color.setScalar(gece ? 0.55 : 1);
+  sis.color.copy(sisRenk).multiplyScalar(gece ? 0.4 : 1); if (sahne.background?.isColor) sahne.background.copy(sis.color);
+  zemin.material.color.copy(ZEMIN_TON).multiplyScalar(gece ? 0.55 : 1);
   gunesKur(); kirli = true;
 }
 function gunesKur() {
@@ -512,7 +516,7 @@ function cizimKur() {
   if (odak) document.querySelector(`#bolumler [data-k="${CSS.escape(odak)}"]`)?.focus({ preventScroll: true });
 }
 // seçilen cepheyi (ya da modülü) modelde kısa süre boyar
-const vurguM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#4f46e5', transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthTest: false }));
+const vurguM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#ffedd7', transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthTest: false }));
 vurguM.visible = false; vurguM.renderOrder = 9; sahne.add(vurguM);
 let vT;
 function vurgula(k, modulu) {
@@ -754,7 +758,7 @@ function koseCiz() {
 }
 function fotoCik() {
   fotoBirak(); foto = null; hat.fotoKur(null); $('#onplan').hidden = true; $('#imlec').hidden = true; sahneEl.classList.remove('fotoda');
-  sahne.background = studyoGok; sahne.fog = sis; zemin.visible = true; golge.visible = false; orb.enabled = true;
+  sahne.background = sis.color.clone(); sahne.fog = sis; zemin.visible = true; golge.visible = false; orb.enabled = true;
   $('#koseler').hidden = true; $('#koseCizgi').toggleAttribute('hidden', true); $('#ufuk').hidden = true; $('#onplan').classList.remove('yer'); $('#baslik').hidden = false;
   kur(); boyut(); git('3d', true);
 }

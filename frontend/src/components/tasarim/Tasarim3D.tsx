@@ -84,7 +84,7 @@ export default function Tasarim3D({ spec, render, firma, logo, musteri, onEkle, 
       src: '/tasarim3d/index.html',
       title: '3B Tasarım',
       allow: 'web-share',
-      style: { flex: 1, width: '100%', height: '100%', border: 'none', background: '#1b2529' },
+      style: { flex: 1, width: '100%', height: '100%', border: 'none', background: '#ffffff' },
     });
   }
   return (
@@ -107,4 +107,4 @@ export default function Tasarim3D({ spec, render, firma, logo, musteri, onEkle, 
   );
 }
 
-const st = StyleSheet.create({ kap: { flex: 1, backgroundColor: '#1b2529' }, web: { flex: 1, backgroundColor: '#1b2529' } });
+const st = StyleSheet.create({ kap: { flex: 1, backgroundColor: '#ffffff' }, web: { flex: 1, backgroundColor: '#ffffff' } });

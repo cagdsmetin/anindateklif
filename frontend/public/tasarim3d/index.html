@@ -20,6 +20,7 @@
     <canvas id="onplan" hidden></canvas>
     <b id="imlec" hidden></b>
     <svg id="koseCizgi" hidden><polygon/></svg>
+    <div id="ufuk" hidden><span>Ufuk · göz hizası</span></div>
     <div id="koseler" hidden></div>
     <div id="baslik"><strong></strong><span></span></div>
     <div id="cubuk">
@@ -39,18 +40,27 @@
     <div id="fotoBos" hidden>
       <h2>Müşterinin yerinde gösterin</h2>
       <p>Yapının kurulacağı yerin fotoğrafını seçin. Çiziminiz gerçek ölçüsüyle zemine oturur.</p>
-      <p class="kucuk">En iyi sonuç için: zeminin dört köşesi görünsün, fotoğraf köşeden ve gündüz çekilsin.</p>
+      <p class="kucuk">Yapı fotoğrafa kendisi oturur; siz ufuk çizgisini hizalayıp parmağınızla yerine sürüklersiniz. En iyi sonuç için fotoğraf göz hizasından ve gündüz çekilsin.</p>
       <div class="alt"><button data-is="adim3">Fotoğrafsız devam</button><button class="ana" data-is="foto">Fotoğraf seç</button></div>
     </div>
 
     <div id="fotoPanel" hidden>
-      <p id="fotoIpucu">Dört noktayı, yapının oturacağı zeminin köşelerine sürükleyin.</p>
-      <div class="sekme" role="group" aria-label="Araç">
-        <button data-is="fotoKose" aria-pressed="true">Köşeler</button>
+      <p id="fotoIpucu"></p>
+      <div class="sekme d4" role="group" aria-label="Araç">
+        <button data-is="fotoYer" aria-pressed="true">Yerleştir</button>
+        <button data-is="fotoKose" aria-pressed="false">Köşeler</button>
         <button data-is="fotoMaske" aria-pressed="false">Öne al</button>
         <button data-is="fotoIsik" aria-pressed="false">Işık</button>
       </div>
-      <div id="aracKose" class="ikili">
+      <div id="aracYer">
+        <div class="dortlu">
+          <label>Döndür <input type="range" id="yerDon" min="-180" max="180" value="0"></label>
+          <label>Büyüklük <input type="range" id="yerBoy" min="-200" max="160" value="0"></label>
+          <label>Lens (geniş / dar) <input type="range" id="yerLens" min="22" max="90" value="48" style="direction:rtl"></label>
+          <div class="ikili"><button data-is="yer90">90° çevir</button><button data-is="fotoDegis">Fotoğraf</button></div>
+        </div>
+      </div>
+      <div id="aracKose" class="ikili" hidden>
         <button data-is="fotoDegis">Fotoğraf değiştir</button>
         <button data-is="fotoDondur">Yönü çevir</button>
       </div>

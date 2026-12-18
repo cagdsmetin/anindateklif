@@ -35,6 +35,13 @@ if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.queryS
   add('meta', { name: 'theme-color', content: '#2563EB' });
 }
 
+// Yalnız uygulamayı işleten admin hesabının görebileceği ekranlar: menüde görünmüyor, ama adres
+// yazılarak açılırsa ekran hiç çizilmesin (sunucuya 403'lü istek gitmesin), panele dönülsün.
+const ADMIN_ONLY = ['admin-customers', 'promo-admin', 'lead-admin', 'albert-genau-admin', 'zip-perde-admin'];
+function adminOnlyBlocked(segments: string[], email?: string | null) {
+  return ADMIN_ONLY.includes(segments[1]) && (email || '').toLowerCase() !== 'ncagdasm@gmail.com';
+}
+
 function RouteGuard({ children }: { children: React.ReactNode }) {
   const { loading, user } = useAuth();
   const router = useRouter();
@@ -49,6 +56,13 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
     const isPublic = g === 'privacy' || g === '+not-found' || g === 'join' || g === 'verify-email' || g === 'hediye' || g === 'subscription-result' || g === 'mcp-onay'; // Play/App Store review + Data Safety form, the staff-invite join page, and the e-mail verification link must all load without login
 
     if (isPublic) return;
+
+    // Yalnız uygulamayı işleten admin hesabının görebileceği ekranlar: menüde görünmüyor,
+    // ama adres yazılarak açılırsa sunucuya 403'lü istekler gitmesin, panele dönsün.
+    if (user && adminOnlyBlocked(segments as string[], user.email)) {
+      router.replace('/(tabs)');
+      return;
+    }
 
     if (!user) {
       // Not authenticated → force auth group. Web'de gerçek bir tanıtım
@@ -99,6 +113,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
   // getiriyordu (kullanıcı raporu: "gönder tuşu yok").
   const bubbleHiddenRoutes = ['/assistant', '/team-chat', '/mcp-onay', '/tasarim-3d'];
   const showSupportBubble = !!user && !user.email_verification_pending && user.onboarding_completed && !bubbleHiddenRoutes.includes(pathname);
+  if (user && adminOnlyBlocked(segments as string[], user.email)) return null;
   return (
     <>
       {children}

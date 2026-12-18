@@ -31,10 +31,11 @@ STRONG_PW = "Test1234!"
 # ------------- helpers -------------
 def _uniq_email(tag: str) -> str:
     # Note: EmailStr rejects .local reserved TLD, so use example.com
-    return f"e2e+{tag}+{uuid.uuid4().hex[:8]}@example.com"
+    return f"e2e.{tag}.{uuid.uuid4().hex[:10]}@example.com"  # "+etiket" sunucuda yok sayılır (canonical)
 
 
-def _register(email=None, password=STRONG_PW, name="Tester", phone="5551112233"):
+def _register(email=None, password=STRONG_PW, name="Tester", phone=None):
+    phone = phone or "55" + str(uuid.uuid4().int)[:8]  # telefon tekil: sabit numara 2. kayıtta 409 verir
     payload = {"email": email or _uniq_email("reg"), "password": password, "name": name, "phone": phone}
     r = requests.post(f"{API}/auth/register", json=payload)
     return r, payload
@@ -69,9 +70,9 @@ class TestRegister:
         assert "password" not in u and "hashed_password" not in u
 
     def test_email_normalized_lowercase(self):
-        email = f"E2E+MixCase+{uuid.uuid4().hex[:6]}@Example.COM"
+        email = f"E2E.MixCase.{uuid.uuid4().hex[:10]}@Example.COM"
         r = requests.post(f"{API}/auth/register", json={
-            "email": email, "password": STRONG_PW, "name": "Mix", "phone": ""
+            "email": email, "password": STRONG_PW, "name": "Mix", "phone": "55" + str(uuid.uuid4().int)[:8]
         })
         assert r.status_code == 201, r.text
         assert r.json()["user"]["email"] == email.lower()
@@ -194,6 +195,8 @@ class TestPasswordReset:
         # Both cases return same generic message
         assert r.json().get("message")
 
+        if not os.path.exists("/var/log/supervisor/backend.err.log"):
+            pytest.skip("sıfırlama jetonu yalnız supervisor log dosyalarından okunur; bu ortamda yok")
         # Poll backend log for token
         token = None
         for _ in range(20):

@@ -21,11 +21,11 @@ STRONG_PW = "Test1234!"
 
 
 def _uniq_email(tag: str) -> str:
-    return f"e2e+cust+{tag}+{uuid.uuid4().hex[:8]}@example.com"
+    return f"e2e.cust.{tag}.{uuid.uuid4().hex[:10]}@example.com"
 
 
 def _register_and_session(tag: str):
-    payload = {"email": _uniq_email(tag), "password": STRONG_PW, "name": f"Cust {tag}", "phone": "5550001111"}
+    payload = {"email": _uniq_email(tag), "password": STRONG_PW, "name": f"Cust {tag}", "phone": "55" + str(uuid.uuid4().int)[:8]}
     r = requests.post(f"{API}/auth/register", json=payload)
     assert r.status_code == 201, r.text
     tok = r.json()["access_token"]

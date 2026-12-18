@@ -21,6 +21,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { theme } from '@/src/lib/theme';
 import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
+import { useLanguage } from '@/src/lib/i18n';
 import {
   api,
   AlbertGenauResultT,
@@ -206,7 +207,7 @@ const AG_LINE = 'rgba(255,255,255,0.09)';
 const AG_TEXT = '#F4F5F7';
 const AG_TEXT_MUTED = '#9BA2AE';
 
-export default function AlbertGenauScreen() {
+function AlbertGenauInner() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { activeCompany, showToast, toast, addPendingNewQuoteAttachment, addPendingAlbertGenauItem, albertDuzenle, setAlbertDuzenle } = useApp();
@@ -2911,3 +2912,28 @@ const s = themedStyles(() => StyleSheet.create({
   toast: { position: 'absolute', top: 8, alignSelf: 'center', backgroundColor: theme.colors.navy, flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 24, zIndex: 9999, gap: 6, ...theme.shadow.md },
   toastText: { color: '#fff', fontSize: 12.5, fontWeight: '700' },
 }));
+
+
+// Modül, admin firma için açmadıkça sunucu 403 döner: kapalıyken hiç istek atmadan bilgi göster.
+export default function AlbertGenauScreen() {
+  const router = useRouter();
+  const { activeCompany } = useApp();
+  const { lang } = useLanguage();
+  if (!activeCompany) return null;
+  if (!activeCompany.albertGenauEnabled) {
+    const msg = lang === 'en'
+      ? 'The Albert Genau module is not enabled for your company. Mark "I am an Albert Genau dealer" during setup and our team will open access.'
+      : lang === 'it'
+        ? 'Il modulo Albert Genau non è attivo per la tua azienda. Il nostro team lo attiverà su richiesta.'
+        : 'Albert Genau modülü firmanız için henüz açık değil. Kurulumda "Albert Genau bayisiyim" seçeneğini işaretleyin, ekibimiz erişimi açsın.';
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: '#0B1220' }}>
+        <Text style={{ color: '#F4F5F7', fontSize: 15, lineHeight: 22, textAlign: 'center', maxWidth: 420 }}>{msg}</Text>
+        <TouchableOpacity onPress={() => router.replace('/(tabs)')} style={{ marginTop: 18, paddingVertical: 12, paddingHorizontal: 22, borderRadius: 12, backgroundColor: '#2563EB' }}>
+          <Text style={{ color: '#fff', fontWeight: '800' }}>{lang === 'en' ? 'Back to panel' : lang === 'it' ? 'Torna al pannello' : 'Panele dön'}</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+  return <AlbertGenauInner />;
+}

@@ -12,12 +12,13 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from ortak import (AD, ALT, APP_ID, DESTEK_EPOSTA, GUNCELLEME, ORG_ID, PLANLAR, SITE, UCRETSIZ_TEKLIF, UST,
-                   cta, e, html_metne, kirinti, ld, kurulus, sayfa, sss_html, sss_sema, tl, uygulama)
+                   CTA_BETIK, YAPISIK, cta, e, html_metne, kirinti, ld, kurulus, sayfa, sss_html, sss_sema, tl, uygulama)
 from yazilar import YAZILAR
 from sektorler import SEKTORLER
 from ag import AG_ACIKLAMA, AG_BASLIK, AG_SLUG, AG_SSS, ag_govde
 from hukuk import GIZLILIK_ACIKLAMA, GIZLILIK_BASLIK, KULLANIM_ACIKLAMA, KULLANIM_BASLIK, gizlilik_govde, kullanim_govde
 from araclar import ARAC_CSS, KDV_GOVDE, TEKLIF_OLUSTUR_GOVDE
+from landing import GALERI, LANDING_CSS, nedir_sayfasi, neden_sayfasi, sistem3b_sayfasi
 
 KOK = os.path.join(os.path.dirname(__file__), "..", "..", "public")
 
@@ -75,9 +76,12 @@ def ana_icerik():
 <p class="rozet">Teklif hazırlama programı</p>
 <h1>Saniyeler içinde profesyonel fiyat teklifi hazırlayın</h1>
 <p class="giris-metni">PDF teklif oluşturun, WhatsApp ile paylaşın; müşterilerinizi, cari hesaplarınızı ve tahsilatlarınızı tek yerden yönetin. Anında Teklif ustalar, bayiler ve küçük işletmeler için web, iOS ve Android'de çalışır.</p>
-<p><a class="dugme buyuk" href="/register">Ücretsiz başla</a> <a class="dugme ikincil buyuk" href="/login">Giriş yap</a></p>
-<p class="kucuk">Kredi kartı gerekmez · Ücretsiz planda ayda {UCRETSIZ_TEKLIF} teklif</p>
+<p class="l-cta-sira"><a class="dugme buyuk" href="/register" data-cta>Hemen başla</a><a class="dugme ikincil buyuk" href="/login" data-giris>Giriş yap</a></p>
+<p class="kucuk">Kredi kartı gerekmez · Ücretsiz planda ayda {UCRETSIZ_TEKLIF} teklif · <a href="/nedir.html">Anında Teklif nedir?</a> · <a href="/neden-anindateklif.html">Neden biz?</a></p>
 </div></section>
+<section class="kap l-vitrin"><div><p class="rozet">3B tasarım ve çizim</p><h2>Ürünü çizin, müşterinin yerinde gösterin</h2><p>Pergola, cam tavan, giyotin cam, zip perde ve kış bahçesini ölçüleriyle 3B çizin; müşterinin fotoğrafına yerleştirin, çizimi teklife ekleyin.</p><p class="l-cta-sira"><a class="dugme buyuk" href="/3b-tasarim.html">3B tasarımı inceleyin</a><a class="dugme ikincil buyuk" href="/tasarim3d/index.html">Tarayıcıda dene</a></p></div>
+<a href="/3b-tasarim.html"><img src="/gorsel/3b-bioklimatik.jpg" width="1200" height="806" alt="Anında Teklif ile çizilmiş bioklimatik pergola 3B tasarımı" loading="lazy"></a></section>
+<section class="kap"><h2>Neden Anında Teklif?</h2><ul class="l-izgara"><li class="l-kart"><h3>Saniyeler içinde teklif</h3><p>Kalemleri seçin, PDF otomatik oluşsun.</p></li><li class="l-kart"><h3>WhatsApp ile gönderim</h3><p>Müşterinin olduğu yerden tek dokunuşla iletin.</p></li><li class="l-kart"><h3>Cari ve tahsilat tek yerde</h3><p>Onaylanan iş cariye, tahsilat kasaya işlenir.</p></li><li class="l-kart"><h3>Ücretsiz başlayın</h3><p>Ayda {UCRETSIZ_TEKLIF} teklif ücretsiz, kredi kartı yok.</p></li></ul><p><a href="/neden-anindateklif.html">Altı sebebin tamamı ve Excel ile karşılaştırma →</a></p></section>
 <section class="kap"><h2>3 adımda teklif hazır</h2><ol class="adimlar">{ad}</ol></section>
 <section class="kap" id="ozellikler"><h2>Tek uygulamada hepsi bir arada</h2><ul class="izgara">{oz}</ul><p><a href="/ozellikler.html">Tüm özellikler →</a></p></section>
 <section class="kap"><aside class="cta" style="text-align:left"><p class="rozet">Albert Genau bayileri için</p><h2>Albert Genau sistemlerinde ölçüyü girin, teklif hazır</h2><p>BIOFLEX bioklimatik pergola, VERTIFLEX, AIRFLEX ve BC sistemlerinde malzeme listesi, fiyat ve teknik çizim otomatik hesaplanır; kârınızı ekleyip PDF teklifi gönderirsiniz.</p><a class="dugme buyuk" href="/albert-genau-bayileri.html">Albert Genau modülünü inceleyin</a></aside></section>
@@ -89,6 +93,7 @@ def ana_icerik():
 <section class="kap">{cta()}</section>
 </main>
 {ALT}
+{YAPISIK}
 </div>"""
 
 
@@ -156,6 +161,7 @@ def ana_sayfa():
   </head>
   <body>
     <div id="root">{ana_icerik()}</div>
+    {CTA_BETIK}
   </body>
 </html>
 """
@@ -341,7 +347,7 @@ KDV_SSS = [
 
 
 # ------------------------------------------------------ makine okur dosyalar
-STATIK = (["/", "/albert-genau-bayileri.html", "/ozellikler.html", "/fiyatlar.html", "/teklif-olustur.html", "/kdv-hesaplama.html", "/sektorler.html", "/sss.html", "/rehber.html", "/gizlilik.html", "/kullanim-sartlari.html"]
+STATIK = (["/", "/nedir.html", "/neden-anindateklif.html", "/3b-tasarim.html", "/albert-genau-bayileri.html", "/ozellikler.html", "/fiyatlar.html", "/teklif-olustur.html", "/kdv-hesaplama.html", "/sektorler.html", "/sss.html", "/rehber.html", "/gizlilik.html", "/kullanim-sartlari.html"]
           + [f"/sektor/{x['slug']}.html" for x in SEKTORLER] + [f"/rehber/{y['slug']}.html" for y in YAZILAR])
 
 
@@ -410,10 +416,11 @@ Sitemap: {SITE}/sitemap.xml
 
 
 def sitemap():
-    oncelik = {"/albert-genau-bayileri.html": "0.9", "/teklif-olustur.html": "0.9", "/sektorler.html": "0.8", "/kdv-hesaplama.html": "0.7", "/": "1.0", "/fiyatlar.html": "0.9", "/ozellikler.html": "0.9", "/rehber.html": "0.8", "/sss.html": "0.7"}
+    oncelik = {"/nedir.html": "0.9", "/neden-anindateklif.html": "0.9", "/3b-tasarim.html": "0.9", "/albert-genau-bayileri.html": "0.9", "/teklif-olustur.html": "0.9", "/sektorler.html": "0.8", "/kdv-hesaplama.html": "0.7", "/": "1.0", "/fiyatlar.html": "0.9", "/ozellikler.html": "0.9", "/rehber.html": "0.8", "/sss.html": "0.7"}
     tarih = {f"/rehber/{y['slug']}.html": y.get("tarih", GUNCELLEME) for y in YAZILAR}
     tarih["/rehber.html"] = max(tarih.values())
-    tarih["/albert-genau-bayileri.html"] = tarih["/"] = "2026-10-18"
+    tarih["/albert-genau-bayileri.html"] = "2026-10-18"
+    tarih["/"] = tarih["/nedir.html"] = tarih["/neden-anindateklif.html"] = tarih["/3b-tasarim.html"] = "2026-12-18"
     url = "".join(f"<url><loc>{SITE}{y}</loc><lastmod>{tarih.get(y, GUNCELLEME)}</lastmod><priority>{oncelik.get(y, '0.7')}</priority></url>\n" for y in STATIK)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{url}</urlset>\n'
 
@@ -437,6 +444,9 @@ def llms():
 
 ## Sayfalar
 - [Ana sayfa]({SITE}/): Ürün tanıtımı ve hesap açma
+- [Anında Teklif nedir?]({SITE}/nedir.html): Ne işe yarar, kimler kullanır
+- [Neden Anında Teklif?]({SITE}/neden-anindateklif.html): Altı sebep, Excel ve Word ile karşılaştırma
+- [3B tasarım]({SITE}/3b-tasarim.html): Pergola, cam tavan, giyotin cam, zip perde ve kış bahçesi 3B çizimi; fotoğrafa yerleştirme, teklife ekleme (ek paket)
 - [Özellikler]({SITE}/ozellikler.html): Tüm özellikler ve teklif akışı
 - [Fiyatlar]({SITE}/fiyatlar.html): Planlar ve abonelik fiyatları
 - [Sık sorulan sorular]({SITE}/sss.html)
@@ -631,6 +641,9 @@ table.fiyat{display:table}s{color:var(--soluk);font-size:13px}
 def main():
     yaz("index.html", ana_sayfa())
     yaz("ozellikler.html", ozellikler_sayfasi())
+    yaz("nedir.html", nedir_sayfasi())
+    yaz("neden-anindateklif.html", neden_sayfasi())
+    yaz("3b-tasarim.html", sistem3b_sayfasi())
     yaz("fiyatlar.html", fiyatlar_sayfasi())
     yaz("sss.html", sss_sayfasi())
     yaz("rehber.html", rehber_dizini())
@@ -651,12 +664,14 @@ def main():
         KDV_GOVDE, "KDV hesaplama", KDV_SSS))
     yaz("gizlilik.html", sayfa("/gizlilik.html", GIZLILIK_BASLIK, GIZLILIK_ACIKLAMA, gizlilik_govde(), []))
     yaz("kullanim-sartlari.html", sayfa("/kullanim-sartlari.html", KULLANIM_BASLIK, KULLANIM_ACIKLAMA, kullanim_govde(), []))
-    yaz("seo.css", CSS + ARAC_CSS)
+    yaz("seo.css", CSS + ARAC_CSS + LANDING_CSS)
     # `serve -s` her uzantısız yolu SPA'ya yönlendirdiği için statik sayfalar .html
     # adresle sunulur; cleanUrls açıkken /x.html → /x 301'i SPA'ya düşürürdü.
     yaz("serve.json", json.dumps({"cleanUrls": False, "headers": [
+        {"source": "index.html", "headers": [{"key": "X-Frame-Options", "value": "SAMEORIGIN"}, {"key": "Content-Security-Policy", "value": "frame-ancestors 'self'"}]},
         {"source": "_expo/static/**", "headers": [{"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}]},
-        {"source": "**/*.@(png|ico|css|xlsx)", "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]},
+        {"source": "**/*.@(png|ico|css|xlsx|jpg)", "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]},
+        {"source": "tasarim3d/*", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
     ]}, indent=2) + "\n")
     yaz("robots.txt", robots())
     yaz("sitemap.xml", sitemap())

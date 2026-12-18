@@ -142,6 +142,8 @@ export default function PanelScreen() {
 
 
   useEffect(() => {
+    // Giriş yoksa (ziyaretçi '/' adresine düştüğünde yönlendirme gelene kadar) istek atma: gereksiz 401.
+    if (!user) return;
     api.subscriptionStatus().then((r: any) => setSubStatus(r)).catch(() => {});
 
     // Kur/kripto/BIST şeridi "anlık" hissettirsin diye periyodik olarak yeniliyoruz
@@ -151,7 +153,7 @@ export default function PanelScreen() {
     fetchRates();
     const id = setInterval(fetchRates, 30000);
     return () => { cancelled = true; clearInterval(id); };
-  }, []);
+  }, [user?.user_id]);
 
   const now = new Date();
 

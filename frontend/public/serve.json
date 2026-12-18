@@ -4,8 +4,14 @@
     {
       "source": "index.html",
       "headers": [
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
-        { "key": "Content-Security-Policy", "value": "frame-ancestors 'self'" }
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self'"
+        }
       ]
     },
     {
@@ -18,7 +24,7 @@
       ]
     },
     {
-      "source": "**/*.@(png|ico|css|xlsx)",
+      "source": "**/*.@(png|ico|css|xlsx|jpg)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -28,7 +34,12 @@
     },
     {
       "source": "tasarim3d/*",
-      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ]
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import {
+  Image,
   Linking,
   Platform,
   StyleSheet,
@@ -32,10 +33,17 @@ import { theme } from '@/src/lib/theme';
 // korundu -- bunlar zaten uygulamanın kendi kimliği (bkz. auth-theme.ts),
 // register/login/splash ile aynı kimlikte kalması gerekiyordu.
 const SEO_LINKS: [string, string][] = [
+  ['/nedir.html', 'landing.s072'],
+  ['/neden-anindateklif.html', 'landing.s073'],
+  ['/3b-tasarim.html', 'landing.s074'],
   ['/fiyatlar.html', 'landing.s049'],
   ['/rehber.html', 'landing.s050'],
   ['/sss.html', 'landing.s051'],
 ];
+
+const openStatic = (path: string) => {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') window.location.assign(path);
+};
 
 function useIsDesktop() {
   const { width } = useWindowDimensions();
@@ -214,6 +222,15 @@ export default function LandingScreen() {
             </View>
           </View>
 
+          {Platform.OS === 'web' && (
+            <View style={s.quickLinks}>
+              {SEO_LINKS.slice(0, 3).map(([href, key]) => (
+                <Text key={href} style={s.quickLink} {...({ href } as any)}>{t(key)}</Text>
+              ))}
+              <Text style={s.quickLink} {...({ href: '/fiyatlar.html' } as any)}>{t('landing.s049')}</Text>
+            </View>
+          )}
+
           {/* HERO */}
           <View style={[s.hero, isDesktop && s.heroDesktopRow]}>
             <View style={s.heroCanvasWrap} pointerEvents="none">
@@ -260,6 +277,29 @@ export default function LandingScreen() {
               </View>
             )}
           </View>
+
+          {Platform.OS === 'web' && (
+            <Reveal variant="up" distance={22}>
+              <View style={[s.showcase, isDesktop && s.showcaseDesktop]} testID="landing-3d-showcase">
+                <View style={[s.showcaseText, isDesktop && { flex: 1 }]}>
+                  <Text style={[s.eyebrow, s.leftAlign]}>{t('landing.s067')}</Text>
+                  <Text style={[s.sectionTitle, s.leftAlign]}>{t('landing.s068')}</Text>
+                  <Text style={[s.cardDesc, s.leftAlign]}>{t('landing.s069')}</Text>
+                  <View style={s.showcaseActions}>
+                    <TouchableOpacity style={s.primaryCta} onPress={() => openStatic('/3b-tasarim.html')} activeOpacity={0.9} testID="landing-3d-cta">
+                      <Text style={s.primaryCtaText}>{t('landing.s070')}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={s.secondaryCta} onPress={() => openStatic('/tasarim3d/index.html')} activeOpacity={0.85}>
+                      <Text style={s.secondaryCtaText}>{t('landing.s071')}</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+                <TouchableOpacity style={[s.showcaseImgWrap, isDesktop && { flex: 1.2 }]} onPress={() => openStatic('/3b-tasarim.html')} activeOpacity={0.9}>
+                  <Image source={{ uri: '/gorsel/3b-bioklimatik.jpg' }} style={s.showcaseImg} resizeMode="cover" accessibilityLabel="3D" />
+                </TouchableOpacity>
+              </View>
+            </Reveal>
+          )}
 
           <AiConnectSection isDesktop={isDesktop} onStart={goRegister} />
 
@@ -708,4 +748,13 @@ const s = themedStyles(() => StyleSheet.create({
   footerText: { color: authTheme.textMuted, fontSize: 12 },
   footerLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 18 },
   footerLink: { color: authTheme.textSoft, fontSize: 12, fontWeight: '700' },
+  quickLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 18, paddingVertical: 6, paddingHorizontal: 8 },
+  quickLink: { color: authTheme.textSoft, fontSize: 13, fontWeight: '700', ...Platform.select({ web: { textDecorationLine: 'none' } as any }) },
+  showcase: { marginTop: 36, gap: 20, backgroundColor: authTheme.card, borderColor: authTheme.cardBorder, borderWidth: 1, borderRadius: 22, padding: 20 },
+  showcaseDesktop: { flexDirection: 'row', alignItems: 'center', gap: 36, padding: 32 },
+  showcaseText: { gap: 10, alignItems: 'flex-start' },
+  leftAlign: { textAlign: 'left', paddingHorizontal: 0, marginHorizontal: 0, alignSelf: 'stretch' },
+  showcaseActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
+  showcaseImgWrap: { borderRadius: 16, overflow: 'hidden', aspectRatio: 1200 / 806, width: '100%', backgroundColor: '#140c06' },
+  showcaseImg: { width: '100%', height: '100%' },
 }));

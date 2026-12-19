@@ -57,6 +57,8 @@ function metre(v, birim) {
 function sayilastir(t) {
   return t
     .replace(new RegExp(`\\b(${SAYI_RE})( buçuk)?(?= ?(metre|m\\b|mt|'?y?[ea]\\b|ye|ya|x|×|çarpı|buçuk|santim|cm|olsun|yap))`, 'g'), (_, s, b) => String(SAYI[s] + (b ? 0.5 : 0)))
+    // "altıya dört", "beş metreye üç", "6 çarpı dört": ikinci ölçü yazıyla söylenmişse
+    .replace(new RegExp(`(\\d ?(?:metre|mt|m|santim|cm)?(?:'?y?[ea]|,? ?(?:x|×|çarpı))) (${SAYI_RE})( buçuk)?(?![a-zçğıöşü])(?! ?(?:taraf|cephe|yan|kenar))`, 'g'), (_, o, n, b) => `${o} ${SAYI[n] + (b ? 0.5 : 0)}`)
     .replace(/(\d+(?:[.,]\d+)?) buçuk/g, (_, n) => String(ondalik(n) + 0.5));
 }
 const N = '(\\d+(?:[.,]\\d+)?)', B = '\\s*(mm|milim(?:etre)?|cm|santim(?:etre)?|santi|metre(?:lik)?|mt|m)?';

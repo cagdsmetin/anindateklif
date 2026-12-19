@@ -15,6 +15,8 @@ const FILTRE: [string, string, (f: AdminFirmaT) => boolean][] = [
   ['ucretli', 'Ücretli', (f) => f.abonelik === 'ucretli'],
   ['hediye', 'Hediye', (f) => f.abonelik === 'hediye'],
   ['abonesiz', 'Aboneliksiz', (f) => f.abonelik === 'yok' || f.abonelik === 'bitmis'],
+  ['bitmis', 'Süresi bitti', (f) => f.abonelik === 'bitmis'],
+  ['ucretsiz', 'Hiç abone olmadı', (f) => f.abonelik === 'yok'],
   ['bitiyor', 'Bitiyor', (f) => f.bitiyor],
   ['aktif', 'Son 30 gün aktif', aktif],
   ['pasif', '30+ gündür yok', (f) => !aktif(f)],

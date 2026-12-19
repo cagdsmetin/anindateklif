@@ -90,8 +90,18 @@ async def test_ozet_ve_liste(call):
     assert [x["ad"] for x in o["agBekleyen"]] == ["Firma A"]
     assert o["gelir"] == {"TRY": 2000.0} and o["odemeTestModu"]  # test/bilinmeyen gelir sayılmaz
     assert len(o["kayitSerisi"]) == 30 and sum(x["n"] for x in o["kayitSerisi"]) == 3
+    assert len(o["firmaAylik"]) == 12 and o["firmaAylik"][-1]["n"] == 3 and o["firmaAylik"][0]["n"] == 0  # kümülatif
+    assert sum(x["n"] for x in o["teklifAylik"]) == 3 and list(o["gelirAylik"]) == ["TRY"]
+    assert sum(x["n"] for x in o["gelirAylik"]["TRY"]) == 2000.0
+    assert [(x["user_id"], x["n"]) for x in o["enCokTeklif"]] == [("paid", 2), ("free", 1)]
+    assert sum(x["n"] for x in (await call("adm", "GET", "/admin/firms/paid"))["teklifAylik"]) == 2
     f = {x["user_id"]: x for x in await call("adm", "GET", "/admin/firms")}
     assert set(f) == {"paid", "auto", "free"} and f["paid"]["teklif"] == 2 and f["free"]["personelEposta"] == ["d@example.com"]
+
+
+def test_son_12_ay_yil_donumu():
+    m = S.sys.modules["admin_panel"]._last_months(datetime(2026, 1, 31, 22, 0, tzinfo=timezone.utc))  # İstanbul'da 1 Şubat
+    assert (m[0], m[-2], m[-1], len(m)) == ("2025-03", "2026-01", "2026-02", 12)
 
 
 @case

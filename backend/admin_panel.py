@@ -63,6 +63,23 @@ def _iso(raw: Any) -> Optional[str]:
     return d.isoformat() if d else None
 
 
+def _month(raw: Any) -> str:
+    """Kaydın İstanbul saatine göre ayı (YYYY-AA); tarih yoksa boş."""
+    d = _dt(raw)
+    return d.astimezone(TR).strftime("%Y-%m") if d else ""
+
+
+def _last_months(now: datetime, n: int = 12) -> List[str]:
+    d = now.astimezone(TR)
+    top = d.year * 12 + d.month - 1
+    return [f"{i // 12}-{i % 12 + 1:02d}" for i in range(top - n + 1, top + 1)]
+
+
+def _month_floor(months: List[str]) -> str:
+    """İlk ayın sorgu sınırı. Kayıtlar UTC olduğundan bir gün pay bırakılır."""
+    return (datetime.fromisoformat(f"{months[0]}-01T00:00:00+00:00") - timedelta(days=1)).isoformat()
+
+
 def register(S) -> None:
     db, router = S.db, S.api_router
 
@@ -131,12 +148,15 @@ def register(S) -> None:
         today = now.astimezone(TR).date()
         days = [(today - timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
         # Günler İstanbul saatine göre; kayıtlar UTC. Bir gün pay bırakılır.
-        since = (now - timedelta(days=31)).isoformat()
+        months = _last_months(now)
+        since = _month_floor(months)
         us = await owners()
         stats = await quote_stats()
         own_ids = {u["user_id"] for u in us}
 
         signups, quotes = dict.fromkeys(days, 0), dict.fromkeys(days, 0)
+        quotes_m = dict.fromkeys(months, 0)
+        top: Dict[str, int] = {}
         for u in us:
             d = _dt(u.get("createdAt"))
             key = d.astimezone(TR).date().isoformat() if d else ""
@@ -145,8 +165,14 @@ def register(S) -> None:
         async for q in db.quotes.find({"createdAt": {"$gte": since}, "deletedAt": None}, {"_id": 0, "createdAt": 1, "userId": 1}):
             d = _dt(q.get("createdAt"))
             key = d.astimezone(TR).date().isoformat() if d else ""
-            if key in quotes and q.get("userId") in own_ids:
+            if q.get("userId") not in own_ids:
+                continue
+            if key[:7] in quotes_m:
+                quotes_m[key[:7]] += 1
+            if key in quotes:
                 quotes[key] += 1
+                top[q["userId"]] = top.get(q["userId"], 0) + 1
+        signup_months = [_month(u.get("createdAt")) for u in us]
 
         kinds = {k: 0 for k in ("ucretli", "hediye", "limitsiz", "bitmis", "yok")}
         active30 = 0
@@ -163,9 +189,13 @@ def register(S) -> None:
                     "email": u.get("email", ""), "bitis": _iso(u.get("subscription_expires_at")), "kayit": _iso(u.get("createdAt"))}
 
         revenue: Dict[str, float] = {}
-        async for p in db.subscription_payments.find({"status": "paid", "sandbox": False}, {"_id": 0, "amount": 1, "currency": 1}):
+        revenue_m: Dict[str, Dict[str, float]] = {}
+        async for p in db.subscription_payments.find({"status": "paid", "sandbox": False}, {"_id": 0, "amount": 1, "currency": 1, "created_at": 1}):
             cur = p.get("currency") or "TRY"
             revenue[cur] = round(revenue.get(cur, 0) + float(p.get("amount") or 0), 2)
+            serie = revenue_m.setdefault(cur, dict.fromkeys(months, 0.0))
+            if _month(p.get("created_at")) in serie:
+                serie[_month(p.get("created_at"))] += float(p.get("amount") or 0)
 
         return {
             "firma": len(us), "aktif30": active30, "abonelik": kinds,
@@ -174,6 +204,11 @@ def register(S) -> None:
             "personel": await db.users.count_documents({"staff_owner_user_id": {"$nin": [None, ""]}, "deleted_at": NOT_DELETED}),
             "kayitSerisi": [{"gun": d, "n": signups[d]} for d in days],
             "teklifSerisi": [{"gun": d, "n": quotes[d]} for d in days],
+            "firmaAylik": [{"gun": m, "n": sum(1 for x in signup_months if x <= m)} for m in months],
+            "teklifAylik": [{"gun": m, "n": quotes_m[m]} for m in months],
+            "gelirAylik": {cur: [{"gun": m, "n": round(v, 2)} for m, v in serie.items()] for cur, serie in revenue_m.items()},
+            "enCokTeklif": [{"user_id": u["user_id"], "ad": row(u)["ad"], "n": top[u["user_id"]]}
+                            for u in sorted((u for u in us if u["user_id"] in top), key=lambda u: -top[u["user_id"]])[:5]],
             "gelir": revenue, "odemeTestModu": "sandbox" in S.IYZICO_BASE_URL,
             "moduller": [{"key": k, "ad": v, "n": sum(1 for uid, c in comp.items() if uid in own_ids and c.get(k))} for k, v in MODULES.items()],
             "bitiyor": [row(u) for u in us if ends_soon(u)],
@@ -229,6 +264,10 @@ def register(S) -> None:
         log = await db.admin_audit.find({"target_user_id": uid}, {"_id": 0, "detail": 0}).sort("at", -1).to_list(30)
         quota = await S._get_quota_state(u)
         lastq = await db.quotes.find({"userId": uid, "deletedAt": None}, {"_id": 0, "createdAt": 1}).sort("createdAt", -1).to_list(1)
+        quotes_m = dict.fromkeys(_last_months(S.utc_now()), 0)
+        async for q in db.quotes.find({"userId": uid, "deletedAt": None, "createdAt": {"$gte": _month_floor(list(quotes_m))}}, {"_id": 0, "createdAt": 1}):
+            if _month(q.get("createdAt")) in quotes_m:
+                quotes_m[_month(q.get("createdAt"))] += 1
         seen = [x for x in (_dt(u.get("last_seen_at")), _dt(lastq[0].get("createdAt")) if lastq else None) if x]
         return {
             "user_id": uid, "ad": u.get("name", ""), "email": u.get("email", ""), "telefon": u.get("phone", ""),
@@ -239,6 +278,7 @@ def register(S) -> None:
             "abonelik": sub_kind(u), "plan": u.get("subscription_plan"), "bitis": _iso(u.get("subscription_expires_at")),
             "otoYenileme": bool(u.get("auto_renew") and u.get("iyzico_sub_ref")), "hediyeKodu": u.get("promo_code"),
             "kotaKullanilan": quota["count"], "kotaLimit": quota["free_limit"],
+            "teklifAylik": [{"gun": m, "n": n} for m, n in quotes_m.items()],
             "sayilar": counts, "not": u.get("admin_note", ""),
             "firmalar": [{**c, **{k: bool(c.get(k)) for k in MODULES}, "albertGenauClaimed": bool(c.get("albertGenauClaimed"))} for c in comps],
             "personel": [{**p, "last_seen_at": _iso(p.get("last_seen_at"))} for p in staff],

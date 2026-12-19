@@ -715,10 +715,13 @@ export type AdminHedefT = 'hepsi' | 'ucretli' | 'hediye' | 'abonesiz' | 'bitiyor
 export type AdminAbonelikT = 'ucretli' | 'hediye' | 'limitsiz' | 'bitmis' | 'yok';
 export type AdminModulT = 'albertGenauEnabled' | 'zipPerdeEnabled' | 'asistanPaketi' | 'tasarim3dPaketi';
 export type AdminSatirT = { user_id: string; ad: string; email: string; bitis?: string | null; kayit?: string | null };
+export type AdminSeriT = { gun: string; n: number }[]; // gun: YYYY-AA-GG veya YYYY-AA
 export type AdminOzetT = {
   firma: number; aktif30: number; abonelik: Record<AdminAbonelikT, number>; yeni7: number; yeni30: number;
   teklif30: number; teklifToplam: number; personel: number;
   kayitSerisi: { gun: string; n: number }[]; teklifSerisi: { gun: string; n: number }[];
+  // Sunucu eski sürümdeyken gelmeyebilir.
+  firmaAylik?: AdminSeriT; teklifAylik?: AdminSeriT; gelirAylik?: Record<string, AdminSeriT>; enCokTeklif?: { user_id: string; ad: string; n: number }[];
   gelir: Record<string, number>; odemeTestModu: boolean; moduller: { key: AdminModulT; ad: string; n: number }[];
   bitiyor: AdminSatirT[]; agBekleyen: AdminSatirT[]; dogrulanmamis: AdminSatirT[]; askida: AdminSatirT[]; sonKayitlar: AdminSatirT[];
 };
@@ -737,7 +740,7 @@ export type AdminFirmaDetayT = {
   user_id: string; ad: string; email: string; telefon: string; dil: string; kayit?: string | null; sonGorulme?: string | null;
   dogrulanmamis: boolean; sifreli: boolean; girisYontemi: string[]; askida: boolean; askiNedeni: string; silindi: boolean;
   abonelik: AdminAbonelikT; plan?: string | null; bitis?: string | null; otoYenileme: boolean; hediyeKodu?: string | null;
-  kotaKullanilan: number; kotaLimit: number; sayilar: Record<string, number>; not: string;
+  kotaKullanilan: number; kotaLimit: number; sayilar: Record<string, number>; not: string; teklifAylik?: AdminSeriT;
   firmalar: ({ id: string; sirketAdi: string; telefon?: string; adres?: string; email?: string; albertGenauClaimed: boolean } & Record<AdminModulT, boolean>)[];
   personel: { user_id: string; name?: string; email: string; staff_role?: string; last_seen_at?: string | null }[];
   odemeler: AdminOdemeT[]; islemler: AdminIslemT[];

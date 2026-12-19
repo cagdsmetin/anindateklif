@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '@/src/lib/theme';
-import { AdminAbonelikT, AdminModulT } from '@/src/lib/api';
+import { AdminAbonelikT, AdminModulT, AdminSeriT } from '@/src/lib/api';
 import { themedStyles } from '@/src/components/motion';
 
 // Yönetim Paneli'nin ortak parçaları ve biçimlendiricileri.
@@ -129,36 +129,61 @@ export function Durum({ yukleniyor, hata, tekrar }: { yukleniyor: boolean; hata:
   return null;
 }
 
-// Son 30 gün: tek seri çubuk grafik. Çubuğun üstüne gelince / dokununca o günün değeri yazılır.
-export function GunlukGrafik({ baslik, seri, birim }: { baslik: string; seri: { gun: string; n: number }[]; birim: string }) {
+const AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+// "2026-12-20" -> 20.12, "2026-12" -> Ara 2026
+const kisaGun = (g: string) => { const [y, a, b] = g.split('-'); return b ? `${b}.${a}` : `${AYLAR[+a - 1]} ${y}`; };
+
+// Tek seri çubuk grafik (günlük veya aylık). Çubuğun üstüne gelince / dokununca o dönemin değeri yazılır.
+export function CubukGrafik({ baslik, seri, ozet, yaz, testID }: { baslik: string; seri: AdminSeriT; ozet: string; yaz: (n: number) => string; testID?: string }) {
   const [i, setI] = useState<number | null>(null);
-  const enCok = Math.max(1, ...seri.map((x) => x.n));
-  const kisa = (g: string) => { const [, a, b] = g.split('-'); return `${b}.${a}`; };
-  const toplam = seri.reduce((a, x) => a + x.n, 0);
+  const enCok = Math.max(...seri.map((x) => x.n)) || 1;
   return (
-    <Kart style={{ flex: 1, minWidth: 280 }}>
+    <Kart style={u.grafikKart} testID={testID}>
       <Text style={u.kartT}>{baslik}</Text>
-      <Text style={u.grafikAlt}>{i === null ? `Son 30 günde ${sayi(toplam)} ${birim}` : `${kisa(seri[i].gun)}: ${sayi(seri[i].n)} ${birim}`}</Text>
+      <Text style={u.grafikAlt}>{i === null ? ozet : `${kisaGun(seri[i].gun)}: ${yaz(seri[i].n)}`}</Text>
       <View style={{ flexDirection: 'row', gap: 6 }}>
         <View style={{ flex: 1 }}>
           <View style={u.grafik}>
             {seri.map((x, k) => (
               <Pressable key={x.gun} style={u.sutun} onHoverIn={() => setI(k)} onHoverOut={() => setI(null)} onPress={() => setI(k === i ? null : k)}
-                accessibilityLabel={`${kisa(x.gun)}: ${x.n} ${birim}`}>
+                accessibilityLabel={`${kisaGun(x.gun)}: ${yaz(x.n)}`}>
                 <View style={{
-                  height: x.n ? Math.max(4, (x.n / enCok) * 96) : 0, borderTopLeftRadius: 4, borderTopRightRadius: 4,
+                  height: x.n ? Math.max(4, (x.n / enCok) * 96) : 0, borderTopLeftRadius: 4, borderTopRightRadius: 4, width: '100%', maxWidth: 28,
                   backgroundColor: theme.colors.primary, opacity: i === null || i === k ? 1 : 0.4,
                 }} />
               </Pressable>
             ))}
           </View>
           <View style={u.eksen}>
-            <Text style={u.eksenT}>{kisa(seri[0].gun)}</Text>
-            <Text style={u.eksenT}>{kisa(seri[seri.length - 1].gun)}</Text>
+            <Text style={u.eksenT}>{kisaGun(seri[0].gun)}</Text>
+            <Text style={u.eksenT}>{kisaGun(seri[seri.length - 1].gun)}</Text>
           </View>
         </View>
         <Text style={[u.eksenT, { minWidth: 18 }]}>{sayi(enCok)}</Text>
       </View>
+    </Kart>
+  );
+}
+
+// Yatay çubuklar: adlar uzun olabildiği için ad ve değer çubuğun üstünde yazar.
+export function YatayGrafik({ baslik, satirlar, bos, birim, testID }: {
+  baslik: string; satirlar: { key: string; ad: string; n: number; onPress?: () => void }[]; bos: string; birim: string; testID?: string;
+}) {
+  const enCok = Math.max(1, ...satirlar.map((x) => x.n));
+  return (
+    <Kart style={u.grafikKart} testID={testID}>
+      <Text style={[u.kartT, { marginBottom: 8 }]}>{baslik}</Text>
+      {!satirlar.length ? <Bos metin={bos} /> : satirlar.map((x) => (
+        <TouchableOpacity key={x.key} style={u.yatay} onPress={x.onPress} disabled={!x.onPress} accessibilityLabel={`${x.ad}: ${sayi(x.n)} ${birim}`}>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Text style={u.yatayT} numberOfLines={1}>{x.ad}</Text>
+            <Text style={u.ad}>{sayi(x.n)} {birim}</Text>
+          </View>
+          <View style={u.yatayIz}>
+            <View style={{ height: 8, width: `${(x.n / enCok) * 100}%`, borderTopRightRadius: 4, borderBottomRightRadius: 4, backgroundColor: theme.colors.primary }} />
+          </View>
+        </TouchableOpacity>
+      ))}
     </Kart>
   );
 }
@@ -179,7 +204,11 @@ export const u = themedStyles(() => StyleSheet.create({
   uyariT: { flex: 1, fontSize: 12.5, fontWeight: '700', lineHeight: 18 },
   grafikAlt: { fontSize: 12, color: theme.colors.textSoft, marginTop: 4, marginBottom: 12 },
   grafik: { flexDirection: 'row', alignItems: 'flex-end', height: 97, gap: 2, borderTopWidth: 1, borderBottomWidth: 1, borderColor: theme.colors.line },
-  sutun: { flex: 1, height: 96, justifyContent: 'flex-end' },
+  sutun: { flex: 1, height: 96, justifyContent: 'flex-end', alignItems: 'center' },
+  grafikKart: { flexGrow: 1, flexBasis: 320, minWidth: 280 },
+  yatay: { paddingVertical: 7, gap: 6 },
+  yatayT: { flex: 1, fontSize: 13, fontWeight: '600', color: theme.colors.textSoft },
+  yatayIz: { height: 8, borderRadius: 4, backgroundColor: theme.colors.line, overflow: 'hidden' },
   eksen: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
   eksenT: { fontSize: 11, color: theme.colors.textMuted },
   satir: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, borderTopWidth: 1, borderTopColor: theme.colors.line },

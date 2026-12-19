@@ -8,7 +8,7 @@ import { useAuth } from '@/src/state/AuthContext';
 import { themedStyles } from '@/src/components/motion';
 import BroadcastCard from '@/src/components/BroadcastCard';
 import { OdemeSatiri } from './Odemeler';
-import { ABONELIK, Bos, Cip, Dugme, Durum, Kart, MODUL_ADI, PLAN_ADI, Rozet, Uyari, hataMetni, kalanGun, once, onayla, sayi, tarih, u } from './ui';
+import { ABONELIK, Bos, Cip, CubukGrafik, Dugme, Durum, Kart, MODUL_ADI, PLAN_ADI, Rozet, Uyari, hataMetni, kalanGun, once, onayla, sayi, tarih, u } from './ui';
 import { useYukle } from './useYukle';
 
 const SAYILAR: [string, string][] = [['teklif', 'Teklif'], ['musteri', 'Müşteri'], ['servis', 'Servis'], ['katalog', 'Ürün'], ['kasa', 'Kasa kaydı'], ['tahsilat', 'Tahsilat'], ['sozlesme', 'Sözleşme'], ['fatura', 'Fatura']];
@@ -153,6 +153,8 @@ export default function FirmaDetay({ id, kapat }: { id: string; kapat: () => voi
               <Bilgi ad="Giriş" deger={[d.sifreli ? 'Şifre' : '', ...d.girisYontemi].filter(Boolean).join(', ') || '–'} />
             </View>
           </Kart>
+
+          {d.teklifAylik ? <View style={{ flexDirection: 'row' }}><CubukGrafik baslik="Aylık teklif, son 12 ay" seri={d.teklifAylik} ozet={`Bu ay ${sayi(d.teklifAylik[d.teklifAylik.length - 1].n)} teklif`} yaz={(n) => `${sayi(n)} teklif`} testID="grafik-firma-teklif" /></View> : null}
 
           <Kart baslik="Hesap ve güvenlik" ikon="lock-closed-outline">
             {d.askida ? <View style={{ marginBottom: 10 }}><Uyari metin={`Hesap askıda.${d.askiNedeni ? ` Neden: ${d.askiNedeni}` : ''}`} /></View> : null}

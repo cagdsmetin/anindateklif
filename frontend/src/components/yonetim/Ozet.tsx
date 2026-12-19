@@ -2,12 +2,13 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '@/src/lib/theme';
-import { api, AdminSatirT } from '@/src/lib/api';
+import { api, AdminAbonelikT, AdminSatirT } from '@/src/lib/api';
 import { themedStyles } from '@/src/components/motion';
-import { Bos, Durum, GunlukGrafik, Ikon, Kart, Rozet, Uyari, kalanGun, once, para, sayi, tarih, u } from './ui';
+import { ABONELIK, Bos, CubukGrafik, Durum, Ikon, Kart, Uyari, YatayGrafik, kalanGun, once, para, sayi, tarih, u } from './ui';
 import { useYukle } from './useYukle';
 
 type Git = (b: string, f?: string) => void;
+const ABONELIK_FILTRE: Partial<Record<AdminAbonelikT, string>> = { ucretli: 'ucretli', hediye: 'hediye', bitmis: 'bitmis', yok: 'ucretsiz' };
 
 function Sayi({ ad, deger, alt, onPress }: { ad: string; deger: string; alt: string; onPress?: () => void }) {
   return (
@@ -55,11 +56,6 @@ export default function Ozet({ git, firmaAc }: { git: Git; firmaAc: (id: string)
         <Sayi ad="Personel hesabı" deger={sayi(o.personel)} alt="Tüm firmalarda" />
       </View>
 
-      <View style={s.yanyana}>
-        <GunlukGrafik baslik="Yeni firma kayıtları" seri={o.kayitSerisi} birim="kayıt" />
-        <GunlukGrafik baslik="Hazırlanan teklifler" seri={o.teklifSerisi} birim="teklif" />
-      </View>
-
       <Text style={s.bolum}>İlgilenmen gerekenler</Text>
       {!isVar ? <Kart><Bos metin="Şu an bekleyen bir iş yok." /></Kart> : (
         <View style={s.yanyana}>
@@ -70,17 +66,27 @@ export default function Ozet({ git, firmaAc }: { git: Git; firmaAc: (id: string)
         </View>
       )}
 
+      <Text style={s.bolum}>Grafikler</Text>
+      <View style={s.yanyana}>
+        <CubukGrafik baslik="Yeni firma kayıtları" seri={o.kayitSerisi} ozet={`Son 30 günde ${sayi(o.yeni30)} kayıt`} yaz={(n) => `${sayi(n)} kayıt`} />
+        <CubukGrafik baslik="Hazırlanan teklifler" seri={o.teklifSerisi} ozet={`Son 30 günde ${sayi(o.teklif30)} teklif`} yaz={(n) => `${sayi(n)} teklif`} />
+        {o.firmaAylik ? <CubukGrafik baslik="Toplam firma, son 12 ay" seri={o.firmaAylik} ozet={`Bugün ${sayi(o.firma)} firma`} yaz={(n) => `${sayi(n)} firma`} testID="grafik-firma-aylik" /> : null}
+        {o.teklifAylik ? <CubukGrafik baslik="Aylık teklif, son 12 ay" seri={o.teklifAylik} ozet={`Bu ay ${sayi(o.teklifAylik[o.teklifAylik.length - 1].n)} teklif`} yaz={(n) => `${sayi(n)} teklif`} testID="grafik-teklif-aylik" /> : null}
+        {Object.entries(o.gelirAylik || {}).map(([c, seri]) => (
+          <CubukGrafik key={c} baslik={`Aylık tahsilat (${c}), son 12 ay`} seri={seri} ozet={`Bu ay ${para(seri[seri.length - 1].n, c)}`} yaz={(n) => para(n, c)} testID="grafik-gelir" />
+        ))}
+      </View>
+      <View style={s.yanyana}>
+        <YatayGrafik baslik="Abonelik dağılımı" birim="firma" bos="Henüz firma yok." testID="grafik-abonelik" satirlar={(Object.keys(ABONELIK) as AdminAbonelikT[]).map((k) => ({
+          key: k, ad: ABONELIK[k].ad, n: o.abonelik[k], onPress: ABONELIK_FILTRE[k] ? () => git('firmalar', ABONELIK_FILTRE[k]) : undefined,
+        }))} />
+        {o.enCokTeklif ? <YatayGrafik baslik="En çok teklif hazırlayanlar, son 30 gün" birim="teklif" bos="Son 30 günde teklif hazırlanmadı." testID="grafik-en-cok"
+          satirlar={o.enCokTeklif.map((x) => ({ key: x.user_id, ad: x.ad, n: x.n, onPress: () => firmaAc(x.user_id) }))} /> : null}
+        <YatayGrafik baslik="Açık ek modüller" birim="firma" bos="Modül yok." satirlar={o.moduller.map((m) => ({ key: m.key, ad: m.ad, n: m.n, onPress: () => git('firmalar', m.key) }))} />
+      </View>
+
       <View style={s.yanyana}>
         <Liste baslik="Son kayıtlar" ikon="person-add-outline" satirlar={o.sonKayitlar} yan={(x) => once(x.kayit)} firmaAc={firmaAc} tumu={() => git('firmalar')} />
-        <Kart baslik="Açık ek modüller" ikon="cube-outline" style={s.yarim}>
-          {o.moduller.map((m) => (
-            <TouchableOpacity key={m.key} style={u.satir} onPress={() => git('firmalar', m.key)}>
-              <Text style={[u.ad, { flex: 1 }]}>{m.ad}</Text>
-              <Rozet ad={`${sayi(m.n)} firma`} ton={m.n ? 'mavi' : 'gri'} />
-              <Ionicons name="chevron-forward" size={15} color={theme.colors.textMuted} />
-            </TouchableOpacity>
-          ))}
-        </Kart>
       </View>
     </View>
   );

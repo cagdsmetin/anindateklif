@@ -119,6 +119,7 @@ function kur() {
   model.root.traverse((o) => { if (o.name === 'cevre') o.visible = !foto; });
   gunesKur();
   if (maket) maketUygula();
+  isaretCiz();
   try { localStorage.setItem('tasarim3d_son', JSON.stringify({ ...spec, musteri: '' })); } catch {}
   arayuz();
   if (foto) fotoCoz();
@@ -256,6 +257,98 @@ function dongu(z) {
 }
 
 
+
+
+// ---------- elle ölçü ve 3B notlar: spec.olcumler [{a,b}], spec.notlar [{p,yazi}] — teklif görsellerinde ve PDF'te de görünür ----------
+let isaretArac = null, olcBas = null;
+const isaretGrup = new THREE.Group(); isaretGrup.name = 'isaret'; sahne.add(isaretGrup);
+const ISARET_RENK = '#e8792b';
+function yaziEtiketi(metin, tur) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), F = '600 40px -apple-system, Segoe UI, Roboto, sans-serif';
+  x.font = F; const sat = []; let s = '';
+  for (const k of metin.split(/\s+/)) { if (x.measureText(`${s} ${k}`.trim()).width > 560 && s) { sat.push(s); s = k; } else s = `${s} ${k}`.trim(); } if (s) sat.push(s);
+  const L = sat.slice(0, 3), w = Math.min(620, Math.max(...L.map((t) => x.measureText(t).width)) + 56), h = 26 + L.length * 50;
+  c.width = w; c.height = h;
+  x.fillStyle = tur === 'not' ? 'rgba(32,22,14,.92)' : 'rgba(255,255,255,.95)'; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 18); x.fill();
+  if (tur === 'not') { x.strokeStyle = ISARET_RENK; x.lineWidth = 4; x.stroke(); }
+  x.fillStyle = tur === 'not' ? '#f3e3c7' : '#b4531a'; x.font = F; x.textAlign = 'center'; x.textBaseline = 'middle';
+  L.forEach((t, i) => x.fillText(t, w / 2, 13 + 25 + i * 50));
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false })); const o = 0.0048;
+  sp.scale.set(w * o, h * o, 1); sp.renderOrder = 12; return sp;
+}
+function isaretCiz() {
+  for (const o of [...isaretGrup.children]) { isaretGrup.remove(o); o.traverse((k) => { k.geometry?.dispose(); k.material?.map?.dispose(); k.material?.dispose(); }); }
+  isaretGrup.visible = !foto;
+  const cizgi = new THREE.LineBasicMaterial({ color: ISARET_RENK, depthTest: false }), top = new THREE.SphereGeometry(0.045, 12, 8);
+  const nokta = (p) => { const m = new THREE.Mesh(top, new THREE.MeshBasicMaterial({ color: ISARET_RENK, depthTest: false })); m.position.copy(p); m.renderOrder = 11; return m; };
+  for (const o of spec.olcumler || []) {
+    const a = new THREE.Vector3(...o.a), b = new THREE.Vector3(...o.b), g = new THREE.Group();
+    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), cizgi); l.renderOrder = 11;
+    const e = yaziEtiketi(`${a.distanceTo(b).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`, 'olcu');
+    e.position.copy(a).lerp(b, 0.5).add(new THREE.Vector3(0, 0.12, 0));
+    g.add(l, nokta(a), nokta(b), e); g.userData.olcum = true; isaretGrup.add(g);
+  }
+  for (const n of spec.notlar || []) {
+    const p = new THREE.Vector3(...n.p), u = p.clone().add(new THREE.Vector3(0, 0.55, 0)), g = new THREE.Group();
+    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p, u]), cizgi); l.renderOrder = 11;
+    const e = yaziEtiketi(n.yazi, 'not'); e.center.set(0.5, 0); e.position.copy(u);
+    g.add(l, nokta(p), e); isaretGrup.add(g);
+  }
+  if (olcBas) isaretGrup.add(nokta(olcBas));
+  isaretGorunur();
+}
+function isaretGorunur() { for (const g of isaretGrup.children) if (g.userData.olcum) g.visible = olcuAcik || !!isaretArac; kirli = true; }
+const isaretIsin = new THREE.Raycaster();
+function noktaBul(e) {
+  const r = tuval.getBoundingClientRect();
+  isaretIsin.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), kam);
+  const h = isaretIsin.intersectObjects([model.root, zemin], true).find((x) => x.object.visible && !x.object.isSprite && !x.object.isLine && x.object !== golge && !(x.object.material?.transparent && x.object.material.opacity < 0.2));
+  if (!h) return null;
+  const p = h.point.clone();
+  if (h.object !== zemin) { // köşeye 10 cm içinde yapış
+    const k = new THREE.Box3().setFromObject(h.object); let en = null, ed = 0.1;
+    for (const x of [k.min.x, k.max.x]) for (const y of [k.min.y, k.max.y]) for (const z of [k.min.z, k.max.z]) { const c = new THREE.Vector3(x, y, z), d = c.distanceTo(p); if (d < ed) { ed = d; en = c; } }
+    if (en) p.copy(en);
+  } else p.y = 0;
+  return p.toArray().map((v) => Math.round(v * 1000) / 1000);
+}
+function notSor(fn) {
+  const d = document.createElement('dialog'); d.className = 'arDialog linkDialog';
+  const i = document.createElement('textarea'); i.rows = 2; i.maxLength = 80; i.placeholder = 'ör. Buraya LED spot · Su tahliyesi bu köşeden'; i.setAttribute('aria-label', 'Not');
+  const ok = dugme('Notu ekle', false, () => { const t = i.value.trim(); d.close(); if (t) fn(t); }); ok.className = 'ana';
+  d.append(et('h3', '', '3B not'), i, ok, dugme('Vazgeç', false, () => d.close()));
+  d.onclose = () => d.remove(); document.body.append(d); d.showModal(); i.focus();
+}
+function isaretTik(e) {
+  if (!isaretArac || !model) return;
+  const p = noktaBul(e); if (!p) { bildir('Tasarıma ya da zemine dokunun.', 1500); return; }
+  if (isaretArac === 'olc') {
+    if (!olcBas) { olcBas = new THREE.Vector3(...p); isaretCiz(); isaretBarCiz('İkinci noktaya dokunun.'); return; }
+    const a = olcBas.toArray(); olcBas = null;
+    if (Math.hypot(a[0] - p[0], a[1] - p[1], a[2] - p[2]) < 0.02) { isaretCiz(); isaretBarCiz(); return; }
+    degisti(() => { spec.olcumler = [...(spec.olcumler || []), { a, b: p }]; }); isaretBarCiz();
+  } else notSor((yazi) => { degisti(() => { spec.notlar = [...(spec.notlar || []), { p, yazi }]; }); isaretBarCiz(); });
+}
+{ let b0 = null;
+  tuval.addEventListener('pointerdown', (e) => { b0 = [e.clientX, e.clientY]; });
+  tuval.addEventListener('pointerup', (e) => { if (isaretArac && b0 && Math.hypot(e.clientX - b0[0], e.clientY - b0[1]) <= 6) isaretTik(e); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && isaretArac) isaretKapat(); });
+}
+function isaretAc(arac) {
+  if (isaretArac === arac) { isaretKapat(); return; }
+  isaretArac = arac; olcBas = null; tuval.style.cursor = 'crosshair'; isaretCiz(); isaretBarCiz(); arayuz();
+}
+function isaretKapat() { isaretArac = null; olcBas = null; tuval.style.cursor = ''; $('#isaretBar').hidden = true; isaretCiz(); arayuz(); }
+function isaretBarCiz(ipucu) {
+  const b = $('#isaretBar'), olc = isaretArac === 'olc', n = (olc ? spec.olcumler : spec.notlar)?.length || 0;
+  const sil = dugme('Son ekleneni sil', false, () => { degisti(() => { if (olc) spec.olcumler = spec.olcumler.slice(0, -1); else spec.notlar = spec.notlar.slice(0, -1); }); isaretBarCiz(); });
+  const hepsi = dugme('Tümünü sil', false, () => { degisti(() => { if (olc) spec.olcumler = []; else spec.notlar = []; }); isaretBarCiz(); });
+  sil.disabled = hepsi.disabled = !n;
+  const bitti = dugme('Bitti', true, isaretKapat);
+  b.replaceChildren(et('span', '', ipucu || (olc ? `Ölçmek için iki noktaya dokunun. Köşelere yapışır. (${n} ölçü)` : `Not eklemek istediğiniz yere dokunun. (${n} not)`)), sil, hepsi, bitti);
+  b.hidden = false;
+}
 
 // ---------- güneş ve gölge: şehir, tarih, saat, cephe yönü (NOAA yaklaşık formülleri) ----------
 const SEHIRLER = { istanbul: ['İstanbul', 41.01, 28.98], ankara: ['Ankara', 39.93, 32.86], izmir: ['İzmir', 38.42, 27.14], antalya: ['Antalya', 36.9, 30.7], bursa: ['Bursa', 40.18, 29.06], kocaeli: ['Kocaeli', 40.77, 29.92], yalova: ['Yalova', 40.65, 29.27], sakarya: ['Sakarya', 40.78, 30.4], tekirdag: ['Tekirdağ', 40.98, 27.51], canakkale: ['Çanakkale', 40.15, 26.41], bodrum: ['Muğla / Bodrum', 37.03, 27.43], aydin: ['Aydın', 37.85, 27.85], denizli: ['Denizli', 37.78, 29.09], eskisehir: ['Eskişehir', 39.78, 30.52], konya: ['Konya', 37.87, 32.48], kayseri: ['Kayseri', 38.73, 35.48], adana: ['Adana', 37, 35.32], mersin: ['Mersin', 36.8, 34.63], gaziantep: ['Gaziantep', 37.07, 37.38], diyarbakir: ['Diyarbakır', 37.91, 40.24], samsun: ['Samsun', 41.29, 36.33], trabzon: ['Trabzon', 41, 39.72], erzurum: ['Erzurum', 39.9, 41.27], lefkosa: ['Lefkoşa', 35.18, 33.36] };
@@ -446,7 +539,8 @@ function arayuz() {
   $('#ackapa').hidden = planGorunur(); $('#baslik').hidden = planGorunur();
   kupYap(); $('#kup').hidden = planGorunur() || !!foto;
   $('#ackapa').replaceChildren(
-    dugme('Ölçüler', olcuAcik, () => { olcuAcik = !olcuAcik; model.olcu.visible = olcuAcik; arayuz(); kirli = true; }),
+    dugme('Ölçüler', olcuAcik, () => { olcuAcik = !olcuAcik; model.olcu.visible = olcuAcik; isaretGorunur(); arayuz(); kirli = true; }),
+    ...(foto || IZLE ? [] : [dugme('📏 Ölç', isaretArac === 'olc', () => isaretAc('olc'), 'İki nokta arasını ölç'), dugme('📝 Not', isaretArac === 'not', () => isaretAc('not'), '3B üzerine not ekle')]),
     ...Object.keys(AC).filter((k) => model.anim[k].length).map((k) => dugme(AC[k][hedef[k] >= 0.5 ? 1 : 0], hedef[k] >= 0.5, () => { hedef[k] = hedef[k] >= 0.5 ? 0 : 1; konumAnim = k; arayuz(); })),
     ...(Object.keys(AC).some((k) => model.anim[k].length) ? [konumDenetim()] : []),
     ...(spec.isik !== 'yok' ? [dugme(isikAcik ? 'Işıkları söndür' : 'Işıkları yak', isikAcik, () => { isikAcik = !isikAcik; isikUygula(); arayuz(); })] : []),
@@ -576,6 +670,8 @@ function aynala() {
   spec.binalar = spec.binalar.map((b) => ({ ...b, x: W0 - b.x - b.en }));
   spec.duvarlar = spec.duvarlar.map((d) => ({ ...d, x1: W0 - d.x1, x2: W0 - d.x2 }));
   spec.objeler = spec.objeler.map((o) => ({ ...o, x: W0 - o.x, aci: -o.aci }));
+  spec.olcumler = (spec.olcumler || []).map((o) => ({ a: [W0 - o.a[0], o.a[1], o.a[2]], b: [W0 - o.b[0], o.b[1], o.b[2]] }));
+  spec.notlar = (spec.notlar || []).map((n) => ({ ...n, p: [W0 - n.p[0], n.p[1], n.p[2]] }));
 }
 
 // ---------- hazır çevre: tek dokunuşla bina, havuz, bahçe, otopark ----------
@@ -822,7 +918,7 @@ function vurgula(k, modulu) {
   let b0 = null; const isin = new THREE.Raycaster();
   tuval.addEventListener('pointerdown', (e) => { b0 = [e.clientX, e.clientY]; });
   tuval.addEventListener('pointerup', (e) => {
-    if (adim !== 1 || foto || !b0 || Math.hypot(e.clientX - b0[0], e.clientY - b0[1]) > 6) return;
+    if (isaretArac || adim !== 1 || foto || !b0 || Math.hypot(e.clientX - b0[0], e.clientY - b0[1]) > 6) return;
     const r = tuval.getBoundingClientRect(); isin.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), kam);
     const o = isin.ray, mods = moduller(spec); let en = null;
     for (const md of mods) {

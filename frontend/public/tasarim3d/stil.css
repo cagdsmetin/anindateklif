@@ -495,3 +495,12 @@ body.izle #kup { top: 130px; }
 #gunesPanel input[type=checkbox] { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: #f3e3c7; }
 .gunesAc b { font-size: 13px; }
 @media (max-width:600px){ #gunesPanel { top: auto; bottom: 70px; } }
+
+/* Paket 4: ölçü ve not aracı */
+#isaretBar { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 6; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; max-width: min(640px, calc(100% - 24px)); background: rgba(16,9,4,.92); border: 1px solid #e8792b; border-radius: 18px; padding: 6px 8px 6px 14px; color: var(--metin); font-size: 13px; }
+#isaretBar[hidden] { display: none; }
+#isaretBar span { flex: 1 1 200px; }
+#isaretBar button { min-height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12px; }
+#isaretBar button:disabled { opacity: .4; }
+@media (max-width:600px){ #isaretBar { top: auto; bottom: 70px; } }
+#isaretBar { top: 64px; }

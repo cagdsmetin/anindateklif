@@ -102,6 +102,9 @@ export function normalize(s) {
   s.binalar = dizi(s.binalar, 20).map((b) => ({ x: sayi(b.x, -300, 300, 0), z: sayi(b.z, -300, 300, 0), en: sayi(b.en, 1, 200, 10), derinlik: sayi(b.derinlik, 1, 200, 8), h: sayi(b.h, 2, 60, 6) }));
   s.duvarlar = dizi(s.duvarlar, 40).map((d) => ({ x1: sayi(d.x1, -300, 300, 0), z1: sayi(d.z1, -300, 300, 0), x2: sayi(d.x2, -300, 300, 1), z2: sayi(d.z2, -300, 300, 0), h: sayi(d.h, 0.3, 15, 2.5), k: sayi(d.k, 0.08, 1, 0.2) })).filter((d) => Math.hypot(d.x2 - d.x1, d.z2 - d.z1) > 0.15);
   s.objeler = dizi(s.objeler, 60).filter((o) => OBJELER[o.tip]).map((o) => ({ tip: o.tip, x: sayi(o.x, -300, 300, 0), z: sayi(o.z, -300, 300, 0), aci: sayi(o.aci, -720, 720, 0) }));
+  const nokta = (p) => (Array.isArray(p) ? [sayi(p[0], -300, 300, 0), sayi(p[1], -5, 60, 0), sayi(p[2], -300, 300, 0)] : [0, 0, 0]);
+  s.olcumler = dizi(s.olcumler, 30).map((o) => ({ a: nokta(o?.a), b: nokta(o?.b) }));
+  s.notlar = dizi(s.notlar, 30).map((n) => ({ p: nokta(n?.p), yazi: String(n?.yazi ?? '').slice(0, 80) })).filter((n) => n.yazi.trim());
   s.ekler = (Array.isArray(s.ekler) ? s.ekler : []).slice(0, 15).map((e, j) => {
     if (!ORTULER[e.ortu]) e.ortu = s.ortu;
     e = modulNorm({ ...e }, e.ortu);

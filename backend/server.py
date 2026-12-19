@@ -3,6 +3,7 @@ from fastapi import FastAPI, APIRouter, HTTPException, Header, Depends, Form, Re
 from fastapi.responses import RedirectResponse, StreamingResponse
 from dotenv import load_dotenv
 import mcp_server
+import reklam
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo.errors import DuplicateKeyError
@@ -1300,6 +1301,8 @@ async def delete_account(user=Depends(get_current_user)):
     # Firma sahibi hesabı: tüm firma verilerini ve bağlı personel girişlerini sil.
     uid = self_id
     await db.mcp_grants.delete_many({"owner_id": uid})
+    for koleksiyon in reklam.KOLEKSIYONLAR:
+        await db[koleksiyon].delete_many({"userId": uid})
     await db.companies.delete_many({"userId": uid})
     await db.catalog.delete_many({"userId": uid})
     await db.customers.delete_many({"userId": uid})
@@ -2109,6 +2112,8 @@ async def delete_company(company_id: str, user=Depends(get_current_user)):
     await _own_company(user, company_id)
     uid = user["user_id"]
     await db.companies.delete_one({"id": company_id, "userId": uid})
+    for koleksiyon in reklam.KOLEKSIYONLAR:
+        await db[koleksiyon].delete_many({"companyId": company_id, "userId": uid})
     await db.catalog.delete_many({"companyId": company_id, "userId": uid})
     await db.customers.delete_many({"companyId": company_id, "userId": uid})
     await db.quotes.delete_many({"companyId": company_id, "userId": uid})
@@ -10388,6 +10393,8 @@ async def google_oauth_callback(state: str = "", code: str = "", error: str = ""
         })
         return RedirectResponse(_with_query(redirect, google_code=raw), status_code=302)
 
+    if purpose == "reklam":  # Google Ads: bkz. reklam.py
+        return await reklam_google_donus(st, tok, claims)
     if purpose not in GOOGLE_CONNECT_PURPOSES:
         return RedirectResponse(_with_query(redirect, google_error="purpose"), status_code=302)
     granted = set((tok.get("scope") or "").split())
@@ -12504,6 +12511,8 @@ async def admin_broadcast(payload: BroadcastIn, user=Depends(get_current_user)):
 
 
 # Dis yapay zeka asistanlari icin MCP + OAuth uclari (include_router'dan once).
+# Reklam Merkezi, mcp_server'in kullandigi taslak islevini saglar: once o.
+reklam.register(sys.modules[__name__])
 mcp_server.register(sys.modules[__name__])
 
 app.include_router(api_router)
@@ -12551,7 +12560,9 @@ async def _max_body_size(request: Request, call_next):
     content_length = request.headers.get("content-length")
     if content_length:
         try:
-            if int(content_length) > _MAX_REQUEST_BODY_BYTES:
+            # Reklam videosu parca parca diske yazilir, bellege alinmaz (reklam.py).
+            video = request.url.path.startswith("/api/reklam/ilan/") and request.url.path.endswith("/video")
+            if int(content_length) > (100 * 1024 * 1024 if video else _MAX_REQUEST_BODY_BYTES):
                 from fastapi.responses import JSONResponse
                 return JSONResponse(status_code=413, content={"detail": "İstek gövdesi çok büyük"})
         except ValueError:
@@ -12650,6 +12661,9 @@ async def on_startup():
         await db.oauth_login_codes.create_index("code_hash", unique=True)
         await db.google_connections.create_index([("userId", 1), ("companyId", 1), ("purpose", 1), ("personId", 1)], unique=True)
         await db.google_connections.create_index("id", unique=True)
+        await db.reklam_baglantilari.create_index([("userId", 1), ("companyId", 1), ("platform", 1)], unique=True)
+        await db.reklamlar.create_index([("userId", 1), ("companyId", 1), ("updatedAt", -1)])
+        await db.reklam_gorselleri.create_index("reklamId", unique=True)
         await db.gcal_links.create_index([("connId", 1), ("key", 1)], unique=True)
         await db.tasarim_paylasim.create_index("slug", unique=True)
     except Exception as e:

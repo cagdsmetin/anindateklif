@@ -23,6 +23,8 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, ValidationError
 
+import reklam
+
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
 ACCESS_TTL = timedelta(hours=1)
 REFRESH_TTL = timedelta(days=90)
@@ -317,6 +319,47 @@ TOOLS: List[Dict[str, Any]] = [
                 },
             },
             "required": ["musteri", "paraBirimi", "kalemler"],
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False},
+    },
+    {
+        "name": "reklam_sonuclari",
+        "title": "Reklam sonuçlarını oku",
+        "description": (
+            "Facebook, Instagram ve Google reklamlarının sonuçlarını okur: harcama, gören kişi, tıklama, yazan ya da "
+            "arayan. Reklam fikri verirken önce buna ve katalog_ara'ya bak. Hiçbir şeyi değiştirmez."
+        ),
+        "inputSchema": {"type": "object", "properties": {"gun": {"type": "integer", "enum": [7, 30, 90]}}},
+        "annotations": {"readOnlyHint": True, "destructiveHint": False},
+    },
+    {
+        "name": "reklam_taslagi_olustur",
+        "title": "Reklam taslağı hazırla",
+        "description": (
+            "Facebook, Instagram ve Google için reklam TASLAĞI kaydeder; YAYINLAMAZ, para harcamaz. Kullanıcı dönen "
+            "linkten önizleyip fotoğraf ekler ve kendisi yayınlar. Önce şunları sor: amaç, ne tanıtılıyor, hangi iller, "
+            "nerede çıksın, günlük bütçe, kaç gün. Fiyat, indirim, garanti ya da 'en iyi' gibi iddia uydurma."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "amac": {"type": "string", "enum": list(reklam.AMACLAR),
+                         "description": "whatsapp: yazsınlar, arama: telefonla arasınlar, site: siteye girsinler, tanitim: tanınmak"},
+                "konu": {"type": "string", "description": "Tanıtılan ürün ya da hizmet"},
+                "kampanya": {"type": "string"},
+                "iller": {"type": "array", "items": {"type": "string"}, "description": "İl adları; boşsa tüm Türkiye"},
+                "ilceler": {"type": "array", "items": {"type": "string"}, "description": "Yalnız belirli ilçeler, 'Bodrum, Muğla' biçiminde"},
+                "ilgiler": {"type": "array", "items": {"type": "string"}, "description": "Facebook ilgi alanları, İngilizce kısa adıyla (Golf, BMW, Luxury goods)"},
+                "kelimeler": {"type": "array", "items": {"type": "string"}, "description": "Sahibinin istediği Google aramaları"},
+                "yasMin": {"type": "integer"}, "yasMax": {"type": "integer"},
+                "kanallar": {"type": "array", "items": {"type": "string", "enum": list(reklam.KANALLAR)}},
+                "telefon": {"type": "string"},
+                "site": {"type": "string", "description": "Google kanalı için zorunlu"},
+                "gunlukButce": {"type": "number"},
+                "gun": {"type": "integer", "minimum": 2, "maximum": 60},
+                "plan": reklam.PLAN_SCHEMA,
+            },
+            "required": ["amac", "konu", "kanallar", "gunlukButce", "gun", "plan"],
         },
         "annotations": {"readOnlyHint": False, "destructiveHint": False},
     },
@@ -751,7 +794,9 @@ def register(S) -> None:
 
     handlers = {"musteri_ara": search_customers, "katalog_ara": search_catalog,
                 "teklif_listele": list_quotes, "teklif_olustur": create_quote,
-                "cizim_olustur": create_drawing, "bioklimatik_fiyat": price_drawing}
+                "cizim_olustur": create_drawing, "bioklimatik_fiyat": price_drawing,
+                "reklam_taslagi_olustur": S.reklam_mcp_taslak,
+                "reklam_sonuclari": S.reklam_mcp_sonuc}
 
     def tools_for(company: Dict[str, Any]) -> List[Dict[str, Any]]:
         """Firmada acik olmayan eklerin araclari asistana hic gosterilmez."""

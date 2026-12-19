@@ -220,7 +220,7 @@ export default function TabsLayout() {
       // Masaüstünde alt bar hiç render edilmiyor (sol sidebar var); mobilde
       // ve mobil web'de özel yüzen (floating) pil bar kullanılıyor -- bkz.
       // src/components/FloatingTabBar.tsx.
-      tabBar={isDesktopWeb ? () => null : (props) => <FloatingTabBar {...props} />}
+      tabBar={isDesktopWeb ? () => null : (props) => (props.state.routes[props.state.index]?.name === 'reklam-olustur' ? null : <FloatingTabBar {...props} />)}
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: false,
@@ -256,6 +256,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="lead-admin" options={{ href: null }} />
       <Tabs.Screen name="leads" options={{ href: null }} />
       <Tabs.Screen name="ads-intel" options={{ href: null }} />
+      <Tabs.Screen name="reklam-olustur" options={{ href: null }} />
+      <Tabs.Screen name="rakip-reklamlar" options={{ href: null }} />
       <Tabs.Screen name="efatura" options={{ href: null }} />
       <Tabs.Screen name="contracts" options={{ href: null }} />
       <Tabs.Screen name="kuponlar" options={{ href: null }} />

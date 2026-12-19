@@ -506,7 +506,7 @@ export default function PanelScreen() {
     { key: 'servis', icon: 'construct', label: t('panel.s067'), color: theme.colors.modules.servis, onPress: () => router.push('/(tabs)/services') },
     { key: 'kampanya', icon: 'megaphone', label: t('panel.s006'), color: theme.colors.modules.kampanya, onPress: () => router.push('/(tabs)/campaigns') },
     { key: 'lead', icon: 'search', label: t('panel.s068'), color: theme.colors.modules.lead, onPress: () => router.push('/(tabs)/leads' as any) },
-    { key: 'reklam', icon: 'megaphone', label: 'Reklam İstihbaratı', color: theme.colors.modules.reklam, onPress: () => router.push('/(tabs)/ads-intel' as any) },
+    { key: 'reklam', icon: 'megaphone', label: 'Reklam Merkezi', color: theme.colors.modules.reklam, onPress: () => router.push('/(tabs)/ads-intel' as any) },
     { key: 'efatura', icon: 'receipt', label: 'e-Fatura', color: theme.colors.modules.efatura, onPress: () => router.push('/(tabs)/efatura' as any) },
     { key: 'takvim', icon: 'calendar', label: t('panel.s069'), color: theme.colors.modules.hatirlatma, onPress: () => router.push('/(tabs)/calendar' as any) },
     { key: 'hatirlatma', icon: 'notifications', label: t('panel.s070'), color: theme.colors.modules.hatirlatma, onPress: () => router.push('/reminders' as any) },

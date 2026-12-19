@@ -167,6 +167,15 @@ export async function fetchQuoteExcelBytes(quoteId: string): Promise<ArrayBuffer
 }
 
 export const api = {
+  // Reklam Merkezi uçları (tipler: src/lib/reklam.ts)
+  reklam: (yol: string, method = 'GET', body?: unknown, timeoutMs = 60000) =>
+    req(`/reklam/${yol}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }, timeoutMs),
+  // Video JSON'a sığmaz; dosyanın kendisi gönderilir.
+  reklamVideo: async (id: string, uri: string) => {
+    const dosya = await (await fetch(uri)).blob();
+    if (dosya.size > 100 * 1024 * 1024) throw new Error('Video 100 MB’tan büyük. Daha kısa bir video seçin.');
+    return req(`/reklam/ilan/${id}/video`, { method: 'POST', body: dosya, headers: { 'Content-Type': 'application/octet-stream' } }, 600000);
+  },
   // Auth
   register: (data: { email: string; password: string; name: string; phone: string; language?: string; campaign?: string }) =>
     req('/auth/register', { method: 'POST', body: JSON.stringify(data) }),

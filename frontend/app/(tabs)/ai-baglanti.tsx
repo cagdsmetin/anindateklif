@@ -11,8 +11,9 @@ import { themedStyles } from '@/src/components/motion';
 import CopyButton from '@/src/components/CopyButton';
 
 // Müşterinin kendi yapay zekâ asistanını bağladığı yer. Claude tek düğme:
-// Claude'un resmî "ekle" linki adı ve adresi hazır doldurur. ChatGPT ve Gemini
-// için adres elle yapıştırılır, o yüzden kapalı bölümde durur.
+// Claude'un resmî "ekle" linki adı ve adresi hazır doldurur. Diğerlerinde
+// adres elle yapıştırılır, o yüzden kapalı bölümde durur. Gemini ve Muse'un
+// ülke kısıtı Aralık 2026 itibarıyla (support.google.com/gemini/answer/17209137).
 
 const claudeAddUrl = (url: string) =>
   `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent('Anında Teklif')}&connectorUrl=${encodeURIComponent(url)}`;
@@ -30,9 +31,31 @@ const GUIDES: { key: string; title: string; note: string; steps: string[] }[] = 
     ],
   },
   {
+    key: 'grok',
+    title: 'Grok',
+    note: 'grok.com (web). Hesap planınıza göre bu seçenek görünmeyebilir.',
+    steps: [
+      'Bilgisayarda grok.com/connectors adresine girin.',
+      '"New Connector", ardından "Custom" seçeneğine basın.',
+      'Yukarıdaki adresi yapıştırın.',
+      'Açılan sayfada Anında Teklif hesabınızla "İzin ver"e basın.',
+    ],
+  },
+  {
+    key: 'perplexity',
+    title: 'Perplexity',
+    note: 'Ücretli Perplexity hesabı gerekir.',
+    steps: [
+      'Bilgisayarda Perplexity ayarlarında Connectors bölümünü açın.',
+      '"+ Custom connector", ardından "Remote" seçeneğine basın.',
+      'Ad: Anında Teklif. Yukarıdaki adresi yapıştırın, giriş yöntemi OAuth.',
+      'Açılan sayfada Anında Teklif hesabınızla "İzin ver"e basın.',
+    ],
+  },
+  {
     key: 'gemini',
     title: 'Gemini',
-    note: 'Google bu özelliği her ülkede açmıyor; Türkiye hesabında görünmeyebilir.',
+    note: 'Google bu özelliği şu an yalnız ABD’de ve İngilizce açıyor; Türkiye’den bağlanamaz. Açılınca adımlar şöyle:',
     steps: [
       'Bilgisayarda gemini.google.com adresine girin.',
       'Ayarlar → Bağlı Uygulamalar → Özel uygulamalar bölümünü açın.',
@@ -40,12 +63,19 @@ const GUIDES: { key: string; title: string; note: string; steps: string[] }[] = 
       'Açılan sayfada Anında Teklif hesabınızla "İzin ver"e basın.',
     ],
   },
+  {
+    key: 'meta',
+    title: 'Meta AI (Muse)',
+    note: 'Meta’nın bağlantı açan uygulaması Muse şu an yalnız ABD ve Kanada’da; Türkiye’den bağlanamaz. Reklam fikri için Yeni reklam ekranındaki hazır soruyu kopyalayıp Meta AI’ye sorabilirsiniz.',
+    steps: [],
+  },
 ];
 
 const EXAMPLES = [
   'Bu hafta bekleyen tekliflerim hangileri?',
   'Katalogda zip perde fiyatı nedir?',
   'Ahmet Yılmaz’a 3 adet sürme cam, tanesi 1.250 TL teklif hazırla.',
+  'Kataloğuma ve reklam sonuçlarıma bak, bu ay için 3 reklam fikri ver. Beğendiğimi taslak yap.',
 ];
 
 // 3B Tasarım eki açık firmada gösterilir (araçlar da yalnız orada açılır).
@@ -212,7 +242,7 @@ export default function AiBaglantiScreen() {
             ))}
 
             <TouchableOpacity style={s.otherRow} onPress={() => setOther(!other)} testID="mcp-other" accessibilityRole="button">
-              <Text style={s.otherText}>ChatGPT veya Gemini kullanıyorum</Text>
+              <Text style={s.otherText}>Başka yapay zekâ kullanıyorum</Text>
               <Ionicons name={other ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textMuted} />
             </TouchableOpacity>
             {other ? (

@@ -2,7 +2,7 @@
 // AG_Vertiflex Twin_Alt Kasa Pr. (NW)). Kesitler mm, kutu merkezi (0,0). Dikey kesitlerde x = derinlik (+ içeri), y = yukarı;
 // yanKasa üstten kesit: x = cephe boyunca (duvardan merkeze), y = derinlik ekseni (ters: büyük y = dış).
 import * as THREE from 'three';
-import { profilGeo } from './profil.js';
+import { profilGeo, camKenar } from './profil.js';
 
 const dikey = (p) => p; // belge amaçlı
 function aynala(p) { return { ...p, dis: p.dis.map(([x, y]) => [-x, y]).reverse() }; }
@@ -89,6 +89,7 @@ export function dolguGiyotin(Lb, H, M) {
       m.position.set(Lb / 2, gh / 2, dz); m.rotation.y = rot; m.renderOrder = 2;
       grp.add(m);
     }
+    { const kn = camKenar(pw, gh, 0.022, M); kn.position.set(Lb / 2, gh / 2, 0); grp.add(kn); }
     for (const xs of [KW - 0.0045, Lb - KW + 0.0005]) { // siyah fitil: kanal ağzında dikey şerit
       const b = new THREE.Mesh(new THREE.BoxGeometry(0.004, gh, 0.026), fit);
       b.position.set(xs + 0.002, gh / 2, 0);

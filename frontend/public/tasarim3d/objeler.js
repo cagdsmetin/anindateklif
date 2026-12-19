@@ -12,6 +12,7 @@ export const OBJELER = {
   insan: { ad: 'İnsan', en: 0.55, derinlik: 0.35, sekil: 'daire' },
   araba: { ad: 'Araba', en: 1.85, derinlik: 4.5, sekil: 'kutu' },
   jakuzi: { ad: 'Jakuzi', en: 2.2, derinlik: 2.2, sekil: 'kutu' },
+  havuz: { ad: 'Havuz', en: 4, derinlik: 8, sekil: 'kutu' },
 };
 
 const mt = (renk, r = 0.7, m = 0, ek = {}) => new THREE.MeshStandardMaterial({ color: renk, roughness: r, metalness: m, ...ek });
@@ -20,6 +21,7 @@ const MT = {
   yaprak: mt('#5d7d43', 0.9), yaprak2: mt('#4b6a36', 0.9), govde: mt('#5a4632', 0.9), saksi: mt('#b2714d', 0.8),
   insan: mt('#a3abb0', 0.6), boya: mt('#566676', 0.35, 0.5), cam: mt('#1d2428', 0.15, 0.4), lastik: mt('#18191a', 0.9),
   su: mt('#5aa8c4', 0.1, 0, { transparent: true, opacity: 0.85 }), beyaz: mt('#eef0ef', 0.5),
+  tas: mt('#d9d3c7', 0.85), havuzIc: mt('#1f6f8f', 0.6), havuzSu: mt('#4fb3d6', 0.04, 0.05, { transparent: true, opacity: 0.72 }),
 };
 
 function k(g, w, h, d, m, x, y, z) {
@@ -89,6 +91,13 @@ const YAP = {
     k(g, 2.2, 0.6, 2.2, MT.ahsap, 0, 0.3, 0);
     for (const [w, d, x, z] of [[2.2, 0.16, 0, 1.02], [2.2, 0.16, 0, -1.02], [0.16, 1.88, 1.02, 0], [0.16, 1.88, -1.02, 0]]) k(g, w, 0.28, d, MT.ahsap, x, 0.74, z);
     k(g, 1.88, 0.02, 1.88, MT.su, 0, 0.8, 0);
+  },
+  havuz(g) { // zemine gömülü: taş kenar + su yüzeyi + koyu iç
+    const W = 4, D = 8, b = 0.35;
+    for (const [w, d, x, z] of [[W + 2 * b, b, 0, D / 2 + b / 2], [W + 2 * b, b, 0, -D / 2 - b / 2], [b, D, W / 2 + b / 2, 0], [b, D, -W / 2 - b / 2, 0]]) k(g, w, 0.06, d, MT.tas, x, 0.03, z);
+    const ic = k(g, W, 0.01, D, MT.havuzIc, 0, 0.012, 0); ic.castShadow = false;
+    const su = k(g, W, 0.01, D, MT.havuzSu, 0, 0.03, 0); su.castShadow = false;
+    for (const x of [-0.35, 0.35]) k(g, 0.04, 0.7, 0.04, MT.metal, x, 0.35, -D / 2 + 0.15); // merdiven tutamakları
   },
 };
 

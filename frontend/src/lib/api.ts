@@ -502,6 +502,12 @@ export const api = {
   // 3B tasarımı müşteriye üyeliksiz açılan link olarak paylaş
   tasarim3dPaylas: (data: { spec: Record<string, unknown>; baslik?: string; firma?: string; logo?: string | null; gorsel?: string | null; musteri?: string }): Promise<{ slug: string; url: string }> =>
     req('/tasarim3d/paylasim', { method: 'POST', body: JSON.stringify(data) }),
+  tasarim3dSablonlar: (): Promise<{ sablonlar: { id: string; ad: string; spec: Record<string, unknown>; gorsel?: string | null; createdAt: string }[] }> =>
+    req('/tasarim3d/sablonlar'),
+  tasarim3dSablonKaydet: (data: { ad: string; spec: Record<string, unknown>; gorsel?: string | null }) =>
+    req('/tasarim3d/sablonlar', { method: 'POST', body: JSON.stringify(data) }),
+  tasarim3dSablonSil: (id: string) =>
+    req(`/tasarim3d/sablonlar/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   // Albert Genau (parametrik pergola/bioklimatik hesaplayıcı) — ayrı katalog
   // türü: dealer genişlik/derinlik/yükseklik girer, Excel'den çıkarılmış

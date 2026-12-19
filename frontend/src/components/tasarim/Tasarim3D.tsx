@@ -20,6 +20,9 @@ type Mesaj =
   | { type: 'fotoSec' }
   | { type: 'pdf'; html: string }
   | { type: 'dosya'; ad: string; mime: string; b64: string }
+  | { type: 'sablonlar' }
+  | { type: 'sablonKaydet'; ad: string; spec: Record<string, unknown>; gorsel?: string | null }
+  | { type: 'sablonSil'; id: string }
   | { type: 'paylas'; veri: { spec: Record<string, unknown>; baslik?: string; firma?: string; logo?: string | null; gorsel?: string | null; musteri?: string } }
   | ({ type: 'ekle' } & Tasarim3dSonuc);
 
@@ -38,7 +41,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
   const webRef = useRef<WebView>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   // ozellik: sayfa, bu uygulama sürümünün desteklediği işleri buradan öğrenir (eski sürümde düğme gizlenir)
-  const basla = { spec: spec ?? null, render: render ?? null, acilar: acilar ?? [], firma: firma || '', logo: logo || '', musteri: musteri || '', ozellik: ['paylas', 'acilar'] };
+  const basla = { spec: spec ?? null, render: render ?? null, acilar: acilar ?? [], firma: firma || '', logo: logo || '', musteri: musteri || '', ozellik: ['paylas', 'acilar', 'sablon'] };
   const baslaRef = useRef(basla);
   baslaRef.current = basla;
 
@@ -74,6 +77,13 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
         catch (e: any) { geri('tasarimLink', { hata: e?.message || 'Link oluşturulamadı' }); return; }
         geri('tasarimLink', { url: sonuc.url });
         if (Platform.OS !== 'web') await Share.share({ message: `${m.veri.baslik || '3B tasarım'}: ${sonuc.url}` });
+      } else if (m.type === 'sablonlar' || m.type === 'sablonKaydet' || m.type === 'sablonSil') {
+        try {
+          if (m.type === 'sablonKaydet') await api.tasarim3dSablonKaydet({ ad: m.ad, spec: m.spec, gorsel: m.gorsel });
+          if (m.type === 'sablonSil') await api.tasarim3dSablonSil(m.id);
+          const r = await api.tasarim3dSablonlar();
+          geri('tasarimSablonlar', { liste: r.sablonlar, kaydedildi: m.type === 'sablonKaydet' });
+        } catch (e: any) { geri('tasarimSablonlar', { hata: e?.message || 'Şablonlar alınamadı' }); }
       } else if (m.type === 'dosya') {
         const uri = `${FileSystem.cacheDirectory || ''}${m.ad.replace(/[^A-Za-z0-9._-]/g, '_')}`;
         await FileSystem.writeAsStringAsync(uri, m.b64, { encoding: FileSystem.EncodingType.Base64 });

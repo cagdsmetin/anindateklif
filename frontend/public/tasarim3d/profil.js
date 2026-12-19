@@ -34,3 +34,12 @@ export function profilCubuk(p, a, b, mat, ust = [0, 1, 0]) {
   m.castShadow = m.receiveShadow = true;
   return m;
 }
+
+// ---------- cam kenarı: levhanın kalınlığını ve yandan görünen yeşilimsi kesitini çizer ----------
+// Yalnız dört yan yüz boyanır; ön/arka yüzler camın kendi düzlemine bırakılır (çift kat koyulaşmasın).
+const GIZLI = new THREE.MeshBasicMaterial({ visible: false });
+export function camKenar(w, h, t, M) {
+  if (!M.camKenar || w < 0.02 || h < 0.02) return new THREE.Group();
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, t), [M.camKenar, M.camKenar, M.camKenar, M.camKenar, GIZLI, GIZLI]);
+  m.renderOrder = 2; return m;
+}

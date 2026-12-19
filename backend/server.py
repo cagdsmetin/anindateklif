@@ -6766,6 +6766,50 @@ async def tasarim3d_paylasim_goster(slug: str, request: Request):
     return doc
 
 
+# ============ 3B TASARIM ŞABLONLARIM ============
+# Firma sık kullandığı tasarımı adla kaydeder, sonra tek dokunuşla açar.
+# user_id personelde firma sahibine çözülür; ekip aynı şablonları görür.
+class Tasarim3dSablonIn(BaseModel):
+    ad: str = Field(..., min_length=1, max_length=80)
+    spec: Dict[str, Any]
+    gorsel: Optional[str] = None
+
+    @field_validator("gorsel")
+    @classmethod
+    def _resim(cls, v):
+        if not v or len(v) > 200_000 or not _JPEG_DATAURL.match(v):
+            return None
+        return v
+
+
+@api_router.get("/tasarim3d/sablonlar")
+async def tasarim3d_sablon_liste(user=Depends(get_current_user)):
+    docs = await db.tasarim_sablon.find({"userId": user["user_id"]}, {"_id": 0, "userId": 0}).sort("createdAt", -1).to_list(60)
+    return {"sablonlar": docs}
+
+
+@api_router.post("/tasarim3d/sablonlar")
+async def tasarim3d_sablon_kaydet(payload: Tasarim3dSablonIn, user=Depends(get_current_user)):
+    _rate_limit(f"t3d-sablon:user:{user['user_id']}", 120, 3600)
+    if len(json.dumps(payload.spec, ensure_ascii=False)) > 300_000:
+        raise HTTPException(status_code=413, detail="Tasarım çok büyük")
+    if await db.tasarim_sablon.count_documents({"userId": user["user_id"]}) >= 60:
+        raise HTTPException(status_code=400, detail="En çok 60 şablon kaydedilebilir. Önce eskileri silin.")
+    doc = {"id": str(uuid.uuid4()), "userId": user["user_id"], "ad": payload.ad.strip(), "spec": payload.spec,
+           "gorsel": payload.gorsel, "createdAt": utc_now_iso()}
+    await db.tasarim_sablon.insert_one(dict(doc))
+    doc.pop("userId")
+    return doc
+
+
+@api_router.delete("/tasarim3d/sablonlar/{sablon_id}")
+async def tasarim3d_sablon_sil(sablon_id: str, user=Depends(get_current_user)):
+    r = await db.tasarim_sablon.delete_one({"id": sablon_id, "userId": user["user_id"]})
+    if not r.deleted_count:
+        raise HTTPException(status_code=404, detail="Şablon bulunamadı")
+    return {"ok": True}
+
+
 # ============ APP CONFIG (public) ============
 class AppConfig(BaseModel):
     whatsapp_number: str = ""

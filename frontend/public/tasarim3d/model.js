@@ -4,6 +4,7 @@
 // bir modülün kenarına bağlanır. Bitişik kenarlarda cephe ve dikme üretilmez, köşe dikmeleri ortaklaşır.
 import * as THREE from 'three';
 import { OBJELER, objeYap } from './objeler.js';
+import { camKenar } from './profil.js';
 import { bioflexYapi, bioflexDikme } from './sistem-bioflex.js';
 import { dolguGiyotin } from './sistem-giyotin.js';
 import { dolguSurme, dolguSabit } from './sistem-surme.js';
@@ -309,10 +310,12 @@ function cerceve(w, h, k, d, mat) {
   g.add(kutu(k, h, d, mat, w - k / 2, h / 2, 0));
   return g;
 }
+let KM = null; // cam kenarı malzemesi (olustur çağrısında M'den)
 function cam(w, h, mat, x, y, z = 0) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   m.position.set(x + w / 2, y + h / 2, z);
   m.renderOrder = 2;
+  if (KM) m.add(camKenar(w, h, 0.02, KM)); // 4+12+4 ısıcam kalınlığı
   return m;
 }
 
@@ -419,6 +422,7 @@ const m_ = (v) => m(v);
 // ---------- ana kurucu ----------
 export function olustur(s, M) {
   s = normalize(s);
+  KM = M;
   const root = new THREE.Group();
   const anim = { surme: [], giyotin: [], katlanir: [], zip: [], tavan: [], tavanZip: [] };
   const olcu = new THREE.Group();
@@ -614,6 +618,7 @@ export function olustur(s, M) {
             const geo = new THREE.PlaneGeometry(bw, pl * 1.02);
             geo.rotateX(-Math.PI / 2);
             const mesh = new THREE.Mesh(geo, camM); mesh.renderOrder = 2;
+            const kn = camKenar(bw, pl * 1.02, 0.012, M); kn.rotation.x = -Math.PI / 2; mesh.add(kn);
             const zc = z0 + (dz * (k + 0.5)) / parca, yc = y0 + (dy * (k + 0.5)) / parca + 0.11;
             const off = ms.ortu === 'camSurme' && k < parca - 1 ? -0.03 * (parca - 1 - k) : 0;
             const base = new THREE.Vector3(xa + bw / 2, yc + off, zc);

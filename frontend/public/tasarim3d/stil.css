@@ -388,3 +388,13 @@ body.izle #adimlar,body.izle #dock{display:none!important}
 .aci button{position:absolute;right:4px;top:4px;min-height:30px;width:30px;padding:0;border-radius:50%;background:rgba(16,9,4,.8);font-size:13px}
 #btnLink{width:100%}
 #linkMetin{margin:10px 0;font-size:14px}
+/* şablonlarım */
+.sablonYeni{display:flex;gap:8px}.sablonYeni input{flex:1;min-width:0}
+.sablonlar{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.sablonKart{position:relative;display:grid}
+.sablonKart>button:first-child{min-height:0;padding:6px 6px 8px}
+.sablonKart img{width:100%;aspect-ratio:32/21;object-fit:cover;border-radius:calc(var(--r) - 2px);display:block}
+.sablonKart span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sablonSil{position:absolute;top:4px;right:4px;min-height:0;width:28px;height:28px;padding:0;border-radius:50%;font-size:12px;line-height:1;opacity:.85}
+/* ara konum kaydırıcısı */
+.hiz.konum input{min-width:72px}

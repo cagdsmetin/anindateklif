@@ -22,7 +22,7 @@ import BlackHoleBackground from '@/src/components/BlackHoleBackground';
 import LandingAsistan from '@/src/components/asistan-figur/LandingAsistan';
 import FigurArka from '@/src/components/asistan-figur/FigurArka';
 import { useLanguage } from '@/src/lib/i18n';
-import { BorderBeam, MotionScrollView, Reveal, themedStyles } from '@/src/components/motion';
+import { BorderBeam, MotionScrollView, Reveal as TemelReveal, themedStyles } from '@/src/components/motion';
 import { theme } from '@/src/lib/theme';
 
 // Anında Teklif'in web'deki gerçek tanıtım (landing) sayfası -- daha önce
@@ -59,6 +59,9 @@ function useIsDesktop() {
   const { width } = useWindowDimensions();
   return Platform.OS === 'web' && width >= 960;
 }
+
+// Eşit boylu kart dizileri yalnız masaüstü web'de var; telefonda doldurma yerleşimi bozuyor (bkz. Reveal `grow`).
+const Reveal = (p: React.ComponentProps<typeof TemelReveal>) => <TemelReveal grow={Platform.OS === 'web'} {...p} />;
 
 type Feature = { icon: keyof typeof Ionicons.glyphMap; title: string; desc: string };
 type Advantage = { icon: keyof typeof Ionicons.glyphMap; title: string; desc: string };

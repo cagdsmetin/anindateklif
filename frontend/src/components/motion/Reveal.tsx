@@ -39,6 +39,9 @@ type RevealProps = {
   /** Dış sarmalayıcıya uygulanır -- genişlik/flex/margin gibi yerleşim stilleri buraya. */
   style?: StyleProp<ViewStyle>;
   disabled?: boolean;
+  /** İçerik sarmalayıcıyı doldursun mu (eşit boylu kartlar). Telefonda Yoga, `alignItems: center`
+   *  içindeki böyle bir öğeyi binlerce piksele şişirir; öyle yerleşimlerde kapatılır. */
+  grow?: boolean;
 };
 
 // "Scroll Reveal" / "In view" / "Stagger Reveal Grid" (21st.dev) -- öğe
@@ -58,6 +61,7 @@ export default function Reveal({
   threshold = 0.94,
   style,
   disabled,
+  grow = true,
 }: RevealProps) {
   const scene = useScrollScene();
   const reducedMotion = useReducedMotion();
@@ -166,7 +170,7 @@ export default function Reveal({
         if (!done.value) runOnUI(checkOnLayout)();
       }}
     >
-      <Animated.View style={[{ flexGrow: 1 }, aStyle]}>
+      <Animated.View style={[grow && { flexGrow: 1 }, aStyle]}>
         <RevealVisibleContext.Provider value={visible}>{children}</RevealVisibleContext.Provider>
       </Animated.View>
     </Animated.View>

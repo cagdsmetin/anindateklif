@@ -25,7 +25,7 @@ function fmtDate(iso?: string | null) {
 export default function ZipPerdeAdminScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const isAdmin = (user?.email || '').toLowerCase() === 'ncagdasm@gmail.com';
+  const isAdmin = !!user?.is_platform_admin;
 
   const [status, setStatus] = useState<ZipPerdeAdminStatusT | null>(null);
   const [loading, setLoading] = useState(true);

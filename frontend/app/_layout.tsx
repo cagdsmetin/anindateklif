@@ -13,7 +13,7 @@ import { ThemeProvider } from '@/src/lib/theme-context';
 import { authTheme } from '@/src/lib/auth-theme';
 import SupportBubble from '@/src/components/SupportBubble';
 import { theme } from '@/src/lib/theme';
-import { peekMcpRequest } from '@/src/lib/mcp-return';
+import { peekMcpRequest, rememberQuoteLink, takeQuoteLink } from '@/src/lib/mcp-return';
 
 LogBox.ignoreAllLogs(true);
 SplashScreen.preventAutoHideAsync();
@@ -37,9 +37,9 @@ if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.queryS
 
 // Yalnız uygulamayı işleten admin hesabının görebileceği ekranlar: menüde görünmüyor, ama adres
 // yazılarak açılırsa ekran hiç çizilmesin (sunucuya 403'lü istek gitmesin), panele dönülsün.
-const ADMIN_ONLY = ['admin-customers', 'promo-admin', 'lead-admin', 'albert-genau-admin', 'zip-perde-admin'];
-function adminOnlyBlocked(segments: string[], email?: string | null) {
-  return ADMIN_ONLY.includes(segments[1]) && (email || '').toLowerCase() !== 'ncagdasm@gmail.com';
+const ADMIN_ONLY = ['yonetim', 'admin-customers', 'promo-admin', 'lead-admin', 'albert-genau-admin', 'zip-perde-admin'];
+function adminOnlyBlocked(segments: string[], isAdmin?: boolean) {
+  return ADMIN_ONLY.includes(segments[1]) && !isAdmin;
 }
 
 function RouteGuard({ children }: { children: React.ReactNode }) {
@@ -59,7 +59,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
 
     // Yalnız uygulamayı işleten admin hesabının görebileceği ekranlar: menüde görünmüyor,
     // ama adres yazılarak açılırsa sunucuya 403'lü istekler gitmesin, panele dönsün.
-    if (user && adminOnlyBlocked(segments as string[], user.email)) {
+    if (user && adminOnlyBlocked(segments as string[], user.is_platform_admin)) {
       router.replace('/(tabs)');
       return;
     }
@@ -70,6 +70,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
       // avantajları neler" burada anlatılıyor; native app'te ise mağazadan
       // indirilen kullanıcı zaten niyetini biliyor, o yüzden orada eskisi
       // gibi kısa onboarding carousel'i (splash) gösteriliyor.
+      if (Platform.OS === 'web' && g === 'preview') { rememberQuoteLink(window.location.pathname + window.location.search); router.replace('/login'); return; }
       if (!inAuth) router.replace(Platform.OS === 'web' ? '/landing' : '/splash');
       return;
     }
@@ -93,7 +94,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
     // Fully onboarded — redirect out of auth/setup groups
     if (inAuth || inSetup) {
       const mcpReq = peekMcpRequest();
-      router.replace(mcpReq ? (`/mcp-onay?req=${encodeURIComponent(mcpReq)}` as any) : '/(tabs)');
+      router.replace(mcpReq ? (`/mcp-onay?req=${encodeURIComponent(mcpReq)}` as any) : ((takeQuoteLink() || '/(tabs)') as any));
     }
   }, [loading, user, segments, router]);
 
@@ -113,7 +114,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
   // getiriyordu (kullanıcı raporu: "gönder tuşu yok").
   const bubbleHiddenRoutes = ['/assistant', '/team-chat', '/mcp-onay', '/tasarim-3d', '/reklam-olustur'];
   const showSupportBubble = !!user && !user.email_verification_pending && user.onboarding_completed && !bubbleHiddenRoutes.includes(pathname);
-  if (user && adminOnlyBlocked(segments as string[], user.email)) return null;
+  if (user && adminOnlyBlocked(segments as string[], user.is_platform_admin)) return null;
   return (
     <>
       {children}

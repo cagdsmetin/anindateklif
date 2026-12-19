@@ -54,14 +54,16 @@ type Feature = { icon: keyof typeof Ionicons.glyphMap; title: string; desc: stri
 type Advantage = { icon: keyof typeof Ionicons.glyphMap; title: string; desc: string };
 type Step = { icon: keyof typeof Ionicons.glyphMap; title: string; desc: string };
 
-// Girişteki 3B sahne: kendi 3B motorumuzdan çekilmiş 12 sn'lik döngü (çizim ->
-// gerçek ürün -> tavan açılır -> zip iner -> ışık yanar). Canlı 3B yerine video:
+// Girişteki 3B sahne: kendi 3B motorumuzdan çekilmiş 16 sn'lik döngü (çizim ->
+// gerçek ürün -> tavan ve sürme açılır -> giyotin ve zip iner -> ışık yanar). Canlı 3B yerine video:
 // ilk açılışta yüzlerce KB'lık motor yüklenmesin. Adım düğmeleri videoyu o ana sarar.
 const SAHNE_ADIM: [string, number, number][] = [
   ['landing.s075', 0, 3],
   ['landing.s076', 3, 5],
-  ['landing.s077', 5, 7],
-  ['landing.s078', 7, 99],
+  ['landing.s082', 5, 7],
+  ['landing.s083', 7, 9],
+  ['landing.s077', 9, 11],
+  ['landing.s078', 11, 99],
 ];
 
 // Sahnenin kenarları sayfanın lacivertinde erisin, kutu gibi durmasın.
@@ -93,7 +95,7 @@ function Hero3D() {
     <View style={m.wrap} testID="landing-hero-3d">
       <View style={m.sahne}>
         {React.createElement('video', {
-          ref: video, src: '/gorsel/3b-giris.mp4', poster: '/gorsel/3b-giris.jpg',
+          ref: video, src: '/gorsel/3b-giris.mp4?v=2', poster: '/gorsel/3b-giris.jpg?v=2',
           muted: true, loop: true, playsInline: true, preload: 'auto', 'aria-label': t('landing.s079'),
           style: {
             width: '100%', height: '100%', objectFit: 'cover', display: 'block',

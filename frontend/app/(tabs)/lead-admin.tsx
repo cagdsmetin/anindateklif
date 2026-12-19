@@ -102,7 +102,7 @@ export default function LeadAdminScreen() {
     }
   };
 
-  const isAdmin = (user?.email || '').toLowerCase() === 'ncagdasm@gmail.com';
+  const isAdmin = !!user?.is_platform_admin;
 
   if (!isAdmin) {
     return (

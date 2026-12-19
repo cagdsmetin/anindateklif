@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Platform, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '@/src/lib/theme';
-import { api } from '@/src/lib/api';
+import { api, AdminHedefT } from '@/src/lib/api';
 import { themedStyles } from '@/src/components/motion';
 
 // Admin: tüm kullanıcılara duyuru (kampanya, yenilik) bildirimi gönder.
@@ -11,7 +11,14 @@ const LINKS = [
   ['/tahsilat', 'Tahsilat'], ['/reminders', 'Hatırlatmalar'], ['/efatura', 'e-Fatura'], ['/leads', 'Potansiyel müşteri'],
 ] as const;
 
-export default function BroadcastCard() {
+const HEDEFLER: [AdminHedefT, string][] = [
+  ['hepsi', 'Tüm kullanıcılar'], ['ucretli', 'Ücretli aboneler'], ['hediye', 'Hediye süresi olanlar'],
+  ['abonesiz', 'Aboneliksizler'], ['bitiyor', 'Süresi bitmek üzere'],
+];
+
+export default function BroadcastCard({ hedefKullanici }: { hedefKullanici?: { id: string; ad: string } }) {
+  const [hedef, setHedef] = useState<AdminHedefT>('hepsi');
+  const alici = hedefKullanici ? `"${hedefKullanici.ad}" hesabına` : hedef === 'hepsi' ? 'TÜM kullanıcılara' : `"${HEDEFLER.find((h) => h[0] === hedef)![1]}" grubuna`;
   const [baslik, setBaslik] = useState('');
   const [mesaj, setMesaj] = useState('');
   const [link, setLink] = useState('');
@@ -23,12 +30,12 @@ export default function BroadcastCard() {
     const doSend = async () => {
       setBusy(true); setMsg('');
       try {
-        const r = await api.adminBroadcast({ baslik: baslik.trim(), mesaj: mesaj.trim(), link, push });
+        const r = await api.adminBroadcast({ baslik: baslik.trim(), mesaj: mesaj.trim(), link, push, hedef, user_id: hedefKullanici?.id || '' });
         setMsg(`Gönderiliyor: ${r.recipients} kullanıcı`);
         setBaslik(''); setMesaj('');
       } catch (e: any) { setMsg(e?.message || 'Gönderilemedi'); } finally { setBusy(false); }
     };
-    const q = `"${baslik.trim()}" duyurusu TÜM kullanıcılara${push ? ' (telefon/tarayıcı bildirimiyle)' : ''} gönderilsin mi?`;
+    const q = `"${baslik.trim()}" duyurusu ${alici}${push ? ' (telefon/tarayıcı bildirimiyle)' : ''} gönderilsin mi?`;
     if (Platform.OS === 'web') {
       // eslint-disable-next-line no-alert
       if (window.confirm(q)) doSend();
@@ -41,8 +48,17 @@ export default function BroadcastCard() {
     <View style={s.card} testID="broadcast-card">
       <View style={s.row}>
         <Ionicons name="megaphone-outline" size={16} color={theme.colors.text} />
-        <Text style={s.title}>Duyuru Bildirimi</Text>
+        <Text style={s.title}>{hedefKullanici ? `Bildirim: ${hedefKullanici.ad}` : 'Duyuru Bildirimi'}</Text>
       </View>
+      {!hedefKullanici ? (
+        <View style={[s.chips, { marginBottom: 4 }]}>
+          {HEDEFLER.map(([v, l]) => (
+            <TouchableOpacity key={v} style={[s.chip, hedef === v && s.chipA]} onPress={() => setHedef(v)} testID={`hedef-${v}`}>
+              <Text style={[s.chipT, hedef === v && { color: '#fff' }]}>{l}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
       <TextInput style={s.input} placeholder="Başlık (ör. 🎉 Yeni: Stok takibi)" placeholderTextColor="#94a3b8" value={baslik} onChangeText={setBaslik} maxLength={120} testID="broadcast-title" />
       <TextInput style={[s.input, { minHeight: 70 }]} placeholder="Mesaj" placeholderTextColor="#94a3b8" value={mesaj} onChangeText={setMesaj} maxLength={400} multiline testID="broadcast-msg" />
       <View style={s.chips}>
@@ -58,7 +74,7 @@ export default function BroadcastCard() {
       </View>
       <TouchableOpacity style={[s.btn, (busy || !baslik.trim() || !mesaj.trim()) && { opacity: 0.5 }]} disabled={busy || !baslik.trim() || !mesaj.trim()} onPress={send} testID="broadcast-send">
         <Ionicons name="send" size={14} color="#fff" />
-        <Text style={s.btnT}>{busy ? 'Gönderiliyor…' : 'Tüm kullanıcılara gönder'}</Text>
+        <Text style={s.btnT}>{busy ? 'Gönderiliyor…' : 'Gönder'}</Text>
       </TouchableOpacity>
       {!!msg && <Text style={[s.muted, { marginTop: 6 }]}>{msg}</Text>}
     </View>

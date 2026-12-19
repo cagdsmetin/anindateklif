@@ -497,7 +497,7 @@ export default function PanelScreen() {
     { icon: 'megaphone', label: t('panel.s056'), color: theme.colors.modules.kampanya, onPress: () => router.push('/campaign-add' as any) },
   ];
 
-  const isAdmin = (user?.email || '').toLowerCase() === 'ncagdasm@gmail.com';
+  const isAdmin = !!user?.is_platform_admin;
   const modules: { key: string; icon: IconName; label: string; color: string; onPress: () => void }[] = [
     { key: 'teklif', icon: 'create', label: t('panel.s064'), color: theme.colors.modules.teklif, onPress: () => router.push('/(tabs)/teklif') },
     { key: 'katalog', icon: 'library', label: t('panel.s065'), color: theme.colors.modules.katalog, onPress: () => router.push('/(tabs)/catalog') },
@@ -529,7 +529,7 @@ export default function PanelScreen() {
     modules.push({ key: 'personel', icon: 'person-add', label: t('panel.s076'), color: theme.colors.gold, onPress: () => router.push('/(tabs)/personel' as any) });
   }
   if (isAdmin) {
-    modules.push({ key: 'promo', icon: 'gift', label: t('panel.s077'), color: theme.colors.gold, onPress: () => router.push('/(tabs)/promo-admin' as any) });
+    modules.push({ key: 'yonetim', icon: 'shield-checkmark', label: 'Yönetim Paneli', color: theme.colors.gold, onPress: () => router.push('/(tabs)/yonetim' as any) });
     modules.push({ key: 'ag', icon: 'calculator', label: 'Albert Genau Fiyat', color: theme.colors.gold, onPress: () => router.push('/(tabs)/albert-genau-admin' as any) });
     modules.push({ key: 'zip', icon: 'grid', label: 'Zip Perde Fiyat', color: theme.colors.gold, onPress: () => router.push('/(tabs)/zip-perde-admin' as any) });
   }

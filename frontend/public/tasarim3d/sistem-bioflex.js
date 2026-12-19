@@ -60,10 +60,20 @@ const RAY = { q: 57, v: -212 };
 const LEDP = { q: 214, v: -233 };
 const PIV = { s: 205, v: -142 };            // ilk lamel mili: arka dış yüzden 205 mm, kiriş üstünden -142 mm
 
-export function bioflexYapi({ W, D: Dp, H, montaj, modul }, M) {
+// Albert Genau fiyat hesabındaki modül kuralının aynısı (backend/albert_genau_calc.py module_panel_count):
+// modül en çok 30,4 m² ve 7 m; 3,5 m üstü modüle orta destek, 5,5 m üstü modüle yardımcı dikme girer.
+const AG_DERINLIK = [1070, 1300, 1530, 1770, 2000, 2230, 2470, 2700, 2930, 3170, 3400, 3640, 3870, 4100, 4340, 4570, 4800, 5040, 5270, 5510, 5740, 5970, 6210, 6440, 6670, 6910]; // üretilen derinlikler, mm
+export function agModul(W, D) {
+  const w = Math.round(W * 1000), h = D * 1000, d = AG_DERINLIK.filter((v) => v <= h + 5).pop() || h;
+  let nb = 1; while ((w * d) / 1e6 > 30.4 * nb) nb++;
+  if (w / nb > 7000) nb = Math.ceil(w / 7000);
+  return { nb, destek: w / nb > 3500, yardimci: w / nb > 5500, goz: nb * (w / nb > 5500 ? 2 : 1) };
+}
+
+export function bioflexYapi({ W, D: Dp, H, montaj }, M) {
   const g = new THREE.Group();
   const frame = M.frame, ledM = M.led || M.frame, lamelM = M.lamel;
-  const nb = Math.max(1, Math.round(modul || Math.ceil(W / 3.5)));
+  const { nb, destek } = agModul(W, Dp);
   const KB = 0.059, QK = 0.225;
   const ys = H;
   const add = (m) => { g.add(m); return m; };
@@ -97,6 +107,12 @@ export function bioflexYapi({ W, D: Dp, H, montaj, modul }, M) {
       add(yerles(cubukGeo(BIOFLEX.oluk, OLUK.q, OLUK.v, Ld, false), k, [xk, ys, Dp / 2], frame));
       add(yerles(cubukGeo(BIOFLEX.ray, RAY.q, RAY.v, Ld, false), k, [xk, ys, Dp / 2], frame));
     }
+  }
+
+  // orta destek: geniş modülde lamellerin altında ince taşıyıcı
+  if (destek) for (let b = 0; b < nb; b++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.055, Dp - 2 * QK), frame);
+    m.position.set(((b + 0.5) * W) / nb, ys - 0.182, Dp / 2); m.castShadow = m.receiveShadow = true; add(m);
   }
 
   // ---- lameller ----

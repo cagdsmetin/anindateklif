@@ -109,12 +109,18 @@ export function buildQuoteFileName(d: Date = new Date()): string {
   return `Teklif_${yyyy}-${dd}${mm}${yy}-${hh}${mi}`;
 }
 
+/** Bugünden `gun` gün sonrası, YYYY-MM-DD, cihazın saatine göre. (toISOString UTC'dir; gece 00-03 arası önceki günü verir.) */
+export function yerelTarih(gun = 0, d: Date = new Date()): string {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + gun);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}
+
 /**
  * Counts how many quotes were already created "today" (matched by the
  * quote's `tarih` field, YYYY-MM-DD) — used to number today's next quote.
  */
 export function countQuotesToday(quotes: QuoteT[], d: Date = new Date()): number {
-  const todayIso = d.toISOString().split('T')[0];
+  const todayIso = yerelTarih(0, d);
   return quotes.filter((q) => q.tarih === todayIso).length;
 }
 

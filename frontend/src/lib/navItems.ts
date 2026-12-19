@@ -27,7 +27,7 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
     { name: 'teklif', title: tt('nav.teklif'), icon: 'create', color: m.teklif },
     // 3B Tasarım: ücretli ek; yalnız paketi açık firmada, Teklif'in hemen altında.
     ...(opts?.tasarim3d ? [{ name: 'tasarim-3d', title: '3B Tasarım', icon: 'cube', color: '#1F7F7C' }] : []),
-    { name: 'ai-baglanti', title: 'Yapay Zekâ', icon: 'sparkles', color: '#6D28D9' },
+    { name: 'ai-baglanti', title: 'Yapay Zekâ Bağlantısı', icon: 'sparkles', color: '#6D28D9' },
     { name: 'catalog', title: tt('nav.katalog'), icon: 'library', color: m.katalog },
     { name: 'history', title: tt('nav.gecmis'), icon: 'time', color: m.gecmis },
     { name: 'customers', title: tt('nav.musteri'), icon: 'people', color: m.musteri },
@@ -73,12 +73,10 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
   if (!opts?.restricted) {
     items.push({ name: 'prim', title: tt('nav.prim'), icon: 'trophy', color: theme.colors.modules.prim });
   }
-  // Hediye kodu üretme ekranı sadece uygulamayı işleten admin hesabına gösterilir.
+  // Yönetim Paneli: yalnız uygulamayı işleten yönetici (firmalar, ödemeler,
+  // hediye kodları, duyuru, sistem). Gerçek engel backend'de (403).
   if (opts?.isAdmin) {
-    items.push({ name: 'promo-admin', title: tt('nav.hediyeKodu'), icon: 'gift', color: theme.colors.gold });
-    // Müşteri olarak gir: admin, şifre görmeden/sormadan bir müşteri
-    // hesabına destek amaçlı geçici erişim açabilir.
-    items.push({ name: 'admin-customers', title: tt('nav.musteriOlarakGir'), icon: 'key', color: theme.colors.gold });
+    items.push({ name: 'yonetim', title: 'Yönetim Paneli', icon: 'shield-checkmark', color: theme.colors.gold });
   }
   return items;
 }

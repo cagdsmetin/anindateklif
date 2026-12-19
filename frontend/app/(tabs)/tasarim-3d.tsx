@@ -1,21 +1,54 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/src/state/AppContext';
 import { theme } from '@/src/lib/theme';
+import { buildTeklifNo, countQuotesToday, yerelTarih } from '@/src/lib/quote-utils';
+import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
+import { useAuth } from '@/src/state/AuthContext';
 import Tasarim3D, { type Tasarim3dSonuc } from '@/src/components/tasarim/Tasarim3D';
 
 export default function Tasarim3dScreen() {
   const router = useRouter();
-  const { activeCompany, addPendingAlbertGenauItem, showToast } = useApp();
+  const { activeCompany, addPendingAlbertGenauItem, showToast, quotes, customers, saveQuote } = useApp();
+  const { user } = useAuth();
+  const kaydediliyor = useRef(false);
   // Sekmeler bellekte kalır; ekrandan çıkınca WebGL bağlamı bırakılsın.
   const [odakta, setOdakta] = useState(false);
   useFocusEffect(useCallback(() => { setOdakta(true); return () => setOdakta(false); }, []));
 
-  const onEkle = useCallback(({ cizim, kalem }: Tasarim3dSonuc) => {
-    addPendingAlbertGenauItem({ urunAdi: kalem.urunAdi, aciklama: kalem.aciklama, birimFiyat: kalem.birimFiyat || 0, agMaliyet: kalem.maliyet, agMontajBedeli: kalem.montaj, agCizim: cizim });
+  // "Gider ve kârı söyle": teklif burada kaydedilir, PDF önizleme (indir / paylaş / WhatsApp) açılır.
+  const hizliKaydet = async (ad: string, { cizim, kalem }: Tasarim3dSonuc) => {
+    if (kaydediliyor.current) return;
+    kaydediliyor.current = true;
+    showToast('Teklif hazırlanıyor…');
+    try {
+      const kucuk = (v?: string) => (v || '').trim().toLocaleLowerCase('tr');
+      // Kayıtlı müşteri bulunursa telefonu, adresi boş değerle ezilmesin diye birlikte gönderilir.
+      const m = customers.find((c) => kucuk(c.firma) === kucuk(ad)) || customers.find((c) => kucuk(c.yetkili) === kucuk(ad));
+      const saved = await saveQuote({
+        teklifNo: buildTeklifNo(countQuotesToday(quotes) + 1), tarih: yerelTarih(), gecerlilik: yerelTarih(7), hazirlayanEmail: user?.email || '',
+        musFirma: m?.firma || ad, musYetkili: m?.yetkili || '', musTelefon: m?.telefon || '', musEmail: m?.email || '', musAdres: m?.adres || '',
+        paraBirimi: 'TRY', iskonto: 0, kdvOrani: 20, notlar: activeCompany?.ozelNotlar || '',
+        items: [{
+          id: `h${Date.now()}`, mode: 'general', urunAdi: kalem.urunAdi, aciklama: kalem.aciklama, adet: 1, birim: 'Adet', birimFiyat: kalem.birimFiyat || 0,
+          agMaliyet: kalem.maliyet ?? null, agMontajBedeli: kalem.montaj ?? null, agImalatBedeli: kalem.imalat ?? null, agCizim: cizim,
+        } as any],
+      });
+      router.push({ pathname: '/preview', params: { quoteId: saved.id } });
+    } catch (e: any) {
+      showToast(e?.status === 402 && !IOS_STORE_MODE ? 'Teklif hakkınız doldu. Paketinizi yükseltin.' : 'Teklif kaydedilemedi: ' + (e?.message || ''), 'error');
+    } finally { kaydediliyor.current = false; }
+  };
+  const hizliRef = useRef(hizliKaydet);
+  hizliRef.current = hizliKaydet;
+
+  const onEkle = useCallback((sonuc: Tasarim3dSonuc) => {
+    const { cizim, kalem } = sonuc;
+    if (sonuc.hizli?.musteri) { hizliRef.current(sonuc.hizli.musteri, sonuc); return; }
+    addPendingAlbertGenauItem({ urunAdi: kalem.urunAdi, aciklama: kalem.aciklama, birimFiyat: kalem.birimFiyat || 0, agMaliyet: kalem.maliyet, agMontajBedeli: kalem.montaj, agImalatBedeli: kalem.imalat, agCizim: cizim });
     router.navigate('/(tabs)/teklif' as any);
   }, [addPendingAlbertGenauItem, router]);
 
@@ -36,7 +69,7 @@ export default function Tasarim3dScreen() {
           <Text style={s.muted}>3B Tasarım bu firma için açık değil.</Text>
         </View>
       ) : odakta ? (
-        <Tasarim3D firma={activeCompany.sirketAdi} logo={activeCompany.logoBase64} onEkle={onEkle} onHata={showToast} />
+        <Tasarim3D firma={activeCompany.sirketAdi} logo={activeCompany.logoBase64} hizliTeklif onEkle={onEkle} onHata={showToast} />
       ) : null}
     </SafeAreaView>
   );

@@ -506,6 +506,8 @@ export const api = {
     req('/tasarim3d/sablonlar'),
   tasarim3dSablonKaydet: (data: { ad: string; spec: Record<string, unknown>; gorsel?: string | null }) =>
     req('/tasarim3d/sablonlar', { method: 'POST', body: JSON.stringify(data) }),
+  tasarim3dAr: (data: { glb: string; usdz?: string | null; ad?: string }): Promise<{ id: string; url: string }> =>
+    req('/tasarim3d/ar', { method: 'POST', body: JSON.stringify(data) }, 90000),
   tasarim3dSablonSil: (id: string) =>
     req(`/tasarim3d/sablonlar/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 

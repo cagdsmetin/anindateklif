@@ -416,3 +416,17 @@ body.izle #adimlar,body.izle #dock{display:none!important}
 .fiyatBas span { font-weight: 700; white-space: nowrap; }
 .fiyatToplam { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 2px; font-size: 14px; }
 .fiyatToplam b { font-size: 18px; }
+
+/* AR bağlantı penceresi */
+.arDialog { border: 0; border-radius: 16px; background: #1f1a16; color: #f5efe6; padding: 20px; max-width: 340px; display: grid; gap: 10px; }
+.arDialog::backdrop { background: rgba(0,0,0,.55); }
+.arDialog a.ana { display: block; text-align: center; padding: 12px; border-radius: 12px; background: #f3e3c7; color: #1a1512; font-weight: 700; text-decoration: none; }
+.renderDialog { min-width: 300px; }
+.renderDialog h3 { margin: 0; }
+.renderDialog .not { font-size: 13px; opacity: .7; margin: 0; }
+.renderOrtam { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.renderOrtam button { padding: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: transparent; color: inherit; font: inherit; }
+.renderOrtam button[aria-pressed="true"] { background: #f3e3c7; color: #1a1512; font-weight: 700; }
+.renderEkler { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.renderEk { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.renderDialog button.ana { padding: 12px; border-radius: 12px; background: #f3e3c7; color: #1a1512; font-weight: 700; border: 0; }

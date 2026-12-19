@@ -6766,6 +6766,76 @@ async def tasarim3d_paylasim_goster(slug: str, request: Request):
     return doc
 
 
+# ============ 3B TASARIM AR (artırılmış gerçeklik) ============
+# Sayfa modeli GLB (Android) ve USDZ (iPhone) olarak üretir; burada 7 gün saklanır.
+# Müşteri ar.html sayfasından telefonunun kendi AR görüntüleyicisiyle bahçesinde gerçek ölçüde görür.
+_AR_MAX = 8 * 1024 * 1024
+
+
+class Tasarim3dArIn(BaseModel):
+    glb: str = Field(..., max_length=12_000_000)
+    usdz: Optional[str] = Field(None, max_length=12_000_000)
+    ad: str = Field("", max_length=120)
+
+
+def _ar_cozumle(payload: "Tasarim3dArIn"):
+    try:
+        glb = base64.b64decode(payload.glb, validate=True)
+        usdz = base64.b64decode(payload.usdz, validate=True) if payload.usdz else None
+    except Exception:
+        raise HTTPException(status_code=400, detail="AR dosyası okunamadı")
+    if len(glb) > _AR_MAX or (usdz and len(usdz) > _AR_MAX):
+        raise HTTPException(status_code=413, detail="Model AR için çok büyük")
+    if glb[:4] != b"glTF" or (usdz and usdz[:2] != b"PK"):
+        raise HTTPException(status_code=400, detail="AR dosyası geçersiz")
+    return glb, usdz
+
+
+async def _ar_kaydet(sahip: str, payload: "Tasarim3dArIn"):
+    glb, usdz = _ar_cozumle(payload)
+    ar_id = py_secrets.token_urlsafe(9)
+    await db.tasarim_ar.insert_one({
+        "id": ar_id, "sahip": sahip, "ad": payload.ad.strip(), "glb": glb, "usdz": usdz,
+        "createdAt": utc_now_iso(), "expiresAt": datetime.now(timezone.utc) + timedelta(days=7),
+    })
+    # Sahip başına en çok 20 kayıt: eskiler silinir (veritabanı şişmesin).
+    eski = await db.tasarim_ar.find({"sahip": sahip}, {"_id": 0, "id": 1}).sort("createdAt", -1).skip(20).to_list(200)
+    if eski:
+        await db.tasarim_ar.delete_many({"id": {"$in": [d["id"] for d in eski]}})
+    return {"id": ar_id, "url": f"{TASARIM_PAYLASIM_SITE}/tasarim3d/ar.html?id={ar_id}"}
+
+
+@api_router.post("/tasarim3d/ar")
+async def tasarim3d_ar_olustur(payload: Tasarim3dArIn, user=Depends(get_current_user)):
+    _rate_limit(f"t3d-ar:user:{user['user_id']}", 60, 3600)
+    return await _ar_kaydet(f"u:{user['user_id']}", payload)
+
+
+@api_router.post("/tasarim3d/paylasim/{slug}/ar")
+async def tasarim3d_paylasim_ar(slug: str, payload: Tasarim3dArIn, request: Request):
+    # Müşteri linkinden (üyeliksiz): yalnız var olan bir paylaşım için, IP başına sınırlı.
+    _rate_limit(f"t3d-ar:ip:{_client_ip(request)}", 20, 3600)
+    if not re.fullmatch(r"[A-Za-z0-9_-]{6,32}", slug) or not await db.tasarim_paylasim.find_one({"slug": slug}, {"_id": 1}):
+        raise HTTPException(status_code=404, detail="Bulunamadı")
+    return await _ar_kaydet(f"p:{slug}", payload)
+
+
+@api_router.get("/tasarim3d/ar/{ar_id}.{uzanti}")
+async def tasarim3d_ar_dosya(ar_id: str, uzanti: str, request: Request):
+    _rate_limit(f"t3d-ar-al:ip:{_client_ip(request)}", 600, 3600)
+    if uzanti not in ("glb", "usdz") or not re.fullmatch(r"[A-Za-z0-9_-]{6,32}", ar_id):
+        raise HTTPException(status_code=404, detail="Bulunamadı")
+    doc = await db.tasarim_ar.find_one({"id": ar_id}, {"_id": 0, uzanti: 1, "ad": 1})
+    veri = (doc or {}).get(uzanti)
+    if not veri:
+        raise HTTPException(status_code=404, detail="AR dosyası bulunamadı ya da süresi doldu")
+    tur = "model/gltf-binary" if uzanti == "glb" else "model/vnd.usdz+zip"
+    return StreamingResponse(io.BytesIO(bytes(veri)), media_type=tur, headers={
+        "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*",
+        "Content-Disposition": f'inline; filename="tasarim.{uzanti}"',
+    })
+
+
 # ============ 3B TASARIM ŞABLONLARIM ============
 # Firma sık kullandığı tasarımı adla kaydeder, sonra tek dokunuşla açar.
 # user_id personelde firma sahibine çözülür; ekip aynı şablonları görür.
@@ -12521,6 +12591,9 @@ async def on_startup():
         # veritabaninda kalir ve bu TTL index sayesinde suresi dolunca
         # otomatik olarak tamamen silinir.
         await db.team_messages.create_index("expiresAt", expireAfterSeconds=0)
+        # 3B AR dosyaları (GLB/USDZ) 7 gün sonra kendiliğinden silinir.
+        await db.tasarim_ar.create_index("expiresAt", expireAfterSeconds=0)
+        await db.tasarim_ar.create_index("id", unique=True)
         # Veri büyüdükçe (yüzlerce/binlerce teklif, tahsilat vb. biriktikçe)
         # her firma sorgusunun tüm koleksiyonu taramaması için: bu dört
         # koleksiyon userId+companyId ile filtreleniyor, listelerde de

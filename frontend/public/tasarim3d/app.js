@@ -141,8 +141,9 @@ function isikUygula() {
 }
 function gunesKur() {
   const kp = kapsam(spec), r = Math.hypot(kp.W, kp.D, kp.H) / 2 + 1.2, der = THREE.MathUtils.degToRad;
-  const an = foto?.an || { gunesRenk: [1, 0.95, 0.86], gokRenk: [0.8, 0.9, 1], zem: STUDYO.zem, pay: 0.3, poz: 0.95 };
-  const a = foto ? foto.kam[3] + der(+$('#gunes').value) : der(215), y = der(foto ? +$('#gunesY').value : 46);
+  const ro = !foto && renderOrtam ? RENDER_ORTAM[renderOrtam] : null;
+  const an = foto?.an || { gunesRenk: ro?.gunesRenk || [1, 0.95, 0.86], gokRenk: ro?.gokRenk || [0.8, 0.9, 1], zem: ro?.zem || STUDYO.zem, pay: ro?.pay ?? 0.3, poz: ro?.poz ?? 0.95 };
+  const a = foto ? foto.kam[3] + der(+$('#gunes').value) : der(ro?.a ?? 215), y = der(foto ? +$('#gunesY').value : ro?.y ?? 46);
   const gece = isikAcik && spec.isik !== 'yok' && !foto;
   const ton = foto ? +$('#ton').value / 100 : 0, g = (foto ? +$('#isik').value / 100 : 1) * (gece ? 0.06 : 1), E = Math.PI * an.poz * g, k = an.pay;
   hat.hedef.set((kp.x0 + kp.x1) / 2, kp.H / 2, (kp.z0 + kp.z1) / 2); hat.yon.set(Math.sin(a) * Math.cos(y), Math.sin(y), Math.cos(a) * Math.cos(y)); hat.uzak = r * 2.5;
@@ -297,9 +298,9 @@ function arayuz() {
     ...(spec.isik !== 'yok' ? [dugme(isikAcik ? 'Işıkları söndür' : 'Işıkları yak', isikAcik, () => { isikAcik = !isikAcik; isikUygula(); arayuz(); })] : []),
     ...(Object.keys(AC).some((k) => model.anim[k].length) ? [hizDenetim()] : []),
     dugme(sunum ? '■ Durdur' : '▶ Sunum', !!sunum, () => (sunum ? sunumBitir() : sunumOyna())),
-    ...(IZLE ? [] : [dugme('📷 Fotoğraf', false, aciEkleSimdi, 'Bu görünümü teklife fotoğraf olarak ekle')]));
+    ...(IZLE ? [] : [dugme('📷 Fotoğraf', false, aciEkleSimdi, 'Bu görünümü teklife fotoğraf olarak ekle'), dugme('✨ Gerçekçi render', false, renderPenceresi, 'Bu açıdan gerçekçi render al')]));
   $('#ozet').replaceChildren(...sec().satir.flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
-  $('#btnEkle').hidden = !gomulu; $('#btnLink').hidden = !gomulu || !ozellik.includes('paylas');
+  $('#btnEkle').hidden = !gomulu; $('#btnLink').hidden = !gomulu || !ozellik.includes('paylas'); $('#btnAr').hidden = !gomulu || !ozellik.includes('ar');
   for (let i = 1; i < 4; i++) { const b = $(`#adimlar [data-is=adim${i}]`); b.toggleAttribute('aria-current', i === adim); b.classList.toggle('tamam', i < adim && (i !== 2 || !!gecerli())); }
 }
 
@@ -1400,6 +1401,111 @@ function fiyatKalem() {
   return { birimFiyat: t('satisFiyati'), maliyet: t('maliyetIndirimli'), montaj: t('montajBedeli') };
 }
 
+
+// ---------- AR: telefonun kendi AR görüntüleyicisiyle bahçede gerçek ölçüde ----------
+let arBekle = false;
+async function arAc() {
+  if (arBekle) return;
+  if (!IZLE && !ozellik.includes('ar')) { bildir('AR için uygulamayı güncelleyin.'); return; }
+  arBekle = true; bildir('AR modeli hazırlanıyor…', 20000);
+  try {
+    const { arDosyalari, b64 } = await import('./ar.js');
+    const { glb, usdz } = await arDosyalari(model.root, model.olcu);
+    const veri = { glb: b64(glb), usdz: usdz ? b64(usdz) : null, ad: spec.ad || baslikYazi() };
+    if (IZLE) {
+      const r = await fetch(`${API_KOK}/tasarim3d/paylasim/${encodeURIComponent(IZLE)}/ar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(veri) });
+      if (!r.ok) throw new Error('AR modeli yüklenemedi');
+      arBekle = false; location.href = (await r.json()).url; return;
+    }
+    gonder({ type: 'ar', ...veri });
+  } catch (h) { arBekle = false; bildir(h.message || 'AR modeli hazırlanamadı'); }
+}
+window.tasarimAr = (v) => {
+  arBekle = false;
+  if (v?.hata || !v?.url) { bildir(v?.hata || 'AR modeli yüklenemedi'); return; }
+  if (RN) { bildir('AR sayfası açıldı. "AR\'da gör"e dokunun.'); return; }
+  bildir('AR modeli hazır', 1500);
+  const d = document.createElement('dialog'); d.className = 'arDialog';
+  const a = document.createElement('a'); a.href = v.url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'ana'; a.textContent = 'AR sayfasını aç';
+  const k = document.createElement('button'); k.textContent = 'Kapat'; k.onclick = () => d.close();
+  d.append(et('p', '', 'AR modeli hazır. Sayfada telefonla okutulacak QR kodu da var.'), a, k);
+  a.onclick = () => setTimeout(() => d.close(), 300);
+  d.onclose = () => d.remove(); document.body.append(d); d.showModal();
+};
+
+
+// ---------- gerçekçi render: cihazda, ücretsiz (yumuşak gölge biriktirme + gökyüzü + çim + sahne objeleri) ----------
+let renderOrtam = null; // gunesKur bu ön ayarı okur
+const RENDER_ORTAM = {
+  gunduz: { ad: 'Güneşli', a: 215, y: 52, gunesRenk: [1, 0.95, 0.86], gokRenk: [0.8, 0.9, 1], pay: 0.3, zem: [0.32, 0.4, 0.24] },
+  aksam: { ad: 'Gün batımı', a: 245, y: 12, gunesRenk: [1, 0.58, 0.3], gokRenk: [0.55, 0.6, 0.85], pay: 0.45, zem: [0.3, 0.32, 0.22], poz: 0.8 },
+  bulutlu: { ad: 'Bulutlu', a: 200, y: 62, gunesRenk: [0.92, 0.93, 0.95], gokRenk: [0.86, 0.9, 0.97], pay: 0.82, zem: [0.3, 0.36, 0.24] },
+  gece: { ad: 'Gece', a: 215, y: 46, gece: true },
+};
+let cimen = null;
+function cimenDoku() {
+  const n = 512, c = kopyaTuval(n, n), x = c.getContext('2d');
+  x.fillStyle = '#5d7a3a'; x.fillRect(0, 0, n, n);
+  for (let i = 0; i < 90; i++) { const r = 30 + Math.random() * 90, a = Math.random() * n, b = Math.random() * n, g = x.createRadialGradient(a, b, 0, a, b, r), k = Math.random() < 0.5 ? '78,104,46' : '112,138,64'; g.addColorStop(0, `rgba(${k},.35)`); g.addColorStop(1, `rgba(${k},0)`); x.fillStyle = g; x.fillRect(a - r, b - r, 2 * r, 2 * r); }
+  for (let i = 0; i < 60000; i++) { const g = 70 + Math.random() * 90; x.fillStyle = `rgba(${g * 0.75},${g},${g * 0.45},.35)`; x.fillRect(Math.random() * n, Math.random() * n, 1, 2.5); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(70, 70); t.anisotropy = 8; return t;
+}
+const gokArka = studyoGok.clone(); gokArka.needsUpdate = true;
+function renderEkler(o) { // seçilen sahne objeleri yapının çevresine geçici olarak eklenir
+  const k = kapsam(spec), cx = (k.x0 + k.x1) / 2, cz = (k.z0 + k.z1) / 2, L = [], O = (tip, x, z, aci = 0) => L.push({ tip, x, z, aci });
+  if (o.mobilya) { O('masa', cx, cz); if (k.W > 4) O('kanepe', k.x0 + 1.4, cz + 0.4, 0); }
+  if (o.insan) { O('insan', cx + 1.1, k.z0 - 1.3); if (k.W > 5) O('insan', k.x0 + 0.8, cz); }
+  if (o.agac) { O('agac', k.x1 + 3.5, k.z0 + 0.5); O('agac', k.x0 - 3.8, k.z1 - 1); }
+  if (o.cali) { O('saksi', k.x0 - 0.7, k.z0 - 0.6); O('saksi', k.x1 + 0.7, k.z0 - 0.6); }
+  return L;
+}
+async function gercekciRender(o) {
+  const yedekSpec = structuredClone(spec), yedekIsik = isikAcik, ro = RENDER_ORTAM[o.ortam] || RENDER_ORTAM.gunduz;
+  if (ro.gece && spec.isik === 'yok') bildir('Tasarımda aydınlatma yok; gece görüntüsü karanlık çıkar. Renk bölümünden LED ekleyebilirsiniz.', 6000);
+  else bildir('Render hazırlanıyor… Birkaç saniye sürebilir.', 30000);
+  await new Promise((r) => setTimeout(r, 60));
+  const ek = renderEkler(o);
+  if (ek.length) { spec.objeler = [...(spec.objeler || []), ...ek]; kur(); }
+  renderOrtam = ro.gece ? null : o.ortam; isikAcik = !!ro.gece; isikUygula();
+  const arka = { bg: sahne.background, fog: sahne.fog, map: zemin.material.map, renk: zemin.material.color.clone() };
+  if (!ro.gece) {
+    cimen = cimen || cimenDoku();
+    sahne.background = gokArka; sahne.backgroundIntensity = o.ortam === 'aksam' ? 0.75 : 1; sahne.fog = new THREE.Fog(new THREE.Color(0.66, 0.76, 0.84), 40, 170);
+    zemin.material.map = cimen; zemin.material.color.setRGB(1, 1, 1); zemin.material.needsUpdate = true;
+  }
+  let tv;
+  try {
+    const w = telefon ? 1920 : 2560, h = Math.round((w * 9) / 16);
+    tv = durumlu(() => {
+      R.setPixelRatio(1); R.setSize(w, h, false); kam.aspect = w / h; kam.updateProjectionMatrix(); model.olcu.visible = false;
+      hat.tam(telefon ? 64 : 128);
+      const c = kopyaTuval(w, h); c.getContext('2d').drawImage(tuval, 0, 0, w, h);
+      return c;
+    });
+  } finally {
+    sahne.background = arka.bg; sahne.backgroundIntensity = 1; sahne.fog = arka.fog;
+    zemin.material.map = arka.map; zemin.material.color.copy(arka.renk); zemin.material.needsUpdate = true;
+    renderOrtam = null; isikAcik = yedekIsik;
+    if (ek.length) { spec = yedekSpec; kur(); }
+    isikUygula(); kirli = true;
+  }
+  const url = tv.toDataURL('image/jpeg', 0.9), blob = await new Promise((r) => tv.toBlob(r, 'image/jpeg', 0.9));
+  if (acilar.length < 8) { acilar.push({ ad: `Gerçekçi render · ${ro.ad}`, src: kucult(tv, 1100, 0.82) }); acilarCiz(); }
+  bildir(acilar.length <= 8 ? 'Render teklif fotoğraflarına da eklendi' : 'Render hazır');
+  sonucGoster(blob, 'gercekci-render.jpg', `Gerçekçi render · ${ro.ad}`, `<img alt="Gerçekçi render" src="${url}">`);
+}
+let renderAyar = { ortam: 'gunduz', insan: true, agac: true, cali: true, mobilya: true };
+function renderPenceresi() {
+  const d = document.createElement('dialog'); d.className = 'arDialog renderDialog';
+  const ortam = et('div', 'renderOrtam', ...Object.entries(RENDER_ORTAM).map(([k, v]) => { const b = dugme(v.ad, renderAyar.ortam === k, () => { renderAyar.ortam = k; ortam.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); }); return b; }));
+  const kutu = (k, ad) => { const i = document.createElement('input'); i.type = 'checkbox'; i.checked = renderAyar[k]; i.onchange = () => { renderAyar[k] = i.checked; }; return et('label', 'renderEk', i, et('span', '', ad)); };
+  const al = dugme('Render al', false, async () => { d.close(); try { await gercekciRender(renderAyar); } catch (h) { console.error(h); bildir('Render alınamadı'); } }); al.className = 'ana';
+  const vaz = dugme('Vazgeç', false, () => d.close());
+  d.append(et('h3', '', 'Gerçekçi render'), et('p', 'not', 'Şu anki bakış açısından, yüksek çözünürlükte. Cihazınızda hesaplanır, ücretsizdir.'),
+    et('span', 'etiket', 'Ortam'), ortam, et('span', 'etiket', 'Sahneye ekle'), et('div', 'renderEkler', kutu('insan', 'İnsan'), kutu('agac', 'Ağaç'), kutu('cali', 'Saksı / çalı'), kutu('mobilya', 'Mobilya')), al, vaz);
+  d.onclose = () => d.remove(); document.body.append(d); d.showModal();
+}
+
 // ---------- olaylar ----------
 const fotoSec = () => (RN ? gonder({ type: 'fotoSec' }) : $('#dosya').click());
 window.tasarimFoto = async (u) => { try { fotoAc(await (await fetch(u)).blob()); } catch { bildir('Fotoğraf açılamadı'); } };
@@ -1413,7 +1519,7 @@ const ISLER = {
   maskeAkilli: () => { foto.firca.akilli = !foto.firca.akilli; fircaDugme(); }, maskeGeri: () => { foto.firca.geriAl(); fircaDugme(); },
   video: () => { $('#vSure').textContent = videoSuresi(); $('#dVideo').showModal(); },
   videoDikey: () => videoCek(true), videoYatay: () => videoCek(false), kayitIptal: () => { iptal = true; },
-  pdf, ekle, indir, paylas,
+  pdf, ekle, indir, paylas, ar: arAc, gercekci: renderPenceresi,
 };
 // basılan düğme yaylanarak yerine oturur (panel yeniden çizilse de son tıklanan seçili düğme)
 let sonTik = null;
@@ -1442,7 +1548,7 @@ window.tasarimBasla = (v) => {
 window.addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.data?.kaynak !== 'anindateklif') return;
   if (e.data.type === 'basla') window.tasarimBasla(e.data);
-  if (e.data.type === 'cagri' && ['tasarimLink', 'tasarimSablonlar', 'tasarimFiyat'].includes(e.data.fn)) window[e.data.fn](e.data.v);
+  if (e.data.type === 'cagri' && ['tasarimLink', 'tasarimSablonlar', 'tasarimFiyat', 'tasarimAr'].includes(e.data.fn)) window[e.data.fn](e.data.v);
 });
 
 editor = planKur($('#plan'), {

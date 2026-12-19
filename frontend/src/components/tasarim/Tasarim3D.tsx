@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { Platform, Share, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Share, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import * as ImagePicker from 'expo-image-picker';
 import * as Print from 'expo-print';
@@ -26,6 +26,7 @@ type Mesaj =
   | { type: 'sablonKaydet'; ad: string; spec: Record<string, unknown>; gorsel?: string | null }
   | { type: 'sablonSil'; id: string }
   | { type: 'fiyat'; istekler: Partial<AlbertGenauCalculateInputT>[] }
+  | { type: 'ar'; glb: string; usdz?: string | null; ad?: string }
   | { type: 'paylas'; veri: { spec: Record<string, unknown>; baslik?: string; firma?: string; logo?: string | null; gorsel?: string | null; musteri?: string } }
   | ({ type: 'ekle' } & Tasarim3dSonuc);
 
@@ -49,7 +50,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
   const webRef = useRef<WebView>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   // ozellik: sayfa, bu uygulama sürümünün desteklediği işleri buradan öğrenir (eski sürümde düğme gizlenir)
-  const basla = { spec: spec ?? null, render: render ?? null, acilar: acilar ?? [], firma: firma || '', logo: logo || '', musteri: musteri || '', ozellik: ['paylas', 'acilar', 'sablon', ...(agAcik ? ['fiyat'] : [])] };
+  const basla = { spec: spec ?? null, render: render ?? null, acilar: acilar ?? [], firma: firma || '', logo: logo || '', musteri: musteri || '', ozellik: ['paylas', 'acilar', 'sablon', 'ar', ...(agAcik ? ['fiyat'] : [])] };
   const baslaRef = useRef(basla);
   baslaRef.current = basla;
 
@@ -111,6 +112,14 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
           }
         }
         geri('tasarimFiyat', { sonuc });
+      } else if (m.type === 'ar') {
+        // Model sunucuya yüklenir; AR sayfası telefonda tarayıcıda açılır (iPhone Quick Look / Android Scene Viewer).
+        let r: { url: string } | null = null;
+        try { r = await api.tasarim3dAr({ glb: m.glb, usdz: m.usdz, ad: m.ad }); }
+        catch (e: any) { geri('tasarimAr', { hata: e?.message || 'AR modeli yüklenemedi' }); return; }
+        geri('tasarimAr', { url: r.url });
+        // web'de açılır pencere engellenmesin diye bağlantıyı sayfa gösterir
+        if (Platform.OS !== 'web') await Linking.openURL(r.url);
       } else if (m.type === 'dosya') {
         const uri = `${FileSystem.cacheDirectory || ''}${m.ad.replace(/[^A-Za-z0-9._-]/g, '_')}`;
         await FileSystem.writeAsStringAsync(uri, m.b64, { encoding: FileSystem.EncodingType.Base64 });

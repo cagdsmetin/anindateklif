@@ -38,8 +38,27 @@ export function profilCubuk(p, a, b, mat, ust = [0, 1, 0]) {
 // ---------- cam kenarı: levhanın kalınlığını ve yandan görünen yeşilimsi kesitini çizer ----------
 // Yalnız dört yan yüz boyanır; ön/arka yüzler camın kendi düzlemine bırakılır (çift kat koyulaşmasın).
 const GIZLI = new THREE.MeshBasicMaterial({ visible: false });
-export function camKenar(w, h, t, M) {
+export function camKenar(w, h, t, M, cita = true) {
   if (!M.camKenar || w < 0.02 || h < 0.02) return new THREE.Group();
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, t), [M.camKenar, M.camKenar, M.camKenar, M.camKenar, GIZLI, GIZLI]);
-  m.renderOrder = 2; return m;
+  m.renderOrder = 2;
+  if (cita && M.cita) m.add(camCita(w, h, t, M));
+  return m;
+}
+// ---------- cam bölme çıtası: camı görsel olarak bölen yatay / dikey ince kayıtlar ----------
+// Cam tek parça kalır; çıta iki yüzden 3 mm taşar. Cam başına tek geometri (hafif olsun diye birleşik).
+function camCita(w, h, t, M) {
+  const { y = 0, d = 0, en } = M.cita, P = [], N = [], I = [];
+  const ekle = (bw, bh, x, yy) => {
+    const g = new THREE.BoxGeometry(bw, bh, t + 0.006), p = g.attributes.position, k = P.length / 3;
+    for (let i = 0; i < p.count; i++) { P.push(p.getX(i) + x, p.getY(i) + yy, p.getZ(i)); N.push(g.attributes.normal.getX(i), g.attributes.normal.getY(i), g.attributes.normal.getZ(i)); }
+    for (const i of g.index.array) I.push(i + k);
+    g.dispose();
+  };
+  for (let i = 1; i <= y; i++) ekle(w, en, 0, -h / 2 + (h * i) / (y + 1));
+  for (let i = 1; i <= d; i++) ekle(en, h, -w / 2 + (w * i) / (d + 1), 0);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2)); g.setIndex(I);
+  const m = new THREE.Mesh(g, M.frame); m.name = 'cita'; m.castShadow = true; return m;
 }

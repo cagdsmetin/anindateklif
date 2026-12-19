@@ -97,6 +97,11 @@ function dolgu(tipT, x, y, w, h, cb) {
         g += ln(a, y + h, c, y, T, 0.8, 'stroke-dasharray="4 3"') + ln(c, y, e, y + h, T, 0.8, 'stroke-dasharray="4 3"');
       }
     }
+    if (cb.cita) { // cam çıtaları: giyotinde paneller üst üste, diğerlerinde yan yana
+      const ky = tip === 'giyotin' ? k : 1, kx = tip === 'giyotin' ? 1 : k, ph = h / ky, pw = aw / kx;
+      for (let a = 0; a < ky; a++) for (let i = 1; i <= cb.cita.y; i++) { const yy = y + a * ph + (ph * i) / (cb.cita.y + 1); g += ln(ax, yy, ax + aw, yy, G, 1.1); }
+      for (let a = 0; a < kx; a++) for (let i = 1; i <= cb.cita.d; i++) { const xx = ax + a * pw + (pw * i) / (cb.cita.d + 1); g += ln(xx, y, xx, y + h, G, 1.1); }
+    }
     if (ek === 'zip') g += `<rect x="${n(ax)}" y="${n(y)}" width="${n(aw)}" height="6" fill="${K}"/>` + ln(ax + 3, y + 6, ax + 3, y + h, K, 1.4) + ln(ax + aw - 3, y + 6, ax + aw - 3, y + h, K, 1.4);
   }
   return g;

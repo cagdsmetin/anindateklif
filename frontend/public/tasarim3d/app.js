@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { DOLGULAR, ORTULER, SISTEMLER, ISIKLAR, ISIK_RENK, PAH_KOSE, hazirSpec, normalize, olustur, hesapla, moduller, kapsam, ortaklar, yuzNokta } from './model.js';
+import { DOLGULAR, ORTULER, SISTEMLER, ISIKLAR, ISIK_RENK, PAH_KOSE, hazirSpec, normalize, olustur, hesapla, citaYazi, FILM_KAM, moduller, kapsam, ortaklar, yuzNokta } from './model.js';
 import { RAL, RAL_POPULER, CAMLAR, DOKULAR, ZIP_RENK, ZIP_SERI } from './renkler.js';
 import { teknikCizimler, teknikFoy } from './cizim.js';
 import { dxfUret } from './dxf.js';
@@ -105,6 +105,7 @@ let tween = null;
 
 try { const k = JSON.parse(localStorage.getItem('tasarim3d_son')); if (k?.sistem) spec = hazirSpec(k.sistem, k); } catch {}
 
+let filmCizT = 0;
 function kur() {
   if (model) {
     sahne.remove(model.root);
@@ -133,6 +134,7 @@ function kur() {
   arayuz();
   if (foto) fotoCoz();
   editor?.ciz();
+  if (!$('#filmPanel').hidden) { clearTimeout(filmCizT); filmCizT = setTimeout(filmCiz, 400); }
   kirli = true;
 }
 
@@ -715,6 +717,7 @@ function arayuz() {
     ...(foto ? [] : [dugme('☀ Güneş', !!spec.gunes?.acik, gunesPaneli, 'Şehir, tarih ve saate göre gerçek güneş ve gölge')]),
     ...(foto ? [] : [dugme('✂ Kesit', !!kesit, kesitPaneli, 'Modeli yatay ya da dikey kes')]),
     ...(foto ? [] : [dugme('Beyaz maket', maket, maketDegis, 'Beyaz maket görünümü: renksiz, kenar çizgili')]),
+    ...(foto || IZLE ? [] : [dugme('🎬 Filmim', !!spec.film, () => filmPaneli(), 'Kendi sahnelerinden tanıtım filmi')]),
     dugme(sunum ? '■ Durdur' : '▶ Sunum', !!sunum, () => (sunum ? sunumBitir() : sunumOyna())),
     ...(MISAFIR ? [] : [dugme('📷 Fotoğraf', false, aciEkleSimdi, 'Bu görünümü teklife fotoğraf olarak ekle'), dugme('✨ Gerçekçi render', false, renderPenceresi, 'Bu açıdan gerçekçi render al')]));
   $('#ozet').replaceChildren(...sec().satir.flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
@@ -725,10 +728,11 @@ function arayuz() {
 // ---------- adımlar: 1 çizim, 2 fotoğraf, 3 teklif ----------
 let adim = 1, bolum = 'sistem', yuz = 'on';
 const gecmis = [], ileri = []; // geri al / yinele
-const imza = () => JSON.stringify({ ...spec, ad: '', musteri: '', cam: '' });
+const imza = () => JSON.stringify({ ...spec, ad: '', musteri: '', cam: '', film: 0 });
 const gecerli = () => (sonRender?.imza === imza() ? sonRender : null); // tasarım değiştiyse eski render kullanılmaz
 function adimGit(n) {
   if (kayitta) return;
+  if (n !== 1) $('#filmPanel').hidden = true;
   if (foto && n !== 2) fotoCik();
   vurgula(null);
   adim = n;
@@ -821,8 +825,9 @@ function degisti(fn) {
   const boyutlu = JSON.stringify(kapsam(once)) !== JSON.stringify(kapsam(spec)) || once.montaj !== spec.montaj;
   kur(); if (boyutlu) git(gorunum === 'arka' && spec.montaj === 'duvar' ? '3d' : gorunum); cizimKur();
 }
-function yinele() { const s = ileri.pop(); if (!s) return; gecmis.push(spec); spec = s; if (mi > spec.ekler.length) mi = 0; kur(); git(gorunum === 'arka' && spec.montaj === 'duvar' ? '3d' : gorunum); cizimKur(); }
-function geriAl() { const s = gecmis.pop(); if (!s) return; ileri.push(spec); spec = s; if (mi > spec.ekler.length) mi = 0; kur(); git(gorunum === 'arka' && spec.montaj === 'duvar' ? '3d' : gorunum); cizimKur(); }
+function yinele() { const s = ileri.pop(); if (!s) return; gecmis.push(spec); spec = filmTasi(s); if (mi > spec.ekler.length) mi = 0; kur(); git(gorunum === 'arka' && spec.montaj === 'duvar' ? '3d' : gorunum); cizimKur(); }
+const filmTasi = (s) => { s = { ...s }; if (spec.film) s.film = spec.film; else delete s.film; return s; }; // geri al film sahnelerine dokunmaz
+function geriAl() { const s = gecmis.pop(); if (!s) return; ileri.push(spec); spec = filmTasi(s); if (mi > spec.ekler.length) mi = 0; kur(); git(gorunum === 'arka' && spec.montaj === 'duvar' ? '3d' : gorunum); cizimKur(); }
 // ---------- aynala: yerleşimi sol ↔ sağ çevirir (modüller, cepheler, bina, duvar, obje) ----------
 function aynala() {
   const W0 = spec.en, L = moduller(spec), ters = { sol: 'sag', sag: 'sol' };
@@ -927,6 +932,7 @@ function sablonAc(x) {
   editor?.sigdir(); bildir(`“${x.ad}” açıldı. Geri al ile önceki tasarıma dönebilirsiniz.`);
 }
 
+const citaYaz = (k, c) => { const o = modul(); o.cita = { ...(o.cita || {}) }; if (c && (c.y || c.d)) o.cita[k] = { ...c }; else delete o.cita[k]; };
 let ralAra = '';
 function cizimKur() {
   const odak = document.activeElement?.dataset?.k;
@@ -1052,13 +1058,24 @@ function cizimKur() {
   };
   const plan = et('div', 'plan', yuzD('arka'), yuzD('sol'), et('div', 'orta', cok ? `Modül ${mi + 1}` : olcuYazi()), yuzD('sag'), yuzD('on')); plan.setAttribute('role', 'group'); plan.setAttribute('aria-label', 'Üstten plan, cephe seçin');
   const dolguSec = (v) => { modul().cephe[yuz] = v; if (mi === 0 && yuz === 'arka') spec.montaj = v === 'duvar' ? 'duvar' : 'serbest'; };
-  const hepsi = d('hepsi', 'Tüm açık cephelere uygula', false, () => degisti(() => { const v = modul().cephe[yuz]; for (const k in YUZ) if (!tamOrtak(k) && modul().cephe[k] !== 'duvar') modul().cephe[k] = v; })); hepsi.className = 'ince';
+  const hepsi = d('hepsi', 'Tüm açık cephelere uygula', false, () => degisti(() => { const v = modul().cephe[yuz]; for (const k in YUZ) if (!tamOrtak(k) && modul().cephe[k] !== 'duvar') { modul().cephe[k] = v; citaYaz(k, modul().cita?.[yuz]); } })); hepsi.className = 'ince';
+  // cam çıtası (bölme kaydı): yalnız camlı cephede; cam ölçüsü ve profil hesabı değişmez
+  const ctV = { y: 0, d: 0, en: 0.03, ...(md.cita?.[yuz] || {}) }, camliYuz = !['bos', 'duvar', 'zip'].includes(md.cephe[yuz].split('+')[0]);
+  const citaSayi = (k, ad) => {
+    const deg = (v) => degisti(() => citaYaz(yuz, { ...ctV, [k]: Math.min(6, Math.max(0, v)) })), i = et('input');
+    i.type = 'number'; i.inputMode = 'numeric'; i.min = 0; i.max = 6; i.value = ctV[k]; i.dataset.k = 'cita' + k; i.setAttribute('aria-label', `${ad} çıta sayısı`); i.onchange = () => deg(Math.round(+i.value) || 0);
+    return et('div', 'alan', et('span', 'kucuk', ad), et('div', 'sayac', d(`cita${k}-`, '−', false, () => deg(ctV[k] - 1), `${ad} çıta azalt`), i, d(`cita${k}+`, '+', false, () => deg(ctV[k] + 1), `${ad} çıta artır`)));
+  };
+  const citaAlan = !camliYuz ? [] : [et('div', 'alan citaAlan', et('span', 'etiket', 'Cam çıtası (her camda)'),
+    et('div', 'citaIki', citaSayi('y', 'Yatay'), citaSayi('d', 'Dikey')),
+    ...(ctV.y || ctV.d ? [et('div', 'sar', ...[[0.02, '20 mm'], [0.03, '30 mm'], [0.05, '50 mm']].map(([v, y]) => d('citaEn' + v, y, Math.abs(ctV.en - v) < 0.001, () => degisti(() => citaYaz(yuz, { ...ctV, en: v })))))] : []),
+    et('p', 'kucuk', 'Camı görsel olarak böler. Fiyata kendiliğinden eklenmez.'))];
   const gruplu = (ops) => et('div', 'sar', ...ops.map(([o, y]) => d('dl' + o, y, o === md.cephe[yuz], () => degisti(() => dolguSec(o)))));
   const tekler = Object.entries(DOLGULAR).filter(([k]) => !k.includes('+') && k !== 'duvar'), ciftler = Object.entries(DOLGULAR).filter(([k]) => k.includes('+'));
   const cephe = [modSec(), plan,
     et('div', 'alan', et('span', 'etiket', `${YUZ[yuz]} cephe`), gruplu(tekler)),
     et('div', 'alan', et('span', 'etiket', 'Cam + önünde zip perde'), gruplu(ciftler)),
-    et('div', 'alan', gruplu([['duvar', 'Mevcut duvar']])), hepsi];
+    et('div', 'alan', gruplu([['duvar', 'Mevcut duvar']])), ...citaAlan, hepsi];
 
   // renk ve cam
   const renkD = (r, k) => d(k + r.kod, `<i style="background:${r.hex}"></i><span>${r.kod}</span>`, spec.renk === r.hex, () => degisti(() => { spec.renk = r.hex; spec.renkAd = r.ad; }), r.ad);
@@ -1404,6 +1421,40 @@ function videoSenaryo(canli = false) {
   let t = 0; for (const x of L) { x.bas = t; t += x.sure; }
   return { L, top: t };
 }
+// kendi filmi: kaydedilen sahneler sırayla + kapanış kartı
+function filmSenaryo() {
+  const L = [], F = spec.film || []; let t = 0;
+  F.forEach((f, i) => {
+    const sonra = f.kam === 'suzul' ? F[i + 1] : null, once = i > 0 && F[i - 1].kam === 'suzul';
+    L.push({ ad: 'sahne', f, sonra, girisYok: once, cikisYok: !!sonra, bas: t, sure: f.sure }); t += f.sure;
+  });
+  L.push({ ad: 'kapanis', bas: t, sure: 3 }); t += 3;
+  return { L, top: t };
+}
+const filmSuresi = () => Math.round((spec.film || []).reduce((t, f) => t + f.sure, 3));
+function filmBakis(f, oran, u = null) { // u: 0–1 sahne içi ilerleme
+  const hed = new THREE.Vector3(...f.h), v = new THREE.Vector3(...f.p).sub(hed), kp = kapsam(spec);
+  const iceride = f.p[0] > kp.x0 && f.p[0] < kp.x1 && f.p[2] > kp.z0 && f.p[2] < kp.z1 && f.p[1] < (spec.zeminY || 0) + kp.H;
+  let fov = f.fov; const dar = f.o / oran;
+  if (dar > 1.02) { // geniş ekranda kaydedilen bakış dik videoya taşınır: dışarıda geri çekilir, içeride açı genişler
+    if (iceride) fov = Math.min(84, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * dar)));
+    else v.multiplyScalar(Math.min(2.6, dar * 0.92 + 0.08));
+  }
+  if (u != null) {
+    const a = { sag: 1, sol: -1 }[f.kam], y = new THREE.Vector3(0, 1, 0);
+    if (a) { if (iceride) { v.applyAxisAngle(y, (u - 0.5) * 0.5 * -a); hed.copy(new THREE.Vector3(...f.p)).sub(v); } else v.applyAxisAngle(y, (u - 0.5) * 0.44 * a); }
+    if (f.kam === 'yaklas') v.multiplyScalar(1.06 - 0.22 * u); else if (f.kam === 'uzaklas') v.multiplyScalar(0.86 + 0.22 * u);
+  }
+  return { fov, hedef: hed, poz: hed.clone().add(v) };
+}
+function filmAcik(f, u) { // u: sahne içi saniye; hareket sahnenin ortasında oynar
+  const [k, y] = (f.hrk || '').split(':');
+  for (const a in acik) {
+    let v = f.acik[a] || 0;
+    if (a === k) { const S = f.sure; v = y === 'ac' ? yum(0.4, S - 0.6, u) : y === 'kapat' ? 1 - yum(0.4, S - 0.6, u) : yum(0.3, S * 0.45, u) - yum(S * 0.55, S - 0.3, u); } else v = yumusak(v);
+    model.anim[a].forEach((g) => g(v));
+  }
+}
 const videoSuresi = () => Math.round(videoSenaryo().top);
 const yum = (a, b, t) => yumusak(Math.min(1, Math.max(0, (t - a) / (b - a))));
 // kamera: model çevresinde a açısında; bina ya da duvar arkadaysa arka yarıda drone gibi çatının üstünden geçer
@@ -1447,6 +1498,12 @@ function geceAyarla(v) { if (isikAcik !== v) { isikAcik = v; isikUygula(); } }
 /** Bir sunum sahnesini modele ve kameraya uygular (video ve canlı sunum ortak); ekran yazılarını döndürür. */
 function sahneUygula(sc, u, oran, cek) {
   let alt1 = '', alt2 = '', kesme = 0;
+  if (sc.ad === 'sahne') {
+    const { f, sonra } = sc, o = Math.min(1, u / sc.sure); geceAyarla(f.gece && spec.isik !== 'yok'); model.olcu.visible = false; filmAcik(f, u);
+    let b = filmBakis(f, oran, sonra ? 0 : o);
+    if (sonra) { const c = filmBakis(sonra, oran, 0), e = yumusak(o); b = { fov: b.fov + (c.fov - b.fov) * e, hedef: b.hedef.lerp(c.hedef, e), poz: b.poz.lerp(c.poz, e) }; }
+    uygula(b); return { alt1: f.ad, alt2, kesme };
+  }
   geceAyarla(sc.ad === 'gece');
   model.olcu.visible = sc.ad === 'acilis';
   if (sc.ad === 'acilis') { animAyarla(null, 0); uygula(turBakis(-0.55 + u * 0.05, oran)); alt1 = `${baslikYazi()} ${olcuYazi()}`; alt2 = `${ORTULER[spec.ortu]} · ${spec.renkAd}`; }
@@ -1471,10 +1528,10 @@ function sahneUygula(sc, u, oran, cek) {
   }
   return { alt1, alt2, kesme };
 }
-async function videoCek(dikey) {
-  sunumBitir();
+async function videoCek(dikey, film = IZLE && !!spec.film) {
+  sunumBitir(); if (film && !spec.film) return;
   const w = dikey ? 720 : 1280, h = dikey ? 1280 : 720, c = kopyaTuval(w, h), x = c.getContext('2d');
-  const { L, top } = videoSenaryo();
+  const { L, top } = film ? filmSenaryo() : videoSenaryo();
   const cek = engelVar() ? cekimler(w / h) : [];
   const kodlar = ['avc1.42001f', 'avc1.4d0028', 'avc1.640028'];
   let kod = null;
@@ -1535,7 +1592,7 @@ async function videoCek(dikey) {
     hat.hizli();
     x.globalAlpha = 1; x.drawImage(tuval, 0, 0, w, h);
     // sahne geçişlerinde kısa karartma
-    const kenar = Math.min(u, sc.sure - u), k = sc.bas > 0 && u < 0.3 ? 1 - u / 0.3 : sc.bas + sc.sure < top && sc.sure - u < 0.3 ? 1 - kenar / 0.3 : 0;
+    const kenar = Math.min(u, sc.sure - u), k = sc.bas > 0 && !sc.girisYok && u < 0.3 ? 1 - u / 0.3 : sc.bas + sc.sure < top && !sc.cikisYok && sc.sure - u < 0.3 ? 1 - kenar / 0.3 : 0;
     const kar = Math.max(k, kesme * 0.85);
     if (kar > 0) { x.fillStyle = `rgba(16,9,4,${Math.min(1, kar)})`; x.fillRect(0, 0, w, h); }
     if (alt1) yazi(alt1, alt2, Math.min(1, u / 0.5, (sc.sure - u) / 0.4));
@@ -1569,12 +1626,90 @@ async function videoCek(dikey) {
   }
 }
 
+// ---------- kendi filmim: kaydedilen bakışlar sıralanır, her birine hareket verilir ----------
+const FILM_HRK = { tavan: 'Tavan', tavanZip: 'Tavan zipi', giyotin: 'Giyotin', surme: 'Sürme', katlanir: 'Katlanır', zip: 'Zip perde' };
+const filmKucukler = new Map();
+let filmT = 0;
+function filmKaydet(ciz = true) {
+  if (spec.film && !spec.film.length) delete spec.film;
+  if (DENE) deneKaydet(); else try { localStorage.setItem('tasarim3d_son', JSON.stringify({ ...spec, musteri: '' })); } catch {}
+  if (ciz) filmCiz();
+}
+function filmKucuk(f) { // küçük resim: sahnenin kendi açıklığı ve ışığıyla bir kez çizilir
+  const k = imza() + JSON.stringify([f.p, f.h, f.fov, f.acik, f.hrk, f.gece]);
+  if (!filmKucukler.has(k)) {
+    const i0 = isikAcik, [, y] = (f.hrk || '').split(':');
+    try { geceAyarla(f.gece && spec.isik !== 'yok'); filmAcik(f, y === 'kapat' ? 0 : f.sure * (y === 'acKapat' ? 0.5 : 1)); filmKucukler.set(k, goruntu(filmBakis(f, 1.6), 192, 120, 0.75)); } finally {
+      for (const a in acik) model.anim[a].forEach((g) => g(yumusak(acik[a]))); geceAyarla(i0); kirli = true;
+    }
+    if (filmKucukler.size > 60) filmKucukler.delete(filmKucukler.keys().next().value);
+  }
+  return filmKucukler.get(k);
+}
+const filmAd = (b) => { // bakış yönünden ad önerisi
+  const kp = kapsam(spec), p = b.poz, v = p.clone().sub(b.hedef).normalize();
+  if (p.x > kp.x0 && p.x < kp.x1 && p.z > kp.z0 && p.z < kp.z1 && p.y < (spec.zeminY || 0) + kp.H) return 'İçeriden görünüm';
+  if (v.y > 0.8) return 'Üstten görünüm';
+  return Math.abs(v.x) < 0.35 ? (v.z < 0 ? 'Önden görünüm' : 'Arkadan görünüm') : Math.abs(v.z) < 0.35 ? 'Yandan görünüm' : 'Çapraz görünüm';
+};
+const filmSahne = (b, ek = {}) => ({ ad: filmAd(b), p: b.poz.toArray().map((v) => Math.round(v * 1000) / 1000), h: b.hedef.toArray().map((v) => Math.round(v * 1000) / 1000), fov: Math.round(b.fov * 10) / 10, o: Math.round(kam.aspect * 1000) / 1000, acik: {}, hrk: '', kam: 'sabit', gece: false, sure: 4, ...ek });
+function filmEkle() {
+  if (planGorunur()) { planGoster(false); bildir('3B görünümde bakışı ayarlayın, sonra ekleyin.'); return; }
+  const F = spec.film || []; if (F.length >= 12) { bildir('En çok 12 sahne eklenebilir.'); return; }
+  const ac = {}; for (const k in hedef) if (model.anim[k].length && hedef[k] > 0) ac[k] = hedef[k];
+  spec.film = [...F, filmSahne(tween ? tween.b : { poz: kam.position, hedef: orb.target, fov: kam.fov }, { acik: ac, gece: isikAcik && spec.isik !== 'yok' })];
+  filmKaydet(); $('#filmPanel .filmListe')?.lastElementChild?.scrollIntoView({ block: 'nearest' });
+}
+function filmHazir() { // başlangıç taslağı: otomatik videonun sahneleri düzenlenebilir hale gelir
+  const oran = kam.aspect, L = [filmSahne(turBakis(-0.55, oran), { ad: `${baslikYazi()} ${olcuYazi()}`, kam: 'sag' })];
+  for (const k of URUN_SIRA) if (model.anim[k]?.length) L.push(filmSahne(turBakis(-0.35, oran, k === 'tavan' || k === 'tavanZip' ? 0.35 : 0), { ad: URUN_YAZI[k]()[0], hrk: `${k}:acKapat`, sure: 5 }));
+  if (spec.isik !== 'yok') L.push(filmSahne(turBakis(0.3, oran), { ad: 'Gece · LED aydınlatma', gece: true, kam: 'sol' }));
+  L.push(filmSahne(bakis('ic', oran), { ad: 'İçeriden görünüm', kam: 'sag' }));
+  spec.film = L; filmKaydet();
+}
+function filmPaneli(ac) {
+  const p = $('#filmPanel'); if (!p.hidden && !ac) { p.hidden = true; return; }
+  if (adim !== 1) adimGit(1); if (planGorunur()) planGoster(false);
+  $('#kesitPanel').hidden = true; $('#gunesPanel').hidden = true; p.hidden = false; filmCiz();
+}
+function filmCiz() {
+  const p = $('#filmPanel'); if (p.hidden) return;
+  const F = spec.film || [], ust = p.querySelector('.filmListe')?.scrollTop || 0;
+  const sel = (ops, v, fn, ad) => { const s = et('select'); for (const [k, y] of ops) { const o = et('option', '', y); o.value = k; s.append(o); } s.value = String(v); s.setAttribute('aria-label', ad); s.onchange = () => fn(s.value); return s; };
+  const hrk = [['', 'Hareket yok'], ...URUN_SIRA.filter((k) => model.anim[k]?.length).flatMap((k) => [[`${k}:ac`, `${FILM_HRK[k]} açılır`], [`${k}:kapat`, `${FILM_HRK[k]} kapanır`], [`${k}:acKapat`, `${FILM_HRK[k]} açılıp kapanır`]])];
+  const deg = (i, o) => { if (spec.film?.[i]) Object.assign(spec.film[i], o); filmKaydet(); };
+  const kart = (f, i) => {
+    const im = et('img'); im.src = filmKucuk(f); im.alt = `${i + 1}. sahne`;
+    const bak = dugme('', false, () => kameraGit(new THREE.Vector3(...f.p), new THREE.Vector3(...f.h)), `${i + 1}. sahnenin bakışına git`); bak.className = 'filmBak'; bak.append(im, et('b', '', String(i + 1)));
+    const ad = et('input'); ad.value = f.ad; ad.maxLength = 60; ad.placeholder = 'Ekran yazısı (boş kalabilir)'; ad.setAttribute('aria-label', `${i + 1}. sahnenin ekran yazısı`); ad.onchange = () => deg(i, { ad: ad.value.trim() });
+    const tasi = (y) => { const L = [...spec.film]; [L[i], L[i + y]] = [L[i + y], L[i]]; spec.film = L; filmKaydet(); };
+    const yk = dugme('↑', false, () => tasi(-1), 'Yukarı taşı'), as = dugme('↓', false, () => tasi(1), 'Aşağı taşı'), sil = dugme('✕', false, () => { spec.film = spec.film.filter((_, j) => j !== i); filmKaydet(); }, `${i + 1}. sahneyi sil`);
+    yk.disabled = !i; as.disabled = i === F.length - 1;
+    const alt = [sel(hrk, hrk.some(([k]) => k === f.hrk) ? f.hrk : '', (v) => deg(i, { hrk: v }), 'Hareket'),
+      ...(spec.isik !== 'yok' ? [sel([['0', 'Gündüz'], ['1', 'Gece']], f.gece ? '1' : '0', (v) => deg(i, { gece: v === '1' }), 'Işık')] : []),
+      sel(Object.entries(FILM_KAM).filter(([k]) => k !== 'suzul' || i < F.length - 1 || f.kam === 'suzul'), f.kam, (v) => deg(i, { kam: v }), 'Kamera'),
+      sel([2, 3, 4, 5, 6, 8, 10].map((v) => [v, `${v} sn`]), f.sure, (v) => deg(i, { sure: +v }), 'Süre')];
+    if (spec.isik === 'yok') alt[0].classList.add('tam');
+    return et('li', 'filmSahne', bak, et('div', 'filmOrta', ad, et('div', 'filmAyar', ...alt)), et('div', 'filmTasi', yk, as, sil));
+  };
+  const kapat = dugme('✕', false, () => { p.hidden = true; }, 'Kapat'); kapat.className = 'gunesKapat';
+  const liste = et('ol', 'filmListe', ...F.map(kart));
+  const ekle = dugme('＋ Bu bakışı ekle', false, filmEkle), izle = dugme('▶ İzle', false, () => { p.hidden = true; filmT = 1; sunumOyna(true); });
+  const al = (y, d) => { const b = dugme(y, false, () => videoCek(d, true)); b.className = 'ana'; return b; };
+  p.replaceChildren(
+    et('div', 'gunesUst', et('b', '', F.length ? `Kendi filmim · ${F.length} sahne · ${filmSuresi()} sn` : 'Kendi filmim'), kapat),
+    ...(F.length ? [liste] : [et('p', 'kucuk', 'Modeli istediğiniz açıya döndürün, “Bu bakışı ekle”ye dokunun. Sahneleri sıralayıp her birine hareket verin.')]),
+    et('div', 'ikili', ekle, F.length ? izle : dugme('Hazır taslakla başla', false, filmHazir)),
+    ...(F.length ? [et('div', 'ikili', al('Dikey video', true), al('Yatay video', false))] : []));
+  const y = p.querySelector('.filmListe'); if (y) y.scrollTop = ust;
+}
+
 // ---------- canlı sunum (paylaşım linkinde kendiliğinden, uygulamada ▶ Sunum ile) ----------
 let sunum = null;
-function sunumOyna() {
+function sunumOyna(film = IZLE && !!spec.film) { // müşteri linkinde, hazırlanmışsa firmanın kendi filmi oynar
   if (sunum || !model) return;
   if (planGorunur()) planGoster(false);
-  const { L, top } = videoSenaryo(true);
+  const { L, top } = film ? filmSenaryo() : videoSenaryo(true);
   sunum = { L, top, bas: performance.now(), cek: engelVar() ? cekimler(kam.aspect) : [], isik0: isikAcik, olcu0: model.olcu.visible };
   tween = null; orb.enabled = false; orb.autoRotate = false;
   $('#sunumKatman').hidden = false; arayuz();
@@ -1586,6 +1721,7 @@ function sunumBitir() {
   if (isikAcik !== s.isik0) { isikAcik = s.isik0; isikUygula(); }
   model.olcu.visible = s.olcu0; orb.enabled = !foto; $('#sunumKatman').hidden = true;
   git('3d'); arayuz(); kirli = true;
+  if (filmT) { filmT = 0; filmPaneli(true); }
 }
 function sunumAdim(z) {
   const t = (z - sunum.bas) / 1000;
@@ -1599,7 +1735,7 @@ function sunumAdim(z) {
   }
   kp.hidden = true;
   const r = sahneUygula(sc, u, kam.aspect, sunum.cek); kirli = true;
-  const giris = sc.bas > 0 && u < 0.3 ? 1 - u / 0.3 : 0, cikis = sc.sure - u < 0.3 ? 1 - (sc.sure - u) / 0.3 : 0;
+  const giris = sc.bas > 0 && !sc.girisYok && u < 0.3 ? 1 - u / 0.3 : 0, cikis = !sc.cikisYok && sc.sure - u < 0.3 ? 1 - (sc.sure - u) / 0.3 : 0;
   kr.style.opacity = Math.max(giris, cikis, r.kesme * 0.85);
   yz.hidden = !r.alt1; yz.querySelector('b').textContent = r.alt1; yz.querySelector('span').textContent = r.alt2;
   yz.style.opacity = Math.max(0, Math.min(1, u / 0.5, (sc.sure - u) / 0.4));
@@ -1949,7 +2085,7 @@ function camListesi() {
     for (const k of ['on', 'arka', 'sol', 'sag']) {
       const tip = md.cephe?.[k] || 'bos', cb = mb?.cepheBilgi?.[k], ana = tip.split('+')[0];
       if (!cb || ['bos', 'duvar', 'zip'].includes(ana)) continue;
-      L.push({ yer: on + { on: 'Ön', arka: 'Arka', sol: 'Sol', sag: 'Sağ' }[k], tur: ana, adet: cb.kanat, w: cb.L / cb.kanat, h: cb.H });
+      L.push({ yer: on + { on: 'Ön', arka: 'Arka', sol: 'Sol', sag: 'Sağ' }[k], tur: ana, adet: cb.kanat, w: cb.L / cb.kanat, h: cb.H, cita: cb.cita });
     }
     if (md.ortu === 'camSabit' || md.ortu === 'camSurme') {
       const nr = Math.max(2, Math.ceil(md.en / 0.75)), dilim = md.cati === 'besik' ? 2 : 1, parca = md.ortu === 'camSurme' ? 3 : 1;
@@ -1972,8 +2108,8 @@ function siparisCsv() {
   const vir = (v) => (v == null ? '' : String(v).replace('.', ',')); // Türkçe Excel ondalığı virgülle okur
   const f = fiyatGecerli(), sat = [['Bölüm', 'Kod', 'Malzeme', 'Miktar', 'Birim fiyat (TL)', 'Toplam (TL)', 'Ağırlık (kg)']];
   (f?.sonuc || []).forEach((r) => (r.ok?.kalemler || []).forEach((k) => sat.push([`M${r.j + 1} ${r.ok.tipAdi}`, k.sku, k.label, vir(k.miktar), vir(k.birimFiyat), vir(k.toplam), vir(k.agirlikKg)])));
-  sat.push([]); sat.push(['Cam', 'Yer', 'Tür', 'Adet', 'En (mm)', 'Boy (mm)', 'Toplam ağırlık (kg)']);
-  camListesi().forEach((c) => sat.push(['Cam', c.yer, c.tur, c.adet, Math.round(c.w * 1000), Math.round(c.h * 1000), String(Math.round(camKg(c) * c.adet)).replace('.', ',')]));
+  sat.push([]); sat.push(['Cam', 'Yer', 'Tür', 'Adet', 'En (mm)', 'Boy (mm)', 'Toplam ağırlık (kg)', 'Çıta (cam başına)']);
+  camListesi().forEach((c) => sat.push(['Cam', c.yer, c.tur, c.adet, Math.round(c.w * 1000), Math.round(c.h * 1000), String(Math.round(camKg(c) * c.adet)).replace('.', ','), c.cita ? citaYazi(c.cita) : '']));
   sat.push([]); sat.push(['Ağırlık', '', sec().satir.find(([k]) => k === 'Ağırlık')?.[1] || '']);
   const csv = '﻿' + sat.map((r) => r.map((h) => `"${String(h ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
   dosyaVer(csv, dosyaAdi(' - siparis.csv'), 'text/csv');
@@ -2225,8 +2361,8 @@ const ISLER = {
   fotoYer: () => fotoArac('yer'), yer90: () => { yerDondur(Math.PI / 2); yerGuncelle(); }, fotoKose: () => fotoArac('kose'), fotoMaske: () => fotoArac('maske'), fotoIsik: () => fotoArac('isik'),
   maskeBoya: () => { foto.firca.sil = false; fircaDugme(); ipucuYaz(); }, maskeSil: () => { foto.firca.sil = true; fircaDugme(); ipucuYaz(); },
   maskeAkilli: () => { foto.firca.akilli = !foto.firca.akilli; fircaDugme(); }, maskeGeri: () => { foto.firca.geriAl(); fircaDugme(); },
-  video: () => { $('#vSure').textContent = videoSuresi(); $('#dVideo').showModal(); },
-  videoDikey: () => videoCek(true), videoYatay: () => videoCek(false), kayitIptal: () => { iptal = true; },
+  video: () => { $('#vSure').textContent = IZLE && spec.film ? filmSuresi() : videoSuresi(); $('#vFilm').hidden = !!IZLE; $('#dVideo').showModal(); },
+  videoDikey: () => videoCek(true), videoYatay: () => videoCek(false), film: () => { $('#dVideo').close(); filmPaneli(true); }, kayitIptal: () => { iptal = true; },
   pdf, dxf, ekle: () => ekle(), teklif: () => teklifAc(), indir, paylas, ar: arAc, gercekci: renderPenceresi, galeri: galeriZip, anlat: anlatAc, kolay: kolayAc,
 };
 // basılan düğme yaylanarak yerine oturur (panel yeniden çizilse de son tıklanan seçili düğme)

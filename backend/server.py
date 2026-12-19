@@ -10599,8 +10599,6 @@ async def google_oauth_callback(state: str = "", code: str = "", error: str = ""
         })
         return RedirectResponse(_with_query(redirect, google_code=raw), status_code=302)
 
-    if purpose == "reklam":  # Google Ads: bkz. reklam.py
-        return await reklam_google_donus(st, tok, claims)
     if purpose not in GOOGLE_CONNECT_PURPOSES:
         return RedirectResponse(_with_query(redirect, google_error="purpose"), status_code=302)
     granted = set((tok.get("scope") or "").split())

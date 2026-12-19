@@ -9,7 +9,7 @@ import pytest
 
 pytest.importorskip("mongomock_motor")
 os.environ.update(MONGO_URL="mongodb://localhost", DB_NAME="reklam_test", JWT_SECRET="yalniz-test-0123456789abcdef0123456789",
-                  META_APP_ID="1", META_APP_SECRET="s", GOOGLE_CLIENT_ID="g", GOOGLE_CLIENT_SECRET="gs", GOOGLE_ADS_ENABLED="true")
+                  META_APP_ID="1", META_APP_SECRET="s", GOOGLE_ADS_CLIENT_ID="g", GOOGLE_ADS_CLIENT_SECRET="gs")
 import motor.motor_asyncio as _m
 from mongomock_motor import AsyncMongoMockClient
 _m.AsyncIOMotorClient = AsyncMongoMockClient
@@ -295,3 +295,33 @@ def test_oneriler():
     assert tur(k("a"), k("b", iletisim=0, harcama=900, iletisimAmacli=False)) == []  # site reklami kiyaslanmaz
     assert tur(k("a", gosterim=9000, kisi=9000, tiklama=10)) == [("yenile", "a")]
     assert tur(k("a", durum="sorunlu")) == [("odeme", "a")]
+
+
+def google_durum(c):
+    from urllib.parse import parse_qs, urlparse
+    q = parse_qs(urlparse(c.post("/api/reklam/google/baslat", json={"companyId": "c1", "redirect": "http://localhost:8081/ads-intel"}).json()["url"]).query)
+    assert q["redirect_uri"] == ["https://www.anindateklif.co/baglan-google.html"] and q["access_type"] == ["offline"]
+    return q["state"][0]
+
+
+def test_google_baglanma(c, monkeypatch):
+    """Tek dokunusla baglanma: izin -> donus -> tamamla. Vazgecme ve hata ekranda aciklanir."""
+    from urllib.parse import parse_qs, urlparse
+    govde = {"access_token": "a", "refresh_token": "r", "expires_in": 3600, "scope": "openid " + reklam.GOOGLE_SCOPE}
+    kimlik = {"aud": "g", "iss": "https://accounts.google.com", "exp": 4102444800, "sub": "9", "email": "a@example.com"}
+    monkeypatch.setattr(reklam.requests, "post", lambda url, **k: sahte.Cevap({**govde, "id_token": server.jwt.encode(kimlik, "x" * 32, algorithm="HS256")}))
+
+    def don(**q):
+        return c.get("/api/reklam/google/donus", params=q).headers["location"]
+    assert don(state=google_durum(c), error="access_denied").endswith("reklam_hata=iptal")
+    assert don(state="bozuk", code="x").endswith("reklam_hata=sure")
+    meta = parse_qs(urlparse(c.post("/api/reklam/meta/baslat", json={"companyId": "c1", "redirect": "http://localhost:8081/ads-intel"}).json()["url"]).query)
+    assert meta["redirect_uri"] == ["https://www.anindateklif.co/baglan-meta.html"]
+    assert don(state=meta["state"][0], code="x").endswith("reklam_hata=sure")  # Meta durumu Google'da gecmez
+    kod = parse_qs(urlparse(don(state=google_durum(c), code="x")).query)["reklam_kod"][0]
+    assert c.post("/api/reklam/baglan/tamamla", json={"companyId": "c1", "kod": kod}).json() == {"platform": "google"}
+    assert c.get("/api/reklam/durum/c1").json()["google"]["bagli"] is True
+    kimlik["aud"] = "baskasi"
+    assert don(state=google_durum(c), code="x").endswith("reklam_hata=baglanti")
+    kimlik["aud"], govde["scope"] = "g", "openid"
+    assert don(state=google_durum(c), code="x").endswith("reklam_hata=izin")

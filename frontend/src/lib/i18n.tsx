@@ -1395,7 +1395,7 @@ const tr: Dict = {
   privacy: {
     s001: 'Anında Teklif',
     s002: 'Gizlilik Politikası',
-    s003: 'Son güncelleme: 23 Ağustos 2026',
+    s003: 'Son güncelleme: 20 Aralık 2026',
     s004: 'Bu gizlilik politikası, "Anında Teklif" mobil uygulamasını ve web sitesini (www.anindateklif.co) kullanırken toplanan, işlenen ve saklanan kişisel verileri açıklar. Uygulamayı kullanarak bu politikayı kabul etmiş olursunuz.',
     s005: '1. Veri Sorumlusu',
     s006: 'Anında Teklif, esnaf ve küçük işletmelerin teklif, katalog, müşteri ve kasa yönetimini kolaylaştıran bir SaaS uygulamasıdır. Uygulama, sizin (işletme sahibi/kullanıcı) kendi müşterilerinize ait verileri kendi hesabınızda yönetmenizi sağlar; bu verilerin veri sorumlusu sizsiniz, biz veri işleyen sıfatıyla altyapıyı sağlarız.',
@@ -1422,6 +1422,10 @@ const tr: Dict = {
     s027: '8. İletişim',
     s028: 'Gizlilikle ilgili sorularınız için: ncagdasm@gmail.com',
     s030: 'Anında Teklif — Tüm hakları saklıdır.',
+    s031: "Bağladığınız reklam hesapları",
+    s032: "Reklam Merkezi'nde Facebook, Instagram veya Google Ads hesabınızı bağlarsanız; adınızı veya e-postanızı, reklam hesabı ve sayfa bilgilerinizi, reklamlarınızı ve sonuçlarını alırız. Bunları yalnızca reklamınızı hazırlamak, onayınızla yayınlamak ve sonuçları size göstermek için kullanırız. Bağlantı isteğe bağlıdır.",
+    s033: "Erişim anahtarları şifreli saklanır; Facebook ve Google şifrenizi ve kart bilgilerinizi görmeyiz. Sonuçları yorumlamasını isterseniz reklam özetiniz yapay zeka altyapısına (Anthropic) iletilir. Bu veriler satılmaz, başkalarının reklamı için veya yapay zeka modeli eğitmek için kullanılmaz.",
+    s034: "Bağlantıyı Reklam Merkezi'ndeki “Kes” düğmesiyle istediğiniz an kaldırabilirsiniz; erişim anahtarı o anda silinir. Facebook veya Google hesap ayarlarınızdan da erişimi kapatabilirsiniz.",
   },
   promoAdmin: {
     s001: 'Hediye Kodu',
@@ -3267,7 +3271,7 @@ const en: Dict = {
   privacy: {
     s001: 'Anında Teklif',
     s002: 'Privacy Policy',
-    s003: 'Last updated: August 23, 2026',
+    s003: 'Last updated: December 20, 2026',
     s004: 'This privacy policy explains the personal data collected, processed, and stored while using the "Anında Teklif" mobile app and website (www.anindateklif.co). By using the app, you accept this policy.',
     s005: '1. Data Controller',
     s006: 'Anında Teklif is a SaaS application that helps tradespeople and small businesses manage quotes, catalogs, customers, and cash records. The app lets you (the business owner/user) manage data belonging to your own customers within your own account; you are the data controller for this data, and we provide the infrastructure as the data processor.',
@@ -3294,6 +3298,10 @@ const en: Dict = {
     s027: '8. Contact',
     s028: 'For privacy-related questions: ncagdasm@gmail.com',
     s030: 'Anında Teklif — All rights reserved.',
+    s031: "Connected ad accounts",
+    s032: "If you connect your Facebook, Instagram or Google Ads account in the Ads Center, we receive your name or email, your ad account and page details, your ads and their results. We use them only to prepare your ad, publish it with your approval and show you the results. Connecting is optional.",
+    s033: "Access tokens are stored encrypted; we never see your Facebook or Google password or your card details. If you ask for an explanation of your results, a summary of your ads is sent to our AI provider (Anthropic). This data is not sold, and is not used for other people's ads or to train AI models.",
+    s034: "You can remove the connection at any time with the “Disconnect” button in the Ads Center; the access token is deleted immediately. You can also revoke access from your Facebook or Google account settings.",
   },
   promoAdmin: {
     s001: 'Gift Code',
@@ -5139,7 +5147,7 @@ const it: Dict = {
   privacy: {
     s001: 'Anında Teklif',
     s002: 'Informativa sulla Privacy',
-    s003: 'Ultimo aggiornamento: 23 agosto 2026',
+    s003: 'Ultimo aggiornamento: 20 dicembre 2026',
     s004: 'Questa informativa sulla privacy descrive i dati personali raccolti, trattati e conservati durante l\'utilizzo dell\'app mobile e del sito web "Anında Teklif" (www.anindateklif.co). Utilizzando l\'app, accetti questa informativa.',
     s005: '1. Titolare del Trattamento',
     s006: "Anında Teklif è un'applicazione SaaS che semplifica la gestione di preventivi, catalogo, clienti e cassa per artigiani e piccole imprese. L'app ti consente (in qualità di titolare dell'attività/utente) di gestire nel tuo account i dati relativi ai tuoi clienti; di questi dati sei tu il titolare del trattamento, mentre noi forniamo l'infrastruttura in qualità di responsabile del trattamento.",
@@ -5166,6 +5174,10 @@ const it: Dict = {
     s027: '8. Contatti',
     s028: 'Per domande sulla privacy: ncagdasm@gmail.com',
     s030: 'Anında Teklif — Tutti i diritti riservati.',
+    s031: "Account pubblicitari collegati",
+    s032: "Se colleghi il tuo account Facebook, Instagram o Google Ads nel Centro Annunci, riceviamo il tuo nome o la tua email, i dati dell'account pubblicitario e della pagina, i tuoi annunci e i relativi risultati. Li usiamo solo per preparare il tuo annuncio, pubblicarlo con la tua approvazione e mostrarti i risultati. Il collegamento è facoltativo.",
+    s033: "I token di accesso sono conservati cifrati; non vediamo mai la tua password di Facebook o Google né i dati della tua carta. Se chiedi una spiegazione dei risultati, un riepilogo degli annunci viene inviato al nostro fornitore di IA (Anthropic). Questi dati non vengono venduti, né usati per annunci altrui o per addestrare modelli di IA.",
+    s034: "Puoi rimuovere il collegamento in qualsiasi momento dal Centro Annunci; il token di accesso viene eliminato subito. Puoi anche revocare l'accesso dalle impostazioni del tuo account Facebook o Google.",
   },
   promoAdmin: {
     s001: 'Codice Regalo',

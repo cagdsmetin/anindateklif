@@ -53,6 +53,12 @@ export default function PrivacyPolicy() {
             {t('privacy.s020')}</Text>
         </Section>
 
+        <Section title={t('privacy.s031')}>
+          <Bullet>{t('privacy.s032')}</Bullet>
+          <Bullet>{t('privacy.s033')}</Bullet>
+          <Bullet>{t('privacy.s034')}</Bullet>
+        </Section>
+
         <Section title={t('privacy.s021')}>
           <Text style={s.p}>
             {t('privacy.s022')}</Text>

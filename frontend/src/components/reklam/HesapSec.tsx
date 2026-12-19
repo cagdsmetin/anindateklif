@@ -16,6 +16,7 @@ export default function HesapSec({ platform, companyId, secili, onClose, onDone 
   const [sayfa, setSayfa] = useState('');
   const [hata, setHata] = useState('');
   const [mesgul, setMesgul] = useState(false);
+  const [tur, setTur] = useState(0);
 
   useEffect(() => {
     if (!platform) return;
@@ -24,12 +25,13 @@ export default function HesapSec({ platform, companyId, secili, onClose, onDone 
     api.reklam(`secenekler/${platform}/${companyId}`).then((r: Secenekler) => {
       if (iptal) return;
       setSec(r);
-      if (!secili?.hesapId && r.hesaplar.length === 1) setHesap(r.hesaplar[0].id);
+      const acik = r.hesaplar.filter((h) => h.acik);
+      if (!secili?.hesapId && acik.length === 1) setHesap(acik[0].id);
       if (!secili?.sayfaId && r.sayfalar.length === 1) setSayfa(r.sayfalar[0].id);
     }).catch((e: any) => { if (!iptal) setHata(e?.message || 'Hesaplar alınamadı.'); });
     return () => { iptal = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [platform, companyId]);
+  }, [platform, companyId, tur]);
 
   const kaydet = async () => {
     setMesgul(true); setHata('');
@@ -66,24 +68,25 @@ export default function HesapSec({ platform, companyId, secili, onClose, onDone 
           <>
             <Text style={s.baslik}>Facebook sayfası</Text>
             {sec.sayfalar.map((p) => satir(p.id, p.ad, p.igAdi ? `Instagram: @${p.igAdi}` : 'Bağlı Instagram hesabı yok', true, sayfa === p.id, () => setSayfa(p.id)))}
-            {!sec.sayfalar.length ? <Bos yazi="Facebook sayfanız görünmüyor. Reklam vermek için bir işletme sayfası gerekir." dugme="Sayfa aç" url="https://www.facebook.com/pages/create" /> : null}
+            {!sec.sayfalar.length ? <Bos yazi="Facebook sayfanız görünmüyor. Reklam vermek için bir işletme sayfası gerekir." dugme="Sayfa aç" url="https://www.facebook.com/pages/create" yenile={() => setTur((n) => n + 1)} /> : null}
             <Text style={s.baslik}>Reklam hesabı</Text>
           </>
         ) : null}
         {sec?.hesaplar.map((h) => satir(h.id, h.ad, h.acik ? `${h.id} · ${h.paraBirimi}` : 'Bu hesap kapalı', h.acik, hesap === h.id, () => setHesap(h.id)))}
         {sec && !sec.hesaplar.length ? (
-          <Bos yazi="Reklam hesabınız yok. Ücretsiz açıp tekrar deneyin." dugme="Hesap aç" url={meta ? 'https://www.facebook.com/adsmanager' : 'https://ads.google.com'} />
+          <Bos yazi="Reklam hesabınız yok. Ücretsiz açın, sonra buraya dönüp “Açtım, yenile”ye basın." dugme="Hesap aç" url={meta ? 'https://www.facebook.com/adsmanager' : 'https://ads.google.com'} yenile={() => setTur((n) => n + 1)} />
         ) : null}
       </View>
     </SheetModal>
   );
 }
 
-function Bos({ yazi, dugme, url }: { yazi: string; dugme: string; url: string }) {
+function Bos({ yazi, dugme, url, yenile }: { yazi: string; dugme: string; url: string; yenile: () => void }) {
   return (
     <View style={s.bos}>
       <Text style={s.alt}>{yazi}</Text>
       <TouchableOpacity onPress={() => sayfaAc(url)} accessibilityRole="link"><Text style={s.link}>{dugme}</Text></TouchableOpacity>
+      <TouchableOpacity onPress={yenile} style={s.bosDugme} accessibilityRole="button" testID="reklam-sec-yenile"><Text style={s.link}>Açtım, yenile</Text></TouchableOpacity>
     </View>
   );
 }
@@ -96,6 +99,7 @@ const s = themedStyles(() => StyleSheet.create({
   alt: { fontSize: 13, lineHeight: 18, color: theme.colors.textMuted },
   hata: { fontSize: 14, lineHeight: 20, color: theme.colors.redText, backgroundColor: theme.colors.redSoft, padding: 12, borderRadius: 10, overflow: 'hidden' },
   bos: { gap: 8, padding: 14, borderRadius: 12, backgroundColor: theme.colors.surfaceSoft },
+  bosDugme: { minHeight: 44, justifyContent: 'center' },
   link: { fontSize: 14, fontWeight: '800', color: theme.colors.primary },
   dugme: { height: 52, borderRadius: 14, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' },
   dugmeYazi: { color: '#fff', fontSize: 16, fontWeight: '800' },

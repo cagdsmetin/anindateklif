@@ -156,16 +156,19 @@ export default function ReklamMerkeziScreen() {
   const hesaplar = durum ? (
     <View style={s.bolum} key="hesaplar">
       <Text style={s.bolumBaslik}>Hesaplarım</Text>
-      <View style={s.kart}>
+      {!durum.meta.bagli ? <BaglanKart platform="meta" acik={durum.meta.acik} bekliyor={bagliyor === 'meta'} mesgul={!!bagliyor} bagla={() => bagla('meta')} /> : null}
+      {!durum.google.bagli ? <BaglanKart platform="google" acik={durum.google.acik} bekliyor={bagliyor === 'google'} mesgul={!!bagliyor} bagla={() => bagla('google')} /> : null}
+      {durum.meta.bagli ? <View style={s.kart}>
         <HesapSatir kanal="facebook" h={durum.meta} ad={durum.meta.sayfaAdi} eksik={!durum.meta.sayfaId ? 'Sayfa ve hesap seçin' : ''}
           mesgul={!!bagliyor} bagla={() => bagla('meta')} sec={() => setSecim('meta')} kes={() => setAyir('meta')} />
         <View style={s.cizgi} />
         <HesapSatir kanal="instagram" h={durum.meta} ad={durum.meta.igAdi ? `@${durum.meta.igAdi}` : undefined}
           eksik={!durum.meta.igId ? 'Seçili Facebook sayfasına bağlı Instagram yok' : ''} mesgul={!!bagliyor} bagla={() => bagla('meta')} sec={() => setSecim('meta')} />
-        <View style={s.cizgi} />
+      </View> : null}
+      {durum.google.bagli ? <View style={s.kart}>
         <HesapSatir kanal="google" h={durum.google} ad={durum.google.hesapAdi} eksik={!durum.google.hesapId ? 'Google Ads hesabı seçin' : ''}
           mesgul={!!bagliyor} bagla={() => bagla('google')} sec={() => setSecim('google')} kes={() => setAyir('google')} />
-      </View>
+      </View> : null}
       {!bagliVar ? <Text style={s.kucuk}>Giriş, Facebook ve Google’ın kendi sayfasında yapılır; şifrenizi biz görmeyiz.</Text> : null}
     </View>
   ) : null;
@@ -248,7 +251,7 @@ export default function ReklamMerkeziScreen() {
                 {rapor.uyarilar.map((u) => <Text key={u} style={s.uyari}>{u}</Text>)}
                 <View style={s.sayilar}>
                   <Sayi ad="Harcanan" deger={rapor.harcamalar.map((h) => para(h.harcama, h.paraBirimi)).join(' + ') || para(0)} />
-                  <Sayi ad="Gören kişi" deger={sayi(rapor.kisi)} />
+                  {metaHazir ? <Sayi ad="Gören kişi" deger={sayi(rapor.kisi)} /> : null}
                   <Sayi ad="Tıklayan" deger={sayi(rapor.tiklama)} />
                   <Sayi ad="Yazan ya da arayan" deger={sayi(rapor.iletisim)} />
                 </View>
@@ -388,6 +391,34 @@ const KSayi = ({ ad, deger }: { ad: string; deger: string }) => (
   <View style={s.kSayi}><Text style={s.kSayiDeger}>{deger}</Text><Text style={s.kucuk}>{ad}</Text></View>
 );
 
+// Tek dokunuş: platformun kendi giriş sayfası açılır, izin verilince buraya dönülür.
+function BaglanKart({ platform, acik, bekliyor, mesgul, bagla }: {
+  platform: Platform_; acik: boolean; bekliyor: boolean; mesgul: boolean; bagla: () => void;
+}) {
+  const meta = platform === 'meta';
+  const kanallar: Kanal[] = meta ? ['facebook', 'instagram'] : ['google'];
+  return (
+    <View style={s.baglanKart} testID={`reklam-baglan-${platform}`}>
+      <View style={s.baglanUst}>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {kanallar.map((k) => <View key={k} style={[s.kanalIkon, { backgroundColor: KANAL[k].renk }]}><Ionicons name={KANAL[k].ikon} size={20} color="#fff" /></View>)}
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.satirAd}>{meta ? 'Facebook ve Instagram' : 'Google Ads'}</Text>
+          <Text style={s.kucuk}>{!acik ? 'Yakında açılacak' : meta ? 'Tek girişle ikisi birden bağlanır' : 'Google’da arayanlara reklam verin'}</Text>
+        </View>
+      </View>
+      {acik ? (
+        <TouchableOpacity style={[s.baglanDugme, { backgroundColor: meta ? '#0866FF' : '#1A73E8' }, mesgul && !bekliyor && { opacity: 0.5 }]} onPress={bagla} disabled={mesgul}
+          accessibilityRole="button" accessibilityState={{ busy: bekliyor, disabled: mesgul }} testID={`reklam-bagla-${platform}`}>
+          {bekliyor ? <ActivityIndicator color="#fff" /> : <Ionicons name={meta ? 'logo-facebook' : 'logo-google'} size={20} color="#fff" />}
+          <Text style={s.baglanYazi}>{bekliyor ? 'Giriş sayfası açılıyor…' : meta ? 'Facebook ile bağlan' : 'Google ile bağlan'}</Text>
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+}
+
 function HesapSatir({ kanal, h, ad, eksik, mesgul, bagla, sec, kes }: {
   kanal: Kanal; h: HesapDurum; ad?: string; eksik?: string; mesgul: boolean; bagla: () => void; sec: () => void; kes?: () => void;
 }) {
@@ -459,6 +490,10 @@ const s = themedStyles(() => StyleSheet.create({
   bolumUst: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 },
   bolumBaslik: { fontSize: 18, fontWeight: '800', color: theme.colors.text },
   kart: { backgroundColor: theme.colors.surface, borderRadius: 16, borderWidth: 1, borderColor: theme.colors.line, paddingHorizontal: 16, paddingVertical: 4 },
+  baglanKart: { backgroundColor: theme.colors.surface, borderRadius: 16, borderWidth: 1, borderColor: theme.colors.line, padding: 16, gap: 14 },
+  baglanUst: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  baglanDugme: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 52, borderRadius: 14, paddingHorizontal: 18 },
+  baglanYazi: { color: '#fff', fontSize: 16, fontWeight: '800' },
   cizgi: { height: 1, backgroundColor: theme.colors.line },
   hesap: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, minHeight: 64 },
   hesapAlt: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },

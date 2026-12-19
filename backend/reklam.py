@@ -16,12 +16,16 @@ Temel kurallar:
 Kurulum (Railway ortam degiskenleri):
   META_APP_ID, META_APP_SECRET      Meta for Developers > uygulama (Business)
   META_LOGIN_CONFIG_ID              (istege bagli) Facebook Login for Business
-     Yonlendirme adresi: {BACKEND_BASE_URL}/api/reklam/meta/donus
+     Yonlendirme adresi: {FRONTEND_BASE_URL}/baglan-meta.html
      Veri silme adresi:  {BACKEND_BASE_URL}/api/reklam/meta/veri-sil
      Baskalarinin hesaplari icin App Review + Business Verification gerekir.
-  GOOGLE_ADS_ENABLED=true           mevcut GOOGLE_CLIENT_ID/SECRET kullanilir
+  GOOGLE_ADS_CLIENT_ID, GOOGLE_ADS_CLIENT_SECRET
+     Giris/takvim istemcisinden ayridir: onu acmadan reklam baglanabilir.
+     Yonlendirme adresi: {FRONTEND_BASE_URL}/baglan-google.html
      Ayni Google Cloud projesinde Google Ads API acik ve erisim duzeyi
      Explorer/Basic olmali (gelistirici belirteci Eylul 2026'da kalkti).
+  Yonlendirme sayfalari (frontend/public/baglan-*.html) istegi oldugu gibi buraya
+  aktarir; Google/Meta marka onayi kendi alan adimizi ister, railway.app'i degil.
 """
 
 import asyncio
@@ -591,9 +595,11 @@ def register(S) -> None:
     META_SECRET = os.environ.get("META_APP_SECRET", "").strip()
     META_CONFIG = os.environ.get("META_LOGIN_CONFIG_ID", "").strip()
     META_ON = bool(META_ID and META_SECRET)
-    META_REDIRECT = f"{S.BACKEND_BASE_URL.rstrip('/')}/api/reklam/meta/donus"
-    GOOGLE_ON = S.GOOGLE_ENABLED and os.environ.get("GOOGLE_ADS_ENABLED", "false").lower() == "true"
-    S.GOOGLE_SCOPES["reklam"] = ["openid", "email", GOOGLE_SCOPE]
+    META_REDIRECT = f"{S.FRONTEND_BASE_URL.rstrip('/')}/baglan-meta.html"
+    GOOGLE_ID = os.environ.get("GOOGLE_ADS_CLIENT_ID", "").strip()
+    GOOGLE_SECRET = os.environ.get("GOOGLE_ADS_CLIENT_SECRET", "").strip()
+    GOOGLE_ON = bool(GOOGLE_ID and GOOGLE_SECRET)
+    GOOGLE_REDIRECT = f"{S.FRONTEND_BASE_URL.rstrip('/')}/baglan-google.html"
     rapor_onbellek: Dict[str, Any] = {}
 
     async def yetki(user: Dict[str, Any], company_id: str) -> Dict[str, Any]:
@@ -654,8 +660,7 @@ def register(S) -> None:
         if conn.get("token_enc") and (conn.get("bitis") or "") > (S._utc() + timedelta(seconds=60)).isoformat():
             return S._google_decrypt(conn["token_enc"])
         try:
-            tok = await S._google_post_token({"grant_type": "refresh_token",
-                                              "refresh_token": S._google_decrypt(conn["yenileme_enc"])})
+            tok = await google_anahtar(grant_type="refresh_token", refresh_token=S._google_decrypt(conn["yenileme_enc"]))
         except HTTPException as e:
             if "invalid_grant" in str(e.detail) or "revoked" in str(e.detail) or "expired" in str(e.detail):
                 await baglanti_yaz(conn, {"status": "expired"})
@@ -665,6 +670,14 @@ def register(S) -> None:
             "token_enc": S._google_encrypt(tok["access_token"]),
             "bitis": (S._utc() + timedelta(seconds=int(tok.get("expires_in", 3600)))).isoformat()})
         return tok["access_token"]
+
+    async def google_anahtar(**veri: str) -> Dict[str, Any]:
+        r = await asyncio.to_thread(requests.post, S.GOOGLE_TOKEN_URL, timeout=15,
+                                    data={"client_id": GOOGLE_ID, "client_secret": GOOGLE_SECRET, **veri})
+        b = r.json() if r.content else {}
+        if r.status_code != 200:
+            raise HTTPException(502, f"{b.get('error') or r.status_code}: {b.get('error_description') or ''}")
+        return b
 
     async def google(conn: Dict[str, Any], method: str, yol: str, govde: Any = None, yonetici: Optional[str] = None) -> Dict[str, Any]:
         h = {"Authorization": f"Bearer {await google_token(conn)}"}
@@ -715,6 +728,13 @@ def register(S) -> None:
             "platform": platform, "alanlar": alanlar, "sonTarih": (simdi + timedelta(minutes=10)).isoformat()})
         return kod
 
+    def durum_coz(state: str, amac: str) -> Optional[Dict[str, Any]]:
+        try:
+            st = S.jwt.decode(state, S.JWT_SECRET, algorithms=[S.JWT_ALGORITHM], audience="google-oauth", issuer=S.JWT_ISSUER)
+        except S.jwt.InvalidTokenError:
+            return None
+        return st if st.get("purpose") == amac and S._allowed_app_redirect(st["redirect"]) else None
+
     @api.post("/reklam/meta/baslat")
     async def meta_baslat(payload: BaslatIstek, user=Depends(App)):
         await yetki(user, payload.companyId)
@@ -731,14 +751,10 @@ def register(S) -> None:
 
     @api.get("/reklam/meta/donus")
     async def meta_donus(state: str = "", code: str = "", error: str = ""):
-        site = S.FRONTEND_BASE_URL.rstrip("/")
-        try:
-            st = S.jwt.decode(state, S.JWT_SECRET, algorithms=[S.JWT_ALGORITHM], audience="google-oauth", issuer=S.JWT_ISSUER)
-        except S.jwt.InvalidTokenError:
-            return RedirectResponse(f"{site}/ads-intel?reklam_hata=sure", status_code=302)
+        st = durum_coz(state, "reklam-meta")
+        if not st:
+            return RedirectResponse(f"{S.FRONTEND_BASE_URL.rstrip('/')}/ads-intel?reklam_hata=sure", status_code=302)
         don = st["redirect"]
-        if st.get("purpose") != "reklam-meta" or not S._allowed_app_redirect(don):
-            return RedirectResponse(f"{site}/ads-intel?reklam_hata=sure", status_code=302)
         if error or not code:
             return RedirectResponse(S._with_query(don, reklam_hata="iptal"), status_code=302)
         try:
@@ -774,12 +790,31 @@ def register(S) -> None:
             raise ReklamHatasi("Google Ads bağlantısı henüz açılmadı.", 503)
         if not S._allowed_app_redirect(payload.redirect):
             raise ReklamHatasi("Geçersiz dönüş adresi")
-        state = S._google_state("reklam", payload.redirect, uid=user["user_id"],
+        state = S._google_state("reklam-google", payload.redirect, uid=user["user_id"],
                                 selfId=S._self_id(user), companyId=payload.companyId)
-        return {"url": S._google_auth_url("reklam", state, login_hint=S._actor_email(user))}
+        # Yenileme anahtari yalniz "offline" + onay ekraniyla gelir.
+        q = {"client_id": GOOGLE_ID, "redirect_uri": GOOGLE_REDIRECT, "state": state, "response_type": "code",
+             "scope": f"openid email {GOOGLE_SCOPE}", "access_type": "offline", "prompt": "consent",
+             "include_granted_scopes": "false", "login_hint": S._actor_email(user) or ""}
+        return {"url": f"{S.GOOGLE_AUTH_URL}?{urlencode(q)}"}
 
-    async def google_donus(st: Dict[str, Any], tok: Dict[str, Any], claims: Dict[str, Any]) -> RedirectResponse:
-        """server.google_oauth_callback'ten cagrilir (ortak yonlendirme adresi)."""
+    @api.get("/reklam/google/donus")
+    async def google_donus(state: str = "", code: str = "", error: str = ""):
+        st = durum_coz(state, "reklam-google")
+        if not st:
+            return RedirectResponse(f"{S.FRONTEND_BASE_URL.rstrip('/')}/ads-intel?reklam_hata=sure", status_code=302)
+        if error or not code:
+            return RedirectResponse(S._with_query(st["redirect"], reklam_hata="iptal"), status_code=302)
+        try:
+            tok = await google_anahtar(grant_type="authorization_code", code=code, redirect_uri=GOOGLE_REDIRECT)
+            # Belirtec dogrudan Google'dan TLS ile geldi; alici/yayinci/sure yine kontrol edilir.
+            claims = S.jwt.decode(tok.get("id_token", ""), options={"verify_signature": False})
+            if (claims.get("aud") != GOOGLE_ID or claims.get("iss") not in ("https://accounts.google.com", "accounts.google.com")
+                    or int(claims.get("exp", 0)) < int(S._utc().timestamp()) - 60):
+                raise ValueError("id_token")
+        except Exception as e:
+            S.logger.warning(f"[reklam] google kod degisimi basarisiz: {e}")
+            return RedirectResponse(S._with_query(st["redirect"], reklam_hata="baglanti"), status_code=302)
         if GOOGLE_SCOPE not in (tok.get("scope") or "").split() or not tok.get("refresh_token"):
             return RedirectResponse(S._with_query(st["redirect"], reklam_hata="izin"), status_code=302)
         kod = await bekleyen_yaz(st, "google", {
@@ -788,7 +823,6 @@ def register(S) -> None:
             "bitis": (S._utc() + timedelta(seconds=int(tok.get("expires_in", 3600)))).isoformat(),
             "kisiId": claims.get("sub", ""), "kisiAdi": claims.get("email", "")})
         return RedirectResponse(S._with_query(st["redirect"], reklam_kod=kod), status_code=302)
-    S.reklam_google_donus = google_donus
 
     async def meta_secenekler(conn) -> Dict[str, Any]:
         hesaplar, sayfalar = await asyncio.gather(

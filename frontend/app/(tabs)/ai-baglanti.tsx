@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,19 +8,16 @@ import { api } from '@/src/lib/api';
 import type { McpInfoT } from '@/src/lib/api';
 import { useApp } from '@/src/state/AppContext';
 import { themedStyles } from '@/src/components/motion';
-import ClaudeSteps from '@/src/components/ClaudeSteps';
 import CopyButton from '@/src/components/CopyButton';
 
-// Müşterinin kendi yapay zekâ asistanını (Claude, ChatGPT, Gemini) bağladığı
-// yer: adres, adım adım anlatım ve açık bağlantılar.
+// Müşterinin kendi yapay zekâ asistanını bağladığı yer. Claude tek düğme:
+// Claude'un resmî "ekle" linki adı ve adresi hazır doldurur. ChatGPT ve Gemini
+// için adres elle yapıştırılır, o yüzden kapalı bölümde durur.
+
+const claudeAddUrl = (url: string) =>
+  `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent('Anında Teklif')}&connectorUrl=${encodeURIComponent(url)}`;
 
 const GUIDES: { key: string; title: string; note: string; steps: string[] }[] = [
-  {
-    key: 'claude',
-    title: 'Claude',
-    note: 'claude.ai (ücretsiz planda tek özel bağlantı eklenebiliyor)',
-    steps: [], // resimli anlatım: ClaudeSteps
-  },
   {
     key: 'chatgpt',
     title: 'ChatGPT',
@@ -63,8 +60,10 @@ export default function AiBaglantiScreen() {
   const { activeCompany, showToast } = useApp();
   const [info, setInfo] = useState<McpInfoT | null>(null);
   const [error, setError] = useState('');
-  const [open, setOpen] = useState('claude');
+  const [open, setOpen] = useState('');
   const [confirmId, setConfirmId] = useState('');
+  const [other, setOther] = useState(false);
+  const [waiting, setWaiting] = useState(false);
 
   const load = useCallback(() => {
     if (!activeCompany?.id) return;
@@ -72,6 +71,22 @@ export default function AiBaglantiScreen() {
     api.mcpInfo(activeCompany.id).then(setInfo).catch(() => setError('Bilgiler alınamadı, tekrar deneyin.'));
   }, [activeCompany?.id]);
   useFocusEffect(load);
+
+  const connected = !!info?.connections.length;
+  // Claude açıldıktan sonra bağlantı gelince sayfa kendiliğinden "Bağlandı"ya döner.
+  useEffect(() => {
+    if (!waiting || connected || !activeCompany?.id) return;
+    const id = activeCompany.id;
+    const t = setInterval(() => { api.mcpInfo(id).then(setInfo).catch(() => {}); }, 4000);
+    const stop = setTimeout(() => setWaiting(false), 10 * 60 * 1000);
+    return () => { clearInterval(t); clearTimeout(stop); };
+  }, [waiting, connected, activeCompany?.id]);
+
+  const connectClaude = () => {
+    if (!info) return;
+    setWaiting(true);
+    Linking.openURL(claudeAddUrl(info.url)).catch(() => showToast('Claude açılamadı'));
+  };
 
   const copy = async () => {
     if (!info) return;
@@ -111,10 +126,7 @@ export default function AiBaglantiScreen() {
 
       <ScrollView contentContainerStyle={s.body}>
         <Text style={s.lead}>
-          Kullandığınız yapay zekâ asistanını Anında Teklif’e bağlayın; müşteri arasın, tekliflerinizi listelesin ve
-          istediğiniz teklifi sizin yerinize kaydetsin.{activeCompany?.tasarim3dPaketi ? ' Anlattığınız tasarımı 3B çizip teklife de ekler.' : ''} Silme ve
-          düzenleme yapamaz. Kullanım kendi asistan hesabınızdan yürür: ücretsiz hesapta ücretsiz hakkınız, Pro veya Max’te
-          üyeliğinizin hakkı kullanılır.
+          {activeCompany?.tasarim3dPaketi ? 'Claude’a yazın; çizsin, teklifinizi hazırlasın.' : 'Claude’a yazın; teklifinizi hazırlasın.'}
         </Text>
 
         {error ? (
@@ -139,53 +151,51 @@ export default function AiBaglantiScreen() {
           </View>
         ) : (
           <>
-            <View style={s.card}>
-              <Text style={s.cardTitle}>1. Bağlantı adresiniz</Text>
-              <Text style={s.url} selectable testID="mcp-url">{info.url}</Text>
-              <TouchableOpacity style={s.primaryBtn} onPress={copy} testID="mcp-copy">
-                <Ionicons name={Platform.OS === 'web' ? 'copy-outline' : 'share-outline'} size={18} color="#fff" />
-                <Text style={s.primaryBtnText}>{Platform.OS === 'web' ? 'Adresi kopyala' : 'Adresi paylaş'}</Text>
-              </TouchableOpacity>
-            </View>
-
-            <Text style={s.section}>2. Asistanınıza ekleyin</Text>
-            {GUIDES.map((g) => (
-              <View key={g.key} style={s.card}>
-                <TouchableOpacity style={s.guideHead} onPress={() => setOpen(open === g.key ? '' : g.key)} testID={`mcp-guide-${g.key}`}>
-                  <Text style={s.cardTitle}>{g.title}</Text>
-                  <Ionicons name={open === g.key ? 'chevron-up' : 'chevron-down'} size={18} color={theme.colors.textMuted} />
-                </TouchableOpacity>
-                {open === g.key ? (
-                  <View style={{ gap: 8, marginTop: 8 }}>
-                    <Text style={s.muted}>{g.note}</Text>
-                    {g.key === 'claude' ? <ClaudeSteps url={info.url} /> : null}
-                    {g.steps.map((step, i) => (
-                      <View key={step} style={s.stepRow}>
-                        <Text style={s.stepNo}>{i + 1}</Text>
-                        <Text style={s.stepText}>{step}</Text>
-                      </View>
+            <View style={[s.card, s.hero]}>
+              {connected ? (
+                <>
+                  <View style={s.okIcon}><Ionicons name="checkmark" size={30} color="#fff" /></View>
+                  <Text style={s.heroTitle} testID="mcp-connected">Bağlandı</Text>
+                  <Text style={s.heroText}>Claude’da yeni sohbet açın, aşağıdaki örneklerden birini yapıştırın.</Text>
+                  <TouchableOpacity style={s.bigBtn} onPress={() => Linking.openURL('https://claude.ai/new')} testID="mcp-open-claude">
+                    <Text style={s.bigBtnText}>Claude’u aç</Text>
+                  </TouchableOpacity>
+                </>
+              ) : (
+                <>
+                  <TouchableOpacity style={s.bigBtn} onPress={connectClaude} testID="mcp-connect-claude">
+                    <Ionicons name="link" size={20} color="#fff" />
+                    <Text style={s.bigBtnText}>Claude’a bağla</Text>
+                  </TouchableOpacity>
+                  <Text style={s.heroText}>Claude açılır, bilgiler hazır dolu gelir. Sırayla:</Text>
+                  <View style={s.pills}>
+                    {['Ekle', 'Bağlan', 'İzin ver'].map((x, i) => (
+                      <React.Fragment key={x}>
+                        {i ? <Ionicons name="arrow-forward" size={15} color={theme.colors.textMuted} /> : null}
+                        <Text style={s.pill}>{x}</Text>
+                      </React.Fragment>
                     ))}
                   </View>
-                ) : null}
-              </View>
-            ))}
-            <Text style={s.muted}>
-              Menü adları zamanla değişebilir. Ücret ve plan koşulları ilgili asistanın kendi şirketine aittir.
-            </Text>
+                  {waiting ? (
+                    <View style={s.waitRow}><ActivityIndicator size="small" color={theme.colors.primary} /><Text style={s.muted}>Bağlantı bekleniyor…</Text></View>
+                  ) : (
+                    <Text style={s.muted}>{Platform.OS === 'web' ? 'Bir kez yapılır. Ücretsiz Claude hesabı da olur.' : 'Bir kez yapılır. Bilgisayardan yapmanız daha kolaydır.'}</Text>
+                  )}
+                </>
+              )}
+            </View>
 
-            <Text style={s.section}>3. Deneyin</Text>
+            <Text style={s.section}>Örnek istekler</Text>
             <View style={s.card}>
-              {[...(activeCompany?.tasarim3dPaketi ? DRAW_EXAMPLES : []), ...EXAMPLES].map((e, i) => (
+              {(activeCompany?.tasarim3dPaketi ? DRAW_EXAMPLES : EXAMPLES).map((e, i) => (
                 <View key={e} style={s.exampleRow}>
                   <Text style={[s.example, { flex: 1 }]} selectable>“{e}”</Text>
                   <CopyButton text={e} testID={`copy-example-${i}`} />
                 </View>
               ))}
-              <Text style={s.muted}>Kaydetmeden önce asistanın gösterdiği özeti kontrol edin.</Text>
             </View>
 
-            <Text style={s.section}>Açık bağlantılar</Text>
-            {info.connections.length === 0 ? <Text style={s.muted}>Henüz bağlı asistan yok.</Text> : null}
+            {connected ? <Text style={s.section}>Açık bağlantılar</Text> : null}
             {info.connections.map((c) => (
               <View key={c.id} style={[s.card, s.connRow]}>
                 <View style={{ flex: 1 }}>
@@ -200,6 +210,43 @@ export default function AiBaglantiScreen() {
                 </TouchableOpacity>
               </View>
             ))}
+
+            <TouchableOpacity style={s.otherRow} onPress={() => setOther(!other)} testID="mcp-other" accessibilityRole="button">
+              <Text style={s.otherText}>ChatGPT veya Gemini kullanıyorum</Text>
+              <Ionicons name={other ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textMuted} />
+            </TouchableOpacity>
+            {other ? (
+              <>
+                <View style={s.card}>
+                  <Text style={s.cardTitle}>Bağlantı adresiniz</Text>
+                  <Text style={s.url} selectable testID="mcp-url">{info.url}</Text>
+                  <TouchableOpacity style={s.primaryBtn} onPress={copy} testID="mcp-copy">
+                    <Ionicons name={Platform.OS === 'web' ? 'copy-outline' : 'share-outline'} size={18} color="#fff" />
+                    <Text style={s.primaryBtnText}>{Platform.OS === 'web' ? 'Adresi kopyala' : 'Adresi paylaş'}</Text>
+                  </TouchableOpacity>
+                </View>
+                {GUIDES.map((g) => (
+                  <View key={g.key} style={s.card}>
+                    <TouchableOpacity style={s.guideHead} onPress={() => setOpen(open === g.key ? '' : g.key)} testID={`mcp-guide-${g.key}`}>
+                      <Text style={s.cardTitle}>{g.title}</Text>
+                      <Ionicons name={open === g.key ? 'chevron-up' : 'chevron-down'} size={18} color={theme.colors.textMuted} />
+                    </TouchableOpacity>
+                    {open === g.key ? (
+                      <View style={{ gap: 8, marginTop: 8 }}>
+                        <Text style={s.muted}>{g.note}</Text>
+                        {g.steps.map((step, i) => (
+                          <View key={step} style={s.stepRow}>
+                            <Text style={s.stepNo}>{i + 1}</Text>
+                            <Text style={s.stepText}>{step}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    ) : null}
+                  </View>
+                ))}
+              </>
+            ) : null}
+            <Text style={s.muted}>Asistan silme ve düzenleme yapamaz. Kullanım kendi asistan hesabınızın hakkından düşer.</Text>
           </>
         )}
       </ScrollView>
@@ -216,7 +263,24 @@ const s = themedStyles(() => StyleSheet.create({
   headerBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '800', color: theme.colors.text },
   body: { padding: 16, gap: 10, paddingBottom: 48, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  lead: { fontSize: 14.5, lineHeight: 21, color: theme.colors.text },
+  lead: { fontSize: 18, lineHeight: 25, fontWeight: '800', color: theme.colors.text, textAlign: 'center', marginVertical: 6 },
+  hero: { alignItems: 'center', gap: 12, paddingVertical: 22 },
+  heroTitle: { fontSize: 20, fontWeight: '800', color: theme.colors.text },
+  heroText: { fontSize: 14, lineHeight: 20, color: theme.colors.text, textAlign: 'center' },
+  okIcon: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' },
+  bigBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, alignSelf: 'stretch', maxWidth: 420, width: '100%', marginHorizontal: 'auto',
+    backgroundColor: theme.colors.primary, borderRadius: 14, paddingVertical: 17,
+  },
+  bigBtnText: { color: '#fff', fontWeight: '800', fontSize: 17 },
+  pills: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap' },
+  pill: {
+    fontSize: 13.5, fontWeight: '800', color: theme.colors.primary, borderWidth: 1, borderColor: theme.colors.primary,
+    borderRadius: 9, paddingHorizontal: 12, paddingVertical: 6, overflow: 'hidden',
+  },
+  waitRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  otherRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, marginTop: 6 },
+  otherText: { fontSize: 13.5, fontWeight: '700', color: theme.colors.textMuted },
   section: { fontSize: 14, fontWeight: '800', color: theme.colors.text, marginTop: 10 },
   card: { backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.line, borderRadius: 14, padding: 14, gap: 8 },
   cardTitle: { fontSize: 14.5, fontWeight: '800', color: theme.colors.text },

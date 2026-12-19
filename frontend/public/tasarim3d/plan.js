@@ -36,17 +36,74 @@ const cm = (v) => Math.round(v * 100);
 const kis = (s, n) => Math.min(n, Math.max(-n, s));
 const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 
-/** api: { spec(), kaydet(yeniSpec, secim), sec(secim), bildir(metin), dikmeler() } */
+// ---------- AutoCAD gibi ölçü yazma: "600x400x250", "6m x 4m", "6000mm", "+50", "x450" ----------
+// Birim yazılmazsa: 30'dan küçük = metre, 1000 ve üstü = mm, arası = cm. "+50" gibi göreli değerde birimsiz = cm.
+// alanlar: [[anahtar, ad, en küçük, en büyük], ...] (metre); mevcut: { anahtar: değer }
+export function olcuCoz(metin, alanlar, mevcut) {
+  const p = metin.toLocaleLowerCase('tr').replace(/\s+/g, '').split(/[x×*]/);
+  if (!metin.trim()) return { hata: 'Ölçü yazın' };
+  if (p.length > alanlar.length) return { hata: `En çok ${alanlar.length} ölçü: ${alanlar.map((a) => a[1].toLocaleLowerCase('tr')).join(' × ')}` };
+  const deg = {};
+  for (let i = 0; i < p.length; i++) {
+    const [k, ad, a, b] = alanlar[i], t = p[i];
+    if (!t) continue; // boş bırakılan ölçü değişmez
+    const m = t.match(/^([+-])?(\d+(?:[.,]\d+)?)(mm|cm|m)?$/);
+    if (!m) return { hata: `"${t}" okunamadı` };
+    let v = +m[2].replace(',', '.');
+    const br = m[3] || (m[1] ? 'cm' : v < 30 ? 'm' : v >= 1000 ? 'mm' : 'cm');
+    v = br === 'mm' ? v / 1000 : br === 'cm' ? v / 100 : v;
+    if (m[1]) v = mevcut[k] + (m[1] === '-' ? -v : v);
+    v = Math.round(v * 1000) / 1000;
+    if (v < a || v > b) return { hata: `${ad} ${String(a).replace('.', ',')}–${String(b).replace('.', ',')} m arasında olmalı (yazılan ${String(v).replace('.', ',')} m)` };
+    deg[k] = v;
+  }
+  const sy = (v) => v.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+  return { deg, yazi: alanlar.map(([k, ad]) => `${ad} ${sy(deg[k] ?? mevcut[k])} m`).join(' · ') };
+}
+// Telefon klavyesinde "×" olmadığı için kendi tuş takımımız. Fiziksel klavyeyle de yazılır.
+function tusTakimi(kap, { baslik, metin, alanlar, mevcut, uygula }) {
+  document.querySelector('.tusTakimi')?.remove();
+  const t = el('div', 'tusTakimi'), ekran = el('div', 'ekran'), ust = el('span', 'eUst', baslik), b = el('b'), alt = el('span', 'eAlt');
+  ekran.append(ust, b, alt); t.setAttribute('role', 'dialog'); t.setAttribute('aria-label', baslik);
+  let yazi = metin, ilk = true; // ilk tuş eski değeri siler (yeni ölçü yazılıyor varsayılır)
+  const yaz = () => { const r = olcuCoz(yazi, alanlar, mevcut); b.textContent = yazi.replace(/x/g, ' × ') || ' '; alt.textContent = r.hata || r.yazi; alt.classList.toggle('hata', !!r.hata); return r; };
+  const kapat = () => { t.remove(); removeEventListener('keydown', klavye, true); };
+  const tamam = () => { const r = yaz(); if (r.hata) return; kapat(); uygula(r.deg); };
+  const bas = (k) => {
+    if (k === 'Tamam') return tamam();
+    if (k === 'İptal') return kapat();
+    if (k === 'Temizle') yazi = '';
+    else if (k === '⌫') yazi = ilk ? '' : yazi.slice(0, -1);
+    else { if (ilk) yazi = ''; yazi += k === '×' ? 'x' : k; }
+    ilk = false; yaz();
+  };
+  const tuslar = el('div', 'tuslar');
+  for (const k of ['7', '8', '9', '⌫', '4', '5', '6', '×', '1', '2', '3', '+', ',', '0', 'm', 'cm', 'Temizle', 'mm', 'İptal', 'Tamam']) {
+    const d = el('button', k === 'Tamam' ? 'tamam' : k.length > 2 ? 'yazi' : '', k); d.type = 'button';
+    d.onpointerdown = (e) => { e.preventDefault(); e.stopPropagation(); }; d.onclick = () => bas(k); tuslar.append(d);
+  }
+  function klavye(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key, m = { Enter: 'Tamam', Escape: 'İptal', Backspace: '⌫', '*': '×', x: '×', X: '×', '.': ',' }[k] || k;
+    if (/^[0-9,+\-mc]$/.test(m) || ['Tamam', 'İptal', '⌫', '×'].includes(m)) { e.preventDefault(); e.stopPropagation(); bas(m === 'c' ? 'c' : m); }
+  }
+  addEventListener('keydown', klavye, true);
+  t.append(ekran, tuslar); t.onpointerdown = (e) => e.stopPropagation(); document.body.append(t); yaz();
+}
+
+/** api: { spec(), kaydet(yeniSpec, secim), sec(secim), bildir(metin), dikmeler(), geriAl(), yinele() } */
 export function planKur(kap, api) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'planSvg');
   const ust = el('div', 'planUst'), alt = el('div', 'planObjeler'), ipucu = el('p', 'planIpucu');
-  kap.append(svg, ust, alt, ipucu);
+  const secBar = el('div', 'planSecim'), secAlt = el('div', 'planSecimAlt');
+  kap.append(svg, ust, alt, ipucu, secAlt, secBar);
   svg.addEventListener('pointerdown', () => ipucu.classList.add('gizli'));
 
   let gor = { cx: 300, cz: 300, sc: 40 }, ilk = true;
   let arac = 'sec', objeTip = 'masa', miknatis = true, secim = null;
   let taslak = null, sur = null, rehber = [], hatali = false;
+  let pano = null, acikPanel = null, adimCm = 10, adet = 1; // seçim çubuğu durumu
   const W = () => kap.clientWidth, H = () => kap.clientHeight;
   const X = (x) => gor.cx - x * gor.sc, Y = (z) => gor.cz - z * gor.sc;
   const dunya = (e) => { const r = svg.getBoundingClientRect(); return [(gor.cx - (e.clientX - r.left)) / gor.sc, (gor.cz - (e.clientY - r.top)) / gor.sc]; };
@@ -257,12 +314,153 @@ export function planKur(kap, api) {
     alt.hidden = arac !== 'obje';
     if (arac === 'obje') alt.replaceChildren(...Object.entries(OBJELER).map(([k, v]) => { const d = el('button', '', v.ad); d.setAttribute('aria-pressed', objeTip === k); d.onclick = () => { objeTip = k; guncelle(); }; return d; }));
     ipucu.textContent = IPUCU[arac]; ipucu.classList.remove('gizli');
+    secimCubugu();
   }
   function genisAyarla(v) {
     uygEl()?.classList.toggle('genis', v); araclar();
     requestAnimationFrame(() => requestAnimationFrame(sigdir));
   }
   function guncelle() { araclar(); ciz(); kap.dataset.arac = arac; }
+
+  // ---------- seçim çubuğu: ölçü yaz, çoğalt, kopyala / yapıştır, oklarla kaydır ----------
+  const MOD_ALAN = [['en', 'En', 0.5, 40], ['derinlik', 'Derinlik', 0.5, 20], ['h', 'Yükseklik', 1.8, 8]];
+  const BINA_ALAN = [['en', 'En', 1, 200], ['derinlik', 'Derinlik', 1, 200], ['h', 'Yükseklik', 2, 60]];
+  const MOD_ALANLAR = ['en', 'derinlik', 'h1', 'h2', 'cati', 'ortu', 'yon', 'cephe', 'pah', 'tavanZip'];
+  const modKopya = (v) => { const o = {}; for (const k of MOD_ALANLAR) if (v[k] !== undefined) o[k] = structuredClone(v[k]); return o; };
+  const sm = (v) => `${cm(v)}`;
+  // yön: ekranda sol/sağ/yukarı(arka)/aşağı(ön). Dünyada ekran solu = +x, ekran üstü = +z.
+  const YON = { sol: [1, 0, '◀', 'Sola'], sag: [-1, 0, '▶', 'Sağa'], arka: [0, 1, '▲', 'Arkaya'], on: [0, -1, '▼', 'Öne'] };
+  function yanina(r, yon, en, d, k = 1) { // r dikdörtgeninin yanına (en × d) koy; k. kopya
+    const [ux, uz] = YON[yon];
+    return { x: ux > 0 ? r.x + r.en + (k - 1) * en : ux < 0 ? r.x - k * en : r.x, z: uz > 0 ? r.z + r.derinlik + (k - 1) * d : uz < 0 ? r.z - k * d : r.z };
+  }
+  function secRect(s) {
+    if (!secim) return null;
+    if (secim.tur === 'modul') return moduller(s)[secim.i];
+    if (secim.tur === 'bina') return s.binalar[secim.i];
+    return null;
+  }
+  function ekle(s, tur, v, x, z) { // modül ya da bina ekler, yeni seçimi döndürür
+    if (tur === 'bina') { s.binalar.push({ ...v, x, z }); return { tur: 'bina', i: s.binalar.length - 1 }; }
+    if (s.ekler.length >= 15) return null;
+    s.ekler.push({ ...modKopya(v), x, z, bag: 'sol', ana: 0, hiza: 'bas', kay: 0 });
+    return { tur: 'modul', i: s.ekler.length };
+  }
+  function cogalt(yon, n) {
+    const s = mutlak(structuredClone(api.spec())), r = secRect(s); if (!r) return;
+    const tur = secim.tur, v = tur === 'modul' ? modulVeri(s, secim.i) : s.binalar[secim.i];
+    let son = null;
+    for (let k = 1; k <= n; k++) {
+      const p = yanina(r, yon, r.en, r.derinlik, k);
+      son = ekle(s, tur, tur === 'bina' ? { en: r.en, derinlik: r.derinlik, h: v.h } : v, p.x, p.z);
+      if (!son) { api.bildir('En çok 16 modül olabilir.'); return; }
+    }
+    if (ustuste(s)) { api.bildir('Bu yönde yer yok: başka bir modülle çakışıyor. Başka yön seçin.'); return; }
+    secim = son; api.kaydet(s, secim); api.bildir(n > 1 ? `${n} kopya eklendi` : 'Kopya eklendi');
+  }
+  function bosYereKoy(s, tur, v, en, d, r) { // r'nin yanında ilk boş yere (sağ, sol, arka, ön)
+    for (const yon of ['sag', 'sol', 'arka', 'on']) {
+      const t = structuredClone(s), p = yanina(r, yon, en, d), yeni = ekle(t, tur, v, p.x, p.z);
+      if (yeni && !ustuste(t)) return { s: t, secim: yeni };
+    }
+    return null;
+  }
+  function kopyala() {
+    const s = api.spec(), r = secRect(s); if (!r) return;
+    pano = secim.tur === 'modul' ? { tur: 'modul', v: modKopya(modulVeri(s, secim.i)) } : { tur: 'bina', v: { en: r.en, derinlik: r.derinlik, h: s.binalar[secim.i].h } };
+    api.bildir(`Kopyalandı: ${sm(pano.v.en)} × ${sm(pano.v.derinlik)} cm`, 1800); guncelle();
+  }
+  function yapistir() {
+    if (!pano) return;
+    const s = mutlak(structuredClone(api.spec())), r = secRect(s) || moduller(s)[0];
+    const yer = bosYereKoy(s, pano.tur, pano.v, pano.v.en, pano.v.derinlik, r);
+    if (!yer) { api.bildir('Yanında boş yer yok. Önce başka bir modül seçin.'); return; }
+    secim = yer.secim; api.kaydet(yer.s, secim); api.bildir('Yapıştırıldı', 1500);
+  }
+  function kaydirSecili(ux, uz) { // ekranda ok yönünde adımCm kadar
+    if (!secim) return;
+    const dx = (ux * adimCm) / 100, dz = (uz * adimCm) / 100;
+    degis((s) => {
+      const { tur, i } = secim;
+      if (tur === 'modul') { const m = moduller(s)[i]; dikdortgen(s, i, m.x + dx, m.z + dz, m.en, m.derinlik, { ...gor }); }
+      else if (tur === 'bina') { s.binalar[i].x += dx; s.binalar[i].z += dz; }
+      else if (tur === 'duvar') { const d = s.duvarlar[i]; d.x1 += dx; d.x2 += dx; d.z1 += dz; d.z2 += dz; }
+      else if (tur === 'obje') { s.objeler[i].x += dx; s.objeler[i].z += dz; }
+    });
+  }
+  function olcuYazSecili() {
+    const s = api.spec(), r = secRect(s); if (!r) return;
+    const tur = secim.tur, i = secim.i, v = tur === 'modul' ? modulVeri(s, i) : s.binalar[i];
+    const mevcut = { en: r.en, derinlik: r.derinlik, h: tur === 'modul' ? v.h1 : v.h };
+    tusTakimi(kap, {
+      baslik: `${tur === 'modul' ? (i ? `Modül ${i + 1}` : 'Ana modül') : 'Bina'} · en × derinlik × yükseklik`,
+      metin: `${sm(r.en)}x${sm(r.derinlik)}x${sm(mevcut.h)}`, alanlar: tur === 'modul' ? MOD_ALAN : BINA_ALAN, mevcut,
+      uygula: (d) => degis((n) => {
+        if (tur === 'modul') {
+          const m = moduller(n)[i], mv = modulVeri(n, i);
+          dikdortgen(n, i, m.x, m.z, d.en ?? m.en, d.derinlik ?? m.derinlik);
+          if (d.h !== undefined) { const fark = d.h - mv.h1; mv.h1 = d.h; mv.h2 = Math.max(d.h, mv.h2 + fark); }
+        } else Object.assign(n.binalar[i], { en: d.en ?? r.en, derinlik: d.derinlik ?? r.derinlik, h: d.h ?? mevcut.h });
+      }),
+    });
+  }
+  function olcuyleCiz() { // seçili araçla (modül / bina) ölçü yazarak yeni öğe
+    const s = api.spec(), tur = arac === 'bina' ? 'bina' : 'modul', ref = (secim?.tur === 'modul' && moduller(s)[secim.i]) || moduller(s)[0];
+    const refV = secim?.tur === 'modul' ? modulVeri(s, secim.i) : s;
+    const mevcut = tur === 'bina' ? { en: 10, derinlik: 8, h: 6 } : { en: ref.en, derinlik: ref.derinlik, h: refV.h1 };
+    tusTakimi(kap, {
+      baslik: `Yeni ${tur === 'bina' ? 'bina' : 'modül'} · en × derinlik × yükseklik`,
+      metin: `${sm(mevcut.en)}x${sm(mevcut.derinlik)}x${sm(mevcut.h)}`, alanlar: tur === 'bina' ? BINA_ALAN : MOD_ALAN, mevcut,
+      uygula: (d) => {
+        const n = mutlak(structuredClone(api.spec())), en = d.en ?? mevcut.en, de = d.derinlik ?? mevcut.derinlik, h = d.h ?? mevcut.h;
+        let yer;
+        if (tur === 'bina') { // binayı yapının arkasına koy
+          const L = moduller(n), z = Math.max(...L.map((m) => m.z + m.derinlik)), x = Math.min(...L.map((m) => m.x));
+          n.binalar.push({ x, z, en, derinlik: de, h }); yer = { s: n, secim: { tur: 'bina', i: n.binalar.length - 1 } };
+        } else {
+          const duz = refV.cati === 'duz' || ['lamel', 'kumas', 'panel', 'kompozit'].includes(refV.ortu || n.ortu);
+          const v = { ...modKopya(refV), en, derinlik: de, h1: h, h2: duz ? h : Math.max(h, refV.h2 + (h - refV.h1)), cephe: { on: 'bos', arka: 'bos', sol: 'bos', sag: 'bos' } };
+          delete v.pah; yer = bosYereKoy(n, 'modul', v, en, de, ref);
+        }
+        if (!yer) { api.bildir('Seçili modülün yanında yer yok. Başka modül seçin ya da sürükleyerek çizin.'); return; }
+        arac = 'sec'; secim = yer.secim; api.kaydet(yer.s, secim); api.sec(secim); guncelle();
+      },
+    });
+  }
+  function secimCubugu() {
+    const b = (yazi, fn, ad, sinif = '') => { const d = el('button', sinif, yazi); d.type = 'button'; d.onclick = fn; if (ad) { d.title = ad; d.setAttribute('aria-label', ad); } return d; };
+    const cizimAraci = arac === 'modul' || arac === 'bina';
+    const kutu = secim && (secim.tur === 'modul' || secim.tur === 'bina');
+    if (!cizimAraci && !secim && !pano) { secBar.hidden = secAlt.hidden = true; return; }
+    const c = [];
+    if (cizimAraci) c.push(b('✎ Ölçü yazarak ekle', olcuyleCiz, `Ölçü yazarak yeni ${arac === 'bina' ? 'bina' : 'modül'} ekle`, 'ana'));
+    else {
+      if (kutu) c.push(b('Ölçü', olcuYazSecili, 'En, derinlik ve yükseklik yaz', 'ana'));
+      if (secim) c.push(b('✥ Kaydır', () => { acikPanel = acikPanel === 'kay' ? null : 'kay'; secimCubugu(); }, 'Oklarla kaydır', acikPanel === 'kay' ? 'acik' : ''));
+      if (kutu) c.push(b('⧉ Çoğalt', () => { acikPanel = acikPanel === 'cog' ? null : 'cog'; secimCubugu(); }, 'Aynısından yanına ekle', acikPanel === 'cog' ? 'acik' : ''));
+      if (kutu) c.push(b('Kopyala', kopyala, 'Kopyala (Ctrl+C)'));
+      if (pano) c.push(b('Yapıştır', yapistir, 'Yapıştır (Ctrl+V)'));
+    }
+    secBar.replaceChildren(...c); secBar.hidden = false;
+    if (!secim || cizimAraci || !acikPanel || (acikPanel === 'cog' && !kutu)) { secAlt.hidden = true; return; }
+    const adimlar = el('div', 'adimlar'), oklar = el('div', 'oklar');
+    if (acikPanel === 'kay') {
+      for (const n of [1, 5, 10, 50]) { const d = b(`${n} cm`, () => { adimCm = n; secimCubugu(); }, `Adım ${n} cm`); d.setAttribute('aria-pressed', adimCm === n); adimlar.append(d); }
+      for (const k of ['sol', 'on', 'arka', 'sag']) {
+        const [ux, uz, ok, ad] = YON[k], d = b(`${ok}`, null, `${adimCm} cm ${ad.toLocaleLowerCase('tr')} kaydır`, 'ok ' + k);
+        let t = null; const dur = () => { clearTimeout(t); clearInterval(t); t = null; };
+        d.onpointerdown = (e) => { e.preventDefault(); dur(); kaydirSecili(ux, uz); t = setTimeout(() => { t = setInterval(() => kaydirSecili(ux, uz), 120); }, 400); addEventListener('pointerup', dur, { once: true }); addEventListener('pointercancel', dur, { once: true }); };
+        d.onclick = (e) => { if (e.detail === 0) kaydirSecili(ux, uz); };
+        oklar.append(d);
+      }
+      secAlt.replaceChildren(oklar, adimlar);
+    } else {
+      for (const n of [1, 2, 3, 4]) { const d = b(`×${n}`, () => { adet = n; secimCubugu(); }, `${n} kopya`); d.setAttribute('aria-pressed', adet === n); adimlar.append(d); }
+      for (const k of ['sol', 'on', 'arka', 'sag']) { const [, , ok, ad] = YON[k]; oklar.append(b(ok, () => cogalt(k, adet), `${ad} ${adet} kopya`, 'ok ' + k)); }
+      secAlt.replaceChildren(oklar, adimlar);
+    }
+    secAlt.hidden = false;
+  }
 
   // ---------- değişiklik ----------
   function degis(fn, yeniSecim = secim) {
@@ -453,6 +651,15 @@ export function planKur(kap, api) {
 
   addEventListener('keydown', (e) => {
     if (kap.hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
+    if (document.querySelector('.tusTakimi')) return;
+    const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    if (ctrl && k === 'z') { e.preventDefault(); e.shiftKey ? api.yinele?.() : api.geriAl?.(); return; }
+    if (ctrl && k === 'y') { e.preventDefault(); api.yinele?.(); return; }
+    if (ctrl && k === 'c' && secRect(api.spec())) { e.preventDefault(); kopyala(); return; }
+    if (ctrl && k === 'v' && pano) { e.preventDefault(); yapistir(); return; }
+    if (ctrl && k === 'd' && secRect(api.spec())) { e.preventDefault(); cogalt('sag', 1); return; }
+    const ok = { ArrowLeft: 'sol', ArrowRight: 'sag', ArrowUp: 'arka', ArrowDown: 'on' }[e.key];
+    if (ok && secim) { e.preventDefault(); const eski = adimCm; adimCm = e.shiftKey ? 50 : e.altKey ? 1 : 10; kaydirSecili(YON[ok][0], YON[ok][1]); adimCm = eski; return; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && secim) { e.preventDefault(); silSecili(); }
     if (e.key === 'Escape') { if (genisMi()) { genisAyarla(false); return; } arac = 'sec'; secimYap(null); guncelle(); }
   });

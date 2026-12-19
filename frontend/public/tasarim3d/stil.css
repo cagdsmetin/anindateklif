@@ -334,3 +334,32 @@ input[type=range],progress{accent-color:var(--metin)}
   .planUst .planGrup button{width:44px;min-height:44px}.planUst .planGrup button.ikon{width:40px;min-height:40px}
   .planObjeler{left:66px;right:10px;top:62px}
 }
+
+/* ---------- plan: seçim çubuğu (ölçü yaz, kaydır, çoğalt, kopyala/yapıştır) ---------- */
+#cizimPanel .alt{grid-template-columns:auto auto 1fr}
+.planSecim,.planSecimAlt{position:absolute;left:80px;right:10px;display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;pointer-events:none;z-index:2}
+.planSecim::-webkit-scrollbar,.planSecimAlt::-webkit-scrollbar{display:none}
+.planSecim[hidden],.planSecimAlt[hidden]{display:none}
+.planSecim{bottom:64px}
+.planSecimAlt{bottom:114px;gap:6px 10px;flex-wrap:wrap;width:max-content;max-width:calc(100% - 90px);background:rgba(16,9,4,.9);border:1px solid var(--cizgi);border-radius:16px;padding:6px;pointer-events:auto;overflow:visible}
+.planSecim button{pointer-events:auto;min-height:42px;padding:0 14px;border-radius:var(--hap);background:rgba(16,9,4,.9);font-size:12px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;color:var(--metin2)}
+.planSecim button.ana{background:var(--metin);color:var(--ters);border-color:var(--metin)}
+.planSecim button.acik{background:var(--kabuk);border-color:var(--metin);color:var(--metin)}
+.planSecimAlt .adimlar{display:flex;gap:4px}
+.planSecimAlt .adimlar button{min-height:36px;padding:0 10px;border-radius:var(--hap);font-size:12.5px}
+.planSecimAlt .oklar{display:flex;gap:4px}
+.planSecimAlt .oklar button{min-height:42px;width:46px;padding:0;font-size:17px;border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+.planSecimAlt .oklar button:active{background:var(--kabuk)}
+@media (max-width:600px){.planSecim,.planSecimAlt{left:10px}.planSecimAlt{max-width:calc(100% - 20px)}}
+/* ölçü tuş takımı: ekranın altında sabit sayfa */
+.tusTakimi{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;gap:10px;background:var(--bg);border-top:1px solid var(--cizgi2);border-radius:18px 18px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px #000a}
+@media (min-width:700px){.tusTakimi{left:auto;right:16px;bottom:16px;width:380px;border:1px solid var(--cizgi2);border-radius:18px}}
+.tusTakimi .ekran{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--metin);border-radius:12px;background:var(--yuzey)}
+.tusTakimi .eUst{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soluk)}
+.tusTakimi .ekran b{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;min-height:32px;overflow-wrap:anywhere}
+.tusTakimi .eAlt{font-size:12.5px;color:var(--metin2)}
+.tusTakimi .hata{color:var(--sil)!important}
+.tusTakimi .tuslar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tusTakimi .tuslar button{min-height:50px;font-size:21px;font-weight:500;background:var(--yuzey);border-color:var(--cizgi);touch-action:manipulation}
+.tusTakimi .tuslar button.yazi{font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.tusTakimi .tuslar button.tamam{background:var(--metin);color:var(--ters);border-color:var(--metin);font-size:14px;letter-spacing:.04em;text-transform:uppercase}

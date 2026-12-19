@@ -278,7 +278,7 @@ function arayuz() {
 
 // ---------- adımlar: 1 çizim, 2 fotoğraf, 3 teklif ----------
 let adim = 1, bolum = 'sistem', yuz = 'on';
-const gecmis = []; // geri al
+const gecmis = [], ileri = []; // geri al / yinele
 const imza = () => JSON.stringify({ ...spec, ad: '', musteri: '', cam: '' });
 const gecerli = () => (sonRender?.imza === imza() ? sonRender : null); // tasarım değiştiyse eski render kullanılmaz
 function adimGit(n) {
@@ -370,12 +370,13 @@ function modulSil(k) {
 function degisti(fn) {
   const once = structuredClone(spec); fn(); spec = normalize(spec);
   if (cakisir(spec)) { spec = once; bildir('Modüller üst üste biniyor. Ölçüyü küçültün ya da hizayı değiştirin.'); cizimKur(); return; }
-  if (JSON.stringify(once) !== JSON.stringify(spec)) { gecmis.push(once); if (gecmis.length > 40) gecmis.shift(); }
+  if (JSON.stringify(once) !== JSON.stringify(spec)) { gecmis.push(once); ileri.length = 0; if (gecmis.length > 40) gecmis.shift(); }
   if (mi > spec.ekler.length) mi = 0;
   const boyutlu = JSON.stringify(kapsam(once)) !== JSON.stringify(kapsam(spec)) || once.montaj !== spec.montaj;
   kur(); if (boyutlu) git(gorunum === 'arka' && spec.montaj === 'duvar' ? '3d' : gorunum); cizimKur();
 }
-function geriAl() { const s = gecmis.pop(); if (!s) return; spec = s; if (mi > spec.ekler.length) mi = 0; kur(); git(gorunum === 'arka' && spec.montaj === 'duvar' ? '3d' : gorunum); cizimKur(); }
+function yinele() { const s = ileri.pop(); if (!s) return; gecmis.push(spec); spec = s; if (mi > spec.ekler.length) mi = 0; kur(); git(gorunum === 'arka' && spec.montaj === 'duvar' ? '3d' : gorunum); cizimKur(); }
+function geriAl() { const s = gecmis.pop(); if (!s) return; ileri.push(spec); spec = s; if (mi > spec.ekler.length) mi = 0; kur(); git(gorunum === 'arka' && spec.montaj === 'duvar' ? '3d' : gorunum); cizimKur(); }
 let ralAra = '';
 function cizimKur() {
   const odak = document.activeElement?.dataset?.k;
@@ -512,7 +513,7 @@ function cizimKur() {
     bol('sistem', 'Sistem', sistemler), bol('yerlesim', 'Plan ve yerleşim', ...yerlesim), bol('olcu', 'Ölçü', ...olcu),
     bol('cephe', 'Cepheler', ...cephe), bol('renk', 'Renk, cam ve ışık', ...renk));
   if (acikTum || ralAra) document.querySelector('.ralTum').open = true;
-  $('#btnGeri').disabled = !gecmis.length;
+  $('#btnGeri').disabled = !gecmis.length; $('#btnIleri').disabled = !ileri.length;
   if (odak) document.querySelector(`#bolumler [data-k="${CSS.escape(odak)}"]`)?.focus({ preventScroll: true });
 }
 // seçilen cepheyi (ya da modülü) modelde kısa süre boyar
@@ -903,7 +904,7 @@ function ekle() {
 const fotoSec = () => (RN ? gonder({ type: 'fotoSec' }) : $('#dosya').click());
 window.tasarimFoto = async (u) => { try { fotoAc(await (await fetch(u)).blob()); } catch { bildir('Fotoğraf açılamadı'); } };
 const ISLER = {
-  adim1: () => adimGit(1), adim2: () => adimGit(2), adim3: () => adimGit(3), geriAl, renderAc,
+  adim1: () => adimGit(1), adim2: () => adimGit(2), adim3: () => adimGit(3), geriAl, yinele, renderAc,
   foto: fotoSec, fotoDegis: fotoSec, fotoAl: fotoRender,
   fotoDondur: () => { foto.kose.push(foto.kose.shift()); const [x, , z] = foto.kam; foto.kam[0] = spec.en - z; foto.kam[2] = x; fotoCoz(); koseCiz(); },
   fotoYer: () => fotoArac('yer'), yer90: () => { yerDondur(Math.PI / 2); yerGuncelle(); }, fotoKose: () => fotoArac('kose'), fotoMaske: () => fotoArac('maske'), fotoIsik: () => fotoArac('isik'),
@@ -926,7 +927,7 @@ for (const k of ['#gunes', '#gunesY', '#isik', '#ton']) $(k).oninput = () => { g
 $('#dKayit').addEventListener('cancel', (e) => { e.preventDefault(); iptal = true; });
 
 window.tasarimBasla = (v) => {
-  adimGit(1); sonFoto = null; sonRender = null; gecmis.length = 0; mi = 0;
+  adimGit(1); sonFoto = null; sonRender = null; gecmis.length = 0; ileri.length = 0; mi = 0;
   firma = v.firma || ''; logo = v.logo || '';
   if (v.spec?.sistem) spec = hazirSpec(v.spec.sistem, v.spec);
   if (v.musteri && !spec.musteri) spec.musteri = v.musteri;
@@ -942,6 +943,7 @@ editor = planKur($('#plan'), {
   sec: planSecildi,
   bildir,
   dikmeler: () => model?.bilgi?.dikmeler || [],
+  geriAl, yinele,
 });
 const yerel = ['localhost', '127.0.0.1'].includes(location.hostname);
 if (!gomulu && !yerel) {

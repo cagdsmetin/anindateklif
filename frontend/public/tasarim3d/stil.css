@@ -504,3 +504,83 @@ body.izle #kup { top: 130px; }
 #isaretBar button:disabled { opacity: .4; }
 @media (max-width:600px){ #isaretBar { top: auto; bottom: 70px; } }
 #isaretBar { top: 64px; }
+
+/* ---------- Stüdyo (giriş ekranı): 21st.dev "Workspace Bento Grid" tasarım dilinden uyarlandı ---------- */
+#hub { position: fixed; inset: 0; z-index: 30; overflow-y: auto; background: radial-gradient(120% 80% at 15% -10%, #2a1b10 0%, var(--bg) 55%); padding: clamp(18px, 4vw, 48px) clamp(14px, 4vw, 48px) 40px; --hk-bg: #140c06; --hk-cizgi: rgba(255,237,215,.10); --hk-golge: 0 -20px 80px -20px rgba(255,237,215,.10) inset; --hk-yuzey: rgba(42,27,16,.72); --hk-yuzey-cizgi: rgba(255,237,215,.09); --hk-yuzey-ust: rgba(255,237,215,.07); --hk-yika: rgba(255,237,215,.025); }
+#hub[hidden] { display: none; }
+body.hubAcik #uyg { visibility: hidden; }
+.hubUst { max-width: 1080px; margin: 0 auto 22px; }
+.hubFirma { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--soluk); }
+.hubUst h1 { margin: 6px 0 6px; font-size: clamp(26px, 3.4vw, 38px); letter-spacing: -.02em; font-weight: 650; color: var(--metin); }
+.hubUst p { margin: 0; max-width: 56ch; color: var(--soluk); font-size: 15px; }
+.hubIzgara { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 22rem; gap: 16px; }
+.hubKart { position: relative; overflow: hidden; border-radius: 14px; border: 1px solid var(--hk-cizgi); background: var(--hk-bg); box-shadow: var(--hk-golge); display: flex; flex-direction: column; justify-content: flex-end; }
+.hubKart.genis { grid-column: span 2; }
+.hubArka { position: absolute; inset: 0; overflow: hidden; }
+.hubYazi { position: relative; z-index: 2; pointer-events: none; padding: 24px; display: grid; gap: 4px; transition: transform .3s ease-out; background: linear-gradient(to top, var(--hk-bg) 55%, transparent); }
+.hubSimge { width: 46px; height: 46px; color: var(--soluk); transform-origin: left; transition: transform .3s ease-out; margin-bottom: 4px; }
+.hubSimge svg { width: 100%; height: 100%; }
+.hubYazi h3 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; color: var(--metin); }
+.hubYazi p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--soluk); max-width: 46ch; }
+.hubCta { position: absolute; left: 0; bottom: 0; z-index: 3; width: 100%; padding: 14px 24px; opacity: 0; transform: translateY(40px); pointer-events: none; transition: transform .3s ease-out, opacity .3s ease-out; }
+.hubCta button { min-height: 0; padding: 4px 2px; border: 0; background: none; color: #f3e3c7; font-size: 13px; font-weight: 600; display: inline-flex; gap: 8px; }
+.hubCta button:hover { background: none; text-decoration: underline; text-underline-offset: 4px; }
+.hubYika { position: absolute; inset: 0; pointer-events: none; background: var(--hk-yika); opacity: 0; transition: opacity .3s; }
+.hubKart:hover .hubYazi, .hubKart:focus-within .hubYazi { transform: translateY(-40px); }
+.hubKart:hover .hubSimge, .hubKart:focus-within .hubSimge { transform: scale(.75); }
+.hubKart:hover .hubCta, .hubKart:focus-within .hubCta { opacity: 1; transform: none; pointer-events: auto; }
+.hubKart:hover .hubYika { opacity: 1; }
+/* kart 1: kayan sistem şeridi */
+.hubSerit { position: absolute; inset: 28px 0 auto; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.hubIz { display: flex; gap: 12px; width: max-content; padding: 4px 8px; animation: hubKay 38s linear infinite; }
+.hubSerit:hover .hubIz { animation-play-state: paused; }
+@keyframes hubKay { to { transform: translateX(-50%); } }
+.hubSistem { width: 132px; height: 112px; min-height: 0; padding: 12px 10px; display: grid; justify-items: center; align-content: center; gap: 8px; border-radius: 10px; border: 1px solid var(--hk-yuzey-cizgi); background: var(--hk-yuzey); color: var(--metin2); font-size: 12px; font-weight: 500; white-space: normal; text-align: center; line-height: 1.25; transition: transform .3s, border-color .2s, background .2s; }
+.hubSistem:hover { transform: translateY(-3px) scale(1.03); border-color: #e8792b; background: var(--hk-yuzey-ust); }
+.hubSistem svg { width: 58px; height: 40px; }
+/* kart 2: komut paleti */
+.hubKomut { position: absolute; top: 24px; right: 28px; width: min(440px, calc(100% - 48px)); border-radius: 10px; border: 1px solid var(--hk-yuzey-cizgi); background: var(--hk-yuzey); overflow: hidden; transition: transform .3s ease-out; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.hubKart:hover .hubKomut { transform: translateY(-4px); }
+.hubAra { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--hk-yuzey-cizgi); color: var(--soluk); }
+.hubAra svg { width: 16px; height: 16px; flex: none; }
+.hubAra input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: var(--metin); font: inherit; font-size: 13px; }
+.hubListeBas { padding: 8px 14px 2px; font-size: 11px; font-weight: 600; color: var(--soluk); }
+#hubListe { list-style: none; margin: 0; padding: 4px 6px 8px; display: grid; gap: 2px; max-height: 172px; overflow: auto; }
+.hubSatir { width: 100%; min-height: 0; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--metin); font-size: 13px; font-weight: 500; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.hubSatir:hover, .hubSatir:focus-visible { background: var(--hk-yuzey-ust); }
+.hubBos { padding: 8px 10px; font-size: 12.5px; color: var(--soluk); white-space: normal; }
+/* kart 3: küre */
+#hubKure { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* kart 4: çevreler */
+.hubCevre { position: absolute; inset: 22px 18px auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; transition: transform .3s ease-out; }
+.hubKart:hover .hubCevre { transform: scale(1.03); }
+.hubCevreB { min-height: 0; height: 76px; padding: 8px; display: grid; justify-items: center; align-content: center; gap: 6px; border-radius: 10px; border: 1px solid var(--hk-yuzey-cizgi); background: var(--hk-yuzey); color: var(--metin2); font-size: 12px; font-weight: 500; }
+.hubCevreB:hover { border-color: #e8792b; background: var(--hk-yuzey-ust); }
+.hubCevreB svg { width: 48px; height: 32px; }
+/* editörden stüdyoya dönüş */
+.hubDon { min-height: 28px; width: 28px; padding: 0; margin-right: 8px; border-radius: 999px; font-size: 14px; vertical-align: middle; }
+body.izle .hubDon { display: none; }
+/* dokunmatik ve dar ekran: düğmeler hep görünür, yazı kaymaz */
+@media (hover: none) { .hubCta { opacity: 1; transform: none; pointer-events: auto; } .hubYazi { padding-bottom: 46px; } }
+@media (max-width: 760px) { .hubIzgara { grid-template-columns: 1fr; grid-auto-rows: 20rem; } .hubKart.genis { grid-column: auto; } .hubKomut { right: 16px; left: 16px; width: auto; } }
+@media (prefers-reduced-motion: reduce) { .hubIz { animation: none; } .hubYazi, .hubCta, .hubSimge { transition: none; } }
+.hubSistem svg, .hubCevreB svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; color: #f3e3c7; }
+.hubCevreB svg path, .hubCevreB svg rect { fill: currentColor; fill-opacity: .12; }
+.hubCevreB svg .d { stroke-dasharray: 3 2; fill: none; stroke: var(--soluk); }
+#adimlar { grid-template-columns: auto repeat(3, 1fr); align-items: center; }
+#adimlar .hubDon { width: 34px; min-height: 34px; margin: 0 4px 0 0; font-size: 16px; border-radius: 10px; }
+body.izle #adimlar .hubDon { display: none; }
+@media (max-width: 760px) {
+  .hubIzgara { grid-auto-rows: auto; }
+  .hubKart { justify-content: flex-start; }
+  .hubArka { position: relative; inset: auto; height: 150px; }
+  .hk2 .hubArka { height: auto; }
+  .hubKomut { position: relative; top: auto; left: auto; right: auto; margin: 16px; width: auto; }
+  .hubSerit { inset: 18px 0 auto; }
+  .hubCevre { inset: 16px 16px auto; }
+  .hk4 .hubArka { height: 186px; }
+  .hubYazi { background: none; padding-top: 6px; }
+  .hubKart:hover .hubYazi, .hubKart:focus-within .hubYazi { transform: none; }
+  .hubCta { position: relative; opacity: 1; transform: none; pointer-events: auto; padding: 0 24px 18px; }
+  .hubYazi { padding-bottom: 8px; }
+}

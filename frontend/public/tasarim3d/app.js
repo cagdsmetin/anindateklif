@@ -723,7 +723,7 @@ function sablonlariAl() {
 window.tasarimSablonlar = (v) => {
   sablonBekle = false;
   if (v?.hata) { bildir(v.hata); sablonlar = sablonlar || []; } else { sablonlar = v?.liste || []; if (v?.kaydedildi) { sablonAd = ''; bildir('Şablon kaydedildi'); } }
-  cizimKur();
+  cizimKur(); hubListe();
 };
 function sablonKaydet() {
   const ad = sablonAd.trim() || `${spec.ad || baslikYazi()} ${olcuYazi()}`;
@@ -1843,6 +1843,73 @@ $('#fircaBoy').oninput = (e) => { foto.firca.boyut = e.target.value / 1000; };
 for (const k of ['#gunes', '#gunesY', '#isik', '#ton']) $(k).oninput = () => { gunesKur(); kirli = true; };
 $('#dKayit').addEventListener('cancel', (e) => { e.preventDefault(); iptal = true; });
 
+
+// ---------- stüdyo (giriş ekranı): menüden açılınca karşılar; teklif kaleminden açılınca atlanır ----------
+const hub = $('#hub');
+let kureDur = true;
+function hubAc() {
+  if (IZLE) return;
+  $('#hubFirma').textContent = firma || ''; hub.hidden = false; document.body.classList.add('hubAcik');
+  $('#hubSistemler').replaceChildren(...[0, 1].flatMap((t) => Object.entries(SISTEMLER).map(([k, v]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hubSistem'; b.innerHTML = simge(v.p) + `<span>${v.ad}</span>`;
+    if (t) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); } b.onclick = () => yeniTasarim(k); return b;
+  })));
+  $('#hubCevreler').replaceChildren(...CEVRELER.filter(([k]) => k !== 'temiz').map(([k, y]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hubCevreB'; b.innerHTML = `<svg viewBox="0 0 56 38" aria-hidden="true">${CEVRE_SIMGE[k]}</svg><span>${y}</span>`; b.onclick = () => yeniTasarim('bioklimatik', k); return b; }));
+  if (sablonlar === null) sablonlariAl();
+  hubListe(); kureBasla();
+}
+function hubKapat() { hub.hidden = true; document.body.classList.remove('hubAcik'); kureDur = true; boyut(); }
+function sonKayit() { try { const k = JSON.parse(localStorage.getItem('tasarim3d_son')); return k?.sistem ? k : null; } catch { return null; } }
+function hubListe() {
+  if (hub.hidden) return;
+  const q = ($('#hubAra').value || '').toLocaleLowerCase('tr'), son = sonKayit(), L = [];
+  if (son) L.push({ ad: `Son tasarım · ${SISTEMLER[son.sistem]?.ad || ''} ${sy(son.en)} × ${sy(son.derinlik)} m`, ac: () => hubDevam() });
+  for (const x of sablonlar || []) L.push({ ad: x.ad, ac: () => { hubKapat(); sablonAc(x); gecmis.length = 0; } });
+  const F = L.filter((x) => x.ad.toLocaleLowerCase('tr').includes(q)).slice(0, 6);
+  $('#hubListe').replaceChildren(...(F.length ? F.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hubSatir'; b.textContent = x.ad; b.onclick = x.ac; return et('li', '', b); })
+    : [et('li', 'hubBos', sablonlar === null ? 'Yükleniyor…' : q ? 'Eşleşen tasarım yok.' : 'Henüz kayıtlı şablon yok. Tasarımı Çizim adımında “Kaydet” ile saklayın.')]));
+}
+function yeniTasarim(sistem, cevre) {
+  const musteri = spec.musteri || '';
+  spec = hazirSpec(sistem, { musteri }); gecmis.length = 0; ileri.length = 0; mi = 0; planSec = null; for (const k in acik) acik[k] = hedef[k] = 0;
+  if (cevre) cevreKur(cevre);
+  hubKapat(); adimGit(1); kur(); git('3d', true); cizimKur(); editor?.sigdir();
+  if (cevre) bildir('Çevre eklendi. Planda sürükleyip yerini değiştirebilirsiniz.');
+}
+function hubDevam(uc) {
+  const son = sonKayit(); if (son) spec = hazirSpec(son.sistem, son);
+  gecmis.length = 0; ileri.length = 0; mi = 0; planSec = null;
+  hubKapat(); adimGit(1); kur(); cizimKur(); editor?.sigdir();
+  if (uc) { planGoster(false); git('3d'); vitrin(); } else git('3d', true);
+}
+hub.addEventListener('click', (e) => {
+  const k = e.target.closest('[data-hub]')?.dataset.hub; if (!k) return;
+  if (k === 'yeni') yeniTasarim('bioklimatik'); else if (k === 'devam') hubDevam(); else if (k === 'sun') hubDevam(true); else if (k === 'cevre') yeniTasarim('bioklimatik', 'villa');
+});
+$('#hubAra').addEventListener('input', hubListe);
+$('#adimlar .hubDon').onclick = () => hubAc();
+// dönen noktalı küre: Fibonacci noktaları + şehirlerimizde parlayan işaretler (21st.dev bento küresinden uyarlandı)
+function kureBasla() {
+  if (!kureDur) return; kureDur = false;
+  const c = $('#hubKure'), x = c.getContext('2d'), N = 900, P = [], az = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  for (let i = 0; i < N; i++) { const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), t = i * 2.399963; P.push([Math.cos(t) * r, y, Math.sin(t) * r]); }
+  const M = Object.values(SEHIRLER).map(([, la, lo]) => { const f = (la * Math.PI) / 180, l = (lo * Math.PI) / 180; return [Math.cos(f) * Math.cos(l), Math.sin(f), Math.cos(f) * Math.sin(l)]; });
+  let t = 0, a = 1; const egim = 0.5; // Türkiye öne bakar, küre iki yana salınır
+  const kare = () => {
+    if (kureDur || hub.hidden) return;
+    const w = c.clientWidth, h = c.clientHeight, d = Math.min(devicePixelRatio, 2);
+    if (c.width !== w * d) { c.width = w * d; c.height = h * d; }
+    x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h);
+    const R = Math.min(w * 0.3, h * 0.56), cx = w * 0.7, cy = h * 0.5, ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(egim), se = Math.sin(egim);
+    const yans = ([px, py, pz]) => { const X = px * ca - pz * sa, Z = px * sa + pz * ca, Y = py * ce - Z * se, Z2 = py * se + Z * ce; return [cx + X * R, cy - Y * R, Z2]; };
+    for (const p of P) { const [u, v, z] = yans(p); if (z < -0.05) continue; x.fillStyle = `rgba(243,227,199,${0.18 + z * 0.55})`; x.fillRect(u, v, 1.8, 1.8); }
+    for (const m of M) { const [u, v, z] = yans(m); if (z < 0) continue; const g = x.createRadialGradient(u, v, 0, u, v, 9); g.addColorStop(0, 'rgba(232,121,43,.95)'); g.addColorStop(1, 'rgba(232,121,43,0)'); x.fillStyle = g; x.fillRect(u - 9, v - 9, 18, 18); }
+    if (!az) { t += 0.006; a = 1 + Math.sin(t) * 0.9; }
+    requestAnimationFrame(kare);
+  };
+  requestAnimationFrame(kare);
+}
+
 window.tasarimBasla = (v) => {
   adimGit(1); sonFoto = null; sonRender = null; gecmis.length = 0; ileri.length = 0; mi = 0;
   firma = v.firma || ''; logo = v.logo || '';
@@ -1854,6 +1921,7 @@ window.tasarimBasla = (v) => {
   for (const k in acik) acik[k] = hedef[k] = 0;
   planSec = null; kur(); git('3d', true); cizimKur(); editor.sigdir();
   if (v.spec && v.render) sonRender = { kucuk: v.render, imza: imza() };
+  if (!v.spec?.sistem) hubAc(); else hubKapat();
 };
 window.addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.data?.kaynak !== 'anindateklif') return;
@@ -1876,5 +1944,6 @@ if (IZLE) {
   document.body.innerHTML = '<p style="padding:32px;max-width:40ch">3B Tasarım, AnındaTeklif uygulamasının içinden açılır. <a style="color:#4f46e5" href="/">Uygulamaya git</a></p>';
 } else {
   kur(); boyut(); git('3d', true); adimGit(1); requestAnimationFrame(dongu); gonder({ type: 'hazir' });
+  if (!gomulu) hubAc();
   setTimeout(() => balon('plan', '.planUst .planGrup', 'Yeni: üstten plan çizimi. Modül, bina, duvar ve obje çizin; sürükleyip taşıyın, kenarlar birbirine yapışır.', { sonra: () => balon('gorunum', '#gorunumler', 'Plan ile 3B arasında buradan geçin. 3B’de tasarım kendi etrafında döner.', { yer: 'ust' }) }), 900);
 }

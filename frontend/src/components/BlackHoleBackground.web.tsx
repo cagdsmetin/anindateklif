@@ -17,9 +17,12 @@ type Props = {
   // Dağılımın yarıçapını çarpan -- 1 varsayılan, >1 "balonları" daha geniş
   // bir alana yayar (parçacık sayısı da orantılı artırılır ki seyrekleşmesin).
   spread?: number;
+  // Tam ekran kullanım: dik ekranda dağılım elips yerine daire olur, noktalar
+  // telefonda da üstten alta her yere ulaşır.
+  fill?: boolean;
 };
 
-export default function BlackHoleBackground({ centerX = 0.72, spread = 1 }: Props = {}) {
+export default function BlackHoleBackground({ centerX = 0.72, spread = 1, fill = false }: Props = {}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -70,8 +73,11 @@ export default function BlackHoleBackground({ centerX = 0.72, spread = 1 }: Prop
       canvas.height = Math.max(1, Math.floor(height * dpr));
       canvas.style.width = width + 'px';
       canvas.style.height = height + 'px';
-      maxRadius = Math.max(width, height) * 0.62 * spread;
-      particles = Array.from({ length: PARTICLE_COUNT }, () => makeParticle(false));
+      const yeni = Math.max(width, height) * 0.62 * spread;
+      // Telefonda adres çubuğu açılıp kapanınca noktalar baştan dağılmasın.
+      const ayni = particles.length > 0 && Math.abs(yeni - maxRadius) < maxRadius * 0.15;
+      maxRadius = yeni;
+      if (!ayni) particles = Array.from({ length: PARTICLE_COUNT }, () => makeParticle(false));
     }
 
     function frame() {
@@ -99,7 +105,7 @@ export default function BlackHoleBackground({ centerX = 0.72, spread = 1 }: Prop
           Object.assign(p, makeParticle(true));
         }
         const x = cx + Math.cos(p.angle) * p.radius;
-        const y = cy + Math.sin(p.angle) * p.radius * 0.55; // hafif elips -- düz daireden daha "disk" hissi
+        const y = cy + Math.sin(p.angle) * p.radius * (fill && height > width ? 1 : 0.55); // hafif elips -- düz daireden daha "disk" hissi
         const fade = Math.min(1, (maxRadius - p.radius) / (maxRadius * 0.25));
         const alpha = 0.15 + fade * 0.55;
         const color = p.hue === 'gold' ? `rgba(232,151,124,${alpha})` : `rgba(96,165,250,${alpha})`;
@@ -109,17 +115,19 @@ export default function BlackHoleBackground({ centerX = 0.72, spread = 1 }: Prop
         ctx.fill();
       }
 
-      rafId = requestAnimationFrame(frame);
+      if (!azHareket) rafId = requestAnimationFrame(frame);
     }
 
+    const azHareket = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     resize();
     rafId = requestAnimationFrame(frame);
-    window.addEventListener('resize', resize);
+    const boyutla = () => { resize(); if (azHareket) frame(); };
+    window.addEventListener('resize', boyutla);
 
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', boyutla);
     };
   }, []);
 

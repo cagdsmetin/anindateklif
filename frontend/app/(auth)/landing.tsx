@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import {
+  Image,
   Linking,
   Platform,
   StyleSheet,
@@ -11,13 +12,17 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Redirect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { SITE_URL } from '@/src/lib/site';
+import SahneVideo, { type SahneVideoRef } from '@/src/components/landing/SahneVideo';
 import { authTheme, authRadius, authSpacing } from '@/src/lib/auth-theme';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { LanguageFlagSwitcher } from '@/src/components/LanguageFlagSwitcher';
 import BlackHoleBackground from '@/src/components/BlackHoleBackground';
+import LandingAsistan from '@/src/components/asistan-figur/LandingAsistan';
+import FigurArka from '@/src/components/asistan-figur/FigurArka';
 import { useLanguage } from '@/src/lib/i18n';
-import { BorderBeam, MotionScrollView, Reveal, TiltOnScroll, themedStyles } from '@/src/components/motion';
+import { BorderBeam, MotionScrollView, Reveal, themedStyles } from '@/src/components/motion';
 import { theme } from '@/src/lib/theme';
 
 // Anında Teklif'in web'deki gerçek tanıtım (landing) sayfası -- daha önce
@@ -32,10 +37,23 @@ import { theme } from '@/src/lib/theme';
 // korundu -- bunlar zaten uygulamanın kendi kimliği (bkz. auth-theme.ts),
 // register/login/splash ile aynı kimlikte kalması gerekiyordu.
 const SEO_LINKS: [string, string][] = [
+  ['/nedir.html', 'landing.s072'],
+  ['/neden-anindateklif.html', 'landing.s073'],
+  ['/3b-tasarim.html', 'landing.s074'],
   ['/fiyatlar.html', 'landing.s049'],
   ['/rehber.html', 'landing.s050'],
   ['/sss.html', 'landing.s051'],
 ];
+
+// Üyeliksiz 3B deneme: yer → ölçü → sistem; ekleme yapmak isteyen üyeliğe geçer.
+const DENE_URL = '/tasarim3d/index.html?dene=1';
+const openStatic = (path: string) => {
+  if (Platform.OS === 'web') window.location.assign(path);
+  else Linking.openURL(SITE_URL + path);
+};
+
+// Uygulamada görseller siteden gelir.
+const VARLIK = Platform.OS === 'web' ? '' : SITE_URL;
 
 function useIsDesktop() {
   const { width } = useWindowDimensions();
@@ -46,48 +64,50 @@ type Feature = { icon: keyof typeof Ionicons.glyphMap; title: string; desc: stri
 type Advantage = { icon: keyof typeof Ionicons.glyphMap; title: string; desc: string };
 type Step = { icon: keyof typeof Ionicons.glyphMap; title: string; desc: string };
 
-// Hero'daki "belge kartı" -- ürünün ürettiği gerçek çıktının (PDF teklif)
-// stilize bir minyatürü. Gerçek bir ekran görüntüsü yerine, kurumsal
-// kimlikle aynı lacivert/altın paleti kullanan bir kart olarak inşa edildi;
-// böylece metin + soyut ikonlar yerine "bu uygulama ne üretir" sorusu
-// görsel olarak da cevaplanıyor.
-function QuoteMockup() {
+// Girişteki 3B sahne: kendi 3B motorumuzdan çekilmiş 16 sn'lik döngü (çizim ->
+// gerçek ürün -> tavan ve sürme açılır -> giyotin ve zip iner -> ışık yanar). Canlı 3B yerine video:
+// ilk açılışta yüzlerce KB'lık motor yüklenmesin. Adım düğmeleri videoyu o ana sarar.
+const SAHNE_ADIM: [string, number, number][] = [
+  ['landing.s075', 0, 3],
+  ['landing.s076', 3, 5],
+  ['landing.s082', 5, 7],
+  ['landing.s083', 7, 9],
+  ['landing.s077', 9, 11],
+  ['landing.s078', 11, 99],
+];
+
+function Hero3D() {
+  const { t } = useLanguage();
+  const sahne = useRef<SahneVideoRef>(null);
+  const [adim, setAdim] = useState(0);
+  const izle = useCallback((sn: number) => setAdim(SAHNE_ADIM.findIndex(([, bas, son]) => sn >= bas && sn < son)), []);
+
   return (
-    <View style={m.wrap}>
-      <View style={m.badgeTop}>
-        <Ionicons name="flash" size={12} color="#fff" />
-        <Text style={m.badgeTopText}>30 saniyede hazır</Text>
-      </View>
-      <View style={m.card}>
-        <View style={m.cardHdr}>
-          <View style={m.cardHdrLogo}>
-            <Ionicons name="checkmark" size={14} color={authTheme.goldLight} />
+    <View style={m.wrap} testID="landing-hero-3d">
+      <View style={m.sahne}>
+        <SahneVideo ref={sahne} onZaman={izle} etiket={t('landing.s079')} />
+        <View style={m.etiket} pointerEvents="none">
+          <Ionicons name="checkmark-circle" size={18} color="#22C55E" />
+          <View>
+            <Text style={m.etiketUst}>{t('landing.s079')}</Text>
+            <Text style={m.etiketAlt}>{t('landing.s080')}</Text>
           </View>
-          <View style={{ flex: 1 }}>
-            <View style={[m.line, { width: '58%', height: 7 }]} />
-            <View style={[m.line, { width: '38%', height: 5, marginTop: 5, opacity: 0.6 }]} />
-          </View>
-          <Text style={m.cardHdrTag}>TEKLİF{'\n'}FORMU</Text>
         </View>
-        <View style={m.cardDivider} />
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={m.row}>
-            <View style={m.rowDot} />
-            <View style={{ flex: 1 }}>
-              <View style={[m.line, { width: i === 0 ? '80%' : i === 1 ? '65%' : '72%', height: 6 }]} />
-            </View>
-            <View style={[m.line, { width: 34, height: 6, opacity: 0.5 }]} />
-          </View>
+      </View>
+      <View style={m.adimlar}>
+        {SAHNE_ADIM.map(([key, sn], i) => (
+          <TouchableOpacity key={key} style={[m.adim, i === adim && m.adimAcik]} onPress={() => sahne.current?.sar(sn)} activeOpacity={0.85} testID={`landing-3d-step-${i}`}>
+            <Text style={[m.adimYazi, i === adim && m.adimYaziAcik]}>{t(key)}</Text>
+          </TouchableOpacity>
         ))}
-        <View style={m.totalRow}>
-          <Text style={m.totalLabel}>TOPLAM</Text>
-          <Text style={m.totalValue}>₺48.750</Text>
-        </View>
       </View>
-      <View style={m.badgeBottom}>
-        <Ionicons name="logo-whatsapp" size={13} color="#25D366" />
-        <Text style={m.badgeBottomText}>Tek dokunuşla gönder</Text>
-      </View>
+      {!IOS_STORE_MODE && (
+        <TouchableOpacity style={m.dene} onPress={() => openStatic(DENE_URL)} activeOpacity={0.85} testID="landing-hero-3d-try">
+          <Ionicons name="cube-outline" size={17} color="#fff" />
+          <Text style={m.deneYazi}>{t('landing.s081')}</Text>
+          <Ionicons name="arrow-forward" size={15} color="#fff" />
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
@@ -122,16 +142,7 @@ function AiConnectSection({ isDesktop, onStart }: { isDesktop: boolean; onStart:
                   <Text key={name} style={s.aiChip}>{name}</Text>
                 ))}
               </View>
-              <View style={s.aiBubbleUser}>
-                <Text style={s.aiBubbleUserText}>{t('landing.s063')}</Text>
-              </View>
-              <View style={s.aiBubbleBot}>
-                <View style={s.aiBotRow}>
-                  <Ionicons name="checkmark-circle" size={16} color="#22C55E" />
-                  <Text style={s.aiBotTitle}>{t('landing.s064')}</Text>
-                </View>
-                <Text style={s.cardDesc}>{t('landing.s065')}</Text>
-              </View>
+              <LandingAsistan isDesktop={isDesktop} />
             </View>
             <View style={[s.aiSteps, isDesktop && { flex: 1 }]}>
               {steps.map(([title, desc], i) => (
@@ -144,27 +155,28 @@ function AiConnectSection({ isDesktop, onStart }: { isDesktop: boolean; onStart:
                 </View>
               ))}
               <TouchableOpacity style={[s.primaryCta, s.aiCta]} onPress={onStart} activeOpacity={0.9} testID="landing-ai-cta">
-                <Text style={s.primaryCtaText}>{t('landing.s008')}</Text>
+                <Text style={s.primaryCtaText}>{t(IOS_STORE_MODE ? 'landing.s009' : 'landing.s008')}</Text>
                 <Ionicons name="arrow-forward" size={18} color="#fff" style={{ marginLeft: 8 }} />
               </TouchableOpacity>
             </View>
           </View>
         </BorderBeam>
       </Reveal>
-      <Text style={s.aiNote}>{t('landing.s066')}</Text>
+      {!IOS_STORE_MODE && <Text style={s.aiNote}>{t('landing.s066')}</Text>}
     </View>
   );
 }
 
 export default function LandingScreen() {
-  // iOS'ta tanıtım/kayıt sayfası yok (App Store 3.1.1); sabit koşul, kanca sırası değişmez.
-  if (IOS_STORE_MODE) return <Redirect href="/login" />;
   const { t } = useLanguage();
   const router = useRouter();
   const isDesktop = useIsDesktop();
 
-  const goRegister = () => router.push('/register');
   const goLogin = () => router.push('/login');
+  // App Store 3.1.1: iPhone'da kayıt, fiyat, ek paket ve siteye giden bağlantı gösterilmez;
+  // aynı tanıtım sayfasının düğmeleri girişe gider.
+  const goStart = IOS_STORE_MODE ? goLogin : () => router.push('/register');
+  const startLabel = t(IOS_STORE_MODE ? 'landing.s009' : 'landing.s008');
 
   const steps: Step[] = [
     { icon: 'list-outline', title: t('landing.s043'), desc: t('landing.s044') },
@@ -192,7 +204,11 @@ export default function LandingScreen() {
 
   return (
     <SafeAreaView style={s.container} edges={['top', 'bottom']}>
-      <MotionScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
+      {/* Dönen noktalar: sayfanın arkasında sabit durur, tüm bölümlerde görünür. */}
+      <View style={s.canvasWrap} pointerEvents="none">
+        <BlackHoleBackground centerX={isDesktop ? 0.62 : 0.5} spread={1.4} fill />
+      </View>
+      <MotionScrollView contentMaxWidth={1240} showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
         <View style={[s.page, isDesktop && s.pageDesktop]}>
           {/* NAV */}
           <View style={s.nav}>
@@ -205,21 +221,28 @@ export default function LandingScreen() {
             </View>
             <View style={s.navActions}>
               <LanguageFlagSwitcher />
-              <TouchableOpacity onPress={goLogin} hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }} testID="landing-login">
-                <Text style={s.navLogin}>{t('landing.s003')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={s.navCta} onPress={goRegister} activeOpacity={0.9} testID="landing-nav-cta">
-                <Text style={s.navCtaText}>{t('landing.s004')}</Text>
+              {!IOS_STORE_MODE && (
+                <TouchableOpacity onPress={goLogin} hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }} testID="landing-login">
+                  <Text style={s.navLogin}>{t('landing.s003')}</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity style={s.navCta} onPress={goStart} activeOpacity={0.9} testID="landing-nav-cta">
+                <Text style={s.navCtaText}>{t(IOS_STORE_MODE ? 'landing.s003' : 'landing.s004')}</Text>
               </TouchableOpacity>
             </View>
           </View>
 
+          {Platform.OS === 'web' && (
+            <View style={s.quickLinks}>
+              {SEO_LINKS.slice(0, 3).map(([href, key]) => (
+                <Text key={href} style={s.quickLink} {...({ href } as any)}>{t(key)}</Text>
+              ))}
+              <Text style={s.quickLink} {...({ href: '/fiyatlar.html' } as any)}>{t('landing.s049')}</Text>
+            </View>
+          )}
+
           {/* HERO */}
           <View style={[s.hero, isDesktop && s.heroDesktopRow]}>
-            <View style={s.heroCanvasWrap} pointerEvents="none">
-              <BlackHoleBackground />
-            </View>
-            <View style={s.heroGlow} pointerEvents="none" />
             <View style={[s.heroCol, isDesktop && s.heroColDesktop]}>
               <Reveal variant="scale" delay={60}>
                 <TouchableOpacity style={s.badge} onPress={scrollToAi} activeOpacity={0.8} testID="landing-ai-badge">
@@ -239,29 +262,53 @@ export default function LandingScreen() {
                 </Text>
               </Reveal>
               <View style={[s.heroActions, !isDesktop && { justifyContent: 'center' }]}>
-                <TouchableOpacity style={s.primaryCta} onPress={goRegister} activeOpacity={0.9} testID="landing-hero-cta">
-                  <Text style={s.primaryCtaText}>{t('landing.s008')}</Text>
+                <TouchableOpacity style={s.primaryCta} onPress={goStart} activeOpacity={0.9} testID="landing-hero-cta">
+                  <Text style={s.primaryCtaText}>{startLabel}</Text>
                   <Ionicons name="arrow-forward" size={18} color="#fff" style={{ marginLeft: 8 }} />
                 </TouchableOpacity>
-                <TouchableOpacity style={s.secondaryCta} onPress={goLogin} activeOpacity={0.85}>
-                  <Text style={s.secondaryCtaText}>{t('landing.s009')}</Text>
-                </TouchableOpacity>
+                {/* Giriş üst menüde; web'de ikinci düğme üyeliksiz denemeye gider. */}
+                {!IOS_STORE_MODE && (
+                  <TouchableOpacity style={s.secondaryCta} onPress={Platform.OS === 'web' ? () => openStatic(DENE_URL) : goLogin} activeOpacity={0.85} testID="landing-hero-try">
+                    <Text style={s.secondaryCtaText}>{t(Platform.OS === 'web' ? 'landing.s081' : 'landing.s009')}</Text>
+                  </TouchableOpacity>
+                )}
               </View>
-              <View style={[s.trustRow, !isDesktop && { justifyContent: 'center' }]}>
-                <Ionicons name="lock-closed" size={12} color={authTheme.textMuted} />
-                <Text style={s.trustText}>{t('landing.s010')}</Text>
-              </View>
+              {!IOS_STORE_MODE && (
+                <View style={[s.trustRow, !isDesktop && { justifyContent: 'center' }]}>
+                  <Ionicons name="lock-closed" size={12} color={authTheme.textMuted} />
+                  <Text style={s.trustText}>{t('landing.s010')}</Text>
+                </View>
+              )}
             </View>
-            {isDesktop && (
-              <View style={s.heroColMockup}>
-                <TiltOnScroll maxRotate={18} minScale={0.9}>
-                  <QuoteMockup />
-                </TiltOnScroll>
-              </View>
-            )}
+            <View style={[s.heroSahne, isDesktop && s.heroSahneDesktop]}>
+              <Hero3D />
+            </View>
           </View>
 
-          <AiConnectSection isDesktop={isDesktop} onStart={goRegister} />
+          <Reveal variant="up" distance={22}>
+            <View style={[s.showcase, isDesktop && s.showcaseDesktop]} testID="landing-3d-showcase">
+              <View style={[s.showcaseText, isDesktop && { flex: 1 }]}>
+                <Text style={[s.eyebrow, s.leftAlign]}>{t('landing.s067')}</Text>
+                <Text style={[s.sectionTitle, s.leftAlign]}>{t('landing.s068')}</Text>
+                <Text style={[s.cardDesc, s.leftAlign]}>{t('landing.s069')}</Text>
+                {!IOS_STORE_MODE && (
+                  <View style={s.showcaseActions}>
+                    <TouchableOpacity style={s.primaryCta} onPress={() => openStatic('/3b-tasarim.html')} activeOpacity={0.9} testID="landing-3d-cta">
+                      <Text style={s.primaryCtaText}>{t('landing.s070')}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={s.secondaryCta} onPress={() => openStatic(DENE_URL)} activeOpacity={0.85}>
+                      <Text style={s.secondaryCtaText}>{t('landing.s071')}</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+              <TouchableOpacity style={[s.showcaseImgWrap, isDesktop && { flex: 1.2 }]} onPress={() => openStatic('/3b-tasarim.html')} disabled={IOS_STORE_MODE} activeOpacity={0.9}>
+                <Image source={{ uri: `${VARLIK}/gorsel/3b-bioklimatik.jpg` }} style={s.showcaseImg} resizeMode="cover" accessibilityLabel="3D" />
+              </TouchableOpacity>
+            </View>
+          </Reveal>
+
+          <AiConnectSection isDesktop={isDesktop} onStart={goStart} />
 
           {/* HOW IT WORKS */}
           <View style={s.section}>
@@ -342,10 +389,11 @@ export default function LandingScreen() {
           <Reveal variant="scale">
           <BorderBeam radius={22} width={1.5} background={authTheme.card} baseBorder={authTheme.cardBorder} style={{ marginTop: 40 }}>
           <View style={[s.finalCta, isDesktop && s.finalCtaDesktop, { marginTop: 0 }]}>
-            <Text style={s.finalTitle}>{t('landing.s035')}</Text>
-            <Text style={s.finalSubtitle}>{t('landing.s036')}</Text>
-            <TouchableOpacity style={s.finalBtn} onPress={goRegister} activeOpacity={0.9} testID="landing-final-cta">
-              <Text style={s.finalBtnText}>{t('landing.s037')}</Text>
+            <FigurArka height={isDesktop ? 400 : 270} style={isDesktop ? s.finalFigurDesktop : s.finalFigur} />
+            <Text style={[s.finalTitle, isDesktop && s.finalTitleDesktop]}>{t(IOS_STORE_MODE ? 'landing.s006' : 'landing.s035')}</Text>
+            {IOS_STORE_MODE ? <View style={{ height: 20 }} /> : <Text style={[s.finalSubtitle, isDesktop && s.finalSubtitleDesktop]}>{t('landing.s036')}</Text>}
+            <TouchableOpacity style={s.finalBtn} onPress={goStart} activeOpacity={0.9} testID="landing-final-cta">
+              <Text style={s.finalBtnText}>{t(IOS_STORE_MODE ? 'landing.s009' : 'landing.s037')}</Text>
               <Ionicons name="arrow-forward" size={18} color={authTheme.primary} style={{ marginLeft: 8 }} />
             </TouchableOpacity>
           </View>
@@ -378,52 +426,29 @@ export default function LandingScreen() {
   );
 }
 
-// Belge kartı (hero mockup) stilleri -- ana s stilinden ayrı tutuldu, kendi
-// içinde kapalı bir bileşen.
+// 3B giriş sahnesinin stilleri.
 const m = themedStyles(() => StyleSheet.create({
-  wrap: { alignItems: 'center', ...Platform.select({ web: { transform: [{ rotate: '-3deg' }] } as any }) },
-  badgeTop: {
-    position: 'absolute', top: -14, right: 6, zIndex: 2,
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    backgroundColor: authTheme.primaryBg, borderRadius: authRadius.pill,
-    paddingVertical: 6, paddingHorizontal: 12,
-    ...Platform.select({ web: { boxShadow: '0 10px 24px rgba(59,130,246,0.45)' } as any }),
-  },
-  badgeTopText: { color: '#fff', fontSize: 11.5, fontWeight: '800' },
-  card: {
-    width: 300,
-    backgroundColor: authTheme.card,
-    borderColor: authTheme.cardBorder,
-    borderWidth: 1,
-    borderRadius: authRadius.lg,
-    padding: 18,
-    ...Platform.select({ web: { boxShadow: '0 30px 70px rgba(0,0,0,0.55)' } as any }),
-  },
-  cardHdr: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  cardHdrLogo: {
-    width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: authTheme.gold,
-    alignItems: 'center', justifyContent: 'center', marginTop: 1,
-  },
-  cardHdrTag: { color: authTheme.textMuted, fontSize: 7.5, fontWeight: '800', textAlign: 'right', lineHeight: 9, letterSpacing: 0.4 },
-  cardDivider: { height: 2, backgroundColor: authTheme.line, marginVertical: 14, borderRadius: 1 },
-  line: { backgroundColor: authTheme.line, borderRadius: 3 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
-  rowDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: authTheme.primaryBg },
-  totalRow: {
-    marginTop: 6, backgroundColor: authTheme.bg, borderRadius: authRadius.md,
-    paddingVertical: 10, paddingHorizontal: 12,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-  },
-  totalLabel: { color: authTheme.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
-  totalValue: { color: authTheme.goldLight, fontSize: 15, fontWeight: '900' },
-  badgeBottom: {
-    position: 'absolute', bottom: -14, left: 4, zIndex: 2,
-    flexDirection: 'row', alignItems: 'center', gap: 6,
+  wrap: { width: '100%', alignItems: 'center' },
+  sahne: { width: '100%', aspectRatio: 960 / 800 },
+  etiket: {
+    position: 'absolute', top: '7%', right: '4%',
+    flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: authTheme.bgSoft, borderColor: authTheme.cardBorder, borderWidth: 1,
-    borderRadius: authRadius.pill, paddingVertical: 7, paddingHorizontal: 12,
+    borderRadius: authRadius.md, paddingVertical: 9, paddingHorizontal: 13,
     ...Platform.select({ web: { boxShadow: '0 14px 30px rgba(0,0,0,0.45)' } as any }),
   },
-  badgeBottomText: { color: authTheme.textSoft, fontSize: 11, fontWeight: '700' },
+  etiketUst: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' },
+  etiketAlt: { color: authTheme.textSoft, fontSize: 11.5, fontWeight: '600', marginTop: 1 },
+  adimlar: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 4 },
+  adim: {
+    backgroundColor: authTheme.bgSoft, borderColor: authTheme.cardBorder, borderWidth: 1,
+    borderRadius: authRadius.pill, minHeight: 40, paddingHorizontal: 15, justifyContent: 'center',
+  },
+  adimAcik: { backgroundColor: authTheme.primaryBg, borderColor: authTheme.primaryBg },
+  adimYazi: { color: authTheme.textSoft, fontSize: 13, fontWeight: '700' },
+  adimYaziAcik: { color: '#FFFFFF' },
+  dene: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 14, marginTop: 8 },
+  deneYazi: { color: '#FFFFFF', fontSize: 14.5, fontWeight: '800' },
 }));
 
 const s = themedStyles(() => StyleSheet.create({
@@ -460,17 +485,9 @@ const s = themedStyles(() => StyleSheet.create({
     paddingTop: 36,
     paddingBottom: 40,
     position: 'relative',
-    overflow: 'hidden',
   },
-  // Sadece web'de canvas render eden BlackHoleBackground'ın konteyneri --
-  // hero'yu tamamen kaplar, metnin arkasında kalır (pointerEvents: none).
-  heroCanvasWrap: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
+  // BlackHoleBackground yalnız web'de çizer; kaydırılan içeriğin arkasında sabit durur.
+  canvasWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   heroDesktopRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -480,17 +497,9 @@ const s = themedStyles(() => StyleSheet.create({
     gap: 40,
   },
   heroCol: { alignItems: 'center', width: '100%' },
-  heroColDesktop: { alignItems: 'flex-start', width: '52%' },
-  heroColMockup: { width: '40%', alignItems: 'center', justifyContent: 'center' },
-  heroGlow: {
-    position: 'absolute',
-    top: -60,
-    width: 420,
-    height: 420,
-    borderRadius: 210,
-    backgroundColor: 'rgba(59,130,246,0.14)',
-    alignSelf: 'center',
-  },
+  heroColDesktop: { alignItems: 'flex-start', width: '45%' },
+  heroSahne: { width: '100%', maxWidth: 560, marginTop: 28 },
+  heroSahneDesktop: { width: '52%', maxWidth: 640, marginTop: 0 },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -585,17 +594,6 @@ const s = themedStyles(() => StyleSheet.create({
     color: authTheme.textSoft, fontSize: 12, fontWeight: '800', borderWidth: 1, borderColor: authTheme.cardBorder,
     borderRadius: authRadius.pill, paddingVertical: 5, paddingHorizontal: 12, overflow: 'hidden',
   },
-  aiBubbleUser: {
-    alignSelf: 'flex-end', maxWidth: '90%', backgroundColor: authTheme.primaryBg,
-    borderRadius: authRadius.lg, borderBottomRightRadius: 4, padding: 12,
-  },
-  aiBubbleUserText: { color: '#fff', fontSize: 13.5, lineHeight: 19, fontWeight: '600' },
-  aiBubbleBot: {
-    alignSelf: 'flex-start', maxWidth: '90%', backgroundColor: authTheme.bg, borderWidth: 1, borderColor: authTheme.line,
-    borderRadius: authRadius.lg, borderBottomLeftRadius: 4, padding: 12, gap: 6,
-  },
-  aiBotRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  aiBotTitle: { color: authTheme.text, fontSize: 13.5, fontWeight: '800' },
   aiSteps: { gap: 16 },
   aiStepRow: { flexDirection: 'row', gap: 12 },
   aiStepNum: {
@@ -685,9 +683,14 @@ const s = themedStyles(() => StyleSheet.create({
     padding: 28,
     alignItems: 'center',
   },
-  finalCtaDesktop: { paddingVertical: 44 },
+  // Masaüstünde yazı solda, figür sağda; telefonda figür üstte, yazı göğsün altında.
+  finalCtaDesktop: { paddingVertical: 44, paddingLeft: 56, paddingRight: '46%', height: 400, flexShrink: 0, alignItems: 'flex-start', justifyContent: 'center', overflow: 'hidden' },
+  finalFigur: { alignSelf: 'stretch', marginTop: -16, marginBottom: -8 },
+  finalFigurDesktop: { position: 'absolute', right: 0, top: 0, width: '46%' },
+  finalTitleDesktop: { fontWeight: '900', fontSize: 34, lineHeight: 42, textAlign: 'left' },
   finalTitle: { color: '#fff', fontSize: 21, fontWeight: '900', textAlign: 'center' },
   finalSubtitle: { color: authTheme.textMuted, fontSize: 13.5, textAlign: 'center', marginTop: 8, marginBottom: 20 },
+  finalSubtitleDesktop: { fontSize: 16, textAlign: 'left', marginTop: 12 },
   finalBtn: {
     backgroundColor: theme.colors.surface,
     borderRadius: authRadius.xl,
@@ -708,4 +711,13 @@ const s = themedStyles(() => StyleSheet.create({
   footerText: { color: authTheme.textMuted, fontSize: 12 },
   footerLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 18 },
   footerLink: { color: authTheme.textSoft, fontSize: 12, fontWeight: '700' },
+  quickLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 18, paddingVertical: 6, paddingHorizontal: 8 },
+  quickLink: { color: authTheme.textSoft, fontSize: 13, fontWeight: '700', ...Platform.select({ web: { textDecorationLine: 'none' } as any }) },
+  showcase: { marginTop: 36, gap: 20, backgroundColor: authTheme.card, borderColor: authTheme.cardBorder, borderWidth: 1, borderRadius: 22, padding: 20 },
+  showcaseDesktop: { flexDirection: 'row', alignItems: 'center', gap: 36, padding: 32 },
+  showcaseText: { gap: 10, alignItems: 'flex-start' },
+  leftAlign: { textAlign: 'left', paddingHorizontal: 0, marginHorizontal: 0, alignSelf: 'stretch' },
+  showcaseActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
+  showcaseImgWrap: { borderRadius: 16, overflow: 'hidden', aspectRatio: 1200 / 806, width: '100%', backgroundColor: '#140c06' },
+  showcaseImg: { width: '100%', height: '100%' },
 }));

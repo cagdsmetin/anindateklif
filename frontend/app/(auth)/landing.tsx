@@ -684,10 +684,10 @@ const s = themedStyles(() => StyleSheet.create({
     alignItems: 'center',
   },
   // Masaüstünde yazı solda, figür sağda; telefonda figür üstte, yazı göğsün altında.
-  finalCtaDesktop: { paddingVertical: 44, paddingLeft: 56, paddingRight: '46%', minHeight: 400, alignItems: 'flex-start', justifyContent: 'center', overflow: 'hidden' },
+  finalCtaDesktop: { paddingVertical: 44, paddingLeft: 56, paddingRight: '46%', height: 400, flexShrink: 0, alignItems: 'flex-start', justifyContent: 'center', overflow: 'hidden' },
   finalFigur: { alignSelf: 'stretch', marginTop: -16, marginBottom: -8 },
   finalFigurDesktop: { position: 'absolute', right: 0, top: 0, width: '46%' },
-  finalTitleDesktop: { fontSize: 34, lineHeight: 42, textAlign: 'left' },
+  finalTitleDesktop: { fontWeight: '900', fontSize: 34, lineHeight: 42, textAlign: 'left' },
   finalTitle: { color: '#fff', fontSize: 21, fontWeight: '900', textAlign: 'center' },
   finalSubtitle: { color: authTheme.textMuted, fontSize: 13.5, textAlign: 'center', marginTop: 8, marginBottom: 20 },
   finalSubtitleDesktop: { fontSize: 16, textAlign: 'left', marginTop: 12 },

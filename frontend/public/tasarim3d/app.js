@@ -100,6 +100,7 @@ function kur() {
   arayuz();
   if (foto) fotoCoz();
   kirli = true;
+  tutamakKur();
 }
 
 function gunesKur() {
@@ -232,7 +233,7 @@ function adimGit(n) {
   $('#cubuk').hidden = !!foto; $('#dock').scrollTop = 0;
   if (n === 1) cizimKur();
   if (n === 3) onizle();
-  arayuz();
+  arayuz(); tutamakKur(); if (n !== 1) modBar(false);
 }
 function onizle() {
   const r = gecerli(), k = (ad, ic) => `<figure><figcaption>${ad}</figcaption>${ic}</figure>`, svg = teknikCizimler(spec, model.bilgi);
@@ -544,6 +545,7 @@ function cizimKur() {
   if (acikTum || ralAra) document.querySelector('.ralTum').open = true;
   $('#btnGeri').disabled = !gecmis.length;
   if (odak) document.querySelector(`#bolumler [data-k="${CSS.escape(odak)}"]`)?.focus({ preventScroll: true });
+  tutamakKur(); if (!$('#modBar')?.hidden) modBar(true);
 }
 // seçilen cepheyi (ya da modülü) modelde kısa süre boyar
 const vurguM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#4f46e5', transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthTest: false }));
@@ -583,11 +585,158 @@ function vurgula(k, modulu) {
       const t = (Math.max(md.h1, md.h2) - o.origin.y) / o.direction.y;
       if (t > 0 && (!en || t < en.t)) { const p = o.at(t, new THREE.Vector3()); if (p.x >= x && p.x <= x + W && p.z >= z && p.z <= z + D) en = { t, i: md.i }; }
     }
-    if (!en) return;
+    if (!en) { modBar(false); return; }
     mi = en.i;
     if (en.k) { yuz = en.k; bolum = 'cephe'; } else if (bolum === 'sistem' || bolum === 'renk') bolum = spec.ekler.length ? 'yerlesim' : 'olcu';
     cizimKur(); document.querySelector(`[data-bolum=${bolum}]`).scrollIntoView({ block: 'nearest' }); en.k ? vurgula(yuz) : vurgula(null, true);
+    modBar(true);
   });
+}
+
+// ---------- doğrudan düzenleme: modülü tutup sürükle, köşeden boyutlandır ----------
+// Seçili modülün dört tavan köşesinde tutamak durur. Tutamak çekilince o köşe hareket eder, karşı köşe yerinde kalır.
+// Ek modül gövdesi tutulup sürüklenince bağlı olduğu kenar boyunca kayar (5 cm adım, komşu kenarlara mıknatıs).
+// Seçili olmayan modül ancak basılı tutunca (uzun basış) tutulur; boşlukta ya da kısa sürüklemede kamera döner.
+const tutG = new THREE.SphereGeometry(1, 20, 14), tutM = new THREE.MeshBasicMaterial({ color: '#4f46e5', depthTest: false }), tutB = new THREE.MeshBasicMaterial({ color: '#fff', depthTest: false });
+const tutamaklar = [0, 1, 2, 3].map(() => {
+  const t = new THREE.Mesh(tutG, tutM), h = new THREE.Mesh(tutG, tutB);
+  t.renderOrder = 11; h.renderOrder = 10; h.scale.setScalar(1.45); t.add(h); t.visible = false; sahne.add(t); return t;
+});
+function tutamakOlcek() { for (const t of tutamaklar) if (t.visible) t.scale.setScalar(Math.max(0.06, t.position.distanceTo(kam.position) * 0.014)); }
+function tutamakKur() {
+  const md = moduller(spec)[mi], goster = adim === 1 && !foto && !kayitta && !!md;
+  tutamaklar.forEach((t, c) => {
+    t.visible = goster; if (!goster) return;
+    const xMax = c & 1, zMax = c >> 1;
+    t.position.set(md.x + (xMax ? md.en : 0), (zMax && md.cati === 'tek' ? md.h2 : md.h1) + 0.03, md.z + (zMax ? md.derinlik : 0));
+    t.userData = { xMax, zMax };
+  });
+  tutamakOlcek(); kirli = true;
+}
+orb.addEventListener('change', tutamakOlcek);
+
+// sahnede seçili modül çubuğu: dokunulan modülü hemen değiştir
+function modBar(goster) {
+  let b = $('#modBar');
+  if (!b) { b = et('div'); b.id = 'modBar'; b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Seçili modül'); sahneEl.append(b); }
+  if (!goster || adim !== 1 || foto) { b.hidden = true; return; }
+  const md = moduller(spec)[mi]; if (!md) { b.hidden = true; return; }
+  const ac = (k) => { bolum = k; cizimKur(); $('#dock').scrollTop = 0; document.querySelector(`[data-bolum=${k}]`)?.scrollIntoView({ block: 'nearest' }); };
+  const ad = spec.ekler.length ? (mi ? `M${mi + 1}` : 'Ana') : 'Modül';
+  const btn = (y, fn, sinif) => { const x = dugme(y, false, fn); if (sinif) x.className = sinif; return x; };
+  b.replaceChildren(
+    et('span', 'ad', et('b', '', ad), ` ${Math.round(md.en * 100)}×${Math.round(md.derinlik * 100)}`),
+    btn('Ölçü', () => { ac('olcu'); if (telefon) tusTakimi(); }),
+    btn('Cephe', () => { ac('cephe'); vurgula(yuz); }),
+    btn('⧉ Çoğalt', () => { ac('yerlesim'); setTimeout(() => document.querySelector('[data-k^=c][data-k$=sag]')?.scrollIntoView({ block: 'center' }), 0); }),
+    ...(mi ? [btn('Sil', () => { degisti(() => modulSil(mi)); modBar(false); }, 'sil')] : []),
+    btn('✕', () => modBar(false), 'kapat'));
+  b.lastChild.setAttribute('aria-label', 'Kapat');
+  b.hidden = false;
+}
+
+{
+  const isin = new THREE.Raycaster(), A = 0.05, q = (v) => Math.round(v / A) * A;
+  let drag = null, basili = null, uzunT = null;
+  const isinAl = (e) => { const r = tuval.getBoundingClientRect(); isin.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), kam); return isin.ray; };
+  const duzlem = (e, y) => { const o = isinAl(e), t = (y - o.origin.y) / o.direction.y; return t > 0 && t < 500 ? o.at(t, new THREE.Vector3()) : null; };
+  const ekran = (v) => { const p = v.clone().project(kam), r = tuval.getBoundingClientRect(); return [r.left + ((p.x + 1) / 2) * r.width, r.top + ((1 - p.y) / 2) * r.height]; };
+  function govde(e) {
+    const o = isinAl(e); let en = null;
+    for (const md of moduller(spec)) {
+      const k = new THREE.Box3(new THREE.Vector3(md.x, 0, md.z), new THREE.Vector3(md.x + md.en, Math.max(md.h1, md.h2), md.z + md.derinlik));
+      const p = o.intersectBox(k, new THREE.Vector3()); if (!p) continue;
+      const t = p.distanceTo(o.origin); if (!en || t < en.t) en = { t, i: md.i, p };
+    }
+    return en;
+  }
+  function basla(e, ek) {
+    drag = { id: e.pointerId, ...ek, once: structuredClone(spec), eski: moduller(spec), kam0: kam.position.clone(), hedef0: orb.target.clone(), S: { x: 0, z: 0 } };
+    tween = null; orb.enabled = false; navigator.vibrate?.(12); modBar(false);
+  }
+  function uygulaSurukle() {
+    const [dx, dz] = drag.son, eski = drag.eski;
+    spec = structuredClone(drag.once);
+    const hedef = eski.map((m) => ({ x: m.x, z: m.z }));
+    let yazi;
+    if (drag.tur === 'tasi') {
+      const j = drag.i, e = spec.ekler[j - 1], yan = e.bag === 'sol' || e.bag === 'sag', m0 = eski[j], L = yan ? m0.derinlik : m0.en;
+      let v = yan ? m0.z + dz : m0.x + dx, iyi = null;
+      for (const o of eski) {
+        if (o.i === j) continue;
+        for (const c of yan ? [o.z, o.z + o.derinlik] : [o.x, o.x + o.en]) for (const off of [0, L]) {
+          const d = Math.abs(v + off - c); if (d < 0.15 && (!iyi || d < iyi.d)) iyi = { d, v: c - off };
+        }
+      }
+      v = iyi ? iyi.v : m0[yan ? 'z' : 'x'] + q(v - m0[yan ? 'z' : 'x']);
+      if (yan) hedef[j].z = v; else hedef[j].x = v;
+      yazi = iyi ? 'Kenara hizalandı' : null;
+    } else {
+      const j = drag.j, m0 = eski[j], { xMax, zMax } = drag.kose, e = j ? spec.ekler[j - 1] : null;
+      // ek modülün ana modüle bağlı kenarı sabittir: o kenarın köşesi yalnız diğer eksende çekilir
+      const bagli = e ? { sol: ['x', 0], sag: ['x', 1], arka: ['z', 0], on: ['z', 1] }[e.bag] : null;
+      let en = m0.en, de = m0.derinlik;
+      if (!(bagli && bagli[0] === 'x' && bagli[1] === xMax)) en = Math.min(40, Math.max(1, q(m0.en + (xMax ? dx : -dx))));
+      if (!(bagli && bagli[0] === 'z' && bagli[1] === zMax)) de = Math.min(20, Math.max(1, q(m0.derinlik + (zMax ? dz : -dz))));
+      const o = j ? e : spec; o.en = en; o.derinlik = de;
+      hedef[j] = { x: xMax ? m0.x : m0.x + m0.en - en, z: zMax ? m0.z : m0.z + m0.derinlik - de };
+      yazi = `${Math.round(en * 100)} × ${Math.round(de * 100)} cm`;
+    }
+    // diğer modüller dünyada yerinde kalsın; ana modül kayarsa (model hep ana modülden kurulur) kamera dengelenir
+    const S = { x: hedef[0].x, z: hedef[0].z };
+    for (let j = 1; j < eski.length; j++) {
+      const e = spec.ekler[j - 1], p = moduller(spec)[e.ana], yan = e.bag === 'sol' || e.bag === 'sag';
+      const w = yan ? hedef[j].z - S.z : hedef[j].x - S.x;
+      e.kay = yan ? (e.hiza === 'son' ? p.z + p.derinlik - e.derinlik - w : w - p.z) : (e.hiza === 'son' ? p.x + p.en - e.en - w : w - p.x);
+    }
+    spec = normalize(spec);
+    if (cakisir(spec)) { spec = structuredClone(drag.gecerli || drag.once); yazi = 'Başka modülle çakışıyor'; }
+    else { drag.gecerli = structuredClone(spec); drag.S = S; }
+    kam.position.copy(drag.kam0).sub(new THREE.Vector3(drag.S.x, 0, drag.S.z)); orb.target.copy(drag.hedef0).sub(new THREE.Vector3(drag.S.x, 0, drag.S.z)); kam.lookAt(orb.target);
+    kur(); tutamakKur();
+    if (drag.tur === 'tasi') { const e = spec.ekler[drag.i - 1], yan = e.bag === 'sol' || e.bag === 'sag'; yazi ??= `${yan ? (e.hiza === 'son' ? 'Arka' : 'Ön') : (e.hiza === 'son' ? 'Sol' : 'Sağ')} uçtan ${Math.round(e.kay * 100)} cm`; }
+    bildir(yazi, 1500);
+  }
+  tuval.addEventListener('pointerdown', (e) => {
+    if (adim !== 1 || foto || kayitta || drag || !e.isPrimary || e.button > 0) return;
+    for (const t of tutamaklar) {
+      if (!t.visible) continue;
+      const [sx, sy] = ekran(t.position);
+      if (Math.hypot(e.clientX - sx, e.clientY - sy) < (telefon ? 32 : 18)) {
+        e.preventDefault(); // kamera bu dokunuşu yok sayar: basla() onu hemen kapatır
+        basla(e, { tur: 'boy', j: mi, kose: t.userData, p0: duzlem(e, t.position.y), hemen: true }); return;
+      }
+    }
+    const h = govde(e); if (!h) return;
+    const tut = (hemen) => {
+      if (h.i === 0) { if (spec.ekler.length) bildir('Ana modül yerinde durur. Ek modülleri tutup sürükleyin, boyutu köşelerden değiştirin.'); return; }
+      if (mi !== h.i) { mi = h.i; cizimKur(); }
+      basla(e, { tur: 'tasi', i: h.i, p0: duzlem(e, h.p.y), hemen });
+      bildir('Sürükleyin', 1200);
+    };
+    if (h.i === mi && h.i > 0) { e.preventDefault(); tut(true); return; }
+    basili = { id: e.pointerId, x0: e.clientX, y0: e.clientY };
+    clearTimeout(uzunT); uzunT = setTimeout(() => { if (basili) { basili = null; tut(false); } }, 380);
+  }, { capture: true });
+  tuval.addEventListener('pointermove', (e) => {
+    if (basili && e.pointerId === basili.id && Math.hypot(e.clientX - basili.x0, e.clientY - basili.y0) > 8) { basili = null; clearTimeout(uzunT); }
+    if (!drag || e.pointerId !== drag.id) return;
+    e.stopImmediatePropagation();
+    const p = drag.p0 && duzlem(e, drag.p0.y); if (!p) return;
+    drag.son = [p.x + drag.S.x - drag.p0.x, p.z + drag.S.z - drag.p0.z]; // kamera S kadar kaydırıldı: ilk çerçeveye çevir
+    if (!drag.kare) drag.kare = requestAnimationFrame(() => { if (!drag) return; drag.kare = 0; uygulaSurukle(); });
+  }, { capture: true });
+  const bitir = (e) => {
+    if (basili && e.pointerId === basili.id) { basili = null; clearTimeout(uzunT); }
+    if (!drag || e.pointerId !== drag.id) return;
+    cancelAnimationFrame(drag.kare); if (drag.son) uygulaSurukle();
+    orb.enabled = true;
+    const once = drag.once; drag = null;
+    if (JSON.stringify(once) !== JSON.stringify(spec)) { gecmis.push(once); if (gecmis.length > 40) gecmis.shift(); }
+    cizimKur(); modBar(true);
+  };
+  tuval.addEventListener('pointerup', bitir, { capture: true });
+  tuval.addEventListener('pointercancel', bitir, { capture: true });
 }
 
 let bT;
@@ -964,6 +1113,9 @@ window.tasarimBasla = (v) => {
 window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.kaynak === 'anindateklif' && e.data.type === 'basla') window.tasarimBasla(e.data); });
 
 const yerel = ['localhost', '127.0.0.1'].includes(location.hostname);
+if (yerel) window.__t = { // yalnız yerel test için
+  ekran: (x, y, z) => { const p = new THREE.Vector3(x, y, z).project(kam), r = tuval.getBoundingClientRect(); return [r.left + ((p.x + 1) / 2) * r.width, r.top + ((1 - p.y) / 2) * r.height]; },
+  tut: () => tutamaklar.map((t) => [t.visible, ...t.position.toArray()]), spec: () => spec, mods: () => moduller(spec), mi: () => mi };
 if (!gomulu && !yerel) {
   document.body.innerHTML = '<p style="padding:32px;max-width:40ch">3B Tasarım, AnındaTeklif uygulamasının içinden açılır. <a style="color:#4f46e5" href="/">Uygulamaya git</a></p>';
 } else {

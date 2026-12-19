@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import {
   Image,
@@ -18,7 +18,7 @@ import { BrandLogo } from '@/src/components/BrandLogo';
 import { LanguageFlagSwitcher } from '@/src/components/LanguageFlagSwitcher';
 import BlackHoleBackground from '@/src/components/BlackHoleBackground';
 import { useLanguage } from '@/src/lib/i18n';
-import { BorderBeam, MotionScrollView, Reveal, TiltOnScroll, themedStyles } from '@/src/components/motion';
+import { BorderBeam, MotionScrollView, Reveal, themedStyles } from '@/src/components/motion';
 import { theme } from '@/src/lib/theme';
 
 // Anında Teklif'in web'deki gerçek tanıtım (landing) sayfası -- daha önce
@@ -54,48 +54,72 @@ type Feature = { icon: keyof typeof Ionicons.glyphMap; title: string; desc: stri
 type Advantage = { icon: keyof typeof Ionicons.glyphMap; title: string; desc: string };
 type Step = { icon: keyof typeof Ionicons.glyphMap; title: string; desc: string };
 
-// Hero'daki "belge kartı" -- ürünün ürettiği gerçek çıktının (PDF teklif)
-// stilize bir minyatürü. Gerçek bir ekran görüntüsü yerine, kurumsal
-// kimlikle aynı lacivert/altın paleti kullanan bir kart olarak inşa edildi;
-// böylece metin + soyut ikonlar yerine "bu uygulama ne üretir" sorusu
-// görsel olarak da cevaplanıyor.
-function QuoteMockup() {
+// Girişteki 3B sahne: kendi 3B motorumuzdan çekilmiş 12 sn'lik döngü (çizim ->
+// gerçek ürün -> tavan açılır -> zip iner -> ışık yanar). Canlı 3B yerine video:
+// ilk açılışta yüzlerce KB'lık motor yüklenmesin. Adım düğmeleri videoyu o ana sarar.
+const SAHNE_ADIM: [string, number, number][] = [
+  ['landing.s075', 0, 3],
+  ['landing.s076', 3, 5],
+  ['landing.s077', 5, 7],
+  ['landing.s078', 7, 99],
+];
+
+// Sahnenin kenarları sayfanın lacivertinde erisin, kutu gibi durmasın.
+const SAHNE_MASKE = 'radial-gradient(ellipse 50% 50% at 50% 52%, #000 68%, transparent 100%)';
+
+function Hero3D() {
+  const { t } = useLanguage();
+  const video = useRef<HTMLVideoElement | null>(null);
+  const [adim, setAdim] = useState(0);
+
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    v.muted = true; // React "muted" özniteliğini yazmıyor; yazılmazsa otomatik oynatma engellenir
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) v.play().catch(() => {});
+    const izle = () => setAdim(SAHNE_ADIM.findIndex(([, bas, son]) => v.currentTime >= bas && v.currentTime < son));
+    v.addEventListener('timeupdate', izle);
+    return () => v.removeEventListener('timeupdate', izle);
+  }, []);
+
+  const sar = (sn: number) => {
+    const v = video.current;
+    if (!v) return;
+    v.currentTime = sn + 0.05;
+    v.play().catch(() => {});
+  };
+
   return (
-    <View style={m.wrap}>
-      <View style={m.badgeTop}>
-        <Ionicons name="flash" size={12} color="#fff" />
-        <Text style={m.badgeTopText}>30 saniyede hazır</Text>
-      </View>
-      <View style={m.card}>
-        <View style={m.cardHdr}>
-          <View style={m.cardHdrLogo}>
-            <Ionicons name="checkmark" size={14} color={authTheme.goldLight} />
+    <View style={m.wrap} testID="landing-hero-3d">
+      <View style={m.sahne}>
+        {React.createElement('video', {
+          ref: video, src: '/gorsel/3b-giris.mp4', poster: '/gorsel/3b-giris.jpg',
+          muted: true, loop: true, playsInline: true, preload: 'auto', 'aria-label': t('landing.s079'),
+          style: {
+            width: '100%', height: '100%', objectFit: 'cover', display: 'block',
+            WebkitMaskImage: SAHNE_MASKE, maskImage: SAHNE_MASKE,
+          },
+        })}
+        <View style={m.etiket} pointerEvents="none">
+          <Ionicons name="checkmark-circle" size={18} color="#22C55E" />
+          <View>
+            <Text style={m.etiketUst}>{t('landing.s079')}</Text>
+            <Text style={m.etiketAlt}>{t('landing.s080')}</Text>
           </View>
-          <View style={{ flex: 1 }}>
-            <View style={[m.line, { width: '58%', height: 7 }]} />
-            <View style={[m.line, { width: '38%', height: 5, marginTop: 5, opacity: 0.6 }]} />
-          </View>
-          <Text style={m.cardHdrTag}>TEKLİF{'\n'}FORMU</Text>
         </View>
-        <View style={m.cardDivider} />
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={m.row}>
-            <View style={m.rowDot} />
-            <View style={{ flex: 1 }}>
-              <View style={[m.line, { width: i === 0 ? '80%' : i === 1 ? '65%' : '72%', height: 6 }]} />
-            </View>
-            <View style={[m.line, { width: 34, height: 6, opacity: 0.5 }]} />
-          </View>
+      </View>
+      <View style={m.adimlar}>
+        {SAHNE_ADIM.map(([key, sn], i) => (
+          <TouchableOpacity key={key} style={[m.adim, i === adim && m.adimAcik]} onPress={() => sar(sn)} activeOpacity={0.85} testID={`landing-3d-step-${i}`}>
+            <Text style={[m.adimYazi, i === adim && m.adimYaziAcik]}>{t(key)}</Text>
+          </TouchableOpacity>
         ))}
-        <View style={m.totalRow}>
-          <Text style={m.totalLabel}>TOPLAM</Text>
-          <Text style={m.totalValue}>₺48.750</Text>
-        </View>
       </View>
-      <View style={m.badgeBottom}>
-        <Ionicons name="logo-whatsapp" size={13} color="#25D366" />
-        <Text style={m.badgeBottomText}>Tek dokunuşla gönder</Text>
-      </View>
+      <TouchableOpacity style={m.dene} onPress={() => openStatic('/tasarim3d/index.html')} activeOpacity={0.85} testID="landing-hero-3d-try">
+        <Ionicons name="cube-outline" size={17} color="#fff" />
+        <Text style={m.deneYazi}>{t('landing.s081')}</Text>
+        <Ionicons name="arrow-forward" size={15} color="#fff" />
+      </TouchableOpacity>
     </View>
   );
 }
@@ -200,7 +224,11 @@ export default function LandingScreen() {
 
   return (
     <SafeAreaView style={s.container} edges={['top', 'bottom']}>
-      <MotionScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
+      {/* Dönen noktalar: sayfanın arkasında sabit durur, tüm bölümlerde görünür. */}
+      <View style={s.canvasWrap} pointerEvents="none">
+        <BlackHoleBackground centerX={isDesktop ? 0.62 : 0.5} spread={1.4} fill />
+      </View>
+      <MotionScrollView contentMaxWidth={1240} showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
         <View style={[s.page, isDesktop && s.pageDesktop]}>
           {/* NAV */}
           <View style={s.nav}>
@@ -233,10 +261,6 @@ export default function LandingScreen() {
 
           {/* HERO */}
           <View style={[s.hero, isDesktop && s.heroDesktopRow]}>
-            <View style={s.heroCanvasWrap} pointerEvents="none">
-              <BlackHoleBackground />
-            </View>
-            <View style={s.heroGlow} pointerEvents="none" />
             <View style={[s.heroCol, isDesktop && s.heroColDesktop]}>
               <Reveal variant="scale" delay={60}>
                 <TouchableOpacity style={s.badge} onPress={scrollToAi} activeOpacity={0.8} testID="landing-ai-badge">
@@ -269,11 +293,9 @@ export default function LandingScreen() {
                 <Text style={s.trustText}>{t('landing.s010')}</Text>
               </View>
             </View>
-            {isDesktop && (
-              <View style={s.heroColMockup}>
-                <TiltOnScroll maxRotate={18} minScale={0.9}>
-                  <QuoteMockup />
-                </TiltOnScroll>
+            {Platform.OS === 'web' && (
+              <View style={[s.heroSahne, isDesktop && s.heroSahneDesktop]}>
+                <Hero3D />
               </View>
             )}
           </View>
@@ -418,52 +440,29 @@ export default function LandingScreen() {
   );
 }
 
-// Belge kartı (hero mockup) stilleri -- ana s stilinden ayrı tutuldu, kendi
-// içinde kapalı bir bileşen.
+// 3B giriş sahnesinin stilleri.
 const m = themedStyles(() => StyleSheet.create({
-  wrap: { alignItems: 'center', ...Platform.select({ web: { transform: [{ rotate: '-3deg' }] } as any }) },
-  badgeTop: {
-    position: 'absolute', top: -14, right: 6, zIndex: 2,
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    backgroundColor: authTheme.primaryBg, borderRadius: authRadius.pill,
-    paddingVertical: 6, paddingHorizontal: 12,
-    ...Platform.select({ web: { boxShadow: '0 10px 24px rgba(59,130,246,0.45)' } as any }),
-  },
-  badgeTopText: { color: '#fff', fontSize: 11.5, fontWeight: '800' },
-  card: {
-    width: 300,
-    backgroundColor: authTheme.card,
-    borderColor: authTheme.cardBorder,
-    borderWidth: 1,
-    borderRadius: authRadius.lg,
-    padding: 18,
-    ...Platform.select({ web: { boxShadow: '0 30px 70px rgba(0,0,0,0.55)' } as any }),
-  },
-  cardHdr: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  cardHdrLogo: {
-    width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: authTheme.gold,
-    alignItems: 'center', justifyContent: 'center', marginTop: 1,
-  },
-  cardHdrTag: { color: authTheme.textMuted, fontSize: 7.5, fontWeight: '800', textAlign: 'right', lineHeight: 9, letterSpacing: 0.4 },
-  cardDivider: { height: 2, backgroundColor: authTheme.line, marginVertical: 14, borderRadius: 1 },
-  line: { backgroundColor: authTheme.line, borderRadius: 3 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
-  rowDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: authTheme.primaryBg },
-  totalRow: {
-    marginTop: 6, backgroundColor: authTheme.bg, borderRadius: authRadius.md,
-    paddingVertical: 10, paddingHorizontal: 12,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-  },
-  totalLabel: { color: authTheme.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
-  totalValue: { color: authTheme.goldLight, fontSize: 15, fontWeight: '900' },
-  badgeBottom: {
-    position: 'absolute', bottom: -14, left: 4, zIndex: 2,
-    flexDirection: 'row', alignItems: 'center', gap: 6,
+  wrap: { width: '100%', alignItems: 'center' },
+  sahne: { width: '100%', aspectRatio: 960 / 800 },
+  etiket: {
+    position: 'absolute', top: '7%', right: '4%',
+    flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: authTheme.bgSoft, borderColor: authTheme.cardBorder, borderWidth: 1,
-    borderRadius: authRadius.pill, paddingVertical: 7, paddingHorizontal: 12,
+    borderRadius: authRadius.md, paddingVertical: 9, paddingHorizontal: 13,
     ...Platform.select({ web: { boxShadow: '0 14px 30px rgba(0,0,0,0.45)' } as any }),
   },
-  badgeBottomText: { color: authTheme.textSoft, fontSize: 11, fontWeight: '700' },
+  etiketUst: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' },
+  etiketAlt: { color: authTheme.textSoft, fontSize: 11.5, fontWeight: '600', marginTop: 1 },
+  adimlar: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 4 },
+  adim: {
+    backgroundColor: authTheme.bgSoft, borderColor: authTheme.cardBorder, borderWidth: 1,
+    borderRadius: authRadius.pill, minHeight: 40, paddingHorizontal: 15, justifyContent: 'center',
+  },
+  adimAcik: { backgroundColor: authTheme.primaryBg, borderColor: authTheme.primaryBg },
+  adimYazi: { color: authTheme.textSoft, fontSize: 13, fontWeight: '700' },
+  adimYaziAcik: { color: '#FFFFFF' },
+  dene: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 14, marginTop: 8 },
+  deneYazi: { color: '#FFFFFF', fontSize: 14.5, fontWeight: '800' },
 }));
 
 const s = themedStyles(() => StyleSheet.create({
@@ -500,17 +499,9 @@ const s = themedStyles(() => StyleSheet.create({
     paddingTop: 36,
     paddingBottom: 40,
     position: 'relative',
-    overflow: 'hidden',
   },
-  // Sadece web'de canvas render eden BlackHoleBackground'ın konteyneri --
-  // hero'yu tamamen kaplar, metnin arkasında kalır (pointerEvents: none).
-  heroCanvasWrap: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
+  // BlackHoleBackground yalnız web'de çizer; kaydırılan içeriğin arkasında sabit durur.
+  canvasWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   heroDesktopRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -520,17 +511,9 @@ const s = themedStyles(() => StyleSheet.create({
     gap: 40,
   },
   heroCol: { alignItems: 'center', width: '100%' },
-  heroColDesktop: { alignItems: 'flex-start', width: '52%' },
-  heroColMockup: { width: '40%', alignItems: 'center', justifyContent: 'center' },
-  heroGlow: {
-    position: 'absolute',
-    top: -60,
-    width: 420,
-    height: 420,
-    borderRadius: 210,
-    backgroundColor: 'rgba(59,130,246,0.14)',
-    alignSelf: 'center',
-  },
+  heroColDesktop: { alignItems: 'flex-start', width: '45%' },
+  heroSahne: { width: '100%', maxWidth: 560, marginTop: 28 },
+  heroSahneDesktop: { width: '52%', maxWidth: 640, marginTop: 0 },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',

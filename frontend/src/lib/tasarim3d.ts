@@ -8,6 +8,8 @@ export type Tasarim3dModeli = {
   gorsel: string;
   /** Müşterinin fotoğrafına yerleştirilmiş görüntü (alındıysa). */
   render?: string | null;
+  /** Farklı açılardan çekilmiş görseller (JPEG dataURL), teklif PDF'ine eklenir. */
+  acilar?: { ad: string; src: string }[];
   uyarilar?: string[];
 };
 

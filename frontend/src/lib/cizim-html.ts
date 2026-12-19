@@ -379,10 +379,26 @@ export const CIZIM_CSS = `
   .cz-3lu { display:block; width:auto; height:auto; max-width:100%; max-height:250px; margin:0 auto; }
   .cz-cift { width:100%; border-collapse:collapse; } .cz-cift td { width:50%; vertical-align:top; padding:0 4px; }
   .cz-bas { font-size:10px; font-weight:800; color:${CIZGI}; margin:8px 0 2px; }
+  .cz-aci { width:100%; max-height:95mm; object-fit:contain; display:block; }
   .cz-not { margin-top:6px; font-size:9.5px; color:${SOLUK}; line-height:1.5; }
 `;
 
-/** 3B tasarım: 1. sayfa görseller, 2. sayfa ölçülü çizimler ve teknik özet. */
+/** Farklı açılardan görseller: sayfa başına 4 (2×2). */
+function acilarSayfalari(model: Tasarim3dModeli, ust: string): string {
+  const L = (Array.isArray(model.acilar) ? model.acilar : [])
+    .map((a) => ({ ad: String(a?.ad || '').slice(0, 60), src: guvenliJpeg(a?.src) }))
+    .filter((a): a is { ad: string; src: string } => !!a.src)
+    .slice(0, 8);
+  let html = '';
+  for (let i = 0; i < L.length; i += 4) {
+    const hucre = (a?: { ad: string; src: string }) => (a ? `<td><div class="cz-bas">${esc(a.ad.toLocaleUpperCase('tr'))}</div><img class="cz-aci" src="${a.src}"/></td>` : '<td></td>');
+    const p = L.slice(i, i + 4);
+    html += `<div class="cz-page">${ust}<table class="cz-cift"><tr>${hucre(p[0])}${hucre(p[1])}</tr><tr>${hucre(p[2])}${hucre(p[3])}</tr></table></div>`;
+  }
+  return html;
+}
+
+/** 3B tasarım: 1. sayfa görseller, (varsa) açı sayfaları, sonra ölçülü çizimler ve teknik özet. */
 function tasarim3dSayfalari(model: Tasarim3dModeli, ust: string): string {
   const resim = (src: string | null, sinif: string) => (src ? `<img class="${sinif}" src="${src}"/>` : '');
   const cizim = (ad: string, svg: unknown) => {
@@ -399,7 +415,7 @@ function tasarim3dSayfalari(model: Tasarim3dModeli, ust: string): string {
   return `
   <div class="cz-page">${ust}
     ${foto('TASARIM', model.gorsel)}${foto('YERİNDE GÖRÜNÜM', model.render)}
-  </div>
+  </div>${acilarSayfalari(model, ust)}
   <div class="cz-page">${ust}
     ${cizim('KAT PLANI', model.svg?.plan)}
     <table class="cz-cift"><tr><td>${cizim('ÖN CEPHE', model.svg?.on)}</td><td>${cizim('YAN CEPHE', model.svg?.yan)}</td></tr></table>

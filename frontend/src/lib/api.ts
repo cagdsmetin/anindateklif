@@ -499,6 +499,9 @@ export const api = {
     req(`/admin/companies/${companyId}/asistan-paketi`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
   adminSetTasarim3dPaketi: (companyId: string, enabled: boolean): Promise<{ ok: boolean; tasarim3dPaketi: boolean }> =>
     req(`/admin/companies/${companyId}/tasarim3d-paketi`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
+  // 3B tasarımı müşteriye üyeliksiz açılan link olarak paylaş
+  tasarim3dPaylas: (data: { spec: Record<string, unknown>; baslik?: string; firma?: string; logo?: string | null; gorsel?: string | null; musteri?: string }): Promise<{ slug: string; url: string }> =>
+    req('/tasarim3d/paylasim', { method: 'POST', body: JSON.stringify(data) }),
 
   // Albert Genau (parametrik pergola/bioklimatik hesaplayıcı) — ayrı katalog
   // türü: dealer genişlik/derinlik/yükseklik girer, Excel'den çıkarılmış

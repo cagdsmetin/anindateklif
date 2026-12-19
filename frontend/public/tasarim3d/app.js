@@ -12,6 +12,11 @@ import { fotoAnaliz, ortamYap, malzemeIsle, golgeMalzeme, hatKur, firca } from '
 
 const $ = (q) => document.querySelector(q);
 const RN = window.ReactNativeWebView;
+// ?izle=<kod>: müşterinin üyeliksiz açtığı paylaşım linki (yalnız 3B sunum, düzenleme yok)
+const IZLE = new URLSearchParams(location.search).get('izle');
+const API_KOK = 'https://anindateklif-production.up.railway.app/api';
+let ozellik = []; // uygulamanın desteklediği işler (basla mesajından)
+let acilar = []; // farklı açılardan fotoğraflar: { ad, src }
 const gomulu = !!RN || window.parent !== window;
 const gonder = (m) => (RN ? RN.postMessage(JSON.stringify(m)) : gomulu && window.parent.postMessage({ ...m, kaynak: 'tasarim3d' }, location.origin));
 
@@ -223,6 +228,7 @@ function dongu(z) {
   requestAnimationFrame(dongu);
   const dt = Math.min(0.05, (z - son) / 1000); son = z;
   if (kayitta || planGorunur()) return;
+  if (sunum) sunumAdim(z); else {
   for (const k in acik) if (acik[k] !== hedef[k]) {
     const d = (dt / 1.3) * hiz;
     acik[k] = hedef[k] > acik[k] ? Math.min(hedef[k], acik[k] + d) : Math.max(hedef[k], acik[k] - d);
@@ -235,6 +241,7 @@ function dongu(z) {
     if (tween.t === 1) tween = null;
     kirli = true;
   } else if (!foto) orb.update();
+  }
   // hareket varken tek kare; durunca örnekler birikir ve görüntü render kalitesine oturur
   if (kirli) { kirli = false; say = 0; durus = z; hat.hizli(); }
   else if (z - durus > 140 && say < ORNEK) { if (!say && foto) fotoOrtam(); hat.ornek(say++); if (say > 11) hat.goster(); }
@@ -262,17 +269,20 @@ function hizDenetim() {
   l.append('Hız', i, y); return l;
 }
 function arayuz() {
+  if (!model) return;
   $('#baslik strong').textContent = `${baslikYazi()} ${olcuYazi()}`;
   $('#baslik span').textContent = [[...new Set(moduller(spec).map((x) => ORTULER[x.ortu]))].join(' + '), spec.renkAd].join(' · ');
-  $('#gorunumler').replaceChildren(...(adim === 1 ? [dugme('Plan', planAcik, () => planGoster(true))] : []), ...GOR.filter(([k]) => k !== 'arka' || spec.montaj !== 'duvar').map(([k, y]) => dugme(y, !planGorunur() && gorunum === k, () => { planGoster(false); git(k); })));
+  $('#gorunumler').replaceChildren(...(adim === 1 && !IZLE ? [dugme('Plan', planAcik, () => planGoster(true))] : []), ...GOR.filter(([k]) => k !== 'arka' || spec.montaj !== 'duvar').map(([k, y]) => dugme(y, !planGorunur() && gorunum === k, () => { planGoster(false); git(k); })));
   $('#ackapa').hidden = planGorunur(); $('#baslik').hidden = planGorunur();
   $('#ackapa').replaceChildren(
     dugme('Ölçüler', olcuAcik, () => { olcuAcik = !olcuAcik; model.olcu.visible = olcuAcik; arayuz(); kirli = true; }),
     ...Object.keys(AC).filter((k) => model.anim[k].length).map((k) => dugme(AC[k][hedef[k]], hedef[k], () => { hedef[k] = hedef[k] ? 0 : 1; arayuz(); })),
     ...(spec.isik !== 'yok' ? [dugme(isikAcik ? 'Işıkları söndür' : 'Işıkları yak', isikAcik, () => { isikAcik = !isikAcik; isikUygula(); arayuz(); })] : []),
-    ...(Object.keys(AC).some((k) => model.anim[k].length) ? [hizDenetim()] : []));
+    ...(Object.keys(AC).some((k) => model.anim[k].length) ? [hizDenetim()] : []),
+    dugme(sunum ? '■ Durdur' : '▶ Sunum', !!sunum, () => (sunum ? sunumBitir() : sunumOyna())),
+    ...(IZLE ? [] : [dugme('📷 Fotoğraf', false, aciEkleSimdi, 'Bu görünümü teklife fotoğraf olarak ekle')]));
   $('#ozet').replaceChildren(...sec().satir.flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
-  $('#btnEkle').hidden = !gomulu;
+  $('#btnEkle').hidden = !gomulu; $('#btnLink').hidden = !gomulu || !ozellik.includes('paylas');
   for (let i = 1; i < 4; i++) { const b = $(`#adimlar [data-is=adim${i}]`); b.toggleAttribute('aria-current', i === adim); b.classList.toggle('tamam', i < adim && (i !== 2 || !!gecerli())); }
 }
 
@@ -290,7 +300,7 @@ function adimGit(n) {
   $('#cizimPanel').hidden = n !== 1; $('#fotoBos').hidden = n !== 2 || !!foto; $('#fotoPanel').hidden = n !== 2 || !foto; $('#teklifPanel').hidden = n !== 3;
   $('#cubuk').hidden = !!foto; $('#dock').scrollTop = 0;
   if (n === 1) cizimKur();
-  if (n === 3) onizle();
+  if (n === 3) { onizle(); acilarCiz(); }
   editor?.goster(planGorunur());
   arayuz();
 }
@@ -810,14 +820,14 @@ const URUN_YAZI = {
   zip: () => ['Zip perde', 'Perde yanlardan kilitli olarak iner ve toplanır'],
 };
 const URUN_SIRA = ['tavan', 'tavanZip', 'giyotin', 'surme', 'katlanir', 'zip'];
-function videoSenaryo() {
+function videoSenaryo(canli = false) {
   const L = [], ekle = (ad, sure, ek = {}) => L.push({ ad, sure, ...ek });
   ekle('acilis', 3);
-  ekle('tur', 8);
+  ekle('tur', 8.8);
   for (const k of URUN_SIRA) if (model.anim[k]?.length) ekle('urun', 4.6, { k });
   if (spec.isik !== 'yok') ekle('gece', 5);
   ekle('ic', 3.6);
-  if (gecerli()?.sonra) ekle('foto', 4);
+  if (!canli && gecerli()?.sonra) ekle('foto', 4);
   ekle('kapanis', 3);
   let t = 0; for (const x of L) { x.bas = t; t += x.sure; }
   return { L, top: t };
@@ -830,7 +840,7 @@ function turBakis(a, oran, yukari = 0) {
   let r = v.length(), egim = Math.asin(v.y / r);
   const h = new THREE.Vector3(v.x, 0, v.z).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), a);
   const engel = spec.montaj === 'duvar' || (spec.binalar?.length || 0) > 0;
-  const arka = engel ? yumusak(Math.min(1, Math.max(0, (h.z + 0.15) / 0.75))) : 0; // +z = arka (duvar / bina tarafı)
+  const arka = engel ? yumusak(Math.min(1, Math.max(0, (h.z + 0.15) / 0.75))) : 0; // +z = arka: oraya hiç gitmeyen açılar kullanılır, yine de güvence
   const kp = kapsam(spec), yuk = Math.max(kp.H, ...(spec.binalar || []).map((x) => x.h || 0));
   // arka tarafta neredeyse tepeden bakar: bina ya da duvar yapıyı örtmez
   egim += (1.42 - egim) * arka; egim += (1.0 - egim) * yukari * (1 - arka);
@@ -838,9 +848,62 @@ function turBakis(a, oran, yukari = 0) {
   b.poz.copy(b.hedef).add(h.multiplyScalar(Math.cos(egim) * r)).add(new THREE.Vector3(0, Math.sin(egim) * r, 0));
   return b;
 }
+// bina ya da duvar varken 360 tur yerine önden, binaya girmeyen farklı açılardan çekimler
+// [yatay açı (°, 0 = tam ön), yükseklik açısı (°), uzaklık katı, çekim boyunca yatay kayma (°), yakınlaşma]
+const ACILAR = [[-38, 16, 1.0, 10, 0], [0, 7, 0.88, 0, 0.12], [42, 22, 1.05, -10, 0], [-8, 58, 1.15, 12, 0], [-75, 12, 0.95, 8, 0], [75, 12, 0.95, -8, 0], [20, 34, 0.75, -6, 0.1]];
+function aciBakis(azDer, egDer, k, oran) {
+  const b = bakis('3d', oran), r = b.poz.distanceTo(b.hedef) * k, az = (azDer * Math.PI) / 180, e = (egDer * Math.PI) / 180;
+  b.poz.set(b.hedef.x + Math.sin(az) * Math.cos(e) * r, b.hedef.y + Math.sin(e) * r, b.hedef.z - Math.cos(az) * Math.cos(e) * r);
+  return b;
+}
+function aciGorunur(b) { // kamera ile yapı arasında bina var mı
+  const hed = [b.hedef.clone(), b.hedef.clone().add(new THREE.Vector3(0, kapsam(spec).H * 0.4, 0))];
+  for (const h of hed) {
+    const yon = h.clone().sub(b.poz), d = yon.length(), isn = new THREE.Ray(b.poz.clone(), yon.normalize());
+    for (const x of spec.binalar || []) {
+      const k = new THREE.Box3(new THREE.Vector3(x.x, 0, x.z), new THREE.Vector3(x.x + x.en, x.h, x.z + x.derinlik));
+      if (k.containsPoint(b.poz)) return false;
+      const p = isn.intersectBox(k, new THREE.Vector3()); if (p && p.distanceTo(b.poz) < d - 0.3) return false;
+    }
+  }
+  return true;
+}
+function cekimler(oran) { const L = ACILAR.filter(([a, e, k, kay]) => aciGorunur(aciBakis(a, e, k, oran)) && aciGorunur(aciBakis(a + kay, e, k, oran))); return (L.length >= 2 ? L : ACILAR.slice(0, 4)).slice(0, 4); }
+const engelVar = () => spec.montaj === 'duvar' || (spec.binalar?.length || 0) > 0;
+function animAyarla(k, v) { for (const a in acik) model.anim[a].forEach((f) => f(a === k ? v : 0)); }
+function geceAyarla(v) { if (isikAcik !== v) { isikAcik = v; isikUygula(); } }
+/** Bir sunum sahnesini modele ve kameraya uygular (video ve canlı sunum ortak); ekran yazılarını döndürür. */
+function sahneUygula(sc, u, oran, cek) {
+  let alt1 = '', alt2 = '', kesme = 0;
+  geceAyarla(sc.ad === 'gece');
+  model.olcu.visible = sc.ad === 'acilis';
+  if (sc.ad === 'acilis') { animAyarla(null, 0); uygula(turBakis(-0.55 + u * 0.05, oran)); alt1 = `${baslikYazi()} ${olcuYazi()}`; alt2 = `${ORTULER[spec.ortu]} · ${spec.renkAd}`; }
+  else if (sc.ad === 'tur') {
+    animAyarla(null, 0);
+    if (!cek.length) { uygula(turBakis(-0.4 + (u / sc.sure) * Math.PI * 2, oran)); alt1 = '360° tur'; }
+    else {
+      const n = cek.length, len = sc.sure / n, i = Math.min(n - 1, Math.floor(u / len)), d0 = u - i * len, d1 = (i + 1) * len - u, v = Math.min(1, d0 / len), [a, e, k, kay, yak] = cek[i];
+      uygula(aciBakis(a + kay * v, e, k * (1 - yak * v), oran)); alt1 = 'Farklı açılardan';
+      kesme = i > 0 && d0 < 0.22 ? 1 - d0 / 0.22 : i < n - 1 && d1 < 0.22 ? 1 - d1 / 0.22 : 0; // çekimler arası kısa karartma
+    }
+  } else if (sc.ad === 'urun') {
+    const v = yum(0.5, 2.0, u) - yum(3.0, 4.3, u); animAyarla(sc.k, v);
+    const yuk = sc.k === 'tavan' || sc.k === 'tavanZip' ? 0.35 : 0;
+    uygula(turBakis(-0.5 + u * 0.06, oran, yuk)); [alt1, alt2] = URUN_YAZI[sc.k]();
+  } else if (sc.ad === 'gece') {
+    const k0 = URUN_SIRA.find((k) => model.anim[k]?.length && k !== 'zip'); animAyarla(k0 || null, k0 ? 0.6 : 0);
+    uygula(turBakis(0.35 - u * 0.12, oran)); alt1 = 'Gece · LED aydınlatma'; alt2 = ISIKLAR[spec.isik];
+  } else if (sc.ad === 'ic') {
+    animAyarla(URUN_SIRA.find((k) => model.anim[k]?.length && k !== 'zip') || null, 1);
+    const ic = bakis('ic', oran), d = (u - sc.sure / 2) * 0.22; ic.hedef.sub(ic.poz).applyAxisAngle(new THREE.Vector3(0, 1, 0), d).add(ic.poz); uygula(ic); alt1 = 'İçeriden görünüm';
+  }
+  return { alt1, alt2, kesme };
+}
 async function videoCek(dikey) {
+  sunumBitir();
   const w = dikey ? 720 : 1280, h = dikey ? 1280 : 720, c = kopyaTuval(w, h), x = c.getContext('2d');
   const { L, top } = videoSenaryo();
+  const cek = engelVar() ? cekimler(w / h) : [];
   const kodlar = ['avc1.42001f', 'avc1.4d0028', 'avc1.640028'];
   let kod = null;
   if (window.VideoEncoder && window.VideoFrame) for (const k of kodlar) { try { if ((await VideoEncoder.isConfigSupported({ codec: k, width: w, height: h, bitrate: 6e6, framerate: FPS })).supported) { kod = k; break; } } catch {} }
@@ -892,33 +955,17 @@ async function videoCek(dikey) {
   const uz = blob.type.includes('mp4') ? 'mp4' : 'webm';
   sonucGoster(blob, `tasarim.${uz}`, 'Video hazır', `<video src="${URL.createObjectURL(blob)}" controls autoplay muted loop playsinline></video>`);
 
-  function animAyarla(k, v) { for (const a in acik) model.anim[a].forEach((f) => f(a === k ? v : 0)); }
-  function geceAyarla(v) { if (isikAcik !== v) { isikAcik = v; isikUygula(); } }
   function kare(t) {
     const sc = L.find((s) => t < s.bas + s.sure) || L[L.length - 1], u = t - sc.bas, oran = w / h;
     if (sc.ad === 'foto') { sonKare(u); return; }
     if (sc.ad === 'kapanis') { kapanis(u, sc.sure); return; }
-    geceAyarla(sc.ad === 'gece');
-    model.olcu.visible = sc.ad === 'acilis';
-    let alt1 = '', alt2 = '';
-    if (sc.ad === 'acilis') { animAyarla(null, 0); uygula(turBakis(-0.55 + u * 0.05, oran)); alt1 = `${baslikYazi()} ${olcuYazi()}`; alt2 = `${ORTULER[spec.ortu]} · ${spec.renkAd}`; }
-    else if (sc.ad === 'tur') { animAyarla(null, 0); uygula(turBakis(-0.4 + (u / sc.sure) * Math.PI * 2, oran)); alt1 = spec.montaj === 'duvar' || spec.binalar?.length ? 'Her yönden' : '360° tur'; }
-    else if (sc.ad === 'urun') {
-      const v = yum(0.5, 2.0, u) - yum(3.0, 4.3, u); animAyarla(sc.k, v);
-      const yuk = sc.k === 'tavan' || sc.k === 'tavanZip' ? 0.35 : 0;
-      uygula(turBakis(-0.5 + u * 0.06, oran, yuk)); [alt1, alt2] = URUN_YAZI[sc.k]();
-    } else if (sc.ad === 'gece') {
-      const k0 = URUN_SIRA.find((k) => model.anim[k]?.length && k !== 'zip'); animAyarla(k0 || null, k0 ? 0.6 : 0);
-      uygula(turBakis(0.35 - u * 0.12, oran)); alt1 = 'Gece · LED aydınlatma'; alt2 = ISIKLAR[spec.isik];
-    } else if (sc.ad === 'ic') {
-      animAyarla(URUN_SIRA.find((k) => model.anim[k]?.length && k !== 'zip') || null, 1);
-      const ic = bakis('ic', oran), d = (u - sc.sure / 2) * 0.22; ic.hedef.sub(ic.poz).applyAxisAngle(new THREE.Vector3(0, 1, 0), d).add(ic.poz); uygula(ic); alt1 = 'İçeriden görünüm';
-    }
+    const { alt1, alt2, kesme } = sahneUygula(sc, u, oran, cek);
     hat.hizli();
     x.globalAlpha = 1; x.drawImage(tuval, 0, 0, w, h);
     // sahne geçişlerinde kısa karartma
     const kenar = Math.min(u, sc.sure - u), k = sc.bas > 0 && u < 0.3 ? 1 - u / 0.3 : sc.bas + sc.sure < top && sc.sure - u < 0.3 ? 1 - kenar / 0.3 : 0;
-    if (k > 0) { x.fillStyle = `rgba(16,9,4,${Math.min(1, k)})`; x.fillRect(0, 0, w, h); }
+    const kar = Math.max(k, kesme * 0.85);
+    if (kar > 0) { x.fillStyle = `rgba(16,9,4,${Math.min(1, kar)})`; x.fillRect(0, 0, w, h); }
     if (alt1) yazi(alt1, alt2, Math.min(1, u / 0.5, (sc.sure - u) / 0.4));
   }
   function sonKare(t) { // önce fotoğraf, sonra render
@@ -947,6 +994,118 @@ async function videoCek(dikey) {
     x.fillStyle = '#ffedd7'; x.font = f(32, 700); x.fillText(a, m + 20, h - m - y + 32, w - 2 * m - 40);
     if (alt) { x.fillStyle = '#c9b49b'; x.font = f(21, 400); x.fillText(alt, m + 20, h - m - 30, w - 2 * m - 40); }
     x.globalAlpha = 1;
+  }
+}
+
+// ---------- canlı sunum (paylaşım linkinde kendiliğinden, uygulamada ▶ Sunum ile) ----------
+let sunum = null;
+function sunumOyna() {
+  if (sunum || !model) return;
+  if (planGorunur()) planGoster(false);
+  const { L, top } = videoSenaryo(true);
+  sunum = { L, top, bas: performance.now(), cek: engelVar() ? cekimler(kam.aspect) : [], isik0: isikAcik, olcu0: model.olcu.visible };
+  tween = null; orb.enabled = false; orb.autoRotate = false;
+  $('#sunumKatman').hidden = false; arayuz();
+}
+function sunumBitir() {
+  if (!sunum) return;
+  const s = sunum; sunum = null;
+  for (const k in acik) model.anim[k].forEach((f) => f(yumusak(acik[k])));
+  if (isikAcik !== s.isik0) { isikAcik = s.isik0; isikUygula(); }
+  model.olcu.visible = s.olcu0; orb.enabled = !foto; $('#sunumKatman').hidden = true;
+  git('3d'); arayuz(); kirli = true;
+}
+function sunumAdim(z) {
+  const t = (z - sunum.bas) / 1000;
+  if (t >= sunum.top) { sunumBitir(); return; }
+  const sc = sunum.L.find((x) => t < x.bas + x.sure) || sunum.L[sunum.L.length - 1], u = t - sc.bas;
+  const kat = $('#sunumKatman'), yz = kat.querySelector('.sYazi'), kp = kat.querySelector('.sKapanis'), kr = kat.querySelector('.sKarart');
+  if (sc.ad === 'kapanis') {
+    kp.hidden = false; yz.hidden = true; kr.style.opacity = 0;
+    kp.querySelector('b').textContent = firma || baslikYazi(); kp.querySelector('span').textContent = `${baslikYazi()} · ${olcuYazi()}`;
+    kp.style.opacity = Math.min(1, u / 0.6); return;
+  }
+  kp.hidden = true;
+  const r = sahneUygula(sc, u, kam.aspect, sunum.cek); kirli = true;
+  const giris = sc.bas > 0 && u < 0.3 ? 1 - u / 0.3 : 0, cikis = sc.sure - u < 0.3 ? 1 - (sc.sure - u) / 0.3 : 0;
+  kr.style.opacity = Math.max(giris, cikis, r.kesme * 0.85);
+  yz.hidden = !r.alt1; yz.querySelector('b').textContent = r.alt1; yz.querySelector('span').textContent = r.alt2;
+  yz.style.opacity = Math.max(0, Math.min(1, u / 0.5, (sc.sure - u) / 0.4));
+}
+tuval.addEventListener('pointerdown', () => { if (sunum) sunumBitir(); }); // dokununca durur, müşteri kendisi döndürür
+
+// ---------- farklı açılardan fotoğraflar (teklife eklenir) ----------
+const ACI_AD = ['Sol çapraz', 'Önden', 'Sağ çapraz', 'Kuşbakışı'];
+function goruntu(b, w = 1100, h = 720, q = 0.8) {
+  return durumlu(() => {
+    const t0 = orb.target.clone();
+    R.setPixelRatio(1); R.setSize(w, h, false); kam.aspect = w / h; model.olcu.visible = false;
+    if (b) uygula(b); else kam.updateProjectionMatrix();
+    hat.tam(24);
+    const c = kopyaTuval(w, h); c.getContext('2d').drawImage(tuval, 0, 0, w, h);
+    orb.target.copy(t0);
+    return c.toDataURL('image/jpeg', q);
+  });
+}
+async function acilarOlustur() {
+  const oran = 1100 / 720, L = [];
+  ACI_AD.forEach((ad, i) => { const [a, e, k] = ACILAR[i], b = aciBakis(a, e, k, oran); if (aciGorunur(b)) L.push([ad, b]); });
+  L.push(['İçeriden', bakis('ic', oran)]);
+  const bos = 8 - acilar.length; if (bos <= 0) { bildir('En çok 8 fotoğraf eklenebilir. Önce birkaçını silin.'); return; }
+  bildir('Fotoğraflar hazırlanıyor…', 8000);
+  for (const [ad, b] of L.slice(0, bos)) { acilar.push({ ad, src: goruntu(b) }); acilarCiz(); await new Promise(requestAnimationFrame); }
+  bildir(`${Math.min(L.length, bos)} fotoğraf eklendi`);
+}
+function aciEkleSimdi() {
+  if (acilar.length >= 8) { bildir('En çok 8 fotoğraf eklenebilir. Önce birkaçını silin.'); return; }
+  acilar.push({ ad: `Görünüm ${acilar.length + 1}`, src: goruntu(null) });
+  acilarCiz(); bildir(adim === 3 ? 'Fotoğraf eklendi' : 'Fotoğraf eklendi. Teklif adımında görürsünüz.');
+}
+function acilarCiz() {
+  const k = $('#acilar'); if (!k) return;
+  const kart = (a, i) => {
+    const f = et('figure', 'aci'), sil = dugme('✕', false, () => { acilar.splice(i, 1); acilarCiz(); }, `${a.ad} fotoğrafını sil`);
+    const im = et('img'); im.src = a.src; im.alt = a.ad; f.append(im, et('figcaption', '', a.ad), sil); return f;
+  };
+  k.replaceChildren(
+    et('span', 'etiket', `Farklı açılardan fotoğraflar · ${acilar.length}/8`),
+    ...(acilar.length ? [et('div', 'aciIzgara', ...acilar.map(kart))] : [et('p', 'kucuk', 'Teklife eklenir. Üstte görünümü döndürüp “📷 Fotoğraf” ile kendiniz de çekebilirsiniz.')]),
+    et('div', 'ikili', dugme('Otomatik açılar', false, acilarOlustur), dugme('📷 Bu görünümü ekle', false, aciEkleSimdi)));
+}
+
+// ---------- müşteri linki ----------
+function linkIste() {
+  if (!ozellik.includes('paylas')) { bildir('Link için uygulamayı güncelleyin.'); return; }
+  const logoOk = /^data:image\/(jpeg|png|webp);base64,/.test(logo) && logo.length < 700000;
+  bildir('Link hazırlanıyor…', 8000);
+  gonder({ type: 'paylas', veri: { spec, baslik: `${spec.ad || baslikYazi()} ${olcuYazi()}`, firma, logo: logoOk ? logo : null, gorsel: modelGorseli(800, 520, 0.72), musteri: spec.musteri || '' } });
+}
+window.tasarimLink = (v) => {
+  if (!v?.url) { bildir(v?.hata || 'Link oluşturulamadı'); return; }
+  $('#bildirim').hidden = true; $('#linkMetin').value = v.url; $('#dLink').showModal();
+};
+async function linkKopyala() {
+  const i = $('#linkMetin');
+  try { await navigator.clipboard.writeText(i.value); } catch { i.select(); document.execCommand?.('copy'); }
+  bildir('Link kopyalandı', 1800);
+}
+function linkWhatsapp() { window.open(`https://wa.me/?text=${encodeURIComponent(`${spec.ad || baslikYazi()} 3B tasarımınız: ${$('#linkMetin').value}`)}`, '_blank'); }
+
+// ---------- paylaşım linki: müşteri görünümü ----------
+async function izleBaslat() {
+  document.body.classList.add('izle'); planAcik = false;
+  try {
+    const r = await fetch(`${API_KOK}/tasarim3d/paylasim/${encodeURIComponent(IZLE)}`);
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.detail || 'Bu tasarım linki açılamadı.');
+    spec = hazirSpec(d.spec?.sistem || 'camTavan', d.spec || {}); firma = d.firma || ''; logo = d.logo || '';
+    document.title = `${d.baslik || baslikYazi()} · 3B tasarım`;
+    $('#izleFirma').textContent = firma; $('#izleFirma').hidden = !firma; $('#izleBar').hidden = false;
+    for (const k in acik) acik[k] = hedef[k] = 0;
+    kur(); boyut(); git('3d', true); adimGit(1); requestAnimationFrame(dongu);
+    setTimeout(sunumOyna, 800);
+  } catch (e) {
+    document.body.innerHTML = `<p style="padding:32px;max-width:40ch;color:#ffedd7;font:16px/1.5 -apple-system,sans-serif">${String(e.message).replace(/</g, '&lt;')}</p>`;
   }
 }
 
@@ -987,7 +1146,7 @@ function ekle() {
   gonder({
     type: 'ekle',
     kalem: { urunAdi: spec.ad || baslikYazi(), aciklama: p.aciklama },
-    cizim: { kind: '3d', spec, satirlar: p.satirlar, svg: p.svg, gorsel: modelGorseli(), render: gecerli()?.kucuk || null },
+    cizim: { kind: '3d', spec, satirlar: p.satirlar, svg: p.svg, gorsel: modelGorseli(), render: gecerli()?.kucuk || null, acilar },
   });
 }
 
@@ -996,6 +1155,7 @@ const fotoSec = () => (RN ? gonder({ type: 'fotoSec' }) : $('#dosya').click());
 window.tasarimFoto = async (u) => { try { fotoAc(await (await fetch(u)).blob()); } catch { bildir('Fotoğraf açılamadı'); } };
 const ISLER = {
   adim1: () => adimGit(1), adim2: () => adimGit(2), adim3: () => adimGit(3), geriAl, yinele, renderAc,
+  sunum: () => (sunum ? sunumBitir() : sunumOyna()), link: linkIste, linkKopyala, linkWhatsapp,
   foto: fotoSec, fotoDegis: fotoSec, fotoAl: fotoRender,
   fotoDondur: () => { foto.kose.push(foto.kose.shift()); const [x, , z] = foto.kam; foto.kam[0] = spec.en - z; foto.kam[2] = x; fotoCoz(); koseCiz(); },
   fotoYer: () => fotoArac('yer'), yer90: () => { yerDondur(Math.PI / 2); yerGuncelle(); }, fotoKose: () => fotoArac('kose'), fotoMaske: () => fotoArac('maske'), fotoIsik: () => fotoArac('isik'),
@@ -1020,13 +1180,19 @@ $('#dKayit').addEventListener('cancel', (e) => { e.preventDefault(); iptal = tru
 window.tasarimBasla = (v) => {
   adimGit(1); sonFoto = null; sonRender = null; gecmis.length = 0; ileri.length = 0; mi = 0;
   firma = v.firma || ''; logo = v.logo || '';
+  ozellik = Array.isArray(v.ozellik) ? v.ozellik : [];
+  acilar = (Array.isArray(v.acilar) ? v.acilar : []).filter((a) => a && /^data:image\/jpeg;base64,/.test(a.src)).slice(0, 8).map((a) => ({ ad: String(a.ad || 'Görünüm').slice(0, 60), src: a.src }));
   if (v.spec?.sistem) spec = hazirSpec(v.spec.sistem, v.spec);
   if (v.musteri && !spec.musteri) spec.musteri = v.musteri;
   for (const k in acik) acik[k] = hedef[k] = 0;
   planSec = null; kur(); git('3d', true); cizimKur(); editor.sigdir();
   if (v.spec && v.render) sonRender = { kucuk: v.render, imza: imza() };
 };
-window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.kaynak === 'anindateklif' && e.data.type === 'basla') window.tasarimBasla(e.data); });
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin || e.data?.kaynak !== 'anindateklif') return;
+  if (e.data.type === 'basla') window.tasarimBasla(e.data);
+  if (e.data.type === 'cagri' && e.data.fn === 'tasarimLink') window.tasarimLink(e.data.v);
+});
 
 editor = planKur($('#plan'), {
   spec: () => spec,
@@ -1037,7 +1203,9 @@ editor = planKur($('#plan'), {
   geriAl, yinele,
 });
 const yerel = ['localhost', '127.0.0.1'].includes(location.hostname);
-if (!gomulu && !yerel) {
+if (IZLE) {
+  izleBaslat();
+} else if (!gomulu && !yerel) {
   document.body.innerHTML = '<p style="padding:32px;max-width:40ch">3B Tasarım, AnındaTeklif uygulamasının içinden açılır. <a style="color:#4f46e5" href="/">Uygulamaya git</a></p>';
 } else {
   kur(); boyut(); git('3d', true); adimGit(1); requestAnimationFrame(dongu); gonder({ type: 'hazir' });

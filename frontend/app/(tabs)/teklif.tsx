@@ -2170,6 +2170,7 @@ function ItemCard({
             <Tasarim3D
               spec={item.agCizim?.kind === '3d' ? item.agCizim.spec : null}
               render={item.agCizim?.kind === '3d' ? item.agCizim.render : null}
+              acilar={item.agCizim?.kind === '3d' ? item.agCizim.acilar : null}
               firma={tasarim3d.firma}
               logo={tasarim3d.logo}
               onHata={tasarim3d.onHata}

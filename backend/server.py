@@ -6710,6 +6710,62 @@ async def export_quote_excel(quote_id: str, user=Depends(get_current_user)):
     )
 
 
+# ============ 3B TASARIM PAYLAŞIM LİNKİ ============
+# Firma tasarımı müşteriye link olarak gönderir; müşteri üye olmadan açar.
+# Video dosyası saklanmaz: link, tasarımın kendisini (spec) taşır ve sayfa
+# sunumu müşterinin tarayıcısında canlı oynatır (döndürülebilir, video olarak da indirilebilir).
+TASARIM_PAYLASIM_SITE = os.environ.get("TASARIM_PAYLASIM_SITE", "https://www.anindateklif.co").rstrip("/")
+_JPEG_DATAURL = re.compile(r"^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$")
+
+
+class Tasarim3dPaylasimIn(BaseModel):
+    spec: Dict[str, Any]
+    baslik: str = Field("", max_length=160)
+    firma: str = Field("", max_length=160)
+    logo: Optional[str] = None
+    gorsel: Optional[str] = None
+    musteri: str = Field("", max_length=160)
+
+    @field_validator("logo", "gorsel")
+    @classmethod
+    def _resim(cls, v):
+        if v is None or v == "":
+            return None
+        if len(v) > 700_000 or not _JPEG_DATAURL.match(v):
+            return None  # bozuk ya da çok büyük görsel sessizce düşer, link yine oluşur
+        return v
+
+
+@api_router.post("/tasarim3d/paylasim")
+async def tasarim3d_paylasim_olustur(payload: Tasarim3dPaylasimIn, user=Depends(get_current_user)):
+    _rate_limit(f"t3d-paylas:user:{user['user_id']}", 120, 3600)
+    ham = json.dumps(payload.spec, ensure_ascii=False)
+    if len(ham) > 300_000:
+        raise HTTPException(status_code=413, detail="Tasarım çok büyük")
+    slug = py_secrets.token_urlsafe(9)
+    await db.tasarim_paylasim.insert_one({
+        "slug": slug, "userId": user["user_id"], "spec": payload.spec,
+        "baslik": payload.baslik.strip(), "firma": payload.firma.strip(), "musteri": payload.musteri.strip(),
+        "logo": payload.logo, "gorsel": payload.gorsel,
+        "createdAt": utc_now_iso(), "goruntulenme": 0,
+    })
+    return {"slug": slug, "url": f"{TASARIM_PAYLASIM_SITE}/tasarim3d/index.html?izle={slug}"}
+
+
+@api_router.get("/tasarim3d/paylasim/{slug}")
+async def tasarim3d_paylasim_goster(slug: str, request: Request):
+    _rate_limit(f"t3d-izle:ip:{_client_ip(request)}", 300, 3600)
+    if not re.fullmatch(r"[A-Za-z0-9_-]{6,32}", slug):
+        raise HTTPException(status_code=404, detail="Bulunamadı")
+    doc = await db.tasarim_paylasim.find_one_and_update(
+        {"slug": slug}, {"$inc": {"goruntulenme": 1}, "$set": {"sonGoruntulenme": utc_now_iso()}},
+        projection={"_id": 0, "userId": 0},
+    )
+    if not doc:
+        raise HTTPException(status_code=404, detail="Bu tasarım linki bulunamadı ya da kaldırılmış")
+    return doc
+
+
 # ============ APP CONFIG (public) ============
 class AppConfig(BaseModel):
     whatsapp_number: str = ""
@@ -12448,6 +12504,7 @@ async def on_startup():
         await db.google_connections.create_index([("userId", 1), ("companyId", 1), ("purpose", 1), ("personId", 1)], unique=True)
         await db.google_connections.create_index("id", unique=True)
         await db.gcal_links.create_index([("connId", 1), ("key", 1)], unique=True)
+        await db.tasarim_paylasim.create_index("slug", unique=True)
     except Exception as e:
         logger.warning(f"Index setup issue: {e}")
 

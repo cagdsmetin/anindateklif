@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, Share, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import * as ImagePicker from 'expo-image-picker';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import type { Tasarim3dModeli } from '@/src/lib/tasarim3d';
+import { api } from '@/src/lib/api';
 
 // 3B yapılandırıcı statik bir sayfadır (public/tasarim3d). Web'de aynı
 // kökten iframe, telefonda WebView ile açılır; iki yönde de mesajla konuşur.
@@ -19,12 +20,15 @@ type Mesaj =
   | { type: 'fotoSec' }
   | { type: 'pdf'; html: string }
   | { type: 'dosya'; ad: string; mime: string; b64: string }
+  | { type: 'paylas'; veri: { spec: Record<string, unknown>; baslik?: string; firma?: string; logo?: string | null; gorsel?: string | null; musteri?: string } }
   | ({ type: 'ekle' } & Tasarim3dSonuc);
 
-export default function Tasarim3D({ spec, render, firma, logo, musteri, onEkle, onHata }: {
+export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, onEkle, onHata }: {
   spec?: Record<string, unknown> | null;
   /** Kayıtlı fotoğraf render'ı; tasarım değişmediği sürece korunur. */
   render?: string | null;
+  /** Daha önce çekilmiş açı görselleri; tasarım yeniden açılınca korunur. */
+  acilar?: { ad: string; src: string }[] | null;
   firma?: string;
   logo?: string;
   musteri?: string;
@@ -33,7 +37,8 @@ export default function Tasarim3D({ spec, render, firma, logo, musteri, onEkle, 
 }) {
   const webRef = useRef<WebView>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
-  const basla = { spec: spec ?? null, render: render ?? null, firma: firma || '', logo: logo || '', musteri: musteri || '' };
+  // ozellik: sayfa, bu uygulama sürümünün desteklediği işleri buradan öğrenir (eski sürümde düğme gizlenir)
+  const basla = { spec: spec ?? null, render: render ?? null, acilar: acilar ?? [], firma: firma || '', logo: logo || '', musteri: musteri || '', ozellik: ['paylas', 'acilar'] };
   const baslaRef = useRef(basla);
   baslaRef.current = basla;
 
@@ -41,6 +46,11 @@ export default function Tasarim3D({ spec, render, firma, logo, musteri, onEkle, 
     const cagir = (fn: string, v: unknown) => {
       const j = JSON.stringify(v).replace(/</g, '\\u003c'); // veri, çalıştırılan metne gömülüyor
       webRef.current?.injectJavaScript(`window.${fn}(${j});true;`);
+    };
+    // sayfaya yanıt: telefonda enjekte edilen çağrı, web'de iframe mesajı
+    const geri = (fn: string, v: unknown) => {
+      if (Platform.OS === 'web') frameRef.current?.contentWindow?.postMessage({ kaynak: 'anindateklif', type: 'cagri', fn, v }, window.location.origin);
+      else cagir(fn, v);
     };
     try {
       if (m.type === 'hazir') {
@@ -58,6 +68,12 @@ export default function Tasarim3D({ spec, render, firma, logo, musteri, onEkle, 
       } else if (m.type === 'pdf') {
         const { uri } = await Print.printToFileAsync({ html: m.html, width: 842, height: 595 });
         await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: 'Teknik çizim', UTI: 'com.adobe.pdf' });
+      } else if (m.type === 'paylas') {
+        let sonuc: { url: string } | null = null;
+        try { sonuc = await api.tasarim3dPaylas(m.veri); }
+        catch (e: any) { geri('tasarimLink', { hata: e?.message || 'Link oluşturulamadı' }); return; }
+        geri('tasarimLink', { url: sonuc.url });
+        if (Platform.OS !== 'web') await Share.share({ message: `${m.veri.baslik || '3B tasarım'}: ${sonuc.url}` });
       } else if (m.type === 'dosya') {
         const uri = `${FileSystem.cacheDirectory || ''}${m.ad.replace(/[^A-Za-z0-9._-]/g, '_')}`;
         await FileSystem.writeAsStringAsync(uri, m.b64, { encoding: FileSystem.EncodingType.Base64 });

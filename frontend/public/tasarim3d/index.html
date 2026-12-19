@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>3B Tasarım</title>
-<link rel="stylesheet" href="stil.css?v=20261216l">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","./app.js":"./app.js?v=20261216l","./balon.js":"./balon.js?v=20261216l","./cizim.js":"./cizim.js?v=20261216l","./hareket.js":"./hareket.js?v=20261216l","./foto.js":"./foto.js?v=20261216l","./model.js":"./model.js?v=20261216l","./objeler.js":"./objeler.js?v=20261216l","./perspektif.js":"./perspektif.js?v=20261216l","./plan.js":"./plan.js?v=20261216l","./profil.js":"./profil.js?v=20261216l","./renkler.js":"./renkler.js?v=20261216l","./sistem-bioflex.js":"./sistem-bioflex.js?v=20261216l","./sistem-giyotin.js":"./sistem-giyotin.js?v=20261216l","./sistem-surme.js":"./sistem-surme.js?v=20261216l"}}</script>
+<link rel="stylesheet" href="stil.css?v=20261219c">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","./app.js":"./app.js?v=20261219c","./balon.js":"./balon.js?v=20261219c","./cizim.js":"./cizim.js?v=20261219c","./hareket.js":"./hareket.js?v=20261219c","./foto.js":"./foto.js?v=20261219c","./model.js":"./model.js?v=20261219c","./objeler.js":"./objeler.js?v=20261219c","./perspektif.js":"./perspektif.js?v=20261219c","./plan.js":"./plan.js?v=20261219c","./profil.js":"./profil.js?v=20261219c","./renkler.js":"./renkler.js?v=20261219c","./sistem-bioflex.js":"./sistem-bioflex.js?v=20261219c","./sistem-giyotin.js":"./sistem-giyotin.js?v=20261219c","./sistem-surme.js":"./sistem-surme.js?v=20261219c"}}</script>
 </head>
 <body>
 <main id="uyg">
@@ -28,6 +28,8 @@
       <div class="sira" id="gorunumler" role="group" aria-label="Görünüm"></div>
       <div class="sira" id="ackapa" role="group" aria-label="Aç kapa"></div>
     </div>
+    <div id="sunumKatman" hidden aria-live="polite"><i class="sKarart"></i><div class="sYazi" hidden><b></b><span></span></div><div class="sKapanis" hidden><b></b><span></span><em>Teklifiniz için bizimle iletişime geçin</em></div></div>
+    <div id="izleBar" hidden><strong id="izleFirma" hidden></strong><button data-is="sunum">▶ Sunum</button><button data-is="video">Videoyu indir</button></div>
     <div id="bildirim" role="status" hidden></div>
   </section>
 
@@ -85,8 +87,10 @@
 
     <div id="teklifPanel" hidden>
       <div id="onizleme"></div>
+      <section id="acilar" class="alan"></section>
       <details><summary>Teknik özet</summary><dl id="ozet"></dl></details>
       <div class="ikili"><button data-is="pdf">Teknik PDF</button><button data-is="video">Müşteri videosu</button></div>
+      <button data-is="link" id="btnLink" hidden>🔗 Müşteriye link gönder</button>
       <div class="alt tek"><button class="ana" data-is="ekle" id="btnEkle" hidden>Teklife ekle</button></div>
     </div>
   </aside>
@@ -95,10 +99,14 @@
 <dialog id="dVideo"><form method="dialog"><header><h2>Video</h2><button aria-label="Kapat">✕</button></header>
   <p>Kamera turu, her ürünün tek tek çalışması, ışıklar varsa gece görünümü ve iç görünüm. Video yaklaşık <span id="vSure">30</span> saniye.</p>
   <div class="ikili"><button type="button" data-is="videoDikey">Dikey (WhatsApp)</button><button type="button" data-is="videoYatay">Yatay</button></div></form></dialog>
+<dialog id="dLink"><form method="dialog"><header><h2>Müşteri linki</h2><button aria-label="Kapat">✕</button></header>
+  <p>Müşteriniz bu linki üye olmadan açar. Sunum kendiliğinden oynar; tasarımı döndürüp inceleyebilir, videosunu indirebilir.</p>
+  <input id="linkMetin" readonly aria-label="Paylaşım linki">
+  <div class="ikili"><button type="button" data-is="linkKopyala">Kopyala</button><button type="button" class="ana" data-is="linkWhatsapp">WhatsApp ile gönder</button></div></form></dialog>
 <dialog id="dSonuc"><form method="dialog"><header><h2></h2><button aria-label="Kapat">✕</button></header>
   <div id="sonuc"></div><div class="ikili"><button type="button" data-is="indir">İndir</button><button type="button" class="ana" data-is="paylas">Paylaş</button></div></form></dialog>
 <dialog id="dKayit"><p id="kayitYazi">Video hazırlanıyor</p><progress id="kayitCubuk" max="1" value="0"></progress><p class="kucuk">Bitene kadar bu ekranı açık tutun.</p><button data-is="kayitIptal">İptal</button></dialog>
 <input type="file" id="dosya" accept="image/*" hidden>
-<script type="module" src="app.js?v=20261216l"></script>
+<script type="module" src="app.js?v=20261219c"></script>
 </body>
 </html>

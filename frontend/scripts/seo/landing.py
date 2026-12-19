@@ -146,6 +146,9 @@ ADIM3B = [
 ]
 
 OZELLIK3B = [
+    "Anlatın, çizelim: \"6'ya 4 bioklimatik pergola, önü zip perde, antrasit\" yazın ya da söyleyin, çizim kurulsun",
+    "Hazır çevreler: villa önü, havuz başı, bahçe, otopark, apartman balkonu, çatı terası",
+    "Güneş ve gölge: 24 şehir, ay ve saat seçerek gölgenin nereye düştüğünü görme",
     "10 farklı sistem: cam tavan, sabit cam tavan, sabit tavan, pergola, bioklimatik pergola, giyotin cam, zip perde, sürme ve katlanır sistemler, cam pavyon",
     "Üstten plan editörü: modül, bina, duvar ve obje çizin; kenarlar birbirine yapışır, açılı köşe kesilir",
     "RAL Classic renk kataloğu, cam tipleri ve doku seçimi",
@@ -157,7 +160,7 @@ OZELLIK3B = [
 ]
 
 SSS3B = [
-    ("3B tasarım ücretsiz mi?", "3B Tasarım ayrı bir ek pakettir; hesabınızda etkinleştirilir. Etkinleştirme için bize yazın: ncagdasm@gmail.com. Aşağıdaki canlı deneme ise kayıt gerektirmez."),
+    ("3B tasarım ücretsiz mi?", "3B Tasarım ayrı bir ek pakettir; hesabınızda etkinleştirilir. Etkinleştirme için bize yazın: ncagdasm@gmail.com. <a href=\"/3b-dene.html\">Tarayıcıdaki deneme</a> ise kayıt gerektirmez."),
     ("Hangi ürünleri çizebilirim?", "Cam tavan, sabit cam/kompozit tavan, pergola, bioklimatik pergola, giyotin cam, zip perde, sürme ve katlanır sistemler ile cam pavyon/kış bahçesi."),
     ("Çizim teklife nasıl girer?", "Tasarımı kaydettiğinizde teklif kalemine bağlanır; teklif PDF'inde tasarım, yerinde görünüm ve plan/cephe çizimleri yer alır."),
     ("Telefonda çalışır mı?", "Evet. Hem tarayıcıda hem iOS ve Android uygulamasında kullanılır; dokunmatik ekranda parmakla döndürüp yakınlaştırırsınız."),
@@ -175,7 +178,7 @@ def sistem3b_sayfasi():
 <div class="l-merkez"><p class="rozet">3B tasarım ve çizim</p>
 <h1>Ürünü çizin, müşterinin yerinde gösterin, teklife ekleyin</h1>
 <p class="giris-metni">Pergola, cam tavan, giyotin cam, zip perde ve daha fazlasını ölçüleriyle 3B çizin; müşterinin kendi fotoğrafına yerleştirin. Müşteri neyi satın aldığını görür, siz daha hızlı kapatırsınız.</p>
-<p class="l-cta-sira">{dugme("Hemen başla")}<a class="dugme ikincil buyuk" href="/tasarim3d/index.html">Tarayıcıda dene</a></p>
+<p class="l-cta-sira">{dugme("Hemen başla")}<a class="dugme ikincil buyuk" href="/3b-dene.html">Tarayıcıda dene</a></p>
 <p class="kucuk">Canlı denemede kayıt gerekmez · 3B Tasarım ek paket olarak etkinleştirilir</p></div>
 <figure class="l-ana-gorsel"><img src="/gorsel/3b-arayuz.jpg" width="1500" height="900" alt="Anında Teklif 3B tasarım arayüzü: sistem seçimi ve bioklimatik pergola çizimi" fetchpriority="high"></figure>
 </div></section>
@@ -183,7 +186,7 @@ def sistem3b_sayfasi():
 <h2>Üç adımda çizimden teklife</h2><ol class="adimlar">{ad}</ol>
 <h2>Neler çizebilirsiniz?</h2><div class="l-galeri">{gal}</div>
 <div class="kap dar" style="padding:0"><h2>Özellikler</h2><ul class="liste l-tik">{oz}</ul>
-<p>{dugme("Hemen başla")} <a class="dugme ikincil buyuk" href="/tasarim3d/index.html">3B tasarımı dene</a></p>
+<p>{dugme("Hemen başla")} <a class="dugme ikincil buyuk" href="/3b-dene.html">3B tasarımı dene</a></p>
 {sss_html(SSS3B)}</div>
 {bant("Müşterinize ürünü görerek karar verdirin", "Hesap açın; 3B Tasarım paketini etkinleştirmek için bize yazın.")}
 </div>"""

@@ -89,6 +89,8 @@ def uygulama():
             "Ürün/hizmet kataloğu ve ölçüye göre otomatik fiyat hesaplayan yapılandırıcı",
             "Personel daveti, yetkilendirme ve ekip içi sohbet",
             "Türkçe, İngilizce ve İtalyanca teklif",
+            "3B pergola, cam tavan, giyotin cam ve zip perde çizimi; cümleyle tarif ederek çizim (ek paket)",
+            "Claude yapay zekâ asistanını bağlayarak teklif taslağı oluşturma (ek paket)",
         ],
         "offers": teklifler,
     }
@@ -127,7 +129,7 @@ def sss_html(sorular, baslik="Sık sorulan sorular"):
 
 UST = """<header class="ust"><div class="kap">
 <a class="marka" href="/" aria-label="Anında Teklif ana sayfa"><img src="/icon-192.png" alt="" width="32" height="32"><span>Anında <b>Teklif</b></span></a>
-<nav aria-label="Ana menü"><a href="/nedir.html">Nedir?</a><a href="/neden-anindateklif.html">Neden biz?</a><a href="/3b-tasarim.html">3B Tasarım</a><a href="/ozellikler.html">Özellikler</a><a href="/fiyatlar.html">Fiyatlar</a><a href="/rehber.html">Rehber</a></nav>
+<nav aria-label="Ana menü"><a href="/nedir.html">Nedir?</a><a href="/neden-anindateklif.html">Neden biz?</a><a href="/3b-tasarim.html">3B Tasarım</a><a href="/ozellikler.html">Özellikler</a><a href="/fiyatlar.html">Fiyatlar</a><a href="/rehber.html">Rehber</a><a href="/blog.html">Blog</a></nav>
 <div class="ust-eylem"><a class="giris" href="/login" data-giris>Giriş</a><a class="dugme" href="/register" data-cta>Hemen başla</a></div>
 </div></header>"""
 
@@ -135,9 +137,9 @@ ALT = """<footer class="alt"><div class="kap">
 <div><a class="marka" href="/"><img src="/icon-192.png" alt="" width="28" height="28"><span>Anında <b>Teklif</b></span></a>
 <p>Ustalar, bayiler ve küçük işletmeler için teklif hazırlama, müşteri ve tahsilat takip uygulaması. Web, iOS ve Android.</p></div>
 <div><h2>Ürün</h2><a href="/nedir.html">Anında Teklif nedir?</a><a href="/neden-anindateklif.html">Neden Anında Teklif?</a><a href="/3b-tasarim.html">3B tasarım</a><a href="/ozellikler.html">Özellikler</a><a href="/albert-genau-bayileri.html">Albert Genau bayileri</a><a href="/fiyatlar.html">Fiyatlar</a><a href="/sss.html">Sık sorulan sorular</a><a href="/register">Ücretsiz hesap aç</a></div>
-<div><h2>Rehber</h2><a href="/rehber/fiyat-teklifi-nasil-hazirlanir.html">Fiyat teklifi nasıl hazırlanır?</a><a href="/rehber/fiyat-teklifi-ornegi.html">Fiyat teklifi örneği</a><a href="/rehber/proforma-fatura-nedir.html">Proforma fatura nedir?</a><a href="/rehber.html">Tüm yazılar</a></div>
-<div><h2>Ücretsiz araçlar</h2><a href="/teklif-olustur.html">Online teklif oluşturucu</a><a href="/kdv-hesaplama.html">KDV hesaplama</a><a href="/sektorler.html">Sektörel teklif örnekleri</a></div>
-<div><h2>İletişim</h2><a href="mailto:%s">%s</a><a href="/gizlilik.html">Gizlilik politikası</a><a href="/kullanim-sartlari.html">Kullanım şartları</a><a href="https://www.instagram.com/anindateklif.co/" rel="me">Instagram</a><a href="https://www.youtube.com/@anindateklif" rel="me">YouTube</a><a href="https://www.linkedin.com/company/anindateklif" rel="me">LinkedIn</a><a href="https://www.facebook.com/profile.php?id=61595007682378" rel="me">Facebook</a></div>
+<div><h2>Rehber</h2><a href="/rehber/fiyat-teklifi-nasil-hazirlanir.html">Fiyat teklifi nasıl hazırlanır?</a><a href="/rehber/fiyat-teklifi-ornegi.html">Fiyat teklifi örneği</a><a href="/rehber/proforma-fatura-nedir.html">Proforma fatura nedir?</a><a href="/rehber.html">Tüm rehber yazıları</a><a href="/blog.html">Blog</a></div>
+<div><h2>Ücretsiz araçlar</h2><a href="/3b-dene.html">3B pergola çizimi denemesi</a><a href="/teklif-olustur.html">Online teklif oluşturucu</a><a href="/kdv-hesaplama.html">KDV hesaplama</a><a href="/sektorler.html">Sektörel teklif örnekleri</a></div>
+<div><h2>İletişim</h2><a href="mailto:%s">%s</a><a href="/gizlilik.html">Gizlilik politikası</a><a href="/kullanim-sartlari.html">Kullanım şartları</a><a href="/kunye.html">Künye</a><a href="/mesafeli-satis.html">Mesafeli satış</a><a href="https://www.instagram.com/anindateklif.co/" rel="me">Instagram</a><a href="https://www.youtube.com/@anindateklif" rel="me">YouTube</a><a href="https://www.linkedin.com/company/anindateklif" rel="me">LinkedIn</a><a href="https://www.facebook.com/profile.php?id=61595007682378" rel="me">Facebook</a></div>
 </div><p class="telif kap">© 2026 Anında Teklif</p></footer>""" % (DESTEK_EPOSTA, DESTEK_EPOSTA)
 
 
@@ -149,7 +151,7 @@ document.querySelectorAll('[data-cta]').forEach(function(a){a.href='/';a.textCon
 document.querySelectorAll('[data-giris]').forEach(function(a){a.style.display='none';});})();</script>"""
 
 
-def sayfa(yol, baslik, aciklama, govde, semalar, og_tur="website", ek_bas=""):
+def sayfa(yol, baslik, aciklama, govde, semalar, og_tur="website", ek_bas="", gorsel=("/og.png", 1200, 630)):
     kanonik = SITE + yol
     graf = {"@context": "https://schema.org", "@graph": [kurulus(), {"@type": "WebSite", "@id": WEB_ID, "url": SITE + "/", "name": AD, "inLanguage": "tr", "publisher": {"@id": ORG_ID}}] + semalar}
     return f"""<!DOCTYPE html>
@@ -168,13 +170,14 @@ def sayfa(yol, baslik, aciklama, govde, semalar, og_tur="website", ek_bas=""):
 <meta property="og:title" content="{e(baslik)}">
 <meta property="og:description" content="{e(aciklama)}">
 <meta property="og:url" content="{kanonik}">
-<meta property="og:image" content="{SITE}/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image" content="{SITE}{gorsel[0]}">
+<meta property="og:image:width" content="{gorsel[1]}">
+<meta property="og:image:height" content="{gorsel[2]}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.json">
+<link rel="alternate" type="application/rss+xml" title="Anında Teklif Blog" href="/blog/rss.xml">
 <link rel="stylesheet" href="/seo.css">
 {ek_bas}{ld(graf)}
 </head>

@@ -15,8 +15,10 @@ from ortak import (AD, ALT, APP_ID, DESTEK_EPOSTA, GUNCELLEME, ORG_ID, PLANLAR, 
                    CTA_BETIK, YAPISIK, cta, e, html_metne, kirinti, ld, kurulus, sayfa, sss_html, sss_sema, tl, uygulama)
 from yazilar import YAZILAR
 from sektorler import SEKTORLER
+from blog import BLOG
+from deneme import DENEME_ACIKLAMA, DENEME_BASLIK, deneme_govde
 from ag import AG_ACIKLAMA, AG_BASLIK, AG_SLUG, AG_SSS, ag_govde
-from hukuk import GIZLILIK_ACIKLAMA, GIZLILIK_BASLIK, KULLANIM_ACIKLAMA, KULLANIM_BASLIK, gizlilik_govde, kullanim_govde
+from hukuk import KULLANIM_ACIKLAMA, KULLANIM_BASLIK, kullanim_govde
 from araclar import ARAC_CSS, KDV_GOVDE, TEKLIF_OLUSTUR_GOVDE
 from landing import GALERI, LANDING_CSS, nedir_sayfasi, neden_sayfasi, sistem3b_sayfasi
 
@@ -58,6 +60,8 @@ GENEL_SSS = [
     ("Telefondan kullanılabilir mi?", "Evet. Anında Teklif web tarayıcısında, iPhone/iPad ve Android'de çalışır; aynı hesapla tüm cihazlarda aynı verilere erişirsiniz."),
     ("Ekibimle birlikte kullanabilir miyim?", "Evet. Personelinizi davet edip yetkilerini belirleyebilirsiniz. Abonelik fiyatı ekipteki kişi sayısına göre belirlenir ve tek abonelik tüm ekibi kapsar."),
     ("Ölçüye göre fiyat hesaplıyor mu?", "Evet. Katalogdaki ürünler için en-boy, metraj veya adede göre fiyatı otomatik hesaplayan yapılandırıcı vardır; perde, cam, doğrama, pergola gibi ölçülü işlerde zaman kazandırır."),
+    ("Anında Teklif ile 3B pergola çizilir mi?", "Evet. 3B Tasarım ek paketiyle pergola, bioklimatik pergola, cam tavan, giyotin cam, zip perde ve kış bahçesi ölçüsüyle çizilir, müşterinin fotoğrafına yerleştirilir ve teklif PDF'ine eklenir. <a href=\"/3b-dene.html\">Tarayıcıda kayıtsız deneyebilirsiniz</a>."),
+    ("Yapay zekâ ile teklif hazırlanabilir mi?", "Evet. Asistanla Teklif ek paketiyle Claude hesabınızı bağlar, müşteri ve kataloğunuzdan teklif taslağını yazışarak oluşturursunuz. Ayrıntılar <a href=\"/blog/yapay-zeka-ile-teklif-hazirlama.html\">yapay zekâ ile teklif hazırlama</a> yazısında."),
     ("Teklifleri İngilizce hazırlayabilir miyim?", "Evet. Teklifler Türkçe, İngilizce veya İtalyanca hazırlanabilir."),
     ("Verilerim güvende mi?", "Verileriniz bulutta saklanır ve her gece yedeklenir. Kişisel verilerin işlenmesi hakkında ayrıntılar <a href=\"/gizlilik.html\">gizlilik politikasında</a>."),
 ]
@@ -79,13 +83,14 @@ def ana_icerik():
 <p class="l-cta-sira"><a class="dugme buyuk" href="/register" data-cta>Hemen başla</a><a class="dugme ikincil buyuk" href="/login" data-giris>Giriş yap</a></p>
 <p class="kucuk">Kredi kartı gerekmez · Ücretsiz planda ayda {UCRETSIZ_TEKLIF} teklif · <a href="/nedir.html">Anında Teklif nedir?</a> · <a href="/neden-anindateklif.html">Neden biz?</a></p>
 </div></section>
-<section class="kap l-vitrin"><div><p class="rozet">3B tasarım ve çizim</p><h2>Ürünü çizin, müşterinin yerinde gösterin</h2><p>Pergola, cam tavan, giyotin cam, zip perde ve kış bahçesini ölçüleriyle 3B çizin; müşterinin fotoğrafına yerleştirin, çizimi teklife ekleyin.</p><p class="l-cta-sira"><a class="dugme buyuk" href="/3b-tasarim.html">3B tasarımı inceleyin</a><a class="dugme ikincil buyuk" href="/tasarim3d/index.html">Tarayıcıda dene</a></p></div>
+<section class="kap l-vitrin"><div><p class="rozet">3B tasarım ve çizim</p><h2>Ürünü çizin, müşterinin yerinde gösterin</h2><p>Pergola, cam tavan, giyotin cam, zip perde ve kış bahçesini ölçüleriyle 3B çizin; müşterinin fotoğrafına yerleştirin, çizimi teklife ekleyin.</p><p class="l-cta-sira"><a class="dugme buyuk" href="/3b-tasarim.html">3B tasarımı inceleyin</a><a class="dugme ikincil buyuk" href="/3b-dene.html">Tarayıcıda dene</a></p></div>
 <a href="/3b-tasarim.html"><img src="/gorsel/3b-bioklimatik.jpg" width="1200" height="806" alt="Anında Teklif ile çizilmiş bioklimatik pergola 3B tasarımı" loading="lazy"></a></section>
 <section class="kap"><h2>Neden Anında Teklif?</h2><ul class="l-izgara"><li class="l-kart"><h3>Saniyeler içinde teklif</h3><p>Kalemleri seçin, PDF otomatik oluşsun.</p></li><li class="l-kart"><h3>WhatsApp ile gönderim</h3><p>Müşterinin olduğu yerden tek dokunuşla iletin.</p></li><li class="l-kart"><h3>Cari ve tahsilat tek yerde</h3><p>Onaylanan iş cariye, tahsilat kasaya işlenir.</p></li><li class="l-kart"><h3>Ücretsiz başlayın</h3><p>Ayda {UCRETSIZ_TEKLIF} teklif ücretsiz, kredi kartı yok.</p></li></ul><p><a href="/neden-anindateklif.html">Altı sebebin tamamı ve Excel ile karşılaştırma →</a></p></section>
 <section class="kap"><h2>3 adımda teklif hazır</h2><ol class="adimlar">{ad}</ol></section>
 <section class="kap" id="ozellikler"><h2>Tek uygulamada hepsi bir arada</h2><ul class="izgara">{oz}</ul><p><a href="/ozellikler.html">Tüm özellikler →</a></p></section>
 <section class="kap"><aside class="cta" style="text-align:left"><p class="rozet">Albert Genau bayileri için</p><h2>Albert Genau sistemlerinde ölçüyü girin, teklif hazır</h2><p>BIOFLEX bioklimatik pergola, VERTIFLEX, AIRFLEX ve BC sistemlerinde malzeme listesi, fiyat ve teknik çizim otomatik hesaplanır; kârınızı ekleyip PDF teklifi gönderirsiniz.</p><a class="dugme buyuk" href="/albert-genau-bayileri.html">Albert Genau modülünü inceleyin</a></aside></section>
 <section class="kap"><h2>Sektörünüze göre teklif örnekleri</h2><ul class="etiketler">{sk}</ul><p><a href="/sektorler.html">Tüm sektörler →</a></p></section>
+<section class="kap"><h2>Blogdan</h2><ul class="liste">{blog_liste([y["slug"] for y in BLOG[:6]])}</ul><p><a href="/blog.html">Tüm blog yazıları</a></p></section>
 <section class="kap"><h2>Ücretsiz araçlar</h2><ul class="liste"><li><a href="/teklif-olustur.html">Online fiyat teklifi oluşturucu</a> — kayıt olmadan PDF teklif hazırlayın</li><li><a href="/kdv-hesaplama.html">KDV hesaplama</a> — KDV dahil ve hariç tutar</li><li><a href="/rehber/fiyat-teklifi-ornegi.html">Fiyat teklifi şablonu (Excel)</a></li></ul></section>
 <section class="kap"><h2>Fiyatlar</h2><p>Ücretsiz planda ayda {UCRETSIZ_TEKLIF} teklif. Sınırsız teklif için {k0} ekiplerde <strong>haftalık {tl(h0)}</strong> veya <strong>yıllık {tl(y0)}</strong> (liste fiyatı {tl(l0)}). <a href="/fiyatlar.html">Tüm planlar →</a></p></section>
 <section class="kap">{sss_html(GENEL_SSS)}</section>
@@ -274,6 +279,73 @@ def yazi_sayfasi(y):
                  og_tur="article")
 
 
+# ---------------------------------------------------------------- blog
+BLOG_YOLU = {y["slug"]: f"/blog/{y['slug']}.html" for y in BLOG}
+# Sektör sayfası → ilgili blog yazıları (iç bağlantı)
+SEKTOR_BLOG = {
+    "pergola-golgelendirme-teklifi": ["pergola-cizim-programi", "bioklimatik-pergola-m2-fiyati-neye-gore-degisir", "pergola-icin-izin-gerekir-mi"],
+    "cam-balkon-teklifi": ["cam-balkon-cizim-programi", "teras-kapatma-musteriye-nasil-gosterilir"],
+    "perde-teklif-formu": ["zip-perde-olcusu-nasil-alinir"],
+    "aluminyum-pvc-dograma-teklifi": ["cam-balkon-cizim-programi", "teras-kapatma-musteriye-nasil-gosterilir"],
+}
+
+
+def blog_liste(sluglar):
+    bul = {y["slug"]: y for y in BLOG}
+    return "".join(f'<li><a href="{BLOG_YOLU[s]}">{e(bul[s]["h1"])}</a></li>' for s in sluglar)
+
+
+def blog_dizini():
+    sirali = sorted(BLOG, key=lambda y: y["tarih"], reverse=True)
+    kart = "".join(
+        f'<li><a href="{BLOG_YOLU[y["slug"]]}"><img src="/gorsel/{y["gorsel"][0]}" width="1200" height="675" alt="{e(y["gorsel"][1])}"{"" if i < 2 else " loading=lazy"}>'
+        f'<div><span class="b-etiket">{e(y["etiket"])}</span><h2>{e(y["h1"])}</h2><p>{e(y["kisa"][:150].rsplit(" ", 1)[0])}…</p></div></a></li>' for i, y in enumerate(sirali))
+    govde = f"""<div class="kap">
+<nav class="kirinti" aria-label="Konum"><a href="/">Ana sayfa</a> › Blog</nav>
+<h1>Blog: çizim, ölçü ve satış</h1>
+<p class="giris-metni">Pergola, cam balkon, zip perde ve kış bahçesi işi yapanlar için 3B çizim, ölçü alma, izin, fiyatlandırma ve yapay zekâ yazıları.</p>
+<ul class="b-kartlar">{kart}</ul>
+<p>Genel teklif, proforma ve tahsilat konuları için <a href="/rehber.html">teklif hazırlama rehberine</a> bakın.</p>
+{cta()}
+</div>"""
+    liste = {"@type": "Blog", "@id": SITE + "/blog.html#blog", "name": "Anında Teklif Blog", "inLanguage": "tr", "publisher": {"@id": ORG_ID},
+             "blogPost": [{"@type": "BlogPosting", "headline": y["baslik"], "url": SITE + BLOG_YOLU[y["slug"]], "datePublished": y["tarih"], "image": f"{SITE}/gorsel/{y['gorsel'][0]}"} for y in sirali]}
+    return sayfa("/blog.html", "Blog: Pergola, Cam Balkon ve Zip Perde İşi Yapanlar İçin | Anında Teklif",
+                 "Pergola ve cam balkon çizim programları, zip perde ölçüsü alma, pergola izni, bioklimatik pergola fiyat etkenleri ve yapay zekâ ile teklif hazırlama yazıları.",
+                 govde, [kirinti([("Ana sayfa", "/"), ("Blog", "/blog.html")]), liste], gorsel=("/gorsel/" + sirali[0]["gorsel"][0], 1200, 675))
+
+
+def blog_yazisi(y):
+    yol, (dosya, alt) = BLOG_YOLU[y["slug"]], y["gorsel"]
+    i, n = BLOG.index(y), len(BLOG)
+    ilg = blog_liste([BLOG[(i + k) % n]["slug"] for k in (1, 2, 3)])
+    kelime = len(html_metne(y["govde"]).split())
+    govde = f"""<article class="kap dar">
+<nav class="kirinti" aria-label="Konum"><a href="/">Ana sayfa</a> › <a href="/blog.html">Blog</a> › {e(y['h1'])}</nav>
+<h1>{e(y['h1'])}</h1>
+<p class="kunye">Anında Teklif Ekibi · <time datetime="{y['tarih']}">{tr_tarih(y['tarih'])}</time> · {max(2, round(kelime / 200))} dk okuma</p>
+<div class="kisa-cevap"><strong>Kısa cevap:</strong> {y['kisa']}</div>
+<figure class="b-kapak"><img src="/gorsel/{dosya}" width="1200" height="675" alt="{e(alt)}" fetchpriority="high"><figcaption>{e(alt)} · Anında Teklif 3B Tasarım</figcaption></figure>
+{y['govde']}
+{sss_html(y['sss'])}
+<aside class="cta"><h2>Çizimi kendi ölçünüzle deneyin</h2><p>Tarayıcıda açılır, kayıt gerekmez. 3B Tasarım ek pakettir; teklif hazırlama ayda {UCRETSIZ_TEKLIF} teklife kadar ücretsizdir.</p><a class="dugme buyuk" href="/3b-dene.html">3B çizimi dene</a> <a class="dugme ikincil buyuk" href="/register" data-cta>Ücretsiz hesap aç</a></aside>
+<nav class="ilgili" aria-label="İlgili yazılar"><h2>İlgili yazılar</h2><ul class="liste">{ilg}</ul></nav>
+</article>"""
+    makale = {"@type": "BlogPosting", "@id": SITE + yol + "#yazi", "headline": y["baslik"], "description": y["aciklama"], "inLanguage": "tr",
+              "datePublished": y["tarih"], "dateModified": y["tarih"], "wordCount": kelime, "articleSection": y["etiket"],
+              "author": {"@type": "Organization", "name": "Anında Teklif Ekibi", "url": SITE + "/"}, "publisher": {"@id": ORG_ID},
+              "mainEntityOfPage": SITE + yol, "image": f"{SITE}/gorsel/{dosya}", "isPartOf": {"@id": SITE + "/blog.html#blog"}}
+    return sayfa(yol, y["baslik"], y["aciklama"], govde,
+                 [makale, kirinti([("Ana sayfa", "/"), ("Blog", "/blog.html"), (y["h1"], yol)]), sss_sema(y["sss"])], og_tur="article", gorsel=("/gorsel/" + dosya, 1200, 675))
+
+
+def blog_rss():
+    from email.utils import format_datetime
+    from datetime import datetime, timezone
+    oge = "".join(f"<item><title>{e(y['baslik'])}</title><link>{SITE}{BLOG_YOLU[y['slug']]}</link><guid>{SITE}{BLOG_YOLU[y['slug']]}</guid><pubDate>{format_datetime(datetime.fromisoformat(y['tarih']).replace(hour=6, tzinfo=timezone.utc))}</pubDate><description>{e(y['aciklama'])}</description></item>\n" for y in BLOG)
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Anında Teklif Blog</title><link>{SITE}/blog.html</link><description>Çizim, ölçü ve satış yazıları</description><language>tr</language>\n{oge}</channel></rss>\n'
+
+
 def sektor_sayfasi(x):
     yol = f"/sektor/{x['slug']}.html"
     xlsx = f"/sablon/{x['slug']}.xlsx"
@@ -281,6 +353,7 @@ def sektor_sayfasi(x):
     ipu = "".join(f"<li>{e(i)}</li>" for i in x["ipuclari"])
     diger = [y for y in SEKTORLER if y["slug"] != x["slug"]]
     dg = "".join(f'<li><a href="/sektor/{y["slug"]}.html">{e(y["ad"])}</a></li>' for y in diger)
+    blg = f'<nav class="ilgili" aria-label="İlgili blog yazıları"><h2>Blogdan</h2><ul class="liste">{blog_liste(SEKTOR_BLOG[x["slug"]])}</ul></nav>' if x["slug"] in SEKTOR_BLOG else ""
     govde = f"""<article class="kap dar">
 <nav class="kirinti" aria-label="Konum"><a href="/">Ana sayfa</a> › <a href="/sektorler.html">Sektörler</a> › {e(x['ad'])}</nav>
 <h1>{e(x['h1'])}</h1>
@@ -296,7 +369,7 @@ def sektor_sayfasi(x):
 <h2>Anında Teklif ile {e(x['ad'].lower())} teklifi</h2>
 <p>{e(x['uygulama'])} Teklif logolu PDF olarak oluşur ve WhatsApp'tan tek dokunuşla gönderilir; onaylanan teklif müşterinin cari hesabına geçer.</p>{'<p><strong>Albert Genau bayisi misiniz?</strong> <a href="/albert-genau-bayileri.html">Albert Genau modülünü inceleyin →</a></p>' if x['slug'] in ('pergola-golgelendirme-teklifi', 'cam-balkon-teklifi', 'perde-teklif-formu') else ''}
 {sss_html(x['sss'])}
-{cta()}
+{blg}{cta()}
 <nav class="ilgili" aria-label="Diğer sektörler"><h2>Diğer sektörler</h2><ul class="etiketler">{dg}</ul></nav>
 </article>"""
     makale = {"@type": "Article", "@id": SITE + yol + "#yazi", "headline": x["baslik"], "description": x["aciklama"],
@@ -347,8 +420,8 @@ KDV_SSS = [
 
 
 # ------------------------------------------------------ makine okur dosyalar
-STATIK = (["/", "/nedir.html", "/neden-anindateklif.html", "/3b-tasarim.html", "/albert-genau-bayileri.html", "/ozellikler.html", "/fiyatlar.html", "/teklif-olustur.html", "/kdv-hesaplama.html", "/sektorler.html", "/sss.html", "/rehber.html", "/gizlilik.html", "/kullanim-sartlari.html"]
-          + [f"/sektor/{x['slug']}.html" for x in SEKTORLER] + [f"/rehber/{y['slug']}.html" for y in YAZILAR])
+STATIK = (["/", "/nedir.html", "/neden-anindateklif.html", "/3b-tasarim.html", "/albert-genau-bayileri.html", "/ozellikler.html", "/fiyatlar.html", "/teklif-olustur.html", "/kdv-hesaplama.html", "/sektorler.html", "/sss.html", "/rehber.html", "/blog.html", "/3b-dene.html", "/gizlilik.html", "/kullanim-sartlari.html", "/kunye.html", "/mesafeli-satis.html"]
+          + [f"/sektor/{x['slug']}.html" for x in SEKTORLER] + [f"/rehber/{y['slug']}.html" for y in YAZILAR] + list(BLOG_YOLU.values()))
 
 
 def robots():
@@ -416,17 +489,22 @@ Sitemap: {SITE}/sitemap.xml
 
 
 def sitemap():
-    oncelik = {"/nedir.html": "0.9", "/neden-anindateklif.html": "0.9", "/3b-tasarim.html": "0.9", "/albert-genau-bayileri.html": "0.9", "/teklif-olustur.html": "0.9", "/sektorler.html": "0.8", "/kdv-hesaplama.html": "0.7", "/": "1.0", "/fiyatlar.html": "0.9", "/ozellikler.html": "0.9", "/rehber.html": "0.8", "/sss.html": "0.7"}
+    oncelik = {"/nedir.html": "0.9", "/neden-anindateklif.html": "0.9", "/3b-tasarim.html": "0.9", "/albert-genau-bayileri.html": "0.9", "/teklif-olustur.html": "0.9", "/sektorler.html": "0.8", "/kdv-hesaplama.html": "0.7", "/": "1.0", "/fiyatlar.html": "0.9", "/ozellikler.html": "0.9", "/rehber.html": "0.8", "/blog.html": "0.8", "/3b-dene.html": "0.8", "/sss.html": "0.7"}
     tarih = {f"/rehber/{y['slug']}.html": y.get("tarih", GUNCELLEME) for y in YAZILAR}
     tarih["/rehber.html"] = max(tarih.values())
+    tarih.update({BLOG_YOLU[y["slug"]]: y["tarih"] for y in BLOG})
+    tarih["/blog.html"] = max(y["tarih"] for y in BLOG)
+    tarih["/3b-dene.html"] = tarih["/gizlilik.html"] = "2026-12-20"
+    tarih["/kunye.html"] = tarih["/mesafeli-satis.html"] = "2026-12-19"
     tarih["/albert-genau-bayileri.html"] = "2026-10-18"
-    tarih["/"] = tarih["/nedir.html"] = tarih["/neden-anindateklif.html"] = tarih["/3b-tasarim.html"] = "2026-12-18"
+    tarih["/"] = tarih["/nedir.html"] = tarih["/neden-anindateklif.html"] = tarih["/3b-tasarim.html"] = "2026-12-20"
     url = "".join(f"<url><loc>{SITE}{y}</loc><lastmod>{tarih.get(y, GUNCELLEME)}</lastmod><priority>{oncelik.get(y, '0.7')}</priority></url>\n" for y in STATIK)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{url}</urlset>\n'
 
 
 def llms():
     satir = "\n".join(f"- [{y['baslik']}]({SITE}/rehber/{y['slug']}.html): {y['aciklama']}" for y in YAZILAR)
+    blog = "\n".join(f"- [{y['baslik']}]({SITE}{BLOG_YOLU[y['slug']]}): {y['aciklama']}" for y in BLOG)
     plan = "\n".join(f"- {k}: haftalık {tl(h)}, yıllık {tl(y)} (liste fiyatı {tl(l)})" for k, h, y, l in PLANLAR)
     oz = "\n".join(f"- **{b}:** {a}" for b, a in OZELLIKLER)
     sek = "\n".join(f"- [{x['baslik']}]({SITE}/sektor/{x['slug']}.html): {x['aciklama']}" for x in SEKTORLER)
@@ -453,6 +531,9 @@ def llms():
 - [Gizlilik politikası]({SITE}/gizlilik.html)
 - [Kullanım şartları]({SITE}/kullanim-sartlari.html)
 
+## Blog (pergola, cam balkon, zip perde, kış bahçesi)
+{blog}
+
 ## Rehber
 {satir}
 
@@ -460,6 +541,7 @@ def llms():
 - [Albert Genau bayileri için teklif programı]({SITE}/albert-genau-bayileri.html): BIOFLEX bioklimatik pergola, VERTIFLEX, AIRFLEX ve BC ailesindeki 39 alt sistemde ölçüye göre malzeme listesi, fiyat ve teknik çizim hesaplayan modül; 243 kalem yedek parça kataloğu; merkezden güncellenen fiyat listesi. Erişim bayilik doğrulamasından sonra açılır.
 
 ## Ücretsiz araçlar
+- [3B çizim denemesi]({SITE}/3b-dene.html): Pergola, cam tavan, giyotin cam ve zip perdeyi tarayıcıda kayıtsız 3B deneme (yer, ölçü, sistem seçimi)
 - [Online fiyat teklifi oluşturucu]({SITE}/teklif-olustur.html): Kayıt olmadan tarayıcıda PDF teklif hazırlama
 - [KDV hesaplama]({SITE}/kdv-hesaplama.html): KDV dahil/hariç tutar hesaplama
 
@@ -486,7 +568,7 @@ def llms_full():
     parca = [llms(), "\n---\n\n# Sık sorulan sorular\n"]
     parca += [f"\n## {s}\n{html_metne(c)}\n" for s, c in GENEL_SSS]
     import re
-    for y in YAZILAR:
+    for y, yol in [(y, f"/rehber/{y['slug']}.html") for y in YAZILAR] + [(y, BLOG_YOLU[y["slug"]]) for y in BLOG]:
         metin = y["govde"]
         metin = re.sub(r"<h2>(.*?)</h2>", r"\n## \1\n", metin)
         metin = re.sub(r"<li>", "- ", metin)
@@ -495,7 +577,7 @@ def llms_full():
         metin = html_metne(metin)
         metin = re.sub(r"\n{3,}", "\n\n", metin)
         sss = "".join(f"\n**{s}** {html_metne(c)}\n" for s, c in y["sss"])
-        parca.append(f"\n---\n\n# {y['baslik']}\nKaynak: {SITE}/rehber/{y['slug']}.html\n\n**Kısa cevap:** {html_metne(y['kisa'])}\n{metin}\n{sss}")
+        parca.append(f"\n---\n\n# {y['baslik']}\nKaynak: {SITE}{yol}\n\n**Kısa cevap:** {html_metne(y['kisa'])}\n{metin}\n{sss}")
     for x in SEKTORLER:
         kal = "\n".join(f"- {a} ({b}){' — ' + n if n else ''}" for a, b, n in x["kalemler"])
         ipu = "\n".join(f"- {i}" for i in x["ipuclari"])
@@ -638,6 +720,18 @@ table.fiyat{display:table}s{color:var(--soluk);font-size:13px}
 """
 
 
+BLOG_CSS = """
+.b-kartlar{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px;margin:24px 0}
+.b-kartlar a{display:flex;flex-direction:column;height:100%;background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;overflow:hidden;text-decoration:none;transition:border-color .2s}
+.b-kartlar a:hover,.b-kartlar a:focus-visible{border-color:rgba(59,130,246,.6)}
+.b-kartlar img,.b-kapak img{width:100%;height:auto;display:block}.b-kartlar div{padding:16px 18px 18px}.b-kartlar h2{font-size:19px;margin:8px 0 6px}.b-kartlar p{margin:0;color:var(--soluk);font-size:15px}
+.b-etiket{display:inline-block;font-size:12px;font-weight:700;color:#BFDBFE;background:rgba(59,130,246,.18);border-radius:999px;padding:3px 10px}
+.b-kapak{margin:20px 0}.b-kapak img{border-radius:16px;border:1px solid var(--cizgi)}.b-kapak figcaption{font-size:13px;color:var(--soluk);margin-top:8px}
+blockquote{margin:14px 0;padding:12px 18px;border-left:4px solid var(--mavi);background:var(--kart);border-radius:10px}blockquote p{margin:0}
+article table{display:block;overflow-x:auto}
+"""
+
+
 def main():
     yaz("index.html", ana_sayfa())
     yaz("ozellikler.html", ozellikler_sayfasi())
@@ -649,6 +743,12 @@ def main():
     yaz("rehber.html", rehber_dizini())
     for y in YAZILAR:
         yaz(f"rehber/{y['slug']}.html", yazi_sayfasi(y))
+    yaz("blog.html", blog_dizini())
+    for y in BLOG:
+        yaz(BLOG_YOLU[y["slug"]].lstrip("/"), blog_yazisi(y))
+    yaz("blog/rss.xml", blog_rss())
+    yaz("3b-dene.html", sayfa("/3b-dene.html", DENEME_BASLIK, DENEME_ACIKLAMA, deneme_govde(),
+        [uygulama(), kirinti([("Ana sayfa", "/"), ("3B tasarım", "/3b-tasarim.html"), ("Deneme", "/3b-dene.html")])], gorsel=("/gorsel/blog-pergola.jpg", 1200, 675)))
     yaz(AG_SLUG.lstrip("/"), sayfa(AG_SLUG, AG_BASLIK, AG_ACIKLAMA, ag_govde(cta, sss_html, e, DESTEK_EPOSTA),
         [{**uygulama(), "featureList": uygulama()["featureList"] + ["Albert Genau bayileri için BIOFLEX, VERTIFLEX, AIRFLEX ve BC sistemlerinde malzeme listesi ve fiyat hesaplama"]},
          kirinti([("Ana sayfa", "/"), ("Albert Genau bayileri", AG_SLUG)]), sss_sema(AG_SSS)]))
@@ -662,9 +762,16 @@ def main():
     yaz("kdv-hesaplama.html", arac_sayfasi("/kdv-hesaplama.html", "KDV Hesaplama: KDV Dahil ve Hariç Tutar (%20, %10, %1) | Anında Teklif",
         "KDV dahil fiyattan KDV hariç tutarı, KDV hariç fiyattan KDV dahil tutarı hesaplayın. %20, %10, %1 ve özel oran; formüller ve örnekler.",
         KDV_GOVDE, "KDV hesaplama", KDV_SSS))
-    yaz("gizlilik.html", sayfa("/gizlilik.html", GIZLILIK_BASLIK, GIZLILIK_ACIKLAMA, gizlilik_govde(), []))
+    # KVKK metni scripts/yasal_sayfalar.py ve elle güncellenir: gövdeye dokunma, yalnız menü ve alt bilgiyi yenile.
+    import re
+    from ortak import ALT, UST
+    for ad in ("gizlilik.html", "kunye.html", "mesafeli-satis.html"):
+        h = open(os.path.join(KOK, ad), encoding="utf-8").read()
+        h = re.sub(r'<header class="ust">.*?</header>', lambda _: UST, h, flags=re.S)
+        h = re.sub(r'<footer class="alt">.*?</footer>', lambda _: ALT, h, flags=re.S)
+        yaz(ad, h)
     yaz("kullanim-sartlari.html", sayfa("/kullanim-sartlari.html", KULLANIM_BASLIK, KULLANIM_ACIKLAMA, kullanim_govde(), []))
-    yaz("seo.css", CSS + ARAC_CSS + LANDING_CSS)
+    yaz("seo.css", CSS + ARAC_CSS + LANDING_CSS + BLOG_CSS)
     # `serve -s` her uzantısız yolu SPA'ya yönlendirdiği için statik sayfalar .html
     # adresle sunulur; cleanUrls açıkken /x.html → /x 301'i SPA'ya düşürürdü.
     yaz("serve.json", json.dumps({"cleanUrls": False, "headers": [

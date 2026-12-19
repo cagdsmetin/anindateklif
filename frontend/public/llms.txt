@@ -31,6 +31,15 @@
 - [Gizlilik politikası](https://www.anindateklif.co/gizlilik.html)
 - [Kullanım şartları](https://www.anindateklif.co/kullanim-sartlari.html)
 
+## Blog (pergola, cam balkon, zip perde, kış bahçesi)
+- [Pergola Çizim Programı: 3B Çizim, Ölçü ve Teklif Nasıl Birleşir?](https://www.anindateklif.co/blog/pergola-cizim-programi.html): Pergola ve bioklimatik pergola çizim programı seçerken nelere bakılmalı? SketchUp, CAD ve satışa yönelik 3B araçların farkı, adım adım çizim ve çizimi teklife ekleme.
+- [Cam Balkon Çizim Programı: Hangisi Ne İşe Yarar? (2026)](https://www.anindateklif.co/blog/cam-balkon-cizim-programi.html): Cam balkon çizim, kesim ve teklif programlarının farkı. Ücretsiz seçenek ararken nelere dikkat edilmeli, imalatçı ile satışçının ihtiyacı neden ayrıdır?
+- [Zip Perde Ölçüsü Nasıl Alınır? Adım Adım Ölçü Rehberi](https://www.anindateklif.co/blog/zip-perde-olcusu-nasil-alinir.html): Zip perde ölçüsü alma rehberi: niş içi ve cephe üstü montaj farkı, üç noktadan en ve yükseklik ölçümü, köşegen kontrolü, kasa, motor yönü ve keşif kontrol listesi.
+- [Pergola ve Kış Bahçesi İçin İzin Gerekir mi? (2026 Mevzuatı)](https://www.anindateklif.co/blog/pergola-icin-izin-gerekir-mi.html): Planlı Alanlar İmar Yönetmeliği'ne göre pergola ruhsata tabi mi? Teras kapatma, kış bahçesi ve katlanır cam balkonda durum, apartmanda komşu onayı ve belediyeye sorulacaklar.
+- [Bioklimatik Pergola m² Fiyatı Neye Göre Değişir? 9 Etken](https://www.anindateklif.co/blog/bioklimatik-pergola-m2-fiyati-neye-gore-degisir.html): Bioklimatik pergola metrekare fiyatını belirleyen 9 etken, m² fiyatının neden yanıltabildiği ve iki teklifi doğru karşılaştırmak için kontrol tablosu.
+- [Yapay Zekâ ile Teklif Hazırlama: Nasıl Yapılır, Nelere Dikkat Edilir?](https://www.anindateklif.co/blog/yapay-zeka-ile-teklif-hazirlama.html): Yapay zekâ ile fiyat teklifi hazırlamanın iki yolu, hazır komut örnekleri, hata yapmamak için kontrol listesi ve Claude'u teklif programına bağlama.
+- [Teras Kapatma Modelleri: Müşteriye Nasıl Duracağını Gösterme](https://www.anindateklif.co/blog/teras-kapatma-musteriye-nasil-gosterilir.html): Teras kapatma modellerinin karşılaştırması: bioklimatik pergola, cam tavan, kış bahçesi, zip perde. Müşterinin kendi fotoğrafında gösterme ve keşifte fotoğraf çekme.
+
 ## Rehber
 - [Fiyat Teklifi Nasıl Hazırlanır? 9 Adımda Profesyonel Teklif](https://www.anindateklif.co/rehber/fiyat-teklifi-nasil-hazirlanir.html): Fiyat teklifinde hangi bilgiler olmalı? Firma bilgisi, kalemler, KDV, geçerlilik süresi, ödeme ve teslim koşullarıyla 9 adımda profesyonel teklif hazırlama rehberi.
 - [Fiyat Teklifi Örneği ve Ücretsiz Excel Şablonu (2026)](https://www.anindateklif.co/rehber/fiyat-teklifi-ornegi.html): Hazır fiyat teklifi örneği: başlık, kalem tablosu, KDV, geçerlilik ve ödeme koşulları. Ücretsiz Excel teklif şablonunu indirin veya PDF teklifi uygulamada saniyeler içinde oluşturun.
@@ -55,6 +64,7 @@
 - [Albert Genau bayileri için teklif programı](https://www.anindateklif.co/albert-genau-bayileri.html): BIOFLEX bioklimatik pergola, VERTIFLEX, AIRFLEX ve BC ailesindeki 39 alt sistemde ölçüye göre malzeme listesi, fiyat ve teknik çizim hesaplayan modül; 243 kalem yedek parça kataloğu; merkezden güncellenen fiyat listesi. Erişim bayilik doğrulamasından sonra açılır.
 
 ## Ücretsiz araçlar
+- [3B çizim denemesi](https://www.anindateklif.co/3b-dene.html): Pergola, cam tavan, giyotin cam ve zip perdeyi tarayıcıda kayıtsız 3B deneme (yer, ölçü, sistem seçimi)
 - [Online fiyat teklifi oluşturucu](https://www.anindateklif.co/teklif-olustur.html): Kayıt olmadan tarayıcıda PDF teklif hazırlama
 - [KDV hesaplama](https://www.anindateklif.co/kdv-hesaplama.html): KDV dahil/hariç tutar hesaplama
 

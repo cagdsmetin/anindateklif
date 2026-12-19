@@ -31,6 +31,15 @@
 - [Gizlilik politikası](https://www.anindateklif.co/gizlilik.html)
 - [Kullanım şartları](https://www.anindateklif.co/kullanim-sartlari.html)
 
+## Blog (pergola, cam balkon, zip perde, kış bahçesi)
+- [Pergola Çizim Programı: 3B Çizim, Ölçü ve Teklif Nasıl Birleşir?](https://www.anindateklif.co/blog/pergola-cizim-programi.html): Pergola ve bioklimatik pergola çizim programı seçerken nelere bakılmalı? SketchUp, CAD ve satışa yönelik 3B araçların farkı, adım adım çizim ve çizimi teklife ekleme.
+- [Cam Balkon Çizim Programı: Hangisi Ne İşe Yarar? (2026)](https://www.anindateklif.co/blog/cam-balkon-cizim-programi.html): Cam balkon çizim, kesim ve teklif programlarının farkı. Ücretsiz seçenek ararken nelere dikkat edilmeli, imalatçı ile satışçının ihtiyacı neden ayrıdır?
+- [Zip Perde Ölçüsü Nasıl Alınır? Adım Adım Ölçü Rehberi](https://www.anindateklif.co/blog/zip-perde-olcusu-nasil-alinir.html): Zip perde ölçüsü alma rehberi: niş içi ve cephe üstü montaj farkı, üç noktadan en ve yükseklik ölçümü, köşegen kontrolü, kasa, motor yönü ve keşif kontrol listesi.
+- [Pergola ve Kış Bahçesi İçin İzin Gerekir mi? (2026 Mevzuatı)](https://www.anindateklif.co/blog/pergola-icin-izin-gerekir-mi.html): Planlı Alanlar İmar Yönetmeliği'ne göre pergola ruhsata tabi mi? Teras kapatma, kış bahçesi ve katlanır cam balkonda durum, apartmanda komşu onayı ve belediyeye sorulacaklar.
+- [Bioklimatik Pergola m² Fiyatı Neye Göre Değişir? 9 Etken](https://www.anindateklif.co/blog/bioklimatik-pergola-m2-fiyati-neye-gore-degisir.html): Bioklimatik pergola metrekare fiyatını belirleyen 9 etken, m² fiyatının neden yanıltabildiği ve iki teklifi doğru karşılaştırmak için kontrol tablosu.
+- [Yapay Zekâ ile Teklif Hazırlama: Nasıl Yapılır, Nelere Dikkat Edilir?](https://www.anindateklif.co/blog/yapay-zeka-ile-teklif-hazirlama.html): Yapay zekâ ile fiyat teklifi hazırlamanın iki yolu, hazır komut örnekleri, hata yapmamak için kontrol listesi ve Claude'u teklif programına bağlama.
+- [Teras Kapatma Modelleri: Müşteriye Nasıl Duracağını Gösterme](https://www.anindateklif.co/blog/teras-kapatma-musteriye-nasil-gosterilir.html): Teras kapatma modellerinin karşılaştırması: bioklimatik pergola, cam tavan, kış bahçesi, zip perde. Müşterinin kendi fotoğrafında gösterme ve keşifte fotoğraf çekme.
+
 ## Rehber
 - [Fiyat Teklifi Nasıl Hazırlanır? 9 Adımda Profesyonel Teklif](https://www.anindateklif.co/rehber/fiyat-teklifi-nasil-hazirlanir.html): Fiyat teklifinde hangi bilgiler olmalı? Firma bilgisi, kalemler, KDV, geçerlilik süresi, ödeme ve teslim koşullarıyla 9 adımda profesyonel teklif hazırlama rehberi.
 - [Fiyat Teklifi Örneği ve Ücretsiz Excel Şablonu (2026)](https://www.anindateklif.co/rehber/fiyat-teklifi-ornegi.html): Hazır fiyat teklifi örneği: başlık, kalem tablosu, KDV, geçerlilik ve ödeme koşulları. Ücretsiz Excel teklif şablonunu indirin veya PDF teklifi uygulamada saniyeler içinde oluşturun.
@@ -55,6 +64,7 @@
 - [Albert Genau bayileri için teklif programı](https://www.anindateklif.co/albert-genau-bayileri.html): BIOFLEX bioklimatik pergola, VERTIFLEX, AIRFLEX ve BC ailesindeki 39 alt sistemde ölçüye göre malzeme listesi, fiyat ve teknik çizim hesaplayan modül; 243 kalem yedek parça kataloğu; merkezden güncellenen fiyat listesi. Erişim bayilik doğrulamasından sonra açılır.
 
 ## Ücretsiz araçlar
+- [3B çizim denemesi](https://www.anindateklif.co/3b-dene.html): Pergola, cam tavan, giyotin cam ve zip perdeyi tarayıcıda kayıtsız 3B deneme (yer, ölçü, sistem seçimi)
 - [Online fiyat teklifi oluşturucu](https://www.anindateklif.co/teklif-olustur.html): Kayıt olmadan tarayıcıda PDF teklif hazırlama
 - [KDV hesaplama](https://www.anindateklif.co/kdv-hesaplama.html): KDV dahil/hariç tutar hesaplama
 
@@ -114,6 +124,12 @@ Evet. Personelinizi davet edip yetkilerini belirleyebilirsiniz. Abonelik fiyatı
 
 ## Ölçüye göre fiyat hesaplıyor mu?
 Evet. Katalogdaki ürünler için en-boy, metraj veya adede göre fiyatı otomatik hesaplayan yapılandırıcı vardır; perde, cam, doğrama, pergola gibi ölçülü işlerde zaman kazandırır.
+
+## Anında Teklif ile 3B pergola çizilir mi?
+Evet. 3B Tasarım ek paketiyle pergola, bioklimatik pergola, cam tavan, giyotin cam, zip perde ve kış bahçesi ölçüsüyle çizilir, müşterinin fotoğrafına yerleştirilir ve teklif PDF'ine eklenir. Tarayıcıda kayıtsız deneyebilirsiniz.
+
+## Yapay zekâ ile teklif hazırlanabilir mi?
+Evet. Asistanla Teklif ek paketiyle Claude hesabınızı bağlar, müşteri ve kataloğunuzdan teklif taslağını yazışarak oluşturursunuz. Ayrıntılar yapay zekâ ile teklif hazırlama yazısında.
 
 ## Teklifleri İngilizce hazırlayabilir miyim?
 Evet. Teklifler Türkçe, İngilizce veya İtalyanca hazırlanabilir.
@@ -950,6 +966,422 @@ Anında Teklif'te müşterinin cari hesabındaki vadeye göre ödeme hatırlatma
 **Kibar ödeme hatırlatma mesajı nasıl yazılır?** Müşterinin adı, firma adı, tutar, vade tarihi ve ödeme bilgisiyle kısa bir mesaj yazılır; "hatırlatmak isteriz" gibi nazik bir dil kullanılır ve soru için iletişim yolu bırakılır.
 
 **Ödeme hatırlatması ne zaman gönderilmeli?** Vadeden 1–3 gün önce ilk hatırlatma, vade geçtikten sonra birkaç gün içinde ikinci hatırlatma yaygın bir düzendir.
+
+---
+
+# Pergola Çizim Programı: 3B Çizim, Ölçü ve Teklif Nasıl Birleşir?
+Kaynak: https://www.anindateklif.co/blog/pergola-cizim-programi.html
+
+**Kısa cevap:** Müşteriye satış için çizim yapacaksanız; ölçüyü girince modeli kendisi kuran, hazır pergola sistemleri içeren, telefonda açılan ve çizimi teklife ekleyen bir program seçin. İmalat çizimi içinse CAD ya da üreticinizin kendi programı gerekir. İkisi farklı iştir; çoğu firma ikisini birlikte kullanır.
+## Önce soruyu netleştirin: satış çizimi mi, imalat çizimi mi?
+
+Satış çizimi müşteriye "terasınızda böyle duracak" der. Hızlı, ölçülü ve anlaşılır olması yeter. İmalat çizimi ise profil kesim boylarını, bağlantı detaylarını ve ankrajı gösterir; hatası doğrudan malzeme kaybıdır. Satış aşamasında imalat çizimi yapmak, henüz alınmamış iş için saat harcamaktır.
+
+## Seçeneklerin karşılaştırması
+
+Araç türü | Güçlü yanı | Zayıf yanı | Kime uygun? | 
+
+Genel 3B programlar (SketchUp, Blender) | Her şeyi çizebilirsiniz | Öğrenmesi zaman alır, pergola parçaları hazır gelmez | İç mimar, çizimci | 
+
+CAD (AutoCAD ve benzerleri) | Hassas teknik çizim, DWG | Müşteri 2B çizimi okumakta zorlanır | Projelendirme, imalat | 
+
+Üretici programları | Kendi sisteminin malzeme listesini verir | Yalnız o markanın ürünleri | Tek markayla çalışan bayi | 
+
+Satışa yönelik 3B araçlar | Ölçü girince model hazır, teklife eklenir | İmalat çizimi yerine geçmez | Keşfe giden satışçı, usta, bayi | 
+
+## Satış için program seçerken bakılacak 7 şey
+
+- Hazır sistemler: bioklimatik, kumaş tenteli pergola, cam tavan, zip perde ve giyotin cam ayrı ayrı gelmeli.
+- Ölçüyle çizim: en, derinlik ve yükseklik değişince dikme ve lameller kendiliğinden yenilenmeli.
+- Hareket: lamelin açıldığını, perdenin indiğini gösterebilmeli.
+- Renk: RAL kodu seçilebilmeli; "antrasit" herkeste aynı renk değildir.
+- Yerinde gösterim: model, müşterinin kendi fotoğrafına oturmalı.
+- Telefon: keşifte bilgisayar açmadan çalışmalı.
+- Teklife bağlantı: çizim ayrı bir dosya olarak kalmamalı, teklif PDF'ine girmeli.
+
+## Adım adım: 6 × 4 metre bioklimatik pergola çizimi
+
+- Sistemi seçin: bioklimatik pergola.
+- En 6 m, derinlik 4 m, yükseklik 2,80 m girin.
+- Montajı belirleyin: duvara bağlı ya da serbest duran.
+- Cepheleri seçin: örneğin önü zip perde, yanları sürme cam.
+- RAL rengini ve varsa LED aydınlatmayı ekleyin.
+- Plan, ön ve yan görünüşü kontrol edin; müşteriye 3B'de döndürerek gösterin.
+
+Anında Teklif'in 3B Tasarım aracında aynı işi cümleyle de yapabilirsiniz: "6'ya 4 bioklimatik pergola, önü zip perde, antrasit, LED olsun" yazın ya da söyleyin, çizim bu bilgilerle kurulur.
+
+## Çizimde en sık yapılan hatalar
+
+- Eğimi ve su tahliyesini hiç konuşmadan yalnız görsele onay almak
+- Dikmenin kapı ya da pencere önüne gelmesini fark etmemek
+- Açık ve kapalı hâli ayrı ayrı göstermemek
+- Ön tasarımı imalat ölçüsü gibi kullanmak: kesin ölçü her zaman yerinde alınır
+
+Teklif kalemlerini nasıl yazacağınız için pergola teklif örneği sayfamızdaki hazır listeyi ve Excel şablonunu kullanabilirsiniz.
+
+**Ücretsiz pergola çizim programı var mı?** Genel amaçlı 3B programların ücretsiz sürümleriyle pergola çizilebilir ama parçaları kendiniz modellersiniz. Anında Teklif'in 3B aracını tarayıcıda kayıtsız deneyebilirsiniz; çizimi teklife eklemek için hesap ve 3B Tasarım ek paketi gerekir.
+
+**Telefonda pergola çizebilir miyim?** Evet. Tarayıcıda çalışan 3B araçlar telefonda da açılır; modeli parmakla döndürüp yakınlaştırırsınız.
+
+**Bu çizimle imalata girilir mi?** Hayır. Satış çizimi ön tasarımdır. Ölçü, kesit, ankraj ve cam seçimi yerinde ölçü ve statik kontrolden sonra kesinleşir.
+
+---
+
+# Cam Balkon Çizim Programı: Hangisi Ne İşe Yarar? (2026)
+Kaynak: https://www.anindateklif.co/blog/cam-balkon-cizim-programi.html
+
+**Kısa cevap:** "Cam balkon programı" üç ayrı şeyi anlatır: kanat ve cam kesim ölçüsü çıkaran imalat programı, görünümü gösteren çizim programı ve fiyat ile PDF hazırlayan teklif programı. Üretim yapıyorsanız sistem firmanızın kesim programını, müşteriye satış yapıyorsanız 3B çizim ve teklif aracını seçin.
+## Üç program türünü karıştırmayın
+
+Tür | Ne verir? | Kim kullanır? | 
+
+Kesim / imalat programı | Cam ve profil kesim ölçüleri, kanat bölüntüsü, malzeme listesi | İmalatçı, atölye | 
+
+Çizim / görselleştirme | Cephenin ve mekânın görünümü, plan ve görünüş | Satışçı, mimar, bayi | 
+
+Teklif programı | Kalemler, KDV, toplam, logolu PDF, müşteri takibi | Müşteriye fiyat veren herkes | 
+
+Kesim programları genellikle sistem firmasına özeldir; profil düşüm payları markadan markaya değişir. Bu yüzden internette bulunan "ücretsiz cam balkon kesim programı" dosyalarını kullanmadan önce düşüm paylarının sizin profilinize ait olduğunu mutlaka doğrulayın.
+
+## Satışçının asıl ihtiyacı: müşterinin anlaması
+
+Müşteri "8 mm temperli, 10 kanat katlanır" cümlesinden ne alacağını göremez. Şu dört soruya görselle cevap verin:
+
+- Kanatlar nereye toplanacak, kapı önünü kapatacak mı?
+- Kapalıyken dikey çizgiler nereden geçecek?
+- Profil rengi bina cephesiyle uyumlu mu?
+- Perde, cam ve tavan birlikte nasıl görünecek?
+
+## Katlanır, sürme, giyotin: çizimde neyi gösterin?
+
+Sistem | Hareket | Çizimde mutlaka gösterin | 
+
+Katlanır cam | Kanatlar bir yana toplanır | Toplanma köşesi ve kapladığı yer | 
+
+Sürme cam | Raylar üzerinde yana kayar | Açıkken kalan en geniş geçiş | 
+
+Giyotin cam | Paneller dikey hareket eder | Açıkken kalan korkuluk yüksekliği | 
+
+## Anında Teklif bu tabloda nerede?
+
+Anında Teklif bir kesim programı değildir; bunu baştan söyleyelim. 3B Tasarım eki sürme, katlanır, giyotin ve sabit cam cepheleri ölçüsüyle çizer, açılıp kapanmasını gösterir, müşterinin fotoğrafına yerleştirir ve teklif PDF'ine ekler. Ana program ise kalemleri, KDV'yi, müşteri kartını ve tahsilatı tutar. Cam balkon kalem listesi için cam balkon teklif örneğine bakabilirsiniz.
+
+## Program almadan önce 5 dakikalık deneme
+
+- Son sattığınız işin ölçüsünü girin.
+- L köşe ya da duvara bağlı bir cepheyi deneyin.
+- Telefonda açıp bir yakınınıza gösterin; ne gördüğünü sorun.
+- Çıktıyı PDF olarak WhatsApp'tan kendinize gönderin.
+- Süreye bakın: 10 dakikayı geçiyorsa keşifte kullanmazsınız.
+
+**Ücretsiz cam balkon çizim programı var mı?** Bazı sistem firmaları bayilerine kendi programını ücretsiz verir; önce çalıştığınız firmaya sorun. Görsel çizim için tarayıcıdaki 3B denememizi kayıt olmadan kullanabilirsiniz.
+
+**Cam balkon fiyatını program hesaplar mı?** Birim fiyatlarınızı ve ölçü kuralınızı bir kez tanımlarsanız evet. Piyasa fiyatını otomatik bilen bir programa güvenmeyin; cam kalınlığı, kat, vinç ve montaj koşulu her işte değişir.
+
+**3B çizim kesim listesi verir mi?** Anında Teklif'in 3B çizimi ön tasarımdır, kesim listesi vermez. Kesim için sistem firmanızın programını kullanın.
+
+---
+
+# Zip Perde Ölçüsü Nasıl Alınır? Adım Adım Ölçü Rehberi
+Kaynak: https://www.anindateklif.co/blog/zip-perde-olcusu-nasil-alinir.html
+
+**Kısa cevap:** Eni üstten, ortadan ve alttan; yüksekliği soldan, ortadan ve sağdan ölçün. Niş içi montajda en küçük değeri esas alın ve üreticinin istediği montaj payını düşün. Köşegenleri karşılaştırarak gönyeyi kontrol edin; kasa yerini, motor tarafını ve elektrik hattını aynı keşifte not edin.
+## Ölçmeden önce montaj tipine karar verin
+
+- Niş (açıklık) içi: kasa ve yan raylar iki dikme ya da duvar arasına girer. Açıklığın en dar yeri belirleyicidir.
+- Cephe üstü: kasa ve raylar açıklığın önüne, duvara ya da kirişe bağlanır. Rayın basacağı yüzeyin genişliği ve düzlüğü önemlidir.
+
+Siparişte verdiğiniz ölçünün net açıklık mı, bitmiş ürün ölçüsü mü olduğunu mutlaka yazın. Sahadaki hataların en pahalısı bu iki ölçünün karışmasıdır.
+
+## 1. Eni üç noktadan ölçün
+
+Üst, orta ve alt hizadan ölçün. Örneğin 3.012, 3.008 ve 3.004 mm çıktıysa niş içi montajda 3.004 mm ile ilerlenir; üreticinin montaj payı bu değerden düşülür. Payı siz tahmin etmeyin, sipariş formundaki değeri kullanın.
+
+## 2. Yüksekliği üç noktadan ölçün
+
+Sol, orta ve sağdan; kasanın oturacağı yüzeyden etek profilinin ineceği zemine kadar ölçün. Zemin eğimliyse (teraslarda su için eğim verilir) en düşük ve en yüksek noktayı ayrı yazın. Etek düz iner, zemin düz değilse altta boşluk kalır.
+
+## 3. Köşegenleri karşılaştırın
+
+Sol üst–sağ alt ve sağ üst–sol alt köşegenlerini ölçün. İki değer birbirinden farklıysa açıklık gönyesinde değildir; yan rayların paralel kalması için takoz veya dengeleme gerekir. Zip perdede kumaşın kenarı rayın içinde yürüdüğü için gönye, normal stora göre daha önemlidir.
+
+## 4. Kasa, motor ve elektrik
+
+- Kasanın sığacağı yükseklik ve derinlik var mı? Kapı kanadı ya da aydınlatma çakışıyor mu?
+- Motor sağda mı solda mı olacak? (İçeriden mi dışarıdan mı bakıldığını yazın.)
+- Elektrik hattı hangi köşeden gelecek?
+- Kumanda, duvar butonu, rüzgâr sensörü isteniyor mu?
+
+## 5. Büyük açıklığı bölün
+
+Her kumaş ve sistemin izin verilen en büyük eni, yüksekliği ve alanı farklıdır. Sınırı üreticinin tablosundan kontrol edin; aşıyorsa ara dikmeyle iki perdeye bölün ve bölünmüş hâlini müşteriye çizimde gösterin.
+
+## Keşif kontrol listesi
+
+Bilgi | Nasıl yazılır? | 
+
+Cephe adı | Ön, sol, sağ, arka (dışarıdan bakış) | 
+
+En | Üst / orta / alt, mm | 
+
+Yükseklik | Sol / orta / sağ, mm | 
+
+Köşegenler | İki değer, mm | 
+
+Montaj | Niş içi ya da cephe üstü | 
+
+Kumaş ve renk | Seri, kod, açıklık oranı | 
+
+Motor | Yön, kumanda, sensör | 
+
+Fotoğraf | Karşıdan, iki köşeden ve kasa yeri yakından | 
+
+## Ölçüden teklife
+
+Adet × ölçü ile fiyat hesabını her seferinde elle yapmak hata üretir. Anında Teklif'te ölçüyü girince kalem tutarı kurduğunuz fiyat kuralına göre hesaplanır; 3B çizimde perdeyi indirip kaldırarak müşteriye gösterirsiniz. Hazır kalem listesi için perde teklif formu örneğine bakın.
+
+**Zip perdede ölçü milimetre mi santimetre mi yazılır?** Siparişlerde milimetre kullanın ve birimi her zaman yazın. 300 yazıp birimi belirtmemek 30 cm ile 3 m arasında yanlış anlamaya açıktır.
+
+**Ölçüyü müşteri alabilir mi?** Ön fiyat için evet; üretim ölçüsü için hayır. Teklife "kesin ölçü yerinde alınacaktır" notunu ekleyin.
+
+**Zip perde ile stor perde ölçüsü aynı mı?** Hayır. Zip perdede kumaş yan raylara kilitlenir, bu yüzden rayların yeri, paralelliği ve kasa ölçüsü de hesaba girer.
+
+---
+
+# Pergola ve Kış Bahçesi İçin İzin Gerekir mi? (2026 Mevzuatı)
+Kaynak: https://www.anindateklif.co/blog/pergola-icin-izin-gerekir-mi.html
+
+**Kısa cevap:** Planlı Alanlar İmar Yönetmeliği'nin 59. maddesi pergola ve balkonlardaki açılır kapanır katlanır cam panelleri ruhsata tabi olmayan işler arasında sayar. Ancak yönetmelikteki pergola, etrafı açık ve hafif yapıdır. Etrafı kapatılan teras ya da kış bahçesi yeni kapalı alan oluşturduğu için çoğu durumda ruhsat konusu olur. Son söz ilgili belediyenindir; yazılı görüş alın.
+Bu yazı genel bilgilendirmedir, hukuki görüş değildir. Yönetmeliğin 1 Temmuz 2026 değişikliğini içeren metnine göre hazırlandı; belediyelerin kendi imar yönetmeliği ve plan notları farklı olabilir.
+
+## Yönetmelik pergolayı nasıl tanımlıyor?
+
+Tanımda öne çıkan şartlar şunlar:
+
+- Bahçede ya da bina cephesini değiştirmemek şartıyla terasta yapılması
+- Hafif yapı malzemesinden, dikme ve sık kirişle kurulması
+- Etrafının açık olması
+
+Bu şartları taşıyan pergola, tanıma göre yapı ruhsatı olmadan yapılabilir. 59. madde de pergola ve kameriye yapımını ruhsat gerektirmeyen işler arasında sayar.
+
+## Hangi uygulama nereye düşüyor?
+
+Uygulama | Genel durum | Dikkat | 
+
+Bahçede etrafı açık pergola | Yönetmelikte ruhsata tabi olmayan işler arasında | Bahçe alanı ve bahçe mesafesi kuralları | 
+
+Terasta etrafı açık pergola | Bina cephesini değiştirmiyorsa tanıma girer | Ortak alan ise kat malikleri onayı | 
+
+Balkonda katlanır cam | Açılır kapanır katlanır cam paneller 59. maddede sayılıyor | Sabit kapatma aynı şey değildir | 
+
+Pergolanın dört yanını camla kapatmak | "Etrafı açık" şartını tartışmalı hâle getirir | Belediyeden yazılı görüş | 
+
+Kış bahçesi, cam oda | Kapalı alan oluşturur; çoğu durumda ruhsat konusudur | Emsal, çekme mesafesi, statik | 
+
+## Bahçede alan sınırı
+
+Yönetmelikte, bahçede yapılan pergola ve benzeri kullanımların emsal hesabına girmemesi için bağımsız bölüm ya da eklentisi olmaması, yapının ana taşıyıcı sistemiyle bütünleşmemesi ve belirtilen kullanımlarla birlikte bahçe alanının %20'sini geçmemesi gibi şartlar yer alır.
+
+## Apartmanda bir izin daha var: kat malikleri
+
+Belediye açısından sorun olmaması, komşular açısından da olmadığı anlamına gelmez. Kat Mülkiyeti Kanunu'nun 19. maddesi, ortak yerlerde yapılacak inşaat ve tesisler için kat maliklerinin beşte dördünün yazılı rızasını arar. Çatı terası ve dış cephe genellikle ortak yerdir. Yönetim planına da mutlaka bakın.
+
+## Belediyeye giderken yanınıza alın
+
+- Ada, parsel ve adres bilgisi
+- Yapılacak yerin fotoğrafı
+- Ölçülü plan ve cephe görünüşü
+- Malzeme ve bağlantı açıklaması
+- Cephelerin açık mı, kapanabilir mi, sabit mi olduğu
+
+İmar müdürlüğüne verilen dilekçede "cepheler açık" ya da "açılır kapanır" ayrımını çizimle göstermek, yanlış anlaşılmayı azaltır.
+
+## Satıcıysanız: teklife bu notu koyun
+
+"Belediye izinleri ve kat malikleri onayı müşteriye aittir; imalat, onaylar tamamlandıktan sonra başlar." gibi bir cümle, sonradan doğacak sorumluluk tartışmasını önler. Teklif şartlarını yazarken fiyat teklifi hazırlama rehberimizden yararlanabilirsiniz.
+
+Kaynak: Planlı Alanlar İmar Yönetmeliği, 1 Temmuz 2026 değişikliği işlenmiş metin (PDF): pergola tanımı ve 59. madde.
+
+**Bioklimatik pergola ruhsat gerektirir mi?** Yönetmelik malzemeye değil niteliğe bakar: etrafı açık ve hafif yapıysa pergola tanımına girmesi beklenir. Cam ya da sabit kapatma eklenirse durum değişebilir. Belediyeden yazılı görüş alın.
+
+**Kış bahçesi için belediyeden izin alınır mı?** Kış bahçesi kapalı alan oluşturduğu için çoğu durumda ruhsat ve proje konusudur. Başlamadan önce ilgili belediyenin imar müdürlüğüne sorun.
+
+**İzin başvurusunu satıcı mı, müşteri mi yapar?** Sözleşmede ne yazdığına bağlıdır. Yazmıyorsa tartışma çıkar; teklifte sorumluluğu açıkça belirtin.
+
+---
+
+# Bioklimatik Pergola m² Fiyatı Neye Göre Değişir? 9 Etken
+Kaynak: https://www.anindateklif.co/blog/bioklimatik-pergola-m2-fiyati-neye-gore-degisir.html
+
+**Kısa cevap:** Fiyatı en çok modül sayısı ve ölçüsü, dikme sayısı, motor, yan kapamalar (cam ya da zip perde), aydınlatma, renk ve montaj koşulları belirler. Küçük pergolada m² fiyatı daha yüksek çıkar; çünkü motor, dikme ve nakliye gibi kalemler alanla aynı oranda azalmaz. Teklifleri m² fiyatıyla değil, kapsamlarıyla karşılaştırın.
+## Neden tek bir m² fiyatı yok?
+
+Basit bir örnek: 4 × 3 m (12 m²) bir pergola 4 dikme ister; m² başına 0,33 dikme düşer. 6 × 4 m (24 m²) pergola iki modül ve 6 dikmeyle kurulursa m² başına 0,25 dikme düşer. Alan iki katına çıkarken dikme iki katına çıkmaz. Motor, kumanda, nakliye ve montaj ekibi için de benzer durum vardır. Bu yüzden internetteki "m² şu kadar" cümlesi sizin ölçünüz için doğru olmayabilir.
+
+## Fiyatı belirleyen 9 etken
+
+- Modül sayısı: büyük açıklık birden çok lamel grubuna bölünür.
+- Dikme sayısı ve yüksekliği
+- Montaj tipi: duvara bağlı ya da serbest duran
+- Lamel hareketi: yalnız dönen ya da hem dönen hem toplanan
+- Motor ve otomasyon: kumanda, yağmur ve rüzgâr sensörü
+- Yan kapamalar: zip perde, giyotin, sürme veya sabit cam; çoğu projede pergolanın kendisi kadar önemli bir kalemdir
+- Aydınlatma: LED şerit, gömme spot
+- Renk ve yüzey: stok rengi ya da özel RAL
+- Saha: kat, vinç, zemin, elektrik hattı, şehir dışı nakliye
+
+## İki teklifi karşılaştırma tablosu
+
+Sorun | Teklif A | Teklif B | 
+
+Ölçü net mi, dıştan dışa mı? |  |  | 
+
+Kaç modül, kaç dikme? |  |  | 
+
+Motor markası ve garantisi |  |  | 
+
+Yan kapamalar dahil mi? |  |  | 
+
+Aydınlatma dahil mi? |  |  | 
+
+Nakliye, vinç, montaj dahil mi? |  |  | 
+
+KDV dahil mi? |  |  | 
+
+Para birimi ve geçerlilik süresi |  |  | 
+
+Boş tabloyu Excel olarak kullanmak isterseniz teklif karşılaştırma tablomuzu indirebilirsiniz.
+
+## Satıcıysanız: m² fiyatı sorulduğunda ne demeli?
+
+Telefonda tek rakam vermek sizi ya pahalı ya da sonradan zam yapan firma gösterir. Şu üç soruyu sorun: ölçü nedir, yanlar kapanacak mı, nereye monte edilecek? Ardından ölçülü bir 3B çizimle birlikte kalem kalem teklif gönderin. Müşteri neyin dahil olduğunu görürse yalnız rakama bakmaz.
+
+Albert Genau bayisiyseniz BIOFLEX ölçüsünden malzeme listesi ve fiyat çıkaran bayi modülüne de bakabilirsiniz.
+
+**Bioklimatik pergola ile normal pergola arasındaki fiyat farkı nereden gelir?** Bioklimatik pergolada motorlu, dönebilen alüminyum lameller ve su tahliyesi vardır. Kumaş tenteli pergolada örtü kumaştır; malzeme ve mekanizma farklıdır.
+
+**Fiyat teklifi kaç gün geçerli olmalı?** Alüminyum ve kur değişken olduğu için çoğu firma kısa süre yazar. Süreyi teklifte açıkça belirtin; ayrıntı geçerlilik süresi yazımızda.
+
+**Ölçü vermeden fiyat alınır mı?** Yaklaşık aralık alınabilir ama bağlayıcı olmaz. En, derinlik, yükseklik ve cephe bilgisi olmadan doğru fiyat çıkmaz.
+
+---
+
+# Yapay Zekâ ile Teklif Hazırlama: Nasıl Yapılır, Nelere Dikkat Edilir?
+Kaynak: https://www.anindateklif.co/blog/yapay-zeka-ile-teklif-hazirlama.html
+
+**Kısa cevap:** İki yol var. Birincisi: sohbet asistanına işi anlatıp metin ve tablo yazdırmak, sonra rakamları kendiniz girmek. İkincisi: asistanı teklif programınıza bağlamak; böylece müşteriyi ve ürünü kendi kataloğunuzdan bulup teklifi programda oluşturur. Her iki yolda da fiyatı, KDV'yi ve ölçüyü göndermeden önce siz kontrol etmelisiniz.
+## 1. yol: Sohbet asistanına yazdırmak
+
+Claude, ChatGPT ya da Gemini gibi bir asistan; teklif metni, kapsam açıklaması ve e-posta yazmakta iyidir. Sizin birim fiyatlarınızı bilmez. Fiyatı siz vermezseniz uydurabilir.
+
+Kopyalayıp kullanabileceğiniz komut:
+
+Bir pergola firmasıyım. Aşağıdaki bilgilerle fiyat teklifi metni hazırla. Vermediğim hiçbir fiyatı tahmin etme, yerine [FİYAT] yaz. Kapsam, dahil olmayanlar, ödeme planı, teslim süresi ve geçerlilik süresi başlıklarını kullan. İş: 6 × 4 m bioklimatik pergola, önü zip perde, antrasit, LED aydınlatma.
+
+"Tahmin etme, [FİYAT] yaz" cümlesi önemlidir: eksik bilgiyi uydurmak yerine boş bırakmasını sağlar.
+
+## 2. yol: Asistanı teklif programına bağlamak
+
+Bağlantı kurulduğunda asistan sizin verinizle çalışır. Anında Teklif'in Asistanla Teklif ekinde Claude hesabınızı bağlarsınız; asistan müşteri kaydınızı ve kataloğunuzu arayabilir, teklif taslağı oluşturabilir. 3B Tasarım eki de açıksa ölçüyü cümleyle verip çizimi oluşturmasını isteyebilirsiniz.
+
+Örnek cümleler:
+
+- "Ahmet Yılmaz için 6'ya 4 bioklimatik pergola çiz, önü zip perde olsun."
+- "Bekleyen tekliflerimi listele."
+- "Katalogdaki zip perdeyle 3 adetlik teklif hazırla."
+
+## İki yolun farkı
+
+ | Sohbete yazdırma | Programa bağlı asistan | 
+
+Fiyatlar | Siz yazarsınız | Kendi kataloğunuzdan gelir | 
+
+Müşteri bilgisi | Elle girilir | Kayıtlı müşteriden bulunur | 
+
+Sonuç | Metin; teklife elle taşınır | Programda teklif kaydı | 
+
+Takip | Yok | Bekliyor / onaylandı durumu | 
+
+## Göndermeden önce 6 kontrol
+
+- Ölçü ve adet doğru mu?
+- Birim fiyat güncel mi?
+- KDV oranı ve dahil/hariç bilgisi doğru mu?
+- Para birimi doğru mu?
+- Verilmeyen bir garanti ya da süre sözü eklenmiş mi?
+- Müşteri adı ve unvanı doğru mu?
+
+## Müşteri bilgisi ve KVKK
+
+Genel bir sohbet asistanına müşterinizin telefonunu, adresini ya da kimlik bilgisini yapıştırmayın. Metin yazdırmak için isim yerine "müşteri" demek yeterlidir. Programa bağlı kullanımda da yalnız gereken bilgiyi isteyin ve kullandığınız hizmetin gizlilik ayarlarını okuyun.
+
+## Çizimi de cümleyle yapmak
+
+Anında Teklif'in 3B Tasarım aracındaki "Anlatın, biz çizelim" özelliği bir sohbet asistanı gerektirmez: "5 metreye 3 cam tavan, duvara bitişik, yanları sabit cam, beyaz" yazın, çizim kurulsun. Beğenmezseniz cümleyi değiştirip yeniden çizdirirsiniz.
+
+**Yapay zekâ teklifte fiyatı kendisi belirler mi?** Belirlememeli. Genel asistan piyasa fiyatınızı bilmez ve tahmin edebilir. Fiyatı siz verin ya da kendi kataloğunuza bağlı bir program kullanın.
+
+**Asistanla Teklif ücretsiz mi?** Hayır, Asistanla Teklif ayrı bir ek pakettir. Anında Teklif'in ücretsiz planında ayda 5 teklifi elle hazırlayabilirsiniz.
+
+**Bilgisayar bilgisi gerekir mi?** Hayır. WhatsApp'a mesaj yazar gibi işi anlatırsınız; asıl önemli olan ölçü, ürün ve kapsamı net söylemektir.
+
+---
+
+# Teras Kapatma Modelleri: Müşteriye Nasıl Duracağını Gösterme
+Kaynak: https://www.anindateklif.co/blog/teras-kapatma-musteriye-nasil-gosterilir.html
+
+**Kısa cevap:** Teras kapatmada beş ana seçenek vardır: kumaş tenteli pergola, bioklimatik pergola, açılır cam tavan, sabit tavan ve kış bahçesi. Müşterinin kararını hızlandıran şey katalog değil, ürünü kendi terasının fotoğrafında görmesidir. Göz hizasından, gündüz çekilmiş tek fotoğraf bunun için yeterlidir.
+## Teras kapatma modelleri
+
+Model | Öne çıkan yanı | Konuşulması gereken | 
+
+Kumaş tenteli pergola | Gölge, toplanabilir örtü | Kar ve rüzgâr koşulu, kumaş bakımı | 
+
+Bioklimatik pergola | Işığı ve havayı lamelle ayarlama | Su tahliyesi, yan kapama | 
+
+Açılır cam tavan | Kapalıyken de gökyüzü | Yaz güneşi, cam temizliği | 
+
+Sabit tavan (panel) | Tam gölge | İçeriyi karartması | 
+
+Kış bahçesi | Dört yanı kapalı mekân | İzin, ısıtma, havalandırma | 
+
+Yanlar için zip perde, giyotin, sürme ve katlanır cam bu modellerle birleştirilebilir. İzin konusu için pergola ve kış bahçesi izni yazımızı okuyun.
+
+## Müşteri neden kararsız kalıyor?
+
+Çoğu zaman sorun fiyat değil, belirsizliktir. Müşteri şunları soramaz ama düşünür: salon karanlık mı olacak, manzarayı dikme mi bölecek, renk eve uyacak mı? Katalogdaki villa fotoğrafı bu soruların hiçbirine cevap vermez.
+
+## Keşifte doğru fotoğraf nasıl çekilir?
+
+- Gündüz çekin; sert öğle gölgesinden kaçının.
+- Telefonu göz hizasında, düz tutun.
+- Yapının kurulacağı zeminin tamamı görünsün.
+- Ultra geniş açı kullanmayın; kenarları eğer.
+- Biri karşıdan, biri çapraz en az iki fotoğraf alın.
+- Aynı anda en, derinlik ve yüksekliği ölçüp not edin.
+
+## Fotoğrafa yerleştirme: 4 adım
+
+- Yapıyı gerçek ölçüsüyle 3B çizin.
+- Fotoğrafı yükleyin, ufuk çizgisini göz hizasına getirin.
+- Modeli yerine sürükleyin, döndürün.
+- Önde kalan korkuluk ya da ağacı öne alın, ışığı ayarlayın.
+
+Bu akış Anında Teklif'in 3B Tasarım ekinde hazırdır. Fotoğrafınız yoksa villa önü, havuz başı, balkon ve çatı terası gibi hazır çevrelerle de gösterebilirsiniz.
+
+## Güneşi ve gölgeyi de gösterin
+
+"Öğleden sonra masaya güneş gelir mi?" sorusuna tahminle cevap vermeyin. Şehir, ay, saat ve cephe yönü girildiğinde gölgenin nereye düşeceği çizimde görülebilir. Batıya bakan bir terasta yan perdenin neden gerektiğini anlatmanın en kolay yolu budur.
+
+## Görselden teklife
+
+Görsel onaylandıysa teklifi aynı gün gönderin. Teklifte çizim, ölçüler, kapsam ve fiyat aynı PDF'te olsun. Sonrasında düzenli takip için teklif takibi rehberimize bakın.
+
+**Teras kapatmak için en uygun model hangisi?** Yaz kullanımı ve gölge öncelikliyse pergola, dört mevsim kullanım isteniyorsa cam sistemler veya kış bahçesi öne çıkar. Rüzgâr, kar, izin ve bütçe birlikte değerlendirilmelidir.
+
+**Müşterinin fotoğrafına pergola eklenebilir mi?** Evet. 3B model fotoğraftaki zemine ve göz hizasına göre oturtulur. Sonuç ön tasarımdır; kesin ölçü yerinde alınır.
+
+**Teras kapatma için belediyeden izin almak gerekir mi?** Etrafı açık pergola ile kapalı alan oluşturan kış bahçesi farklı değerlendirilir. Ayrıntılar izin yazımızda.
 
 ---
 

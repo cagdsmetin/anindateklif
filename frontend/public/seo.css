@@ -93,3 +93,12 @@ button.dugme{border:0;cursor:pointer;font:inherit;font-weight:700}
 .l-yapisik .dugme{flex:1;text-align:center;padding:12px}.l-yapisik .ikincil{flex:0 0 auto}body.statik{padding-bottom:70px}}
 @media (max-width:480px){.ust-eylem .giris{display:none}.ust .kap{gap:10px}.kap{padding:0 16px}h2{margin-top:34px}}
 @media (prefers-reduced-motion:reduce){.l-kart{transition:none}}
+
+.b-kartlar{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px;margin:24px 0}
+.b-kartlar a{display:flex;flex-direction:column;height:100%;background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;overflow:hidden;text-decoration:none;transition:border-color .2s}
+.b-kartlar a:hover,.b-kartlar a:focus-visible{border-color:rgba(59,130,246,.6)}
+.b-kartlar img,.b-kapak img{width:100%;height:auto;display:block}.b-kartlar div{padding:16px 18px 18px}.b-kartlar h2{font-size:19px;margin:8px 0 6px}.b-kartlar p{margin:0;color:var(--soluk);font-size:15px}
+.b-etiket{display:inline-block;font-size:12px;font-weight:700;color:#BFDBFE;background:rgba(59,130,246,.18);border-radius:999px;padding:3px 10px}
+.b-kapak{margin:20px 0}.b-kapak img{border-radius:16px;border:1px solid var(--cizgi)}.b-kapak figcaption{font-size:13px;color:var(--soluk);margin-top:8px}
+blockquote{margin:14px 0;padding:12px 18px;border-left:4px solid var(--mavi);background:var(--kart);border-radius:10px}blockquote p{margin:0}
+article table{display:block;overflow-x:auto}

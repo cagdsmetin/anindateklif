@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Tabs, usePathname, useRouter } from 'expo-router';
+import { Tabs, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import { Alert, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -42,11 +42,12 @@ function Sidebar({ items }: { items: NavItem[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const { teamUnreadTotal } = useApp();
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
+  const params = useGlobalSearchParams<{ b?: string; f?: string }>();
   const { t } = useLanguage();
   const [reordering, setReordering] = useState(false);
   const { applyOrder, moveUp, moveDown } = useOrderedNames(
-    'sidebarOrder_v1',
+    user?.is_platform_admin ? 'sidebarOrder_yonetim_v1' : 'sidebarOrder_v1',
     items.map((it) => it.name)
   );
   const orderedItems = applyOrder(items);
@@ -86,7 +87,7 @@ function Sidebar({ items }: { items: NavItem[] }) {
       )}
       <ScrollView style={sb.navList} showsVerticalScrollIndicator={false}>
         {orderedItems.map((it, idx) => {
-          const active = isNavItemActive(it, pathname);
+          const active = isNavItemActive(it, pathname, params);
           return (
             <View key={it.name} style={sb.navItemRow}>
               <TouchableOpacity
@@ -220,7 +221,7 @@ export default function TabsLayout() {
       // Masaüstünde alt bar hiç render edilmiyor (sol sidebar var); mobilde
       // ve mobil web'de özel yüzen (floating) pil bar kullanılıyor -- bkz.
       // src/components/FloatingTabBar.tsx.
-      tabBar={isDesktopWeb ? () => null : (props) => (props.state.routes[props.state.index]?.name === 'reklam-olustur' ? null : <FloatingTabBar {...props} />)}
+      tabBar={isDesktopWeb ? () => null : (props) => (['reklam-olustur', 'yonetim'].includes(props.state.routes[props.state.index]?.name) ? null : <FloatingTabBar {...props} />)}
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: false,

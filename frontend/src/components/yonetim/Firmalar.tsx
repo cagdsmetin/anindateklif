@@ -12,9 +12,11 @@ const aktif = (f: AdminFirmaT) => !!f.sonGorulme && Date.now() - new Date(f.sonG
 const modulF = (m: AdminModulT) => (f: AdminFirmaT) => f.moduller.includes(m);
 const FILTRE: [string, string, (f: AdminFirmaT) => boolean][] = [
   ['', 'Tümü', () => true],
+  ['aboneler', 'Aboneliği olan', (f) => f.abonelik === 'ucretli' || f.abonelik === 'hediye' || f.abonelik === 'limitsiz'],
   ['ucretli', 'Ücretli', (f) => f.abonelik === 'ucretli'],
   ['hediye', 'Hediye', (f) => f.abonelik === 'hediye'],
   ['abonesiz', 'Aboneliksiz', (f) => f.abonelik === 'yok' || f.abonelik === 'bitmis'],
+  ['limitsiz', 'Limitsiz', (f) => f.abonelik === 'limitsiz'],
   ['bitmis', 'Süresi bitti', (f) => f.abonelik === 'bitmis'],
   ['ucretsiz', 'Hiç abone olmadı', (f) => f.abonelik === 'yok'],
   ['bitiyor', 'Bitiyor', (f) => f.bitiyor],

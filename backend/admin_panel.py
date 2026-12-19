@@ -228,7 +228,7 @@ def register(S) -> None:
                                      {"_id": 0, "staff_owner_user_id": 1, "email": 1}):
             staff.setdefault(p["staff_owner_user_id"], []).append(p.get("email", ""))
         comps: Dict[str, List[Dict[str, Any]]] = {}
-        async for c in db.companies.find({}, {"_id": 0, "userId": 1, "sirketAdi": 1, "albertGenauClaimed": 1, **dict.fromkeys(MODULES, 1)}):
+        async for c in db.companies.find({}, {"_id": 0, "id": 1, "userId": 1, "sirketAdi": 1, "albertGenauClaimed": 1, **dict.fromkeys(MODULES, 1)}):
             comps.setdefault(c["userId"], []).append(c)
         out = []
         for u in us:
@@ -242,6 +242,8 @@ def register(S) -> None:
                 "otoYenileme": bool(u.get("auto_renew")), "bitiyor": ends_soon(u),
                 "teklif": q.get("n", 0), "teklifAy": q.get("month", 0),
                 "personel": len(staff.get(uid, [])), "personelEposta": staff.get(uid, []),
+                "sirketler": [{"id": c["id"], "ad": c.get("sirketAdi") or "", "basvurdu": bool(c.get("albertGenauClaimed")),
+                               "moduller": [k for k in MODULES if c.get(k)]} for c in cs if c.get("id")],
                 "moduller": [k for k in MODULES if any(c.get(k) for c in cs)],
                 "agBekliyor": any(c.get("albertGenauClaimed") and not c.get("albertGenauEnabled") for c in cs),
                 "dogrulanmamis": S._email_pending(u), "askida": bool(u.get("suspended_at")), "not": bool(u.get("admin_note")),

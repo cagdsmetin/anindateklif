@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter, usePathname } from 'expo-router';
+import { useGlobalSearchParams, useRouter, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/src/lib/theme';
 import { buildNavItems, isNavItemActive, navItemRoute } from '@/src/lib/navItems';
@@ -20,6 +20,7 @@ import { themedStyles } from '@/src/components/motion';
 export default function NavDrawer({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
+  const params = useGlobalSearchParams<{ b?: string; f?: string }>();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { teamUnreadTotal, activeCompany } = useApp();
@@ -33,7 +34,7 @@ export default function NavDrawer({ visible, onClose }: { visible: boolean; onCl
   });
   const [reordering, setReordering] = useState(false);
   const { applyOrder, moveUp, moveDown } = useOrderedNames(
-    'sidebarOrder_v1',
+    user?.is_platform_admin ? 'sidebarOrder_yonetim_v1' : 'sidebarOrder_v1',
     items.map((it) => it.name)
   );
   const orderedItems = applyOrder(items);
@@ -74,7 +75,7 @@ export default function NavDrawer({ visible, onClose }: { visible: boolean; onCl
           )}
           <ScrollView style={s.navList} showsVerticalScrollIndicator={false}>
             {orderedItems.map((it, idx) => {
-              const active = isNavItemActive(it, pathname);
+              const active = isNavItemActive(it, pathname, params);
               return (
                 <View key={it.name} style={s.navItemRow}>
                   <TouchableOpacity

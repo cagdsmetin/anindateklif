@@ -96,6 +96,7 @@ async def test_ozet_ve_liste(call):
     assert [(x["user_id"], x["n"]) for x in o["enCokTeklif"]] == [("paid", 2), ("free", 1)]
     assert sum(x["n"] for x in (await call("adm", "GET", "/admin/firms/paid"))["teklifAylik"]) == 2
     f = {x["user_id"]: x for x in await call("adm", "GET", "/admin/firms")}
+    assert f["paid"]["sirketler"] == [{"id": "c1", "ad": "Firma A", "basvurdu": True, "moduller": []}] and f["free"]["sirketler"] == []
     assert set(f) == {"paid", "auto", "free"} and f["paid"]["teklif"] == 2 and f["free"]["personelEposta"] == ["d@example.com"]
 
 

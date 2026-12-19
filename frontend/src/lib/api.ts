@@ -729,6 +729,7 @@ export type AdminFirmaT = {
   user_id: string; firma: string; ad: string; email: string; telefon: string; kayit?: string | null; sonGorulme?: string | null;
   abonelik: AdminAbonelikT; plan?: string | null; bitis?: string | null; otoYenileme: boolean; bitiyor: boolean;
   teklif: number; teklifAy: number; personel: number; personelEposta: string[]; moduller: AdminModulT[];
+  sirketler?: { id: string; ad: string; basvurdu: boolean; moduller: AdminModulT[] }[];
   agBekliyor: boolean; dogrulanmamis: boolean; askida: boolean; not: boolean;
 };
 export type AdminOdemeT = {

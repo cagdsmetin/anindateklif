@@ -42,6 +42,10 @@ function adminOnlyBlocked(segments: string[], isAdmin?: boolean) {
   return ADMIN_ONLY.includes(segments[1]) && !isAdmin;
 }
 
+// Yönetici hesabı uygulamayı açınca Yönetim Paneli'ne düşer; sonradan menüden
+// "Teklif Ekranları"na geçebilsin diye yalnız açılışta bir kez yönlendirilir.
+let acilisYapildi = false;
+
 function RouteGuard({ children }: { children: React.ReactNode }) {
   const { loading, user } = useAuth();
   const router = useRouter();
@@ -94,9 +98,12 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
     // Fully onboarded — redirect out of auth/setup groups
     if (inAuth || inSetup) {
       const mcpReq = peekMcpRequest();
-      router.replace(mcpReq ? (`/mcp-onay?req=${encodeURIComponent(mcpReq)}` as any) : ((takeQuoteLink() || '/(tabs)') as any));
+      router.replace(mcpReq ? (`/mcp-onay?req=${encodeURIComponent(mcpReq)}` as any) : ((takeQuoteLink() || (user.is_platform_admin ? '/(tabs)/yonetim' : '/(tabs)')) as any));
+    } else if (!acilisYapildi && user.is_platform_admin && pathname === '/') {
+      router.replace('/(tabs)/yonetim' as any);
     }
-  }, [loading, user, segments, router]);
+    acilisYapildi = true;
+  }, [loading, user, segments, router, pathname]);
 
   if (loading) {
     return (

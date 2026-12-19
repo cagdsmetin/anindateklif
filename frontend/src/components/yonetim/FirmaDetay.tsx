@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Linking, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { theme } from '@/src/lib/theme';
@@ -9,13 +9,10 @@ import { themedStyles } from '@/src/components/motion';
 import BroadcastCard from '@/src/components/BroadcastCard';
 import { OdemeSatiri } from './Odemeler';
 import { ABONELIK, Bos, Cip, CubukGrafik, Dugme, Durum, Kart, MODUL_ADI, PLAN_ADI, Rozet, Uyari, hataMetni, kalanGun, once, onayla, sayi, tarih, u } from './ui';
+import { ModulAnahtar, MODUL_UCU } from './Modul';
 import { useYukle } from './useYukle';
 
 const SAYILAR: [string, string][] = [['teklif', 'Teklif'], ['musteri', 'Müşteri'], ['servis', 'Servis'], ['katalog', 'Ürün'], ['kasa', 'Kasa kaydı'], ['tahsilat', 'Tahsilat'], ['sozlesme', 'Sözleşme'], ['fatura', 'Fatura']];
-const MODUL_UCU: Record<AdminModulT, (id: string, on: boolean) => Promise<any>> = {
-  albertGenauEnabled: api.adminSetAlbertGenauEnabled, zipPerdeEnabled: api.adminSetZipPerdeEnabled,
-  asistanPaketi: api.adminSetAsistanPaketi, tasarim3dPaketi: api.adminSetTasarim3dPaketi,
-};
 
 function Bilgi({ ad, deger }: { ad: string; deger: string }) {
   return <View style={s.bilgi}><Text style={u.alt}>{ad}</Text><Text style={s.bilgiD} selectable>{deger}</Text></View>;
@@ -127,8 +124,7 @@ export default function FirmaDetay({ id, kapat }: { id: string; kapat: () => voi
                   <View key={m} style={u.satir}>
                     <Text style={[u.ad, { flex: 1 }]}>{MODUL_ADI[m]}</Text>
                     {m === 'albertGenauEnabled' && f.albertGenauClaimed && !f[m] ? <Rozet ad="Başvurdu" ton="sari" /> : null}
-                    <Switch value={f[m]} disabled={!!busy} onValueChange={(v) => yap(m, () => MODUL_UCU[m](f.id, v), undefined, `${MODUL_ADI[m]} ${v ? 'açıldı' : 'kapatıldı'}`)}
-                      trackColor={{ false: theme.colors.lineDark, true: theme.colors.primary }} thumbColor="#fff" {...({ activeThumbColor: '#fff' } as object)} testID={`modul-${m}`} accessibilityLabel={MODUL_ADI[m]} />
+                    <ModulAnahtar m={m} acik={f[m]} disabled={!!busy} testID={`modul-${m}`} degis={(v) => yap(m, () => MODUL_UCU[m](f.id, v), undefined, `${MODUL_ADI[m]} ${v ? 'açıldı' : 'kapatıldı'}`)} />
                   </View>
                 ))}
               </View>

@@ -8,7 +8,7 @@ import { ABONELIK, Bos, CubukGrafik, Durum, Ikon, Kart, Uyari, YatayGrafik, kala
 import { useYukle } from './useYukle';
 
 type Git = (b: string, f?: string) => void;
-const ABONELIK_FILTRE: Partial<Record<AdminAbonelikT, string>> = { ucretli: 'ucretli', hediye: 'hediye', bitmis: 'bitmis', yok: 'ucretsiz' };
+const ABONELIK_FILTRE: Record<AdminAbonelikT, string> = { ucretli: 'ucretli', hediye: 'hediye', limitsiz: 'limitsiz', bitmis: 'bitmis', yok: 'ucretsiz' };
 
 function Sayi({ ad, deger, alt, onPress }: { ad: string; deger: string; alt: string; onPress?: () => void }) {
   return (
@@ -60,7 +60,7 @@ export default function Ozet({ git, firmaAc }: { git: Git; firmaAc: (id: string)
       {!isVar ? <Kart><Bos metin="Şu an bekleyen bir iş yok." /></Kart> : (
         <View style={s.yanyana}>
           {o.bitiyor.length ? <Liste baslik={`Süresi 7 gün içinde bitiyor (${o.bitiyor.length})`} ikon="hourglass-outline" satirlar={o.bitiyor} yan={(x) => `${kalanGun(x.bitis)} gün`} firmaAc={firmaAc} tumu={() => git('firmalar', 'bitiyor')} /> : null}
-          {o.agBekleyen.length ? <Liste baslik={`Albert Genau başvurusu (${o.agBekleyen.length})`} ikon="flag-outline" satirlar={o.agBekleyen} yan={() => 'Onay bekliyor'} firmaAc={firmaAc} tumu={() => git('firmalar', 'ag')} /> : null}
+          {o.agBekleyen.length ? <Liste baslik={`Albert Genau başvurusu (${o.agBekleyen.length})`} ikon="flag-outline" satirlar={o.agBekleyen} yan={() => 'Onay bekliyor'} firmaAc={firmaAc} tumu={() => git('bayilikler')} /> : null}
           {o.dogrulanmamis.length ? <Liste baslik={`E-postasını doğrulamadı (${o.dogrulanmamis.length})`} ikon="mail-unread-outline" satirlar={o.dogrulanmamis} yan={(x) => tarih(x.kayit)} firmaAc={firmaAc} tumu={() => git('firmalar', 'dogrulanmamis')} /> : null}
           {o.askida.length ? <Liste baslik={`Askıdaki hesaplar (${o.askida.length})`} ikon="pause-circle-outline" satirlar={o.askida} yan={() => 'Askıda'} firmaAc={firmaAc} tumu={() => git('firmalar', 'askida')} /> : null}
         </View>
@@ -78,7 +78,7 @@ export default function Ozet({ git, firmaAc }: { git: Git; firmaAc: (id: string)
       </View>
       <View style={s.yanyana}>
         <YatayGrafik baslik="Abonelik dağılımı" birim="firma" bos="Henüz firma yok." testID="grafik-abonelik" satirlar={(Object.keys(ABONELIK) as AdminAbonelikT[]).map((k) => ({
-          key: k, ad: ABONELIK[k].ad, n: o.abonelik[k], onPress: ABONELIK_FILTRE[k] ? () => git('firmalar', ABONELIK_FILTRE[k]) : undefined,
+          key: k, ad: ABONELIK[k].ad, n: o.abonelik[k], onPress: () => git('firmalar', ABONELIK_FILTRE[k]),
         }))} />
         {o.enCokTeklif ? <YatayGrafik baslik="En çok teklif hazırlayanlar, son 30 gün" birim="teklif" bos="Son 30 günde teklif hazırlanmadı." testID="grafik-en-cok"
           satirlar={o.enCokTeklif.map((x) => ({ key: x.user_id, ad: x.ad, n: x.n, onPress: () => firmaAc(x.user_id) }))} /> : null}

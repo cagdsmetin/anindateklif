@@ -1,4 +1,5 @@
 import { theme } from '@/src/lib/theme';
+import { BOLUMLER, aktifBolum, bolumYolu } from '@/src/components/yonetim/bolumler';
 
 export type NavItem = { name: string; title: string; icon: string; color: string; path?: string };
 
@@ -9,6 +10,14 @@ export type NavItem = { name: string; title: string; icon: string; color: string
 // `t`: i18n.tsx'teki useLanguage().t fonksiyonu -- verilmezse (LanguageProvider
 // disinda bir cagri) Turkce sabit basliklara geri duser, hicbir cagri yeri kirmaz.
 export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; isAdmin?: boolean; tasarim3d?: boolean; t?: (key: string) => string }): NavItem[] {
+  // Platform yöneticisi bu hesapla teklif hazırlamaz: sol menü doğrudan Yönetim Paneli'nin bölümleridir.
+  // Gerçek engel backend'de (403).
+  if (opts?.isAdmin) {
+    return [
+      ...BOLUMLER.map((x) => ({ name: `yonetim-${x.key}`, title: x.ad, icon: x.ikon, color: theme.colors.primary, path: bolumYolu(x) })),
+      { name: 'index', title: 'Teklif Ekranları', icon: 'create', color: theme.colors.primary },
+    ];
+  }
   const m = theme.colors.modules;
   const tt = opts?.t || ((k: string) => {
     const fallback: Record<string, string> = {
@@ -73,15 +82,11 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
   if (!opts?.restricted) {
     items.push({ name: 'prim', title: tt('nav.prim'), icon: 'trophy', color: theme.colors.modules.prim });
   }
-  // Yönetim Paneli: yalnız uygulamayı işleten yönetici (firmalar, ödemeler,
-  // hediye kodları, duyuru, sistem). Gerçek engel backend'de (403).
-  if (opts?.isAdmin) {
-    items.push({ name: 'yonetim', title: 'Yönetim Paneli', icon: 'shield-checkmark', color: theme.colors.gold });
-  }
   return items;
 }
 
-export function isNavItemActive(item: NavItem, pathname: string): boolean {
+export function isNavItemActive(item: NavItem, pathname: string, params: { b?: string | string[]; f?: string | string[] } = {}): boolean {
+  if (item.name.startsWith('yonetim-')) return pathname === '/yonetim' && item.name === `yonetim-${aktifBolum(params).key}`;
   if (item.name === 'index') return pathname === '/' || pathname === '/index' || pathname === '/(tabs)';
   return pathname === `/${item.name}` || pathname.startsWith(`/${item.name}/`);
 }

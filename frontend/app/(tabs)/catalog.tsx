@@ -707,12 +707,12 @@ export default function CatalogScreen() {
   />
 )}
         </View>
-        {/* Albert Genau Fiyat Yönetimi — SADECE platform admini (ncagdasm@gmail.com)
+        {/* Albert Genau Fiyat Yönetimi — SADECE platform admini
             görür. Bayilerin kullandığı hesaplama ekranından (aşağıdaki kart)
             tamamen ayrı: burası, Albert Genau'dan yeni fiyat Excel'i geldiğinde
             toplu güncelleme yapılan admin ekranına giriş noktasıdır (bkz.
             app/(tabs)/albert-genau-admin.tsx). */}
-        {(me?.email || '').toLowerCase() === 'ncagdasm@gmail.com' && (
+        {!!me?.is_platform_admin && (
           <TouchableOpacity
             style={[s.agCard, { backgroundColor: theme.colors.navy }]}
             onPress={() => router.push('/(tabs)/albert-genau-admin' as any)}
@@ -751,7 +751,7 @@ export default function CatalogScreen() {
 
         {/* Zip Perde Fiyat Tablosu (Admin) -- tedarikçiden yeni tablo gelince
             buradan yüklenir, tüm Zip Perde bayilerine anında yansır. */}
-        {(me?.email || '').toLowerCase() === 'ncagdasm@gmail.com' && (
+        {!!me?.is_platform_admin && (
           <TouchableOpacity
             style={[s.agCard, { backgroundColor: theme.colors.navy }]}
             onPress={() => router.push('/(tabs)/zip-perde-admin' as any)}

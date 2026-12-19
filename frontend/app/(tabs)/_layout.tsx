@@ -147,7 +147,7 @@ function ImpersonationBanner() {
     setBusy(true);
     try {
       await returnToOwnAccount();
-      router.replace('/(tabs)/admin-customers');
+      router.replace('/(tabs)/yonetim?b=firmalar' as any);
     } finally {
       setBusy(false);
     }
@@ -191,7 +191,7 @@ export default function TabsLayout() {
   const { user } = useAuth();
   const restricted = !!user?.is_staff && user?.staff_role !== 'admin';
   const isOwner = !user?.is_staff;
-  const isAdmin = (user?.email || '').toLowerCase() === 'ncagdasm@gmail.com';
+  const isAdmin = !!user?.is_platform_admin;
 
   const { t: tNav } = useLanguage();
   const { activeCompany } = useApp();
@@ -270,6 +270,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="subscription" options={{ href: null }} />
       <Tabs.Screen name="reports" options={{ href: null }} />
       <Tabs.Screen name="admin-customers" options={{ href: null }} />
+      <Tabs.Screen name="yonetim" options={{ href: null }} />
     </Tabs>
   );
 

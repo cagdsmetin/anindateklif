@@ -23,7 +23,7 @@ import { MotionScrollView, ScreenHero, themedStyles } from '@/src/components/mot
 // Albert Genau'nun resmi fiyat listesi tek bir yerden (bu ekrandan) güncellenir
 // -- fiyatlar Mongo'daki `albert_genau_config` kaydına yazılır, hesaplama
 // formülleri (backend/albert_genau_calc.py) hiç değişmez. Bu yüzden ekran
-// sadece platform admini (ncagdasm@gmail.com) tarafından görülebilir --
+// sadece platform admini tarafından görülebilir --
 // Albert Genau tek bir üreticinin resmi fiyat kitabı, firma bazlı bir veri
 // değil.
 
@@ -35,7 +35,7 @@ function fmtDate(iso?: string) {
 export default function AlbertGenauAdminScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const isAdmin = (user?.email || '').toLowerCase() === 'ncagdasm@gmail.com';
+  const isAdmin = !!user?.is_platform_admin;
 
   const [status, setStatus] = useState<AlbertGenauPriceListStatusT | null>(null);
   const [loading, setLoading] = useState(true);

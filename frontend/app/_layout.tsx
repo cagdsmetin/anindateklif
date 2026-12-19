@@ -37,9 +37,9 @@ if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.queryS
 
 // Yalnız uygulamayı işleten admin hesabının görebileceği ekranlar: menüde görünmüyor, ama adres
 // yazılarak açılırsa ekran hiç çizilmesin (sunucuya 403'lü istek gitmesin), panele dönülsün.
-const ADMIN_ONLY = ['admin-customers', 'promo-admin', 'lead-admin', 'albert-genau-admin', 'zip-perde-admin'];
-function adminOnlyBlocked(segments: string[], email?: string | null) {
-  return ADMIN_ONLY.includes(segments[1]) && (email || '').toLowerCase() !== 'ncagdasm@gmail.com';
+const ADMIN_ONLY = ['yonetim', 'admin-customers', 'promo-admin', 'lead-admin', 'albert-genau-admin', 'zip-perde-admin'];
+function adminOnlyBlocked(segments: string[], isAdmin?: boolean) {
+  return ADMIN_ONLY.includes(segments[1]) && !isAdmin;
 }
 
 function RouteGuard({ children }: { children: React.ReactNode }) {
@@ -59,7 +59,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
 
     // Yalnız uygulamayı işleten admin hesabının görebileceği ekranlar: menüde görünmüyor,
     // ama adres yazılarak açılırsa sunucuya 403'lü istekler gitmesin, panele dönsün.
-    if (user && adminOnlyBlocked(segments as string[], user.email)) {
+    if (user && adminOnlyBlocked(segments as string[], user.is_platform_admin)) {
       router.replace('/(tabs)');
       return;
     }
@@ -114,7 +114,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
   // getiriyordu (kullanıcı raporu: "gönder tuşu yok").
   const bubbleHiddenRoutes = ['/assistant', '/team-chat', '/mcp-onay', '/tasarim-3d'];
   const showSupportBubble = !!user && !user.email_verification_pending && user.onboarding_completed && !bubbleHiddenRoutes.includes(pathname);
-  if (user && adminOnlyBlocked(segments as string[], user.email)) return null;
+  if (user && adminOnlyBlocked(segments as string[], user.is_platform_admin)) return null;
   return (
     <>
       {children}

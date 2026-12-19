@@ -3,6 +3,7 @@ from fastapi import FastAPI, APIRouter, HTTPException, Header, Depends, Form, Re
 from fastapi.responses import RedirectResponse, StreamingResponse
 from dotenv import load_dotenv
 import mcp_server
+import admin_panel
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo.errors import DuplicateKeyError
@@ -20,7 +21,7 @@ import requests
 from pathlib import Path
 from email_validator import EmailNotValidError, validate_email
 from pydantic import BaseModel, EmailStr, Field, field_validator
-from typing import List, Optional, Dict, Any, Tuple
+from typing import List, Literal, Optional, Dict, Any, Tuple
 import uuid
 import io
 from html import escape as esc
@@ -642,6 +643,9 @@ class UserOut(BaseModel):
     staff_company_id: Optional[str] = None
     is_impersonated: bool = False
     impersonated_by: Optional[str] = None
+    # Platform yoneticisi (Yönetim Paneli). Yetkinin kendisi her uçta
+    # _require_admin ile ayrıca denetlenir; bu alan yalnız menüyü açar.
+    is_platform_admin: bool = False
 
 
 class AuthResponse(BaseModel):
@@ -687,6 +691,21 @@ def _email_pending(account: Dict[str, Any]) -> bool:
     return bool(account.get("email_verify_required")) and not account.get("email_verified")
 
 
+SUSPENDED_MSG = "Hesabınız askıya alındı. Destek ile iletişime geçin."
+_LAST_SEEN_EVERY_S = 900
+_last_seen_marks: Dict[str, float] = {}
+
+
+def _touch_last_seen(user_id: str) -> None:
+    """Son görülme zamanı (Yönetim Paneli). Kullanıcı başına 15 dakikada en
+    çok bir yazma; isteği bekletmez."""
+    now = _time.time()
+    if now - _last_seen_marks.get(user_id, 0) < _LAST_SEEN_EVERY_S:
+        return
+    _last_seen_marks[user_id] = now
+    _bg(db.users.update_one({"user_id": user_id}, {"$set": {"last_seen_at": utc_now_iso()}}))
+
+
 async def get_current_user(authorization: Optional[str] = Header(None), request: Request = None) -> Dict[str, Any]:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing bearer token")
@@ -717,6 +736,9 @@ async def get_current_user(authorization: Optional[str] = Header(None), request:
     # hesap kullanilamaz (bkz. DELETE /admin/customers/{user_id}).
     if account.get("deleted_at"):
         raise HTTPException(status_code=401, detail="Bu hesap kapatildi")
+    # Askıya alınmış hesap kullanılamaz; yönetici destek oturumuyla girebilir.
+    if account.get("suspended_at") and not payload.get("imp"):
+        raise HTTPException(status_code=401, detail=SUSPENDED_MSG)
 
     # Şifre sıfırlanınca (forgot-password akışı), o andan ÖNCE verilmiş tüm
     # access token'ları geçersiz say -- aksi halde çalınmış/sızmış bir token,
@@ -745,6 +767,9 @@ async def get_current_user(authorization: Optional[str] = Header(None), request:
     imp_flag = bool(payload.get("imp"))
     imp_by = payload.get("imp_by") if imp_flag else None
 
+    if not imp_flag:
+        _touch_last_seen(account["user_id"])
+
     owner_id = account.get("staff_owner_user_id")
     if owner_id:
         # Staff account — every company-scoped query (quotes/customers/kasa/
@@ -757,6 +782,11 @@ async def get_current_user(authorization: Optional[str] = Header(None), request:
         owner = await db.users.find_one({"user_id": owner_id}, {"_id": 0})
         if not owner:
             raise HTTPException(status_code=401, detail="Bağlı olduğunuz firma hesabı artık mevcut değil")
+        # Sahibin hesabı kapatıldıysa/askıdaysa personeli de giremez.
+        if owner.get("deleted_at"):
+            raise HTTPException(status_code=401, detail="Bağlı olduğunuz firma hesabı kapatıldı")
+        if owner.get("suspended_at"):
+            raise HTTPException(status_code=401, detail=SUSPENDED_MSG)
         resolved = dict(owner)
         resolved["is_staff"] = True
         resolved["staff_role"] = account.get("staff_role", "staff")
@@ -819,6 +849,10 @@ def _user_out(u: Dict[str, Any]) -> UserOut:
         staff_company_id=u.get("staff_of_company_id"),
         is_impersonated=bool(u.get("_impersonated")),
         impersonated_by=u.get("_impersonated_by"),
+        is_platform_admin=(
+            (u.get("email") or "").strip().lower() in ADMIN_EMAILS
+            and not u.get("staff_owner_user_id") and not u.get("_impersonated")
+        ),
     )
 
 
@@ -1024,9 +1058,9 @@ async def register(payload: RegisterRequest, request: Request):
     if not email_verified:
         await _issue_email_verification(user_id, email)
     campaign = (payload.campaign or "").strip().upper().replace("İ", "I")
-    if campaign in CAMPAIGN_PROMO_CODES:
+    if cfg := await _campaign_cfg(campaign):
         try:
-            await _redeem_campaign_code(user, campaign, CAMPAIGN_PROMO_CODES[campaign])
+            await _redeem_campaign_code(user, campaign, cfg)
             user = await db.users.find_one({"user_id": user_id}, {"_id": 0}) or user
         except HTTPException as e:
             # Kontenjan dolmuş olabilir; kayıt yine de tamamlanır.
@@ -1108,8 +1142,21 @@ async def login(payload: LoginRequest, request: Request):
     # Admin tarafindan silinmis hesap (geri alma suresi dolmadan) giris yapamaz.
     if u.get("deleted_at"):
         raise HTTPException(status_code=403, detail="Bu hesap kapatıldı. Destek ile iletişime geçin.")
+    if u.get("suspended_at"):
+        raise HTTPException(status_code=403, detail=SUSPENDED_MSG)
     access = _make_access_token(u)
     return AuthResponse(access_token=access, user=_user_out(u))
+
+
+async def _issue_password_reset(u: Dict[str, Any]) -> None:
+    raw = py_secrets.token_urlsafe(32)
+    await db.password_resets.insert_one({
+        "token_hash": _sha256(raw),
+        "user_id": u["user_id"],
+        "expires_at": _utc() + timedelta(minutes=RESET_TOKEN_MINUTES),
+        "used_at": None,
+    })
+    await _send_password_reset_email(u["email"], f"{FRONTEND_BASE_URL.rstrip('/')}/reset-password?token={raw}")
 
 
 @api_router.post("/auth/forgot-password")
@@ -1120,15 +1167,7 @@ async def forgot_password(payload: ForgotPasswordRequest, request: Request):
     _rate_limit(f"forgot:email:{email}", 3, 900)
     u = await db.users.find_one({"email": email}, {"_id": 0})
     if u:
-        raw = py_secrets.token_urlsafe(32)
-        await db.password_resets.insert_one({
-            "token_hash": _sha256(raw),
-            "user_id": u["user_id"],
-            "expires_at": _utc() + timedelta(minutes=RESET_TOKEN_MINUTES),
-            "used_at": None,
-        })
-        reset_link = f"{FRONTEND_BASE_URL.rstrip('/')}/reset-password?token={raw}"
-        await _send_password_reset_email(email, reset_link)
+        await _issue_password_reset(u)
         # Intentionally not logging the raw token/link — anyone with log
         # access could otherwise hijack the reset.
         logging.info(f"[PasswordReset] Reset link issued for {email}")
@@ -7362,6 +7401,7 @@ async def create_subscription_checkout(payload: SubscriptionCheckoutRequest, use
         "amount": plan_price,
         "currency": iyzico_currency,
         "status": "pending",
+        "sandbox": "sandbox" in IYZICO_BASE_URL,
         "created_at": utc_now_iso(),
     })
     return SubscriptionCheckoutResponse(
@@ -7667,6 +7707,7 @@ async def _start_recurring_checkout(user, payload, plan_id: str, pricing_ref: st
         "pricing_plan_ref": pricing_ref,
         "checkout_form_content": response["checkoutFormContent"],
         "status": "pending",
+        "sandbox": "sandbox" in IYZICO_BASE_URL,
         "created_at": utc_now_iso(),
     })
     # Abonelik formu (tek seferlik ödemeden farklı olarak) hazır bir ödeme
@@ -7805,6 +7846,11 @@ async def cancel_recurring_subscription(user=Depends(get_current_user)):
         raise HTTPException(403, "Abonelik işlemlerini sadece firma sahibi yapabilir")
     if not user.get("iyzico_sub_ref") or not user.get("auto_renew"):
         raise HTTPException(400, "Otomatik yenilenen bir aboneliğiniz yok")
+    await _cancel_auto_renew(user)
+    return {"ok": True, "subscription_expires_at": user.get("subscription_expires_at")}
+
+
+async def _cancel_auto_renew(user: Dict[str, Any]) -> None:
     import iyzipay
     try:
         resp = await _iyzico_json(iyzipay.Subscription().cancel, {
@@ -7818,7 +7864,6 @@ async def cancel_recurring_subscription(user=Depends(get_current_user)):
     await db.users.update_one({"user_id": user["user_id"]}, {"$set": {
         "auto_renew": False, "iyzico_sub_status": "CANCELED", "auto_renew_canceled_at": utc_now_iso(),
     }})
-    return {"ok": True, "subscription_expires_at": user.get("subscription_expires_at")}
 
 
 async def _recurring_reconcile_all() -> None:
@@ -8253,8 +8298,32 @@ async def admin_bulk_add_leads(payload: LeadBulkAddRequest, user=Depends(get_cur
 # yapmış firma sahibine açık.
 def _require_admin(user: Dict[str, Any]):
     email = (user.get("email") or "").strip().lower()
-    if email not in ADMIN_EMAILS:
+    # GÜVENLİK: personel oturumu get_current_user'da firma SAHİBİNİN kaydına
+    # çözülür, yani buradaki "email" sahibinkidir. is_staff denetimi olmadan
+    # yöneticinin firmasındaki her personel platform yöneticisi sayılırdı.
+    if user.get("is_staff") or user.get("_impersonated") or email not in ADMIN_EMAILS:
         raise HTTPException(status_code=403, detail="Bu işlem için yetkiniz yok")
+
+
+async def _admin_audit(user: Dict[str, Any], action: str, summary: str, target_user_id: str = "",
+                       detail: Optional[Dict[str, Any]] = None) -> None:
+    """Yönetim Paneli işlem kaydı (bkz. GET /admin/audit)."""
+    await db.admin_audit.insert_one({
+        "id": str(uuid.uuid4()), "at": utc_now_iso(), "admin_email": user.get("email", ""),
+        "action": action, "summary": summary[:300], "target_user_id": target_user_id, "detail": detail or {},
+    })
+
+
+async def _account_label(user_id: str) -> str:
+    c = await db.companies.find_one({"userId": user_id}, {"_id": 0, "sirketAdi": 1})
+    u = await db.users.find_one({"user_id": user_id}, {"_id": 0, "email": 1, "name": 1}) or {}
+    return (c or {}).get("sirketAdi") or u.get("name") or u.get("email") or user_id
+
+
+def _block_if_auto_renew(doc: Dict[str, Any]) -> None:
+    """Kartından çekim süren hesap kapatılırsa müşteri ödemeye devam ederdi."""
+    if doc.get("iyzico_sub_ref") and doc.get("auto_renew"):
+        raise HTTPException(409, "Bu hesapta otomatik yenilenen abonelik var. Önce otomatik yenilemeyi kapatın.")
 
 
 def _generate_promo_code() -> str:
@@ -8303,6 +8372,7 @@ async def create_promo_codes(payload: PromoCodeCreateRequest, user=Depends(get_c
         }
         await db.promo_codes.insert_one(dict(doc))
         docs.append(doc)
+    await _admin_audit(user, "kod", f"{count} hediye kodu üretildi ({duration_days} gün)", detail={"codes": [d["code"] for d in docs]})
     return [PromoCodeOut(**{k: v for k, v in d.items() if k in PromoCodeOut.model_fields}) for d in docs]
 
 
@@ -8473,7 +8543,7 @@ async def admin_delete_customer(target_user_id: str, user=Depends(get_current_us
     """Hesabi geri alinabilir sekilde siler. Veriler ACCOUNT_PURGE_DAYS gun
     saklanir, sonra kalici olarak temizlenir."""
     _require_admin(user)
-    doc = await db.users.find_one({"user_id": target_user_id}, {"_id": 0, "user_id": 1, "email": 1})
+    doc = await db.users.find_one({"user_id": target_user_id}, {"_id": 0, "user_id": 1, "email": 1, "iyzico_sub_ref": 1, "auto_renew": 1})
     if not doc:
         raise HTTPException(status_code=404, detail="Hesap bulunamadi")
     email = (doc.get("email") or "").strip().lower()
@@ -8481,6 +8551,7 @@ async def admin_delete_customer(target_user_id: str, user=Depends(get_current_us
         raise HTTPException(status_code=400, detail="Admin hesabi silinemez")
     if target_user_id == _self_id(user):
         raise HTTPException(status_code=400, detail="Kendi hesabinizi buradan silemezsiniz")
+    _block_if_auto_renew(doc)
     now = utc_now()
     await db.users.update_one(
         {"user_id": target_user_id},
@@ -8490,6 +8561,7 @@ async def admin_delete_customer(target_user_id: str, user=Depends(get_current_us
             "purge_after": (now + timedelta(days=ACCOUNT_PURGE_DAYS)).isoformat(),
         }},
     )
+    await _admin_audit(user, "hesap", f"{await _account_label(target_user_id)} hesabı silindi (30 gün geri alınabilir)", target_user_id)
     return {"ok": True, "user_id": target_user_id, "purge_days": ACCOUNT_PURGE_DAYS}
 
 
@@ -8506,6 +8578,7 @@ async def admin_restore_customer(target_user_id: str, user=Depends(get_current_u
         {"user_id": target_user_id},
         {"$unset": {"deleted_at": "", "deleted_by": "", "purge_after": ""}},
     )
+    await _admin_audit(user, "hesap", f"{await _account_label(target_user_id)} hesabı geri alındı", target_user_id)
     return {"ok": True, "user_id": target_user_id}
 
 
@@ -8544,6 +8617,11 @@ class AlbertGenauEnabledRequest(BaseModel):
     enabled: bool
 
 
+async def _audit_module(user: Dict[str, Any], company_id: str, label: str, enabled: bool) -> None:
+    c = await db.companies.find_one({"id": company_id}, {"_id": 0, "sirketAdi": 1, "userId": 1}) or {}
+    await _admin_audit(user, "modul", f"{c.get('sirketAdi') or company_id}: {label} {'açıldı' if enabled else 'kapatıldı'}", c.get("userId", ""))
+
+
 @api_router.patch("/admin/companies/{company_id}/albert-genau-enabled")
 async def admin_set_albert_genau_enabled(company_id: str, payload: AlbertGenauEnabledRequest, user=Depends(get_current_user)):
     # Albert Genau modülünün hangi firmalarda görüneceğini SADECE platform
@@ -8556,6 +8634,7 @@ async def admin_set_albert_genau_enabled(company_id: str, payload: AlbertGenauEn
         {"id": company_id},
         {"$set": {"albertGenauEnabled": bool(payload.enabled), "updatedAt": utc_now_iso()}},
     )
+    await _audit_module(user, company_id, "Albert Genau", bool(payload.enabled))
     return {"ok": True, "companyId": company_id, "albertGenauEnabled": bool(payload.enabled)}
 
 
@@ -8569,6 +8648,7 @@ async def admin_set_zip_perde_enabled(company_id: str, payload: AlbertGenauEnabl
         {"id": company_id},
         {"$set": {"zipPerdeEnabled": bool(payload.enabled), "updatedAt": utc_now_iso()}},
     )
+    await _audit_module(user, company_id, "Zip Perde", bool(payload.enabled))
     return {"ok": True, "companyId": company_id, "zipPerdeEnabled": bool(payload.enabled)}
 
 
@@ -8581,6 +8661,7 @@ async def admin_set_asistan_paketi(company_id: str, payload: AlbertGenauEnabledR
     )
     if not result.matched_count:
         raise HTTPException(status_code=404, detail="Firma bulunamadı")
+    await _audit_module(user, company_id, "Asistanla Teklif", bool(payload.enabled))
     return {"ok": True, "companyId": company_id, "asistanPaketi": bool(payload.enabled)}
 
 
@@ -8593,6 +8674,7 @@ async def admin_set_tasarim3d_paketi(company_id: str, payload: AlbertGenauEnable
     )
     if not result.matched_count:
         raise HTTPException(status_code=404, detail="Firma bulunamadı")
+    await _audit_module(user, company_id, "3B Tasarım", bool(payload.enabled))
     return {"ok": True, "companyId": company_id, "tasarim3dPaketi": bool(payload.enabled)}
 
 
@@ -8619,6 +8701,7 @@ async def admin_impersonate(target_user_id: str, user=Depends(get_current_user))
         "started_at": utc_now_iso(),
         "ended_at": None,
     })
+    await _admin_audit(user, "destek", f"{(company or {}).get('sirketAdi') or target_email} hesabına destek girişi", target_user_id)
     target_out = dict(target)
     target_out["is_staff"] = False
     target_out["_impersonated"] = True
@@ -8665,6 +8748,17 @@ class PromoRedeemRequest(BaseModel):
 CAMPAIGN_PROMO_CODES: Dict[str, Dict[str, Any]] = {
     "TEKLIF30": {"duration_days": 30, "max_uses": 1000},
 }
+
+
+async def _campaign_cfg(code: str) -> Optional[Dict[str, Any]]:
+    """Kampanya ayarı: panelden kaydedilen değer koddaki varsayılanı ezer;
+    kapatılmış kampanya yok sayılır."""
+    if not code:
+        return None
+    doc = await db.promo_campaigns.find_one({"_id": code})
+    if doc:
+        return {"duration_days": int(doc["duration_days"]), "max_uses": int(doc["max_uses"])} if doc.get("active") else None
+    return CAMPAIGN_PROMO_CODES.get(code)
 
 
 async def _apply_promo_days(user: Dict[str, Any], code: str, duration_days: int) -> datetime:
@@ -8725,8 +8819,8 @@ async def redeem_promo_code(payload: PromoRedeemRequest, user=Depends(get_curren
     code = (payload.code or "").strip().upper().replace("İ", "I")
     if not code:
         raise HTTPException(status_code=400, detail="Kod giriniz")
-    if code in CAMPAIGN_PROMO_CODES:
-        return await _redeem_campaign_code(user, code, CAMPAIGN_PROMO_CODES[code])
+    if cfg := await _campaign_cfg(code):
+        return await _redeem_campaign_code(user, code, cfg)
     doc = await db.promo_codes.find_one({"code": code})
     if not doc:
         raise HTTPException(status_code=404, detail="Kod geçersiz")
@@ -10205,9 +10299,9 @@ async def _social_login_user(sub_field: str, sub: str, email: str, name: str,
         raise HTTPException(409, "Bu e-posta adresiyle zaten bir hesap mevcut")
     user.pop("_id", None)
     campaign = (campaign or "").strip().upper().replace("İ", "I")
-    if campaign in CAMPAIGN_PROMO_CODES:
+    if cfg := await _campaign_cfg(campaign):
         try:
-            await _redeem_campaign_code(user, campaign, CAMPAIGN_PROMO_CODES[campaign])
+            await _redeem_campaign_code(user, campaign, cfg)
         except HTTPException as e:
             logger.info(f"Kampanya kodu {provider} kaydında uygulanamadı ({campaign}): {e.detail}")
     return user
@@ -10226,6 +10320,8 @@ async def google_login_exchange(payload: GoogleExchangeRequest, request: Request
     u = await db.users.find_one({"user_id": doc["user_id"]}, {"_id": 0})
     if not u or u.get("deleted_at"):
         raise HTTPException(401, "Hesap bulunamadı")
+    if u.get("suspended_at"):
+        raise HTTPException(403, SUSPENDED_MSG)
     return AuthResponse(access_token=_make_access_token(u), user=_user_out(u))
 
 
@@ -11977,6 +12073,7 @@ async def admin_run_backup(user=Depends(get_current_user)):
         res = await _run_backup(day)
     except Exception as e:
         raise HTTPException(500, f"Yedek alınamadı: {e}")
+    await _admin_audit(user, "sistem", f"Elle yedek alındı: {res['key']}")
     return {"key": res["key"], "size": res["size"], "documents": sum(res["counts"].values())}
 
 
@@ -12027,6 +12124,9 @@ class BroadcastIn(BaseModel):
     mesaj: str
     link: str = ""
     push: bool = True
+    # hepsi | ucretli | hediye | abonesiz | bitiyor (7 gün içinde)
+    hedef: Literal["hepsi", "ucretli", "hediye", "abonesiz", "bitiyor"] = "hepsi"
+    user_id: str = ""  # doluysa yalnız bu hesaba gider
 
 
 def _bg(coro):
@@ -12448,7 +12548,7 @@ async def _engage_tick(now_ist: Optional[datetime] = None) -> int:
     if not (in_morning or in_evening):
         return 0
     sent = 0
-    async for u in db.users.find({"staff_owner_user_id": {"$in": [None, ""]}, "deleted_at": {"$in": [None, ""]}},
+    async for u in db.users.find({"staff_owner_user_id": {"$in": [None, ""]}, "deleted_at": {"$in": [None, ""]}, "suspended_at": None},
                                  {"_id": 0, "user_id": 1, "email": 1, "subscription_expires_at": 1, "auto_renew": 1}):
         uid = u.get("user_id")
         if not uid:
@@ -12492,7 +12592,9 @@ async def admin_broadcast(payload: BroadcastIn, user=Depends(get_current_user)):
     if payload.link and not re.fullmatch(r"/[a-z0-9\-/]*", payload.link):
         raise HTTPException(422, "Bağlantı uygulama içi bir yol olmalı (ör. /teklif)")
     batch = str(uuid.uuid4())[:8]
-    ids = [u["user_id"] async for u in db.users.find({"deleted_at": {"$in": [None, ""]}}, {"_id": 0, "user_id": 1}) if u.get("user_id")]
+    ids = await admin_panel.audience(payload.hedef, payload.user_id)
+    if not ids:
+        raise HTTPException(422, "Bu hedefte alıcı yok")
 
     async def run():
         n = 0
@@ -12502,11 +12604,15 @@ async def admin_broadcast(payload: BroadcastIn, user=Depends(get_current_user)):
             n += sum(1 for r in res if r is True)
         logger.info(f"[Duyuru] {batch}: {n}/{len(ids)} kullanıcıya gönderildi")
     _bg(run())
+    who = await _account_label(payload.user_id) if payload.user_id else admin_panel.AUDIENCE_LABELS[payload.hedef]
+    await _admin_audit(user, "duyuru", f"Duyuru: {baslik} → {who} ({len(ids)} kişi)", payload.user_id, {"mesaj": mesaj, "link": payload.link, "push": payload.push})
     return {"ok": True, "recipients": len(ids), "batch": batch}
 
 
 # Dis yapay zeka asistanlari icin MCP + OAuth uclari (include_router'dan once).
 mcp_server.register(sys.modules[__name__])
+# Yönetim Paneli uçları (özet, firma detayı, ödemeler, kampanya, kayıtlar).
+admin_panel.register(sys.modules[__name__])
 
 app.include_router(api_router)
 
@@ -12644,6 +12750,8 @@ async def on_startup():
         await db.user_notifications.create_index([("userId", 1), ("readAt", 1)])
         await db.push_subs.create_index("ident", unique=True)
         await db.push_subs.create_index("userId")
+        await db.admin_audit.create_index([("at", -1)])
+        await db.admin_audit.create_index([("target_user_id", 1), ("at", -1)])
         await db.promo_redemptions.create_index([("code", 1), ("user_id", 1)], unique=True)
         await db.users.create_index("iyzico_sub_ref", sparse=True)
         await db.users.create_index("iyzico_sub_prev_refs", sparse=True)

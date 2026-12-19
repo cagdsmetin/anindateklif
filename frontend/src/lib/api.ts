@@ -210,7 +210,6 @@ export const api = {
 
   // Müşteri olarak gir (admin impersonation) — sadece ADMIN_EMAILS'teki
   // hesaba açık. Şifre görülmeden/sorulmadan, kısa süreli ve audit'li erişim.
-  listAdminCustomers: (): Promise<AdminCustomerT[]> => req('/admin/customers'),
   // Admin hesap silme: once geri alinabilir (yumusak) silme, 30 gun sonra
   // veriler kalici olarak temizlenir (bkz. backend _purge_expired_accounts).
   listDeletedAccounts: (): Promise<DeletedAccountT[]> => req('/admin/customers/deleted'),
@@ -221,8 +220,27 @@ export const api = {
   impersonateCustomer: (userId: string): Promise<{ access_token: string; user: UserT; company_name: string }> =>
     req(`/admin/impersonate/${userId}`, { method: 'POST' }),
   endImpersonation: () => req('/admin/impersonate/end', { method: 'POST' }),
-  adminBroadcast: (data: { baslik: string; mesaj: string; link?: string; push?: boolean }): Promise<{ ok: boolean; recipients: number }> =>
+  adminBroadcast: (data: { baslik: string; mesaj: string; link?: string; push?: boolean; hedef?: AdminHedefT; user_id?: string }): Promise<{ ok: boolean; recipients: number }> =>
     req('/admin/notifications/broadcast', { method: 'POST', body: JSON.stringify(data) }),
+
+  // Yönetim Paneli (bkz. backend/admin_panel.py)
+  adminOverview: (): Promise<AdminOzetT> => req('/admin/overview'),
+  adminFirms: (): Promise<AdminFirmaT[]> => req('/admin/firms'),
+  adminFirm: (id: string): Promise<AdminFirmaDetayT> => req(`/admin/firms/${id}`),
+  adminFirmSubscription: (id: string, data: { islem: 'uzat' | 'bitir' | 'yenileme_kapat' | 'kota_sifirla'; gun?: number }): Promise<{ mesaj: string }> =>
+    req(`/admin/firms/${id}/subscription`, { method: 'POST', body: JSON.stringify(data) }),
+  adminFirmAccount: (id: string, data: { islem: 'askiya_al' | 'askidan_al' | 'sifre_maili' | 'dogrulama_maili' | 'eposta_onayla' | 'oturumlari_kapat'; neden?: string }): Promise<{ mesaj: string }> =>
+    req(`/admin/firms/${id}/account`, { method: 'POST', body: JSON.stringify(data) }),
+  adminFirmNote: (id: string, note: string) => req(`/admin/firms/${id}/note`, { method: 'PUT', body: JSON.stringify({ note }) }),
+  adminPayments: (): Promise<{ testModu: boolean; odemeler: AdminOdemeT[] }> => req('/admin/payments'),
+  adminCampaigns: (): Promise<AdminKampanyaT[]> => req('/admin/campaigns'),
+  adminPutCampaign: (code: string, data: { duration_days: number; max_uses: number; active: boolean }) =>
+    req(`/admin/campaigns/${encodeURIComponent(code)}`, { method: 'PUT', body: JSON.stringify(data) }),
+  adminDeletePromo: (code: string) => req(`/admin/promo-codes/${encodeURIComponent(code)}`, { method: 'DELETE' }),
+  adminSystem: (): Promise<AdminSistemT> => req('/admin/system'),
+  adminBackups: (): Promise<{ configured: boolean; backups: { key: string; size: number; modified: string }[] }> => req('/admin/backups'),
+  adminRunBackup: (): Promise<{ key: string; size: number; documents: number }> => req('/admin/backups/run', { method: 'POST' }, 120000),
+  adminAudit: (): Promise<AdminIslemT[]> => req('/admin/audit'),
 
   // Uygulama içi bildirim kutusu + push kaydı
   listNotifications: (lang?: string, before?: string): Promise<{ items: UserNotificationT[]; unread: number }> =>
@@ -680,24 +698,45 @@ export type UserT = {
   staff_company_id?: string | null;
   is_impersonated?: boolean;
   impersonated_by?: string | null;
+  // Platform yöneticisi mi? Yalnız menü/ekran görünürlüğü; yetkiyi backend denetler.
+  is_platform_admin?: boolean;
 };
 
-export type AdminCustomerT = {
-  user_id: string;
-  email: string;
-  name: string;
-  phone: string;
-  company_name: string;
-  company_id?: string | null;
-  albert_genau_enabled?: boolean;
-  // Firma sahibinin kendi beyanı ("Albert Genau bayisiyim") -- sadece admin'e
-  // bilgi verir, erişimi tek başına açmaz (bkz. albert_genau_enabled).
-  albert_genau_claimed?: boolean;
-  zip_perde_enabled?: boolean;
-  asistan_paketi?: boolean;
-  tasarim3d_paketi?: boolean;
-  created_at?: string | null;
-  subscription_active: boolean;
+export type AdminHedefT = 'hepsi' | 'ucretli' | 'hediye' | 'abonesiz' | 'bitiyor';
+export type AdminAbonelikT = 'ucretli' | 'hediye' | 'limitsiz' | 'bitmis' | 'yok';
+export type AdminModulT = 'albertGenauEnabled' | 'zipPerdeEnabled' | 'asistanPaketi' | 'tasarim3dPaketi';
+export type AdminSatirT = { user_id: string; ad: string; email: string; bitis?: string | null; kayit?: string | null };
+export type AdminOzetT = {
+  firma: number; aktif30: number; abonelik: Record<AdminAbonelikT, number>; yeni7: number; yeni30: number;
+  teklif30: number; teklifToplam: number; personel: number;
+  kayitSerisi: { gun: string; n: number }[]; teklifSerisi: { gun: string; n: number }[];
+  gelir: Record<string, number>; odemeTestModu: boolean; moduller: { key: AdminModulT; ad: string; n: number }[];
+  bitiyor: AdminSatirT[]; agBekleyen: AdminSatirT[]; dogrulanmamis: AdminSatirT[]; askida: AdminSatirT[]; sonKayitlar: AdminSatirT[];
+};
+export type AdminFirmaT = {
+  user_id: string; firma: string; ad: string; email: string; telefon: string; kayit?: string | null; sonGorulme?: string | null;
+  abonelik: AdminAbonelikT; plan?: string | null; bitis?: string | null; otoYenileme: boolean; bitiyor: boolean;
+  teklif: number; teklifAy: number; personel: number; personelEposta: string[]; moduller: AdminModulT[];
+  agBekliyor: boolean; dogrulanmamis: boolean; askida: boolean; not: boolean;
+};
+export type AdminOdemeT = {
+  user_id?: string; firma?: string; plan?: string; tutar?: number; para: string; durum?: string; otomatik: boolean;
+  tarih?: string | null; odemeNo?: string | null; tur: 'gercek' | 'test' | 'bilinmiyor';
+};
+export type AdminIslemT = { id: string; at: string; admin_email: string; action: string; summary: string; target_user_id?: string };
+export type AdminFirmaDetayT = {
+  user_id: string; ad: string; email: string; telefon: string; dil: string; kayit?: string | null; sonGorulme?: string | null;
+  dogrulanmamis: boolean; sifreli: boolean; girisYontemi: string[]; askida: boolean; askiNedeni: string; silindi: boolean;
+  abonelik: AdminAbonelikT; plan?: string | null; bitis?: string | null; otoYenileme: boolean; hediyeKodu?: string | null;
+  kotaKullanilan: number; kotaLimit: number; sayilar: Record<string, number>; not: string;
+  firmalar: ({ id: string; sirketAdi: string; telefon?: string; adres?: string; email?: string; albertGenauClaimed: boolean } & Record<AdminModulT, boolean>)[];
+  personel: { user_id: string; name?: string; email: string; staff_role?: string; last_seen_at?: string | null }[];
+  odemeler: AdminOdemeT[]; islemler: AdminIslemT[];
+};
+export type AdminKampanyaT = { code: string; duration_days: number; max_uses: number; active: boolean; used: number };
+export type AdminSistemT = {
+  servisler: { ad: string; durum: 'acik' | 'kapali' | 'test' }[];
+  hatalar: { tip: string; kanal?: string; durum: string; createdAt: string }[];
 };
 
 export type StaffMemberT = {

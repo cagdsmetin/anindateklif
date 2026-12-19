@@ -73,12 +73,10 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
   if (!opts?.restricted) {
     items.push({ name: 'prim', title: tt('nav.prim'), icon: 'trophy', color: theme.colors.modules.prim });
   }
-  // Hediye kodu üretme ekranı sadece uygulamayı işleten admin hesabına gösterilir.
+  // Yönetim Paneli: yalnız uygulamayı işleten yönetici (firmalar, ödemeler,
+  // hediye kodları, duyuru, sistem). Gerçek engel backend'de (403).
   if (opts?.isAdmin) {
-    items.push({ name: 'promo-admin', title: tt('nav.hediyeKodu'), icon: 'gift', color: theme.colors.gold });
-    // Müşteri olarak gir: admin, şifre görmeden/sormadan bir müşteri
-    // hesabına destek amaçlı geçici erişim açabilir.
-    items.push({ name: 'admin-customers', title: tt('nav.musteriOlarakGir'), icon: 'key', color: theme.colors.gold });
+    items.push({ name: 'yonetim', title: 'Yönetim Paneli', icon: 'shield-checkmark', color: theme.colors.gold });
   }
   return items;
 }

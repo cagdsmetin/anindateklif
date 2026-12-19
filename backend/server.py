@@ -6725,6 +6725,16 @@ class Tasarim3dPaylasimIn(BaseModel):
     logo: Optional[str] = None
     gorsel: Optional[str] = None
     musteri: str = Field("", max_length=160)
+    # Paket 1: teklif bilgileri (hepsi isteğe bağlı)
+    fiyat: Optional[float] = Field(None, ge=0, le=1_000_000_000)
+    paraBirimi: str = Field("TL", max_length=8)
+    kdvDahil: bool = False
+    not_: str = Field("", max_length=1000, alias="not")
+    gecerlilik: Optional[str] = None  # YYYY-MM-DD; bu günden sonra link açılmaz
+    filigran: str = Field("", max_length=60)
+    foy: bool = False  # müşteri teknik föyü (PDF) indirebilsin
+
+    model_config = {"populate_by_name": True}
 
     @field_validator("logo", "gorsel")
     @classmethod
@@ -6734,6 +6744,21 @@ class Tasarim3dPaylasimIn(BaseModel):
         if len(v) > 700_000 or not _JPEG_DATAURL.match(v):
             return None  # bozuk ya da çok büyük görsel sessizce düşer, link yine oluşur
         return v
+
+    @field_validator("gecerlilik")
+    @classmethod
+    def _tarih(cls, v):
+        if not v:
+            return None
+        try:
+            return datetime.strptime(v[:10], "%Y-%m-%d").date().isoformat()
+        except ValueError:
+            raise ValueError("Geçerlilik tarihi okunamadı")
+
+
+def _bugun_tr():
+    from zoneinfo import ZoneInfo
+    return datetime.now(ZoneInfo("Europe/Istanbul")).date().isoformat()
 
 
 @api_router.post("/tasarim3d/paylasim")
@@ -6747,6 +6772,8 @@ async def tasarim3d_paylasim_olustur(payload: Tasarim3dPaylasimIn, user=Depends(
         "slug": slug, "userId": user["user_id"], "spec": payload.spec,
         "baslik": payload.baslik.strip(), "firma": payload.firma.strip(), "musteri": payload.musteri.strip(),
         "logo": payload.logo, "gorsel": payload.gorsel,
+        "fiyat": payload.fiyat, "paraBirimi": payload.paraBirimi.strip() or "TL", "kdvDahil": payload.kdvDahil,
+        "not": payload.not_.strip(), "gecerlilik": payload.gecerlilik, "filigran": payload.filigran.strip(), "foy": payload.foy,
         "createdAt": utc_now_iso(), "goruntulenme": 0,
     })
     return {"slug": slug, "url": f"{TASARIM_PAYLASIM_SITE}/tasarim3d/index.html?izle={slug}"}
@@ -6763,6 +6790,9 @@ async def tasarim3d_paylasim_goster(slug: str, request: Request):
     )
     if not doc:
         raise HTTPException(status_code=404, detail="Bu tasarım linki bulunamadı ya da kaldırılmış")
+    if doc.get("gecerlilik") and doc["gecerlilik"] < _bugun_tr():
+        g = datetime.strptime(doc["gecerlilik"], "%Y-%m-%d").strftime("%d.%m.%Y")
+        raise HTTPException(status_code=410, detail=f"Bu teklifin geçerlilik süresi {g} tarihinde doldu. Güncel teklif için {(doc.get('firma') + ' ile') if doc.get('firma') else 'firmayla'} iletişime geçin.")
     return doc
 
 

@@ -27,7 +27,7 @@ type Mesaj =
   | { type: 'sablonSil'; id: string }
   | { type: 'fiyat'; istekler: Partial<AlbertGenauCalculateInputT>[] }
   | { type: 'ar'; glb: string; usdz?: string | null; ad?: string }
-  | { type: 'paylas'; veri: { spec: Record<string, unknown>; baslik?: string; firma?: string; logo?: string | null; gorsel?: string | null; musteri?: string } }
+  | { type: 'paylas'; veri: Parameters<typeof api.tasarim3dPaylas>[0] }
   | ({ type: 'ekle' } & Tasarim3dSonuc);
 
 export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, onEkle, onHata }: {

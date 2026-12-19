@@ -430,3 +430,31 @@ body.izle #adimlar,body.izle #dock{display:none!important}
 .renderEkler { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .renderEk { display: flex; gap: 8px; align-items: center; font-size: 14px; }
 .renderDialog button.ana { padding: 12px; border-radius: 12px; background: #f3e3c7; color: #1a1512; font-weight: 700; border: 0; }
+
+/* Paket 1: müşteri linki seçenekleri, QR, teklif kartı, filigran */
+.linkDialog { max-width: 380px; max-height: 90vh; overflow: auto; }
+.linkDialog h3 { margin: 0; }
+.linkDialog .not { font-size: 13px; opacity: .7; margin: 0; }
+.linkSat { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; }
+.linkDialog input[type=number], .linkDialog input[type=text], .linkDialog input[type=date], .linkDialog select, .linkDialog textarea { background: rgba(255,255,255,.06); color: inherit; border: 1px solid rgba(255,255,255,.15); border-radius: 10px; padding: 9px 10px; font: inherit; width: 100%; }
+.linkSat input[type=date] { width: auto; }
+.linkFiyat { display: grid; grid-template-columns: 1fr 88px; gap: 6px; }
+.linkDialog button { padding: 11px; border-radius: 12px; border: 1px solid rgba(255,255,255,.15); background: transparent; color: inherit; font: inherit; }
+.linkDialog button.ana { background: #f3e3c7; color: #1a1512; font-weight: 700; border: 0; }
+.linkQr { display: flex; justify-content: center; margin: 8px 0 2px; }
+.linkQr img { background: #fff; padding: 8px; border-radius: 10px; width: 150px; height: 150px; image-rendering: pixelated; }
+#izleTeklif { position: absolute; left: 12px; bottom: 12px; z-index: 5; max-width: 320px; display: grid; gap: 6px; background: rgba(16,9,4,.88); border: 1px solid var(--cizgi); border-radius: 16px; padding: 12px 14px; color: var(--metin); }
+.izleFiyat { display: grid; gap: 2px; }
+.izleFiyat span, .izleTarih { font-size: 12px; opacity: .7; letter-spacing: .04em; }
+.izleFiyat b { font-size: 22px; }
+.izleFiyat small { font-size: 12px; opacity: .7; }
+.izleNot { margin: 0; font-size: 14px; white-space: pre-wrap; }
+#izleTeklif button { min-height: 38px; border-radius: 999px; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; }
+#filigran { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; display: grid; grid-template-columns: repeat(4, 1fr); align-content: space-around; transform: rotate(-24deg) scale(1.4); opacity: .1; }
+#filigran span { font-size: 26px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #fff; text-align: center; padding: 40px 0; white-space: nowrap; }
+@media (max-width:600px){ #izleTeklif { right: 12px; max-width: none; bottom: 12px; } }
+body.izle #uyg{grid-template:1fr/1fr}body.izle #sahne{grid-area:1/1}
+#izleTeklif{left:auto;bottom:auto;right:12px;top:64px}
+#filigran{gap:0 48px}
+@media (max-width:600px){#izleTeklif{left:12px;right:12px;top:auto;bottom:118px;padding:10px 12px}.izleFiyat b{font-size:19px}}
+@media (max-width:600px){#izleBar{flex-wrap:wrap;justify-content:center;border-radius:18px}#izleBar strong{flex-basis:100%;text-align:center}#izleBar button{min-height:34px;padding:0 10px}}

@@ -1195,15 +1195,50 @@ function acilarCiz() {
 }
 
 // ---------- müşteri linki ----------
+// link seçenekleri: fiyat, not, geçerlilik, filigran, teknik föy (bu cihazda hatırlanır; fiyat ve not tasarıma özel)
+const LINK_AYAR = 'tasarim3d_linkAyar';
+const gunSonra = (n) => { const d = new Date(Date.now() + n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function linkIste() {
   if (!ozellik.includes('paylas')) { bildir('Link için uygulamayı güncelleyin.'); return; }
-  const logoOk = /^data:image\/(jpeg|png|webp);base64,/.test(logo) && logo.length < 700000;
-  bildir('Link hazırlanıyor…', 8000);
-  gonder({ type: 'paylas', veri: { spec, baslik: `${spec.ad || baslikYazi()} ${olcuYazi()}`, firma, logo: logoOk ? logo : null, gorsel: modelGorseli(800, 520, 0.72), musteri: spec.musteri || '' } });
+  let kayit = {}; try { kayit = JSON.parse(localStorage.getItem(LINK_AYAR) || '{}'); } catch {}
+  const a = { fiyatGoster: kayit.fiyatGoster ?? true, paraBirimi: kayit.paraBirimi || 'TL', kdvDahil: !!kayit.kdvDahil, gun: kayit.gun ?? 15, filigranAcik: kayit.filigranAcik ?? true, foy: kayit.foy ?? true };
+  const hes = fiyatKalem().birimFiyat;
+  const d = document.createElement('dialog'); d.className = 'arDialog linkDialog';
+  const giris = (tip, deger, ad) => { const i = document.createElement('input'); i.type = tip; if (tip === 'checkbox') i.checked = !!deger; else i.value = deger ?? ''; i.setAttribute('aria-label', ad); return i; };
+  const sat = (ad, el) => et('label', 'linkSat', et('span', '', ad), el);
+  const fGoster = giris('checkbox', a.fiyatGoster, 'Fiyatı göster'), fiyatI = giris('number', hes || '', 'Fiyat'); fiyatI.inputMode = 'decimal'; fiyatI.placeholder = 'ör. 250000';
+  const pb = document.createElement('select'); for (const k of ['TL', 'USD', 'EUR']) { const o = document.createElement('option'); o.value = o.textContent = k; o.selected = a.paraBirimi === k; pb.append(o); }
+  const kdv = giris('checkbox', a.kdvDahil, 'KDV dahil');
+  const notI = document.createElement('textarea'); notI.rows = 3; notI.maxLength = 1000; notI.placeholder = 'Müşteriye not (ör. montaj dahil, teslim 3 hafta)'; notI.setAttribute('aria-label', 'Not');
+  const tarih = giris('date', gunSonra(a.gun), 'Geçerlilik tarihi'); tarih.min = gunSonra(0);
+  const fil = giris('checkbox', a.filigranAcik, 'Filigran'), filYazi = giris('text', kayit.filigran || firma || 'TEKLİF', 'Filigran yazısı'); filYazi.maxLength = 60;
+  const foy = giris('checkbox', a.foy, 'Teknik föy');
+  const olustur = dugme('Link oluştur', false, () => {
+    const fiyat = Number(String(fiyatI.value).replace(',', '.'));
+    const gun = Math.round((new Date(tarih.value) - new Date(gunSonra(0))) / 864e5);
+    localStorage.setItem(LINK_AYAR, JSON.stringify({ fiyatGoster: fGoster.checked, paraBirimi: pb.value, kdvDahil: kdv.checked, gun: Number.isFinite(gun) && gun >= 0 ? gun : 15, filigranAcik: fil.checked, filigran: filYazi.value.trim(), foy: foy.checked }));
+    d.close();
+    const logoOk = /^data:image\/(jpeg|png|webp);base64,/.test(logo) && logo.length < 700000;
+    bildir('Link hazırlanıyor…', 8000);
+    gonder({ type: 'paylas', veri: {
+      spec, baslik: `${spec.ad || baslikYazi()} ${olcuYazi()}`, firma, logo: logoOk ? logo : null, gorsel: modelGorseli(800, 520, 0.72), musteri: spec.musteri || '',
+      fiyat: fGoster.checked && fiyat > 0 ? fiyat : null, paraBirimi: pb.value, kdvDahil: kdv.checked, not: notI.value.trim(),
+      gecerlilik: tarih.value || null, filigran: fil.checked ? filYazi.value.trim() : '', foy: foy.checked,
+    } });
+  });
+  olustur.className = 'ana';
+  d.append(et('h3', '', 'Müşteri linki'), et('p', 'not', 'Müşteriniz üye olmadan açar: 3B sunum, video, AR ve aşağıda seçtikleriniz.'),
+    sat('Fiyatı göster', fGoster), et('div', 'linkFiyat', fiyatI, pb), sat('KDV dahil', kdv),
+    ...(hes ? [et('p', 'not', 'Fiyat, Albert Genau hesabından geldi; değiştirebilirsiniz.')] : []),
+    notI, sat('Geçerlilik tarihi', tarih), sat('Filigran', fil), filYazi, sat('Teknik föy (PDF) indirilebilsin', foy),
+    olustur, dugme('Vazgeç', false, () => d.close()));
+  d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }
 window.tasarimLink = (v) => {
   if (!v?.url) { bildir(v?.hata || 'Link oluşturulamadı'); return; }
-  $('#bildirim').hidden = true; $('#linkMetin').value = v.url; $('#dLink').showModal();
+  $('#bildirim').hidden = true; $('#linkMetin').value = v.url;
+  try { const q = qrcode(0, 'M'); q.addData(v.url); q.make(); $('#linkQr').innerHTML = q.createImgTag(4, 0, 'Linkin QR kodu'); } catch { $('#linkQr').replaceChildren(); }
+  $('#dLink').showModal();
 };
 async function linkKopyala() {
   const i = $('#linkMetin');
@@ -1222,12 +1257,26 @@ async function izleBaslat() {
     spec = hazirSpec(d.spec?.sistem || 'camTavan', d.spec || {}); firma = d.firma || ''; logo = d.logo || '';
     document.title = `${d.baslik || baslikYazi()} · 3B tasarım`;
     $('#izleFirma').textContent = firma; $('#izleFirma').hidden = !firma; $('#izleBar').hidden = false;
+    izleTeklif(d);
     for (const k in acik) acik[k] = hedef[k] = 0;
     kur(); boyut(); git('3d', true); adimGit(1); requestAnimationFrame(dongu);
     setTimeout(sunumOyna, 800);
   } catch (e) {
     document.body.innerHTML = `<p style="padding:32px;max-width:40ch;color:#ffedd7;font:16px/1.5 -apple-system,sans-serif">${String(e.message).replace(/</g, '&lt;')}</p>`;
   }
+}
+
+
+function izleTeklif(d) {
+  const para = (v, pb) => `${Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${pb === 'TL' ? '₺' : pb}`;
+  const k = $('#izleTeklif'), ic = [];
+  if (d.fiyat != null) ic.push(et('div', 'izleFiyat', et('span', '', 'Teklif fiyatı'), et('b', '', para(d.fiyat, d.paraBirimi || 'TL')), et('small', '', d.kdvDahil ? 'KDV dahil' : '+ KDV')));
+  if (d.not) ic.push(et('p', 'izleNot', d.not));
+  if (d.gecerlilik) ic.push(et('small', 'izleTarih', `Geçerlilik: ${new Date(d.gecerlilik + 'T12:00').toLocaleDateString('tr-TR')}`));
+  if (d.foy) ic.push(dugme('📄 Teknik föy (PDF)', false, pdf));
+  k.replaceChildren(...ic); k.hidden = !ic.length;
+  const f = $('#filigran');
+  if (d.filigran) { f.replaceChildren(...Array.from({ length: 24 }, () => et('span', '', d.filigran))); f.hidden = false; } else f.hidden = true;
 }
 
 // ---------- çıktı ----------

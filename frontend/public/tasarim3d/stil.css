@@ -645,3 +645,18 @@ body.izle .hizliBar { display: none; }
 .teklifOzet .buyuk { border-top: 1px solid rgba(255,255,255,.15); padding-top: 8px; font-size: 16px; }
 .teklifOzet .ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .teklifDialog button.ana { background: #f3e3c7; color: #1a1512; font-weight: 700; border: 0; }
+
+/* Paket 8: canlı gösterim */
+#canliBar{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);background:rgba(16,9,4,.9);border:1px solid var(--cizgi);border-radius:var(--hap);padding:4px 4px 4px 14px;font-size:13px;color:var(--metin);white-space:nowrap}
+#canliBar[hidden]{display:none}
+#canliBar span{overflow:hidden;text-overflow:ellipsis}
+#canliBar button{min-height:38px;padding:0 14px;border-radius:var(--hap);font-size:13px}
+#canliBar i,.canliDugme i{flex:none;width:9px;height:9px;border-radius:50%;background:#ff4b3e;animation:canliNabiz 1.6s ease-in-out infinite}
+#canliBar.soluk i{background:#c9b49b;animation:none}
+.canliDugme{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin-top:8px}
+@keyframes canliNabiz{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#canliBar i,.canliDugme i{animation:none}}
+body.canliIzle #canliBar{top:62px}
+@media (max-width:900px){body.canliYayin #canliBar{top:auto;bottom:74px}}
+@media (max-width:600px){body.canliIzle #canliBar{top:12px}body.canliIzle #izleBar{display:none}body.canliIzle #kup{top:74px}}
+@media (max-width:900px){body.canliYayin #sahne:has(#sunumKatman:not([hidden])) #canliBar{bottom:150px}}

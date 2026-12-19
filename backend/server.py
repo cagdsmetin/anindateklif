@@ -15,6 +15,7 @@ import base64
 import asyncio
 import logging
 import hashlib
+import hmac
 import secrets as py_secrets
 import bcrypt
 import jwt
@@ -6779,6 +6780,8 @@ class Tasarim3dPaylasimIn(BaseModel):
     gecerlilik: Optional[str] = None  # YYYY-MM-DD; bu günden sonra link açılmaz
     filigran: str = Field("", max_length=60)
     foy: bool = False  # müşteri teknik föyü (PDF) indirebilsin
+    # Canlı gösterim anahtarını satıcının sayfası üretir; burada yalnız özeti saklanır.
+    canli: Optional[str] = Field(None, pattern=r"^[A-Za-z0-9_-]{32,64}$")
 
     model_config = {"populate_by_name": True}
 
@@ -6820,6 +6823,7 @@ async def tasarim3d_paylasim_olustur(payload: Tasarim3dPaylasimIn, user=Depends(
         "logo": payload.logo, "gorsel": payload.gorsel,
         "fiyat": payload.fiyat, "paraBirimi": payload.paraBirimi.strip() or "TL", "kdvDahil": payload.kdvDahil,
         "not": payload.not_.strip(), "gecerlilik": payload.gecerlilik, "filigran": payload.filigran.strip(), "foy": payload.foy,
+        "canliOzet": hashlib.sha256(payload.canli.encode()).hexdigest() if payload.canli else None,
         "createdAt": utc_now_iso(), "goruntulenme": 0,
     })
     return {"slug": slug, "url": f"{TASARIM_PAYLASIM_SITE}/tasarim3d/index.html?izle={slug}"}
@@ -6839,7 +6843,111 @@ async def tasarim3d_paylasim_goster(slug: str, request: Request):
     if doc.get("gecerlilik") and doc["gecerlilik"] < _bugun_tr():
         g = datetime.strptime(doc["gecerlilik"], "%Y-%m-%d").strftime("%d.%m.%Y")
         raise HTTPException(status_code=410, detail=f"Bu teklifin geçerlilik süresi {g} tarihinde doldu. Güncel teklif için {(doc.get('firma') + ' ile') if doc.get('firma') else 'firmayla'} iletişime geçin.")
+    doc["canli"] = bool(doc.pop("canliOzet", None))  # özet dışarı verilmez
     return doc
+
+
+# ---------- canlı gösterim ----------
+# Satıcı, müşteri linki açıkken kamerasını, aç/kapa hareketlerini ve tasarım değişikliğini
+# anlık gönderir (POST); müşteri sayfası tek yönlü akıştan (SSE) izler. Durum yalnız bellekte
+# tutulur: sunucu tek kopya çalışır, yeniden başlarsa satıcının sayfası tam durumu yeniden yollar.
+_CANLI_BAYAT = 25  # sn: bu kadar süre ses çıkmazsa yayın durmuş sayılır
+_canli_odalar: Dict[str, Dict[str, Any]] = {}
+_canli_ip: Dict[str, int] = _defaultdict(int)
+
+
+class Tasarim3dCanliIn(BaseModel):
+    anahtar: str = Field(..., max_length=64)
+    durum: Dict[str, Any] = Field(default_factory=dict)  # kamera, aç/kapa, ışık, sunum
+    spec: Optional[Dict[str, Any]] = None  # yalnız tasarım değişince gelir
+    bitti: bool = False
+
+
+def _canli_tam(oda: Dict[str, Any]) -> Dict[str, Any]:
+    return {**oda["durum"], **({"spec": oda["spec"]} if oda["spec"] else {})}
+
+
+def _canli_yay(oda: Dict[str, Any], mesaj: Dict[str, Any]) -> None:
+    for q in list(oda["izleyen"]):
+        if q.full():  # yavaş bağlantı: birikeni at, tam durumu ver (tasarım değişikliği kaybolmasın)
+            while not q.empty():
+                q.get_nowait()
+            mesaj_q = mesaj if mesaj.get("bitti") else _canli_tam(oda)
+        else:
+            mesaj_q = mesaj
+        q.put_nowait(mesaj_q)
+
+
+def _canli_temizle() -> None:
+    simdi = _time.time()
+    for k in [k for k, o in _canli_odalar.items() if not o["izleyen"] and simdi - o["son"] > 600]:
+        _canli_odalar.pop(k, None)
+
+
+async def _canli_paylasim(slug: str) -> Dict[str, Any]:
+    doc = await db.tasarim_paylasim.find_one({"slug": slug}, {"_id": 0, "canliOzet": 1, "gecerlilik": 1}) if re.fullmatch(r"[A-Za-z0-9_-]{6,32}", slug) else None
+    if not doc or not doc.get("canliOzet") or (doc.get("gecerlilik") and doc["gecerlilik"] < _bugun_tr()):
+        raise HTTPException(status_code=404, detail="Bu link canlı gösterime açık değil")
+    return doc
+
+
+def _canli_oda(slug: str, ozet: str) -> Dict[str, Any]:
+    _canli_temizle()
+    return _canli_odalar.setdefault(slug, {"ozet": ozet, "durum": {}, "spec": None, "son": 0.0, "izleyen": set()})
+
+
+@api_router.post("/tasarim3d/canli/{slug}")
+async def tasarim3d_canli_gonder(slug: str, payload: Tasarim3dCanliIn, request: Request):
+    _rate_limit(f"t3d-canli:ip:{_client_ip(request)}", 900, 60)
+    oda = _canli_odalar.get(slug) or _canli_oda(slug, (await _canli_paylasim(slug))["canliOzet"])
+    if not hmac.compare_digest(oda["ozet"], hashlib.sha256(payload.anahtar.encode()).hexdigest()):
+        raise HTTPException(status_code=403, detail="Bu linki yalnız oluşturan kişi canlı gösterebilir")
+    if payload.bitti:
+        oda.update(son=0.0, durum={}, spec=None)
+        _canli_yay(oda, {"bitti": True})
+        return {"izleyen": len(oda["izleyen"])}
+    if len(json.dumps(payload.durum)) > 4_000 or (payload.spec and len(json.dumps(payload.spec, ensure_ascii=False)) > 300_000):
+        raise HTTPException(status_code=413, detail="Tasarım çok büyük")
+    oda["son"] = _time.time()
+    oda["durum"] = payload.durum
+    mesaj = dict(payload.durum)
+    if payload.spec:
+        oda["spec"] = mesaj["spec"] = payload.spec
+    _canli_yay(oda, mesaj)
+    return {"izleyen": len(oda["izleyen"]), "specGerek": oda["spec"] is None}
+
+
+@api_router.get("/tasarim3d/canli/{slug}")
+async def tasarim3d_canli_izle(slug: str, request: Request):
+    ip = _client_ip(request)
+    _rate_limit(f"t3d-canli-izle:ip:{ip}", 120, 600)
+    ozet = (await _canli_paylasim(slug))["canliOzet"]
+    if len(_canli_oda(slug, ozet)["izleyen"]) >= 30 or _canli_ip[ip] >= 12 or sum(_canli_ip.values()) >= 500:
+        raise HTTPException(status_code=429, detail="Şu an çok fazla izleyen var")
+
+    async def akis():
+        q: asyncio.Queue = asyncio.Queue(maxsize=40)
+        oda = _canli_oda(slug, ozet)
+        oda["izleyen"].add(q)
+        _canli_ip[ip] += 1
+        try:
+            yield "retry: 3000\n\n"
+            if _time.time() - oda["son"] < _CANLI_BAYAT:
+                yield f"data: {json.dumps(_canli_tam(oda), ensure_ascii=False)}\n\n"
+            bitis = _time.time() + 600  # en çok 10 dk; tarayıcı kendiliğinden yeniden bağlanır
+            while _time.time() < bitis:
+                try:
+                    m = await asyncio.wait_for(q.get(), timeout=15)
+                    yield f"data: {json.dumps(m, ensure_ascii=False)}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": \n\n"  # bağlantı canlı mı
+        finally:
+            oda["izleyen"].discard(q)
+            _canli_ip[ip] -= 1
+            if _canli_ip[ip] <= 0:
+                _canli_ip.pop(ip, None)
+
+    return StreamingResponse(akis(), media_type="text/event-stream", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
 # ============ 3B TASARIM AR (artırılmış gerçeklik) ============

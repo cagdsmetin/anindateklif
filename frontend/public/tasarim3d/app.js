@@ -254,7 +254,8 @@ function dongu(z) {
     uygula({ fov: THREE.MathUtils.lerp(tween.a.fov, tween.b.fov, e), poz: tween.a.poz.clone().lerp(tween.b.poz, e), hedef: tween.a.hedef.clone().lerp(tween.b.hedef, e) });
     if (tween.t === 1) tween = null;
     kirli = true;
-  } else if (!foto) orb.update();
+  } else if (canliKam) canliAdim(dt);
+  else if (!foto) orb.update();
   }
   kupGuncelle();
   // hareket varken tek kare; durunca örnekler birikir ve görüntü render kalitesine oturur
@@ -1580,7 +1581,7 @@ function sunumAdim(z) {
   yz.hidden = !r.alt1; yz.querySelector('b').textContent = r.alt1; yz.querySelector('span').textContent = r.alt2;
   yz.style.opacity = Math.max(0, Math.min(1, u / 0.5, (sc.sure - u) / 0.4));
 }
-tuval.addEventListener('pointerdown', () => { if (sunum) sunumBitir(); }); // dokununca durur, müşteri kendisi döndürür
+tuval.addEventListener('pointerdown', () => { if (sunum) { canliAyril(); sunumBitir(); } }); // dokununca durur, müşteri kendisi döndürür
 
 // ---------- farklı açılardan fotoğraflar (teklife eklenir) ----------
 const ACI_AD = ['Sol çapraz', 'Önden', 'Sağ çapraz', 'Kuşbakışı'];
@@ -1640,6 +1641,7 @@ function linkIste() {
   const tarih = giris('date', gunSonra(a.gun), 'Geçerlilik tarihi'); tarih.min = gunSonra(0);
   const fil = giris('checkbox', a.filigranAcik, 'Filigran'), filYazi = giris('text', kayit.filigran || firma || 'TEKLİF', 'Filigran yazısı'); filYazi.maxLength = 60;
   const foy = giris('checkbox', a.foy, 'Teknik föy');
+  const onceki = !canliYayin && canliKayit();
   const olustur = dugme('Link oluştur', false, () => {
     const fiyat = Number(String(fiyatI.value).replace(',', '.'));
     const gun = Math.round((new Date(tarih.value) - new Date(gunSonra(0))) / 864e5);
@@ -1647,8 +1649,9 @@ function linkIste() {
     d.close();
     const logoOk = /^data:image\/(jpeg|png|webp);base64,/.test(logo) && logo.length < 700000;
     bildir('Link hazırlanıyor…', 8000);
+    canliAday = { anahtar: canliAnahtar(), ad: [`${spec.ad || baslikYazi()} ${olcuYazi()}`, spec.musteri].filter(Boolean).join(' · ') };
     gonder({ type: 'paylas', veri: {
-      spec, baslik: `${spec.ad || baslikYazi()} ${olcuYazi()}`, firma, logo: logoOk ? logo : null, gorsel: modelGorseli(800, 520, 0.72), musteri: spec.musteri || '',
+      canli: canliAday.anahtar, spec, baslik: `${spec.ad || baslikYazi()} ${olcuYazi()}`, firma, logo: logoOk ? logo : null, gorsel: modelGorseli(800, 520, 0.72), musteri: spec.musteri || '',
       fiyat: fGoster.checked && fiyat > 0 ? fiyat : null, paraBirimi: pb.value, kdvDahil: kdv.checked, not: notI.value.trim(),
       gecerlilik: tarih.value || null, filigran: fil.checked ? filYazi.value.trim() : '', foy: foy.checked,
     } });
@@ -1658,13 +1661,15 @@ function linkIste() {
     sat('Fiyatı göster', fGoster), et('div', 'linkFiyat', fiyatI, pb), sat('KDV dahil', kdv),
     ...(hes ? [et('p', 'not', 'Fiyat, Albert Genau hesabından geldi; değiştirebilirsiniz.')] : []),
     notI, sat('Geçerlilik tarihi', tarih), sat('Filigran', fil), filYazi, sat('Teknik föy (PDF) indirilebilsin', foy),
-    olustur, dugme('Vazgeç', false, () => d.close()));
+    olustur, ...(onceki ? [dugme(`● Son linki canlı göster: ${onceki.ad}`, false, () => { d.close(); canliBasla(onceki); })] : []), dugme('Vazgeç', false, () => d.close()));
   d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }
 window.tasarimLink = (v) => {
   if (!v?.url) { bildir(v?.hata || 'Link oluşturulamadı'); return; }
   $('#bildirim').hidden = true; $('#linkMetin').value = v.url;
   try { const q = qrcode(0, 'M'); q.addData(v.url); q.make(); $('#linkQr').innerHTML = q.createImgTag(4, 0, 'Linkin QR kodu'); } catch { $('#linkQr').replaceChildren(); }
+  const slug = new URL(v.url).searchParams.get('izle');
+  if (canliAday && slug) { try { localStorage.setItem(CANLI_KAYIT, JSON.stringify({ ...canliAday, slug, url: v.url, zaman: Date.now() })); } catch {} canliAday.slug = slug; }
   $('#dLink').showModal();
 };
 async function linkKopyala() {
@@ -1673,6 +1678,133 @@ async function linkKopyala() {
   bildir('Link kopyalandı', 1800);
 }
 function linkWhatsapp() { window.open(`https://wa.me/?text=${encodeURIComponent(`${spec.ad || baslikYazi()} 3B tasarımınız: ${$('#linkMetin').value}`)}`, '_blank'); }
+
+// ---------- canlı gösterim ----------
+// Satıcı: link oluşturan sayfa anahtarı bilir; kamera, aç/kapa, ışık ve tasarım değişikliği sunucuya gider.
+// Müşteri: link sayfası akışı dinler; kamera yumuşakça takip eder, dokununca kendi gezer.
+const CANLI_KAYIT = 'tasarim3d_canliLink', CANLI_BAYAT = 20000;
+let canliAday = null, canliYayin = null;
+const canliAnahtar = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g, '-').replace(/\//g, '_');
+function canliKayit() { try { const k = JSON.parse(localStorage.getItem(CANLI_KAYIT)); return k?.slug && k.anahtar && Date.now() - k.zaman < 14 * 864e5 ? k : null; } catch { return null; } }
+const canliPost = (y, govde, ek) => fetch(`${API_KOK}/tasarim3d/canli/${encodeURIComponent(y.slug)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ anahtar: y.anahtar, ...govde }), ...ek });
+function canliBasla(k) {
+  if (!k?.slug || IZLE) return;
+  canliBitir(true);
+  $('#dLink').close();
+  canliYayin = { slug: k.slug, anahtar: k.anahtar, son: '', specSon: '', zaman: 0, izleyen: 0, mesgul: false, sayac: setInterval(canliGonder, 200) };
+  if (planGorunur()) planGoster(false);
+  canliBarCiz(); canliGonder();
+  bildir('Canlı gösterim başladı. Linki açan müşteri ekranınızı takip eder.', 4200);
+}
+function canliBitir(sessiz) {
+  const y = canliYayin; if (!y) return;
+  clearInterval(y.sayac); canliYayin = null; canliBarCiz();
+  canliPost(y, { bitti: true }, { keepalive: true }).catch(() => {});
+  if (!sessiz) bildir('Canlı gösterim bitti');
+}
+async function canliGonder() {
+  const y = canliYayin; if (!y || y.mesgul) return;
+  const simdi = performance.now(), yv = (v) => Math.round(v * 1000) / 1000;
+  // plan, fotoğraf ve video sırasında 3B kamera müşteriye anlamlı değil: son görünüm kalır
+  const d = kayitta || foto || planGorunur() ? { ...y.durum } : {
+    k: [...kam.position.toArray(), ...orb.target.toArray()].map(yv), f: yv(kam.fov), o: yv(kam.aspect), g: gorunum,
+    a: { ...hedef }, i: isikAcik, l: olcuAcik, s: sunum ? 1 : 0,
+  };
+  if (d.s) d.k = y.durum?.k || d.k; // sunumu müşteri sayfası kendi oynatır, kare kare gönderilmez
+  const metin = JSON.stringify(d), sm = JSON.stringify(spec), specDegisti = sm !== y.specSon;
+  const bekle = y.izleyen ? 5000 : 2000;
+  if ((metin === y.son && !specDegisti && simdi - y.zaman < 5000) || (!y.izleyen && simdi - y.zaman < bekle)) return;
+  y.mesgul = true; y.zaman = simdi; y.durum = d;
+  try {
+    const r = await canliPost(y, { durum: d, ...(specDegisti ? { spec } : {}) }, { signal: AbortSignal.timeout(8000) });
+    if (y !== canliYayin) return;
+    if ([403, 404, 413].includes(r.status)) { const h = await r.json().catch(() => ({})); canliBitir(true); bildir(h.detail || 'Canlı gösterim açılamadı', 5000); return; }
+    if (!r.ok) throw new Error();
+    const v = await r.json();
+    y.son = metin; y.specSon = v.specGerek ? '' : sm; y.koptu = false;
+    if (v.izleyen > y.izleyen) bildir('Müşteri canlı izliyor', 2600);
+    y.izleyen = v.izleyen;
+  } catch { y.koptu = true; }
+  finally { y.mesgul = false; if (y === canliYayin) canliBarCiz(); }
+}
+function canliBarCiz() {
+  const b = $('#canliBar'), y = canliYayin;
+  if (IZLE) return;
+  b.hidden = !y; document.body.classList.toggle('canliYayin', !!y); if (!y) { b.dataset.m = ''; return; }
+  const m = y.koptu ? 'Bağlantı bekleniyor' : y.izleyen ? `${y.izleyen} kişi izliyor` : 'Müşteri bekleniyor';
+  if (b.dataset.m === m) return;
+  b.dataset.m = m; b.classList.toggle('soluk', !!y.koptu || !y.izleyen);
+  b.replaceChildren(et('i'), et('span', '', et('b', '', 'Canlı'), ` ${m}`), dugme('Bitir', false, () => canliBitir()));
+}
+addEventListener('pagehide', () => canliBitir(true));
+
+// müşteri tarafı
+let canliVar = false, canliTakip = true, canliKam = null, canliSunum = false, canliAkis = null, canliSaat = 0;
+function canliAdim(dt) {
+  const u = 1 - Math.exp(-dt * 7), c = canliKam, fark = kam.position.distanceTo(c.poz) + orb.target.distanceTo(c.hedef) + Math.abs(kam.fov - c.fov) * 0.05;
+  if (fark < 0.002) return;
+  uygula({ fov: THREE.MathUtils.lerp(kam.fov, c.fov, u), poz: kam.position.clone().lerp(c.poz, u), hedef: orb.target.clone().lerp(c.hedef, u) });
+  kirli = true;
+}
+function canliHedef(d) {
+  if (!d?.k) return;
+  const poz = new THREE.Vector3(...d.k.slice(0, 3)), hd = new THREE.Vector3(...d.k.slice(3, 6));
+  // satıcının ekranı geniş, müşterininki dikse kamera geri çekilir ki aynı alan görünsün
+  if (d.g !== 'ic' && kam.aspect < d.o) poz.sub(hd).multiplyScalar(Math.min(2.6, d.o / kam.aspect)).add(hd);
+  gorunum = d.g; orb.maxPolarAngle = d.g === 'ic' ? Math.PI * 0.9 : Math.PI / 2 - 0.02;
+  canliKam = { poz, hedef: hd, fov: d.f };
+}
+function canliUygula(d) {
+  if (!d) return;
+  for (const k in acik) if (typeof d.a?.[k] === 'number') hedef[k] = d.a[k];
+  if (isikAcik !== d.i) { isikAcik = d.i; isikUygula(); }
+  if (olcuAcik !== d.l) { olcuAcik = d.l; model.olcu.visible = olcuAcik; isaretGorunur(); }
+  if (d.s && !canliSunum) { canliSunum = true; canliKam = null; sunumBitir(); sunumOyna(); }
+  if (!d.s) {
+    if (canliSunum || sunum) { canliSunum = false; sunumBitir(); }
+    tween = null; canliHedef(d);
+  }
+  arayuz(); kirli = true;
+}
+function canliAl(m) {
+  clearTimeout(canliSaat);
+  if (m.bitti) { canliKapa(); return; }
+  const { spec: ys, ...d } = m;
+  canliSaat = setTimeout(canliKapa, CANLI_BAYAT);
+  if (ys) { const s0 = sunum; if (s0) sunumBitir(); spec = hazirSpec(ys.sistem || 'camTavan', ys); kur(); canliSunum = false; }
+  const yeni = !canliVar; canliVar = true; canliSonDurum = d;
+  if (yeni) { canliTakip = true; canliSunum = false; }
+  if (canliTakip) canliUygula(d);
+  if (yeni || ys) canliIzleCiz();
+}
+let canliSonDurum = null;
+function canliKapa() {
+  clearTimeout(canliSaat); if (!canliVar) return;
+  canliVar = false; canliKam = null; if (canliSunum) { canliSunum = false; sunumBitir(); }
+  canliIzleCiz(); bildir('Canlı gösterim bitti. Tasarımı kendiniz inceleyebilirsiniz.', 4000);
+}
+function canliAyril() { if (!IZLE || !canliVar || !canliTakip) return; canliTakip = false; canliKam = null; canliSunum = false; canliIzleCiz(); }
+function canliDon() { if (sunum) sunumBitir(); canliTakip = true; canliSunum = false; canliUygula(canliSonDurum); canliIzleCiz(); }
+function canliIzleCiz() {
+  const b = $('#canliBar'); b.hidden = !canliVar; document.body.classList.toggle('canliIzle', canliVar); if (!canliVar) return;
+  b.classList.toggle('soluk', !canliTakip);
+  b.replaceChildren(et('i'), et('span', '', et('b', '', 'Canlı'), canliTakip ? ` ${firma || 'Firma'} gösteriyor` : ' Kendiniz geziyorsunuz'),
+    canliTakip ? dugme('Kendim gezeyim', false, canliAyril) : dugme('Canlıya dön', true, canliDon));
+}
+orb.addEventListener('start', () => canliAyril());
+for (const q of ['#gorunumler', '#ackapa', '#kup']) $(q).addEventListener('click', canliAyril, true); // müşteri düğmeye basınca takipten çıkar, işi boşa gitmez
+function canliDinle() {
+  let bekleyen = 0;
+  const ac = () => {
+    clearTimeout(bekleyen); if (canliAkis || document.hidden) return;
+    const a = canliAkis = new EventSource(`${API_KOK}/tasarim3d/canli/${encodeURIComponent(IZLE)}`);
+    a.onmessage = (e) => { try { canliAl(JSON.parse(e.data)); } catch (h) { console.error(h); } };
+    a.onerror = () => { if (a.readyState === 2) { canliAkis = null; bekleyen = setTimeout(ac, 20000); } };
+  };
+  const kapat = () => { canliAkis?.close(); canliAkis = null; clearTimeout(bekleyen); };
+  document.addEventListener('visibilitychange', () => (document.hidden ? kapat() : ac()));
+  addEventListener('pagehide', kapat); ac();
+}
 
 // ---------- paylaşım linki: müşteri görünümü ----------
 async function izleBaslat() {
@@ -1687,7 +1819,8 @@ async function izleBaslat() {
     izleTeklif(d);
     for (const k in acik) acik[k] = hedef[k] = 0;
     kur(); boyut(); git('3d', true); adimGit(1); requestAnimationFrame(dongu);
-    setTimeout(sunumOyna, 800);
+    if (d.canli) canliDinle();
+    setTimeout(() => { if (!canliVar) sunumOyna(); }, 800);
   } catch (e) {
     document.body.innerHTML = `<p style="padding:32px;max-width:40ch;color:#ffedd7;font:16px/1.5 -apple-system,sans-serif">${String(e.message).replace(/</g, '&lt;')}</p>`;
   }
@@ -2063,7 +2196,7 @@ const fotoSec = () => (RN ? gonder({ type: 'fotoSec' }) : $('#dosya').click());
 window.tasarimFoto = async (u) => { try { fotoAc(await (await fetch(u)).blob()); } catch { bildir('Fotoğraf açılamadı'); } };
 const ISLER = {
   adim1: () => adimGit(1), adim2: () => adimGit(2), adim3: () => adimGit(3), geriAl, yinele, renderAc,
-  sunum: () => (sunum ? sunumBitir() : sunumOyna()), link: linkIste, linkKopyala, linkWhatsapp,
+  sunum: () => { canliAyril(); if (sunum) sunumBitir(); else sunumOyna(); }, link: linkIste, linkKopyala, linkWhatsapp, canliBasla: () => canliBasla(canliAday?.slug ? canliAday : canliKayit()),
   foto: fotoSec, fotoDegis: fotoSec, fotoAl: fotoRender,
   fotoDondur: () => { foto.kose.push(foto.kose.shift()); const [x, , z] = foto.kam; foto.kam[0] = spec.en - z; foto.kam[2] = x; fotoCoz(); koseCiz(); },
   fotoYer: () => fotoArac('yer'), yer90: () => { yerDondur(Math.PI / 2); yerGuncelle(); }, fotoKose: () => fotoArac('kose'), fotoMaske: () => fotoArac('maske'), fotoIsik: () => fotoArac('isik'),
@@ -2091,6 +2224,7 @@ const hub = $('#hub');
 let kureDur = true;
 function hubAc() {
   if (IZLE) return;
+  canliBitir();
   $('#hubFirma').textContent = firma || ''; hub.hidden = false; document.body.classList.add('hubAcik');
   $('#hubSistemler').replaceChildren(...[0, 1].flatMap((t) => Object.entries(SISTEMLER).map(([k, v]) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'hubSistem'; b.innerHTML = simge(v.p) + `<span>${v.ad}</span>`;
@@ -2153,6 +2287,7 @@ function kureBasla() {
 }
 
 window.tasarimBasla = (v) => {
+  canliBitir(true); canliAday = null;
   adimGit(1); sonFoto = null; sonRender = null; gecmis.length = 0; ileri.length = 0; mi = 0;
   firma = v.firma || ''; logo = v.logo || '';
   ozellik = Array.isArray(v.ozellik) ? v.ozellik : [];

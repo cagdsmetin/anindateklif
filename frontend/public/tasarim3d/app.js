@@ -3,6 +3,8 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 import { DOLGULAR, ORTULER, SISTEMLER, ISIKLAR, ISIK_RENK, PAH_KOSE, hazirSpec, normalize, olustur, hesapla, moduller, kapsam, ortaklar, yuzNokta } from './model.js';
 import { RAL, RAL_POPULER, CAMLAR, DOKULAR, ZIP_RENK, ZIP_SERI } from './renkler.js';
 import { teknikCizimler, teknikFoy } from './cizim.js';
+import { dxfUret } from './dxf.js';
+import { camKgM2 } from './agirlik.js';
 import { kameraCoz, kameraYansit } from './perspektif.js';
 import { anlat, anlatUygula, ORNEKLER } from './anlat.js';
 import { giderCoz } from './gider.js';
@@ -553,6 +555,7 @@ async function galeriZip() {
   for (const [k, v] of Object.entries(svg)) D[`02-teknik-cizim-${k}.svg`] = strToU8(v);
   if (gecerli() && (sonRender?.sonra || sonRender?.kucuk)) D['03-fotograf-uzerinde.jpg'] = [b64u8(sonRender.sonra ? kucult(sonRender.sonra, 2400, 0.9) : sonRender.kucuk), { level: 0 }];
   acilar.forEach((a, i) => { D[`04-aci-${String(i + 1).padStart(2, '0')}-${ad(a.ad) || 'gorunum'}.jpg`] = [b64u8(a.src), { level: 0 }]; });
+  D['02-teknik-cizim.dxf'] = strToU8(dxfMetni());
   D['bilgi.txt'] = strToU8(`${baslikYazi()} ${olcuYazi()}\n${spec.renkAd || ''}\n${firma}\n${new Date().toLocaleString('tr-TR')}\n`);
   const z = zipSync(D), dosya = `${ad(`${baslikYazi()}-${olcuYazi()}`)}-gorseller.zip`;
   $('#bildirim').hidden = true;
@@ -1800,15 +1803,24 @@ function camListesi() {
   });
   return L;
 }
+const kgYazi = (v) => (v == null ? '–' : `${v.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} kg`);
+const camKg = (c) => Math.round(c.w * c.h * camKgM2(spec) * 10) / 10; // bir kanat / cam
+const dosyaAdi = (son) => `${(spec.ad || baslikYazi()).replace(/[^\wğüşıöçĞÜŞİÖÇ -]/g, '').trim() || 'tasarim'}${son}`;
+function dosyaVer(metin, ad, mime) {
+  if (RN) { gonder({ type: 'dosya', ad, mime, b64: btoa(unescape(encodeURIComponent(metin))) }); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([metin], { type: mime })); a.download = ad; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const dxfMetni = () => dxfUret({ spec, bilgi: model.bilgi, satir: sec().satir, baslik: `${baslikYazi()} ${olcuYazi()}`, firma, tarih: new Date().toLocaleDateString('tr-TR') });
+function dxf() { dosyaVer(dxfMetni(), dosyaAdi(' - teknik cizim.dxf'), 'application/dxf'); if (!RN) bildir('DXF indirildi: ölçüler mm, AutoCAD ve benzeri programlarda açılır', 3500); }
 function siparisCsv() {
-  const f = fiyatGecerli(), sat = [['Bölüm', 'Kod', 'Malzeme', 'Miktar', 'Birim fiyat (TL)', 'Toplam (TL)']];
-  (f?.sonuc || []).forEach((r) => (r.ok?.kalemler || []).forEach((k) => sat.push([`M${r.j + 1} ${r.ok.tipAdi}`, k.sku, k.label, k.miktar, k.birimFiyat, k.toplam])));
-  sat.push([]); sat.push(['Cam', 'Yer', 'Tür', 'Adet', 'En (mm)', 'Boy (mm)']);
-  camListesi().forEach((c) => sat.push(['Cam', c.yer, c.tur, c.adet, Math.round(c.w * 1000), Math.round(c.h * 1000)]));
+  const vir = (v) => (v == null ? '' : String(v).replace('.', ',')); // Türkçe Excel ondalığı virgülle okur
+  const f = fiyatGecerli(), sat = [['Bölüm', 'Kod', 'Malzeme', 'Miktar', 'Birim fiyat (TL)', 'Toplam (TL)', 'Ağırlık (kg)']];
+  (f?.sonuc || []).forEach((r) => (r.ok?.kalemler || []).forEach((k) => sat.push([`M${r.j + 1} ${r.ok.tipAdi}`, k.sku, k.label, vir(k.miktar), vir(k.birimFiyat), vir(k.toplam), vir(k.agirlikKg)])));
+  sat.push([]); sat.push(['Cam', 'Yer', 'Tür', 'Adet', 'En (mm)', 'Boy (mm)', 'Toplam ağırlık (kg)']);
+  camListesi().forEach((c) => sat.push(['Cam', c.yer, c.tur, c.adet, Math.round(c.w * 1000), Math.round(c.h * 1000), String(Math.round(camKg(c) * c.adet)).replace('.', ',')]));
+  sat.push([]); sat.push(['Ağırlık', '', sec().satir.find(([k]) => k === 'Ağırlık')?.[1] || '']);
   const csv = '﻿' + sat.map((r) => r.map((h) => `"${String(h ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
-  const ad = `${(spec.ad || baslikYazi()).replace(/[^\wğüşıöçĞÜŞİÖÇ -]/g, '').trim() || 'tasarim'} - siparis.csv`;
-  if (RN) { gonder({ type: 'dosya', ad, mime: 'text/csv', b64: btoa(unescape(encodeURIComponent(csv))) }); return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = ad; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  dosyaVer(csv, dosyaAdi(' - siparis.csv'), 'text/csv');
 }
 let fiyatGizli = !!localStorage.getItem('tasarim3d_fiyatGizli');
 function fiyatCiz() {
@@ -1843,12 +1855,13 @@ function fiyatCiz() {
       if (r.ok) {
         toplam += r.ok.satisFiyati;
         const tablo = et('table', ''), b = et('tbody', '');
-        for (const x of r.ok.kalemler || []) b.append(et('tr', '', et('td', '', x.label), et('td', 'sag', (Number(x.miktar) || 0).toLocaleString('tr-TR', { maximumFractionDigits: 3 })), et('td', 'sag', tl(x.toplam))));
+        for (const x of r.ok.kalemler || []) b.append(et('tr', '', et('td', '', x.label), et('td', 'sag', (Number(x.miktar) || 0).toLocaleString('tr-TR', { maximumFractionDigits: 3 })), et('td', 'sag', kgYazi(x.agirlikKg)), et('td', 'sag', tl(x.toplam))));
         tablo.append(b);
         const fark = Math.abs(r.ok.girdi.yapilabilirDerinlikMm - r.ok.girdi.derinlikMmGirilen) > 1 ? ` · üretilen derinlik ${r.ok.girdi.yapilabilirDerinlikMm} mm` : '';
         kart.append(et('div', 'fiyatBas', et('b', '', `M${r.j + 1} · ${r.ok.tipAdi}`), et('span', '', tl(r.ok.satisFiyati))),
           et('small', '', `${r.ok.girdi.genislikMm} × ${r.ok.girdi.derinlikMmGirilen} mm · ${r.ok.girdi.modulSayisi} modül${fark} · maliyet ${tl(r.ok.maliyetIndirimli)}`),
-          et('details', '', et('summary', '', `Malzeme listesi (${(r.ok.kalemler || []).length} kalem)`), tablo));
+          et('details', '', et('summary', '', `Malzeme listesi (${(r.ok.kalemler || []).length} kalem${r.ok.toplamAgirlikKg ? ` · ≈ ${Math.round(r.ok.toplamAgirlikKg).toLocaleString('tr-TR')} kg` : ''})`), tablo,
+            ...(r.ok.agirligiOlmayanKalem ? [et('p', 'not', `Ağırlık Albert Genau listesindendir; ${r.ok.agirligiOlmayanKalem} kalemin (conta, kumanda vb.) ağırlığı listede yok, toplama girmedi.`)] : [])));
       } else if (r.derinlik) {
         tam = false;
         kart.append(et('b', '', `M${r.j + 1}: derinlik standart ölçüye denk gelmiyor`),
@@ -1866,8 +1879,8 @@ function fiyatCiz() {
   const cam = camListesi();
   if (cam.length) {
     const b = et('tbody', '');
-    for (const c of cam) b.append(et('tr', '', et('td', '', `${c.yer} · ${c.tur}`), et('td', 'sag', `${c.adet} ad`), et('td', 'sag', `${Math.round(c.w * 1000)} × ${Math.round(c.h * 1000)}`)));
-    k.append(et('details', '', et('summary', '', `Cam listesi (${cam.reduce((t, c) => t + c.adet, 0)} adet)`),
+    for (const c of cam) b.append(et('tr', '', et('td', '', `${c.yer} · ${c.tur}`), et('td', 'sag', `${c.adet} ad`), et('td', 'sag', `${Math.round(c.w * 1000)} × ${Math.round(c.h * 1000)}`), et('td', 'sag', `${kgYazi(camKg(c))}/ad`)));
+    k.append(et('details', '', et('summary', '', `Cam listesi (${cam.reduce((t, c) => t + c.adet, 0)} adet · ≈ ${Math.round(cam.reduce((t, c) => t + camKg(c) * c.adet, 0)).toLocaleString('tr-TR')} kg)`),
       et('p', 'not', 'Açıklık ÷ kanat ölçüsüdür; siparişten önce sistemin cam düşümünü uygulayın.'), et('table', '', b)));
   }
   const ind = dugme('⬇ Sipariş listesi (Excel/CSV)', false, siparisCsv); k.append(ind);
@@ -2058,7 +2071,7 @@ const ISLER = {
   maskeAkilli: () => { foto.firca.akilli = !foto.firca.akilli; fircaDugme(); }, maskeGeri: () => { foto.firca.geriAl(); fircaDugme(); },
   video: () => { $('#vSure').textContent = videoSuresi(); $('#dVideo').showModal(); },
   videoDikey: () => videoCek(true), videoYatay: () => videoCek(false), kayitIptal: () => { iptal = true; },
-  pdf, ekle: () => ekle(), teklif: () => teklifAc(), indir, paylas, ar: arAc, gercekci: renderPenceresi, galeri: galeriZip, anlat: anlatAc, kolay: kolayAc,
+  pdf, dxf, ekle: () => ekle(), teklif: () => teklifAc(), indir, paylas, ar: arAc, gercekci: renderPenceresi, galeri: galeriZip, anlat: anlatAc, kolay: kolayAc,
 };
 // basılan düğme yaylanarak yerine oturur (panel yeniden çizilse de son tıklanan seçili düğme)
 let sonTik = null;

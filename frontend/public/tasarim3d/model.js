@@ -8,6 +8,7 @@ import { camKenar } from './profil.js';
 import { bioflexYapi, bioflexDikme, agModul } from './sistem-bioflex.js';
 import { dolguGiyotin } from './sistem-giyotin.js';
 import { dolguSurme, dolguSabit } from './sistem-surme.js';
+import { agirlikYazi } from './agirlik.js';
 import { RAL_POPULER, CAMLAR, DOKULAR, ZIP_RENK, ZIP_SERI } from './renkler.js';
 
 export const DOLGULAR = {
@@ -902,7 +903,7 @@ export function hesapla(s, bilgi) {
     satir.push(['Yerleşim', `${mods.length} modül · dış ölçü ${m(k.W)} × ${m(k.D)} · toplam ${f2(alan)} m²`]);
     mods.forEach((md) => satir.push([`Modül ${md.i + 1}`, `${m(md.en)} × ${m(md.derinlik)}${md.pah ? ` · açılı köşe ${m(md.pah.a)} × ${m(md.pah.b)}` : ''} · ${yuk(md)}`]));
   }
-  const rk = (c) => (c?.ad || '').toLowerCase();
+  const rk = (c) => (c?.ad || '').toLocaleLowerCase('tr');
   satir.push(['Taşıyıcı', `${mods.every((md) => md.ortu === 'lamel') ? 'Alüminyum · dikme 16 × 16 cm, kiriş 5,9 × 22,7 cm' : 'Alüminyum / çelik takviyeli'} · ${s.renkAd} · ${rk(DOKULAR[s.doku])} boya`]);
   let camM2 = 0, catiAlan = 0, egim = 0;
   mods.forEach((md, j) => {
@@ -919,7 +920,8 @@ export function hesapla(s, bilgi) {
   if (tz.length) satir.push(['Tavan zip perde', `${tz.length} adet · ${f2(tz.reduce((t, md) => t + md.en * md.derinlik, 0))} m² · motorlu`]);
   if (zipli || tz.length) { const z = ZIP_RENK[s.zipRenk]; satir.push(['Zip kumaş', z.marka ? `${z.marka} ${ZIP_SERI[z.seri]} · ${z.ad}` : z.ad]); }
   if (s.isik !== 'yok') { const ib = bilgi?.isik; satir.push(['Aydınlatma', `${ISIKLAR[s.isik]} · ${ISIK_RENK[s.isikRenk].ad.toLowerCase()}${ib?.metre ? ` · şerit ≈ ${f2(ib.metre)} m` : ''}${ib?.spot ? ` · ${ib.spot} spot` : ''} · dimmerli`]); }
-  if (camM2 > 0) satir.push(['Cam', `${s.cam} · ${CAMLAR[s.camTip].ad.toLowerCase()} · toplam ≈ ${f2(camM2)} m²`]);
+  if (camM2 > 0) satir.push(['Cam', `${s.cam} · ${CAMLAR[s.camTip].ad.toLocaleLowerCase('tr')} · toplam ≈ ${f2(camM2)} m²`]);
+  if (bilgi) satir.push(['Ağırlık', agirlikYazi(s, bilgi)]);
   const olc = cok ? `${mods.length} modül, ${f2(alan)} m²` : `${f2(s.en)} × ${f2(s.derinlik)} m`;
   const aciklama = `${olc} · ${[...new Set(mods.map((md) => ORTULER[md.ortu]))].join(' + ')} · ${s.renkAd}`;
   return { satir, aciklama, alan, catiAlan, camM2, egim };

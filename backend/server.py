@@ -4207,7 +4207,7 @@ async def albert_genau_export_excel(payload: AlbertGenauCalculateRequest, user=D
     r += 1
     ws.cell(row=r, column=1, value="Malzeme Kalemleri").font = Font(bold=True, size=12)
     r += 1
-    headers = ["Kalem", "SKU", "Birim Fiyat", "Miktar", "Toplam"]
+    headers = ["Kalem", "SKU", "Birim Fiyat", "Miktar", "Toplam", "Agirlik (kg)"]
     for i, h in enumerate(headers, start=1):
         c = ws.cell(row=r, column=i, value=h)
         c.font = header_font
@@ -4221,6 +4221,7 @@ async def albert_genau_export_excel(payload: AlbertGenauCalculateRequest, user=D
         ws.cell(row=r, column=3, value=k["birimFiyat"]).border = border
         ws.cell(row=r, column=4, value=k["miktar"]).border = border
         ws.cell(row=r, column=5, value=k["toplam"]).border = border
+        ws.cell(row=r, column=6, value=k.get("agirlikKg")).border = border
         r += 1
     kalem_end = r - 1
 
@@ -4237,6 +4238,7 @@ async def albert_genau_export_excel(payload: AlbertGenauCalculateRequest, user=D
         ("Montaj Bedeli", result["montajBedeli"]),
         ("Imalat ve Diger Giderler", result.get("imalatBedeli", 0)),
         (f"SATIS FIYATI ({odeme_label})", result["satisFiyati"]),
+        ("Toplam Agirlik (kg, yaklasik)", result.get("toplamAgirlikKg")),
     ]
     for label, val in summary_rows:
         ws.cell(row=r, column=1, value=label).font = bold
@@ -4247,7 +4249,7 @@ async def albert_genau_export_excel(payload: AlbertGenauCalculateRequest, user=D
                 ws.cell(row=r, column=col).fill = PatternFill(start_color="FDE68A", end_color="FDE68A", fill_type="solid")
         r += 1
 
-    for col, width in zip("ABCDE", [34, 16, 14, 10, 14]):
+    for col, width in zip("ABCDEF", [34, 16, 14, 10, 14, 13]):
         ws.column_dimensions[col].width = width
 
     buf = BytesIO()

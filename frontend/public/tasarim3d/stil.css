@@ -51,7 +51,7 @@ button:disabled{opacity:.42;cursor:default}button:disabled:active{transform:none
 input:not([type=range]){font:inherit;font-size:16px;color:var(--metin);background:transparent;border:0;border-bottom:1px solid var(--cizgi2);border-radius:0;min-height:44px;padding:0 2px;width:100%;min-width:0}
 input:not([type=range]):focus{border-color:var(--ana);outline:none}
 input[type=range]{accent-color:var(--ana);height:30px;width:100%}
-.ikili{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ikili button{min-height:46px}
+.ikili{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.ikili button{min-height:46px}
 .sira{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.sira::-webkit-scrollbar{display:none}
 .kucuk{font-size:13px;color:var(--soluk);margin:0}
 .ince{background:none;border:0;color:var(--ana);justify-self:start;padding:0 2px;min-height:36px}.ince:hover{background:none;text-decoration:underline}
@@ -66,7 +66,7 @@ input[type=range]{accent-color:var(--ana);height:30px;width:100%}
 
 /* ---------- panel ---------- */
 #dock{background:var(--bg);padding:12px 16px calc(12px + env(safe-area-inset-bottom));max-height:42dvh;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--cizgi)}
-#fotoPanel,#fotoBos,#teklifPanel{display:grid;gap:12px}
+#fotoPanel,#fotoBos,#teklifPanel{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 #fotoBos h2{font-size:18px;letter-spacing:-.01em}#fotoBos p{margin:0;max-width:46ch;color:var(--metin2)}
 #fotoPanel p{margin:0;font-size:13.5px;color:var(--metin2);min-height:20px;line-height:1.45}
 .alt{position:sticky;bottom:calc(-12px - env(safe-area-inset-bottom));z-index:2;display:grid;grid-template-columns:auto 1fr;gap:8px;background:rgba(16,9,4,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-top:1px solid var(--cizgi);margin:4px -16px calc(-12px - env(safe-area-inset-bottom));padding:10px 16px calc(12px + env(safe-area-inset-bottom))}.alt.tek{grid-template-columns:1fr}.alt button{min-height:46px}

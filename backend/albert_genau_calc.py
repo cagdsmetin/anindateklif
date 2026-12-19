@@ -26,7 +26,7 @@ bloklari ayni formul deseniyle port edilmis ama henuz ayrica dogrulanmamistir.
 import json
 import math
 import os
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 _DATA_PATH = os.path.join(os.path.dirname(__file__), 'data', 'albert_genau_price_data.json')
 
@@ -737,6 +737,9 @@ def calculate(
     # marjı yüzdesine sokulmadan doğrudan satış fiyatına eklenir.
     satis_fiyati = maliyet_indirimli + kar_tutari + montaj_bedeli + imalat_bedeli
 
+    kalemler = [k.dict() for k in (profil + aksesuar + opsiyonel_kalemler)]
+    agirlik = _agirlik_ekle(kalemler, pb.price_list)
+
     return {
         'kind': 'geometric',
         'tip': tip,
@@ -770,8 +773,39 @@ def calculate(
         'karMarjiPct': kar_marji_pct,
         'karTutari': round(kar_tutari, 2),
         'satisFiyati': round(satis_fiyati, 2),
-        'kalemler': [k.dict() for k in (profil + aksesuar + opsiyonel_kalemler)],
+        'kalemler': kalemler,
+        **agirlik,
     }
+
+
+def birim_agirlik_kg(sku: str, price_list: Optional[Dict[str, Any]] = None) -> Optional[float]:
+    """SIPARIS FORMU'ndaki agirlik sutunu GRAM cinsindendir (metre / takim
+    basina). Firma listesinde yoksa varsayilan listeye bakilir; orada da
+    yoksa None doner (uydurma agirlik yazilmaz)."""
+    for liste in (price_list or {}, _DEFAULT_DATA['price_list']):
+        try:
+            w = float((liste.get(sku) or {}).get('weight') or 0)
+        except (TypeError, ValueError):
+            w = 0.0
+        if w > 0:
+            return w / 1000.0
+    return None
+
+
+def _agirlik_ekle(kalemler: List[Dict[str, Any]], price_list: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Kalemlere agirlikKg yazar; toplam + agirligi listede olmayan kalem sayisi."""
+    toplam, eksik = 0.0, 0
+    for k in kalemler:
+        if not k['miktar']:
+            k['agirlikKg'] = 0.0
+            continue
+        w = birim_agirlik_kg(k['sku'], price_list)
+        k['agirlikKg'] = None if w is None else round(w * k['miktar'], 2)
+        if w is None:
+            eksik += 1
+        else:
+            toplam += w * k['miktar']
+    return {'toplamAgirlikKg': round(toplam, 1), 'agirligiOlmayanKalem': eksik}
 
 
 # ============ PARCA LISTESI SISTEMLERI (AIRFLEX ve benzerleri) ============

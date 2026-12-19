@@ -796,21 +796,84 @@ async function renderAc() {
 function kucult(c, en, q) { const o = Math.min(1, en / Math.max(c.width, c.height)), k = kopyaTuval(Math.round(c.width * o), Math.round(c.height * o)); k.getContext('2d').drawImage(c, 0, 0, k.width, k.height); return k.toDataURL('image/jpeg', q); }
 
 // ---------- video ----------
+// Senaryo tasarımdan kurulur: açılış → kamera turu → her ürünün çalışması tek tek → (varsa) gece + LED → iç görünüm
+// → (varsa) fotoğrafta önce/sonra → kapanış. Destekleyen cihazda kare kare çizilip WebCodecs ile MP4'e yazılır:
+// telefon yavaş olsa da video akıcı çıkar. Desteklemeyende eski yöntem (MediaRecorder, gerçek zamanlı) kullanılır.
 let iptal = false;
-const TUR = 16, EK = 4;
+const FPS = 30;
+const URUN_YAZI = {
+  tavan: () => spec.ortu === 'lamel' ? ['Bioklimatik lameller', 'Lameller dönerek açılır, güneşi ve havayı ayarlar'] : spec.ortu === 'camSurme' ? ['Açılır cam tavan', 'Tavan camları kayarak açılır'] : ['Tavan', 'Tavan açılır ve kapanır'],
+  tavanZip: () => ['Tavan zip perdesi', 'Tavanın altında perde açılır, gölge verir'],
+  giyotin: () => ['Giyotin cam', 'Cam paneller dikey olarak açılıp kapanır'],
+  surme: () => ['Sürme cam', 'Kanatlar raylar üzerinde yana kayar'],
+  katlanir: () => ['Katlanır cam', 'Kanatlar katlanarak bir yana toplanır'],
+  zip: () => ['Zip perde', 'Perde yanlardan kilitli olarak iner ve toplanır'],
+};
+const URUN_SIRA = ['tavan', 'tavanZip', 'giyotin', 'surme', 'katlanir', 'zip'];
+function videoSenaryo() {
+  const L = [], ekle = (ad, sure, ek = {}) => L.push({ ad, sure, ...ek });
+  ekle('acilis', 3);
+  ekle('tur', 8);
+  for (const k of URUN_SIRA) if (model.anim[k]?.length) ekle('urun', 4.6, { k });
+  if (spec.isik !== 'yok') ekle('gece', 5);
+  ekle('ic', 3.6);
+  if (gecerli()?.sonra) ekle('foto', 4);
+  ekle('kapanis', 3);
+  let t = 0; for (const x of L) { x.bas = t; t += x.sure; }
+  return { L, top: t };
+}
+const videoSuresi = () => Math.round(videoSenaryo().top);
+const yum = (a, b, t) => yumusak(Math.min(1, Math.max(0, (t - a) / (b - a))));
+// kamera: model çevresinde a açısında; bina ya da duvar arkadaysa arka yarıda drone gibi çatının üstünden geçer
+function turBakis(a, oran, yukari = 0) {
+  const b = bakis('3d', oran), v = b.poz.clone().sub(b.hedef);
+  let r = v.length(), egim = Math.asin(v.y / r);
+  const h = new THREE.Vector3(v.x, 0, v.z).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), a);
+  const engel = spec.montaj === 'duvar' || (spec.binalar?.length || 0) > 0;
+  const arka = engel ? yumusak(Math.min(1, Math.max(0, (h.z + 0.15) / 0.75))) : 0; // +z = arka (duvar / bina tarafı)
+  const kp = kapsam(spec), yuk = Math.max(kp.H, ...(spec.binalar || []).map((x) => x.h || 0));
+  // arka tarafta neredeyse tepeden bakar: bina ya da duvar yapıyı örtmez
+  egim += (1.42 - egim) * arka; egim += (1.0 - egim) * yukari * (1 - arka);
+  r = Math.max(r * (1 + 0.15 * arka), (yuk + 3) * arka);
+  b.poz.copy(b.hedef).add(h.multiplyScalar(Math.cos(egim) * r)).add(new THREE.Vector3(0, Math.sin(egim) * r, 0));
+  return b;
+}
 async function videoCek(dikey) {
-  const tip = ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => window.MediaRecorder?.isTypeSupported(t));
-  if (!tip || !HTMLCanvasElement.prototype.captureStream) { bildir('Bu cihaz video kaydını desteklemiyor'); return; }
-  $('#dVideo').close(); $('#dKayit').showModal(); iptal = false;
   const w = dikey ? 720 : 1280, h = dikey ? 1280 : 720, c = kopyaTuval(w, h), x = c.getContext('2d');
-  const top = TUR + (gecerli()?.sonra ? EK : 0);
+  const { L, top } = videoSenaryo();
+  const kodlar = ['avc1.42001f', 'avc1.4d0028', 'avc1.640028'];
+  let kod = null;
+  if (window.VideoEncoder && window.VideoFrame) for (const k of kodlar) { try { if ((await VideoEncoder.isConfigSupported({ codec: k, width: w, height: h, bitrate: 6e6, framerate: FPS })).supported) { kod = k; break; } } catch {} }
+  const tip = ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => window.MediaRecorder?.isTypeSupported(t));
+  if (!kod && (!tip || !HTMLCanvasElement.prototype.captureStream)) { bildir('Bu cihaz video kaydını desteklemiyor'); return; }
+  $('#dVideo').close(); $('#dKayit').showModal(); iptal = false;
+  const isik0 = isikAcik, t0 = orb.target.clone(), ac0 = { ...acik };
   const blob = await durumlu(async () => {
-    kayitta = true;
-    const t0 = orb.target.clone();
+    kayitta = true; orb.autoRotate = false;
     R.setPixelRatio(1); R.setSize(w, h, false); kam.aspect = w / h;
     try {
-      kare(0); // ilk kare boş kalmasın
-      const akis = c.captureStream(30), rec = new MediaRecorder(akis, { mimeType: tip, videoBitsPerSecond: 4e6 }), par = [];
+      kare(0);
+      if (kod) { // kare kare: her kare tam çizilir, süre gerçek zamandan bağımsız
+        const { Muxer, ArrayBufferTarget } = await import('./vendor/mp4-muxer.mjs');
+        const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: w, height: h, frameRate: FPS }, fastStart: 'in-memory' });
+        let hata = null;
+        const enc = new VideoEncoder({ output: (ch, meta) => muxer.addVideoChunk(ch, meta), error: (e) => { hata = e; } });
+        enc.configure({ codec: kod, width: w, height: h, bitrate: 6e6, framerate: FPS, avc: { format: 'avc' } });
+        const n = Math.round(top * FPS);
+        for (let i = 0; i < n && !iptal && !hata; i++) {
+          kare(i / FPS);
+          const f = new VideoFrame(c, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
+          enc.encode(f, { keyFrame: i % (FPS * 2) === 0 }); f.close();
+          if (i % 3 === 0) { $('#kayitCubuk').value = i / n; $('#kayitYazi').textContent = `Video hazırlanıyor · %${Math.round((i / n) * 100)}`; await new Promise(requestAnimationFrame); }
+          while (enc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 4));
+        }
+        if (hata) throw hata;
+        if (iptal) { enc.close(); return null; }
+        await enc.flush(); enc.close(); muxer.finalize();
+        return new Blob([muxer.target.buffer], { type: 'video/mp4' });
+      }
+      // yedek: gerçek zamanlı kayıt
+      const akis = c.captureStream(FPS), rec = new MediaRecorder(akis, { mimeType: tip, videoBitsPerSecond: 5e6 }), par = [];
       rec.ondataavailable = (e) => e.data.size && par.push(e.data);
       const bitti = new Promise((r) => (rec.onstop = r));
       rec.start(500);
@@ -818,44 +881,72 @@ async function videoCek(dikey) {
       await new Promise((r) => { const f = () => { const t = (performance.now() - bas) / 1000; if (t >= top || iptal) return r(); kare(t); $('#kayitCubuk').value = t / top; requestAnimationFrame(f); }; f(); });
       rec.stop(); await bitti; akis.getTracks().forEach((t) => t.stop());
       return iptal ? null : new Blob(par, { type: tip.split(';')[0] });
-    } finally { kayitta = false; orb.target.copy(t0); for (const k in acik) model.anim[k].forEach((f) => f(yumusak(acik[k]))); }
-  }).finally(() => { $('#dKayit').close(); boyut(); });
+    } finally {
+      kayitta = false; orb.target.copy(t0); Object.assign(acik, ac0);
+      for (const k in acik) model.anim[k].forEach((f) => f(yumusak(acik[k])));
+      if (isikAcik !== isik0) { isikAcik = isik0; isikUygula(); }
+      model.olcu.visible = olcuAcik; $('#kayitYazi').textContent = 'Video hazırlanıyor';
+    }
+  }).finally(() => { $('#dKayit').close(); boyut(); git(gorunum, true); });
   if (!blob) return;
   const uz = blob.type.includes('mp4') ? 'mp4' : 'webm';
   sonucGoster(blob, `tasarim.${uz}`, 'Video hazır', `<video src="${URL.createObjectURL(blob)}" controls autoplay muted loop playsinline></video>`);
 
+  function animAyarla(k, v) { for (const a in acik) model.anim[a].forEach((f) => f(a === k ? v : 0)); }
+  function geceAyarla(v) { if (isikAcik !== v) { isikAcik = v; isikUygula(); } }
   function kare(t) {
-    if (t >= TUR) { sonKare(t - TUR); return; }
-    const ara = (a, b) => yumusak(Math.min(1, Math.max(0, (t - a) / (b - a))));
-    const ac = ara(4, 6.2) - ara(12, 13.6);
-    for (const k in acik) model.anim[k].forEach((f) => f(ac));
-    const b = bakis('3d', w / h), iç = bakis('ic', w / h);
-    const serbest = spec.montaj !== 'duvar';
-    const aci = serbest ? -0.5 + (t / TUR) * Math.PI * 2 : Math.sin((t / TUR) * Math.PI * 2) * 0.7 - 0.25;
-    b.poz.sub(b.hedef).applyAxisAngle(new THREE.Vector3(0, 1, 0), aci).add(b.hedef);
-    const icte = t > 8.4 && t < 12;
-    if (icte) { const d = (t - 10.2) * 0.28; iç.hedef.sub(iç.poz).applyAxisAngle(new THREE.Vector3(0, 1, 0), d).add(iç.poz); uygula(iç); } else uygula(b);
-    model.olcu.visible = t < 4 || t > 13.6;
+    const sc = L.find((s) => t < s.bas + s.sure) || L[L.length - 1], u = t - sc.bas, oran = w / h;
+    if (sc.ad === 'foto') { sonKare(u); return; }
+    if (sc.ad === 'kapanis') { kapanis(u, sc.sure); return; }
+    geceAyarla(sc.ad === 'gece');
+    model.olcu.visible = sc.ad === 'acilis';
+    let alt1 = '', alt2 = '';
+    if (sc.ad === 'acilis') { animAyarla(null, 0); uygula(turBakis(-0.55 + u * 0.05, oran)); alt1 = `${baslikYazi()} ${olcuYazi()}`; alt2 = `${ORTULER[spec.ortu]} · ${spec.renkAd}`; }
+    else if (sc.ad === 'tur') { animAyarla(null, 0); uygula(turBakis(-0.4 + (u / sc.sure) * Math.PI * 2, oran)); alt1 = spec.montaj === 'duvar' || spec.binalar?.length ? 'Her yönden' : '360° tur'; }
+    else if (sc.ad === 'urun') {
+      const v = yum(0.5, 2.0, u) - yum(3.0, 4.3, u); animAyarla(sc.k, v);
+      const yuk = sc.k === 'tavan' || sc.k === 'tavanZip' ? 0.35 : 0;
+      uygula(turBakis(-0.5 + u * 0.06, oran, yuk)); [alt1, alt2] = URUN_YAZI[sc.k]();
+    } else if (sc.ad === 'gece') {
+      const k0 = URUN_SIRA.find((k) => model.anim[k]?.length && k !== 'zip'); animAyarla(k0 || null, k0 ? 0.6 : 0);
+      uygula(turBakis(0.35 - u * 0.12, oran)); alt1 = 'Gece · LED aydınlatma'; alt2 = ISIKLAR[spec.isik];
+    } else if (sc.ad === 'ic') {
+      animAyarla(URUN_SIRA.find((k) => model.anim[k]?.length && k !== 'zip') || null, 1);
+      const ic = bakis('ic', oran), d = (u - sc.sure / 2) * 0.22; ic.hedef.sub(ic.poz).applyAxisAngle(new THREE.Vector3(0, 1, 0), d).add(ic.poz); uygula(ic); alt1 = 'İçeriden görünüm';
+    }
     hat.hizli();
     x.globalAlpha = 1; x.drawImage(tuval, 0, 0, w, h);
-    // görünüm geçişlerinde kısa karartma
-    const k = Math.max(0, 1 - Math.min(Math.abs(t - 8.4), Math.abs(t - 12)) / 0.3);
-    if (k) { x.fillStyle = `rgba(23,32,36,${k})`; x.fillRect(0, 0, w, h); }
-    yazi(icte ? 'İçeriden görünüm' : `${baslikYazi()} ${olcuYazi()}`, icte ? '' : `${ORTULER[spec.ortu]} · ${spec.renkAd}`);
+    // sahne geçişlerinde kısa karartma
+    const kenar = Math.min(u, sc.sure - u), k = sc.bas > 0 && u < 0.3 ? 1 - u / 0.3 : sc.bas + sc.sure < top && sc.sure - u < 0.3 ? 1 - kenar / 0.3 : 0;
+    if (k > 0) { x.fillStyle = `rgba(16,9,4,${Math.min(1, k)})`; x.fillRect(0, 0, w, h); }
+    if (alt1) yazi(alt1, alt2, Math.min(1, u / 0.5, (sc.sure - u) / 0.4));
   }
   function sonKare(t) { // önce fotoğraf, sonra render
     const ciz = (g, a) => { const o = Math.min(w / g.width, h / g.height) * (1 + t * 0.008); x.globalAlpha = a; x.drawImage(g, (w - g.width * o) / 2, (h - g.height * o) / 2, g.width * o, g.height * o); x.globalAlpha = 1; };
-    x.fillStyle = '#172024'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#100904'; x.fillRect(0, 0, w, h);
     ciz(sonRender.once, 1); ciz(sonRender.sonra, Math.min(1, Math.max(0, (t - 1) / 0.9)));
     yazi(t < 1.4 ? 'Bugün' : 'Tasarım yerinde', '');
   }
-  function yazi(a, alt) {
+  function kapanis(u, sure) {
+    x.fillStyle = '#100904'; x.fillRect(0, 0, w, h);
+    const a = Math.min(1, u / 0.6, (sure - u + 0.6) / 0.6), f = (n, p) => `${p} ${n}px -apple-system,"Segoe UI",Roboto,sans-serif`;
+    x.globalAlpha = a; x.fillStyle = '#ffedd7'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = f(dikey ? 52 : 56, 700); x.fillText(firma || baslikYazi(), w / 2, h / 2 - 40, w - 80);
+    x.font = f(26, 400); x.fillStyle = '#e6d3bc'; x.fillText(`${baslikYazi()} · ${olcuYazi()}`, w / 2, h / 2 + 22, w - 80);
+    x.font = f(22, 500); x.fillStyle = '#a8957f'; x.fillText('Teklifiniz için bizimle iletişime geçin', w / 2, h / 2 + 70, w - 80);
+    x.textAlign = 'start'; x.globalAlpha = 1;
+  }
+  function yazi(a, alt, gor = 1) {
     const m = 36, f = (n, p) => `${p} ${n}px -apple-system,"Segoe UI",Roboto,sans-serif`;
-    if (firma) { x.font = f(24, 700); const g = x.measureText(firma).width; x.fillStyle = 'rgba(23,32,36,.86)'; x.beginPath(); x.roundRect(m, m, g + 36, 50, 10); x.fill(); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(firma, m + 18, m + 26); }
+    x.textBaseline = 'middle';
+    if (firma) { x.font = f(24, 700); const g = x.measureText(firma).width; x.fillStyle = 'rgba(16,9,4,.86)'; x.beginPath(); x.roundRect(m, m, g + 36, 50, 10); x.fill(); x.fillStyle = '#ffedd7'; x.fillText(firma, m + 18, m + 26); }
+    if (gor <= 0) return;
+    x.globalAlpha = Math.max(0, gor);
     x.font = f(32, 700); let g = x.measureText(a).width; x.font = f(21, 400); g = Math.max(g, x.measureText(alt).width);
-    const y = alt ? 98 : 62; x.fillStyle = 'rgba(23,32,36,.86)'; x.beginPath(); x.roundRect(m, h - m - y, Math.min(g + 40, w - 2 * m), y, 12); x.fill();
-    x.fillStyle = '#fff'; x.font = f(32, 700); x.fillText(a, m + 20, h - m - y + 32, w - 2 * m - 40);
-    if (alt) { x.fillStyle = '#b5c6ca'; x.font = f(21, 400); x.fillText(alt, m + 20, h - m - 30, w - 2 * m - 40); }
+    const y = alt ? 98 : 62; x.fillStyle = 'rgba(16,9,4,.86)'; x.beginPath(); x.roundRect(m, h - m - y, Math.min(g + 40, w - 2 * m), y, 12); x.fill();
+    x.fillStyle = '#ffedd7'; x.font = f(32, 700); x.fillText(a, m + 20, h - m - y + 32, w - 2 * m - 40);
+    if (alt) { x.fillStyle = '#c9b49b'; x.font = f(21, 400); x.fillText(alt, m + 20, h - m - 30, w - 2 * m - 40); }
+    x.globalAlpha = 1;
   }
 }
 
@@ -910,7 +1001,7 @@ const ISLER = {
   fotoYer: () => fotoArac('yer'), yer90: () => { yerDondur(Math.PI / 2); yerGuncelle(); }, fotoKose: () => fotoArac('kose'), fotoMaske: () => fotoArac('maske'), fotoIsik: () => fotoArac('isik'),
   maskeBoya: () => { foto.firca.sil = false; fircaDugme(); ipucuYaz(); }, maskeSil: () => { foto.firca.sil = true; fircaDugme(); ipucuYaz(); },
   maskeAkilli: () => { foto.firca.akilli = !foto.firca.akilli; fircaDugme(); }, maskeGeri: () => { foto.firca.geriAl(); fircaDugme(); },
-  video: () => { $('#vSure').textContent = TUR + (gecerli()?.sonra ? EK : 0); $('#dVideo').showModal(); },
+  video: () => { $('#vSure').textContent = videoSuresi(); $('#dVideo').showModal(); },
   videoDikey: () => videoCek(true), videoYatay: () => videoCek(false), kayitIptal: () => { iptal = true; },
   pdf, ekle, indir, paylas,
 };

@@ -167,3 +167,24 @@ dialog header button{background:none;border:0;width:40px;padding:0;margin-right:
   #cubuk{left:16px;right:16px;bottom:16px}
 }
 @media(prefers-reduced-motion:reduce){button:active{transform:none}button{transition:none}}
+
+/* ---------- hızlı ölçü, konum, çoğalt ---------- */
+.hizliSira{display:grid;grid-template-columns:1fr auto;gap:8px}
+.hizliSira input{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:.01em;min-height:46px}
+.hizliSira button{min-height:46px;padding:0 18px;font-weight:600;background:var(--ana);border-color:var(--ana);color:#fff}
+.hizli{padding:12px;border:1px solid var(--anaC);border-radius:var(--r);background:var(--anaY)}
+.hata{color:var(--sil)!important}
+.oklar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.oklar button{min-height:52px;font-size:16px;font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none}
+.oklar button:active{background:var(--anaY);border-color:var(--ana)}
+.sar.adet button{min-width:56px}
+.sayac.tek{grid-template-columns:1fr}.sayac.tek .birim{right:14px}
+#tus{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid var(--cizgi2);box-shadow:0 -10px 30px #0f172a2e;padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:grid;gap:10px}
+#tus .ekran{display:grid;gap:2px;padding:10px 12px;border:2px solid var(--ana);border-radius:var(--r);background:var(--anaY)}
+#tus .ekran b{font-size:26px;font-variant-numeric:tabular-nums;min-height:32px;overflow-wrap:anywhere}
+#tus .ekran span{font-size:13px;color:var(--metin2)}
+#tus .tuslar{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#tus .tuslar button{min-height:52px;font-size:22px;font-weight:600;background:var(--yuzey);touch-action:manipulation}
+#tus .tuslar button.yazi{font-size:15px}
+#tus .tuslar button.ana{background:var(--ana);border-color:var(--ana);color:#fff;font-size:17px}
+@media (min-width:900px){#tus{left:auto;right:16px;bottom:16px;width:380px;border-radius:14px;border:1px solid var(--cizgi2)}}

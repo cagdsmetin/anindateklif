@@ -84,28 +84,41 @@ export function normalize(s) {
   if (!CAMLAR[s.tavanCam]) s.tavanCam = 'seffaf';
   if (!DOKULAR[s.doku]) s.doku = 'ince';
   if (!ZIP_RENK[s.zipRenk]) s.zipRenk = 'antrasit';
+  const L = [];
   s.ekler = (Array.isArray(s.ekler) ? s.ekler : []).slice(0, 11).map((e, j) => {
     e = modulNorm({ ...e }, s.ortu);
     if (!['sol', 'sag', 'arka', 'on'].includes(e.bag)) e.bag = 'sol';
     e.ana = Math.min(j, Math.max(0, Math.round(+e.ana || 0)));
     if (e.hiza !== 'son') e.hiza = 'bas';
+    // kay: hizalanan uçtan içeri doğru kayma (m). Modül ana kenara en az 30 cm temas etsin.
+    const p = e.ana === 0 ? s : L[e.ana - 1], yan = e.bag === 'sol' || e.bag === 'sag';
+    const pl = yan ? p.derinlik : p.en, el = yan ? e.derinlik : e.en;
+    e.kay = Math.round(sayi(e.kay, -(el - TEMAS), pl - TEMAS, 0) * 1000) / 1000;
+    L.push(e);
     return e;
   });
   return s;
 }
+const TEMAS = 0.3;
+/** Kayma sınırları (kay cinsinden) — arayüz bunları gösterir. */
+export function kayAraligi(s, j) {
+  const e = s.ekler[j], p = e.ana === 0 ? s : s.ekler[e.ana - 1], yan = e.bag === 'sol' || e.bag === 'sag';
+  return [-((yan ? e.derinlik : e.en) - TEMAS), (yan ? p.derinlik : p.en) - TEMAS];
+}
 
-/** Modüllerin dünyadaki yerleri. bag: ana modülün hangi kenarına; hiza: bas = küçük koordinat ucu, son = büyük. */
+/** Modüllerin dünyadaki yerleri. bag: ana modülün hangi kenarına; hiza: bas = küçük koordinat ucu, son = büyük;
+ *  kay: o uçtan içeri doğru kayma (m). */
 export function moduller(s) {
   const L = [{ i: 0, x: 0, z: 0, en: s.en, derinlik: s.derinlik, h1: s.h1, h2: s.h2, cati: s.cati, cephe: s.cephe }];
   for (const e of s.ekler || []) {
     const p = L[Math.min(e.ana, L.length - 1)];
-    let x, z;
+    let x, z; const k = e.kay || 0;
     if (e.bag === 'sol' || e.bag === 'sag') {
       x = e.bag === 'sol' ? p.x + p.en : p.x - e.en;
-      z = e.hiza === 'son' ? p.z + p.derinlik - e.derinlik : p.z;
+      z = e.hiza === 'son' ? p.z + p.derinlik - e.derinlik - k : p.z + k;
     } else {
       z = e.bag === 'arka' ? p.z + p.derinlik : p.z - e.derinlik;
-      x = e.hiza === 'son' ? p.x + p.en - e.en : p.x;
+      x = e.hiza === 'son' ? p.x + p.en - e.en - k : p.x + k;
     }
     L.push({ i: L.length, x, z, en: e.en, derinlik: e.derinlik, h1: e.h1, h2: e.h2, cati: e.cati, cephe: e.cephe });
   }

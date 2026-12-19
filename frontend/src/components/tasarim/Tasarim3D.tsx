@@ -6,14 +6,16 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import type { Tasarim3dModeli } from '@/src/lib/tasarim3d';
-import { api } from '@/src/lib/api';
+import { api, type AlbertGenauCalculateInputT } from '@/src/lib/api';
+import { useApp } from '@/src/state/AppContext';
 
 // 3B yapılandırıcı statik bir sayfadır (public/tasarim3d). Web'de aynı
 // kökten iframe, telefonda WebView ile açılır; iki yönde de mesajla konuşur.
 // Yeni bir native bağımlılık gerekmediği için OTA ile yayınlanabilir.
 const NATIVE_URL = 'https://www.anindateklif.co/tasarim3d/index.html';
 
-export type Tasarim3dSonuc = { cizim: Tasarim3dModeli; kalem: { urunAdi: string; aciklama: string } };
+// birimFiyat/maliyet/montaj: Albert Genau hesabından gelen TL değerler (hesap yapılmadıysa yok).
+export type Tasarim3dSonuc = { cizim: Tasarim3dModeli; kalem: { urunAdi: string; aciklama: string; birimFiyat?: number; maliyet?: number; montaj?: number } };
 
 type Mesaj =
   | { type: 'hazir' }
@@ -23,6 +25,7 @@ type Mesaj =
   | { type: 'sablonlar' }
   | { type: 'sablonKaydet'; ad: string; spec: Record<string, unknown>; gorsel?: string | null }
   | { type: 'sablonSil'; id: string }
+  | { type: 'fiyat'; istekler: Partial<AlbertGenauCalculateInputT>[] }
   | { type: 'paylas'; veri: { spec: Record<string, unknown>; baslik?: string; firma?: string; logo?: string | null; gorsel?: string | null; musteri?: string } }
   | ({ type: 'ekle' } & Tasarim3dSonuc);
 
@@ -38,10 +41,15 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
   onEkle: (s: Tasarim3dSonuc) => void;
   onHata: (mesaj: string) => void;
 }) {
+  const { activeCompany } = useApp();
+  // Fiyat: Albert Genau modülü açık firmada 3B ölçüleri AG hesabına gider; profil/aksesuar listesi AG'nin kendisidir.
+  const agAcik = !!activeCompany?.albertGenauEnabled;
+  const firmaRef = useRef<string | undefined>(undefined);
+  firmaRef.current = activeCompany?.id;
   const webRef = useRef<WebView>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   // ozellik: sayfa, bu uygulama sürümünün desteklediği işleri buradan öğrenir (eski sürümde düğme gizlenir)
-  const basla = { spec: spec ?? null, render: render ?? null, acilar: acilar ?? [], firma: firma || '', logo: logo || '', musteri: musteri || '', ozellik: ['paylas', 'acilar', 'sablon'] };
+  const basla = { spec: spec ?? null, render: render ?? null, acilar: acilar ?? [], firma: firma || '', logo: logo || '', musteri: musteri || '', ozellik: ['paylas', 'acilar', 'sablon', ...(agAcik ? ['fiyat'] : [])] };
   const baslaRef = useRef(basla);
   baslaRef.current = basla;
 
@@ -84,6 +92,25 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
           const r = await api.tasarim3dSablonlar();
           geri('tasarimSablonlar', { liste: r.sablonlar, kaydedildi: m.type === 'sablonKaydet' });
         } catch (e: any) { geri('tasarimSablonlar', { hata: e?.message || 'Şablonlar alınamadı' }); }
+      } else if (m.type === 'fiyat') {
+        const sayi = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+        const sonuc = [];
+        for (const g of (m.istekler || []).slice(0, 12)) {
+          const istek: AlbertGenauCalculateInputT = {
+            companyId: firmaRef.current, tip: String(g.tip || ''), genislikMm: sayi(g.genislikMm) || 0, derinlikMm: sayi(g.derinlikMm) || 0,
+            yukseklikMm: sayi(g.yukseklikMm) ?? null, finish: typeof g.finish === 'string' ? g.finish : null,
+            ledOption: g.ledOption === 'warm' || g.ledOption === 'warm_rgb' ? g.ledOption : null, ledMidSupport: !!g.ledMidSupport,
+            somfy: !!g.somfy, kopuk: !!g.kopuk, alisIskontoPct: sayi(g.alisIskontoPct) || 0, montajBedeli: sayi(g.montajBedeli) || 0,
+            imalatBedeli: sayi(g.imalatBedeli) || 0, karMarjiPct: sayi(g.karMarjiPct) || 0, odemeTipi: g.odemeTipi === 'kredi_karti' ? 'kredi_karti' : 'nakit',
+          };
+          try { sonuc.push({ ok: await api.albertGenauCalculate(istek) }); }
+          catch (e: any) {
+            let d: any = null;
+            try { d = JSON.parse(e?.body || '{}')?.detail; } catch {}
+            sonuc.push(d?.code === 'depth_choice_required' ? { derinlik: { alt: d.floorMm, ust: d.ceilMm } } : { hata: typeof d === 'string' ? d : e?.message || 'Hesaplanamadı' });
+          }
+        }
+        geri('tasarimFiyat', { sonuc });
       } else if (m.type === 'dosya') {
         const uri = `${FileSystem.cacheDirectory || ''}${m.ad.replace(/[^A-Za-z0-9._-]/g, '_')}`;
         await FileSystem.writeAsStringAsync(uri, m.b64, { encoding: FileSystem.EncodingType.Base64 });

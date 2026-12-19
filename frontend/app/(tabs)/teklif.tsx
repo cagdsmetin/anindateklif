@@ -1236,7 +1236,7 @@ export default function EditorScreen() {
               onMoveUp={() => moveItem(it.id, 'up')}
               onMoveDown={() => moveItem(it.id, 'down')}
               zip={zipTable ? { table: zipTable, rates: zipRates, kar: zipKar, onKarChange: onZipKarChange, montajTl: zipMontajTl, onMontajChange: onZipMontajChange } : null}
-              tasarim3d={activeCompany?.tasarim3dPaketi ? { firma: activeCompany.sirketAdi, logo: activeCompany.logoBase64, onHata: showToast } : null}
+              tasarim3d={activeCompany?.tasarim3dPaketi ? { firma: activeCompany.sirketAdi, logo: activeCompany.logoBase64, onHata: showToast, tl: (v: number) => (paraBirimi === 'TL' ? v : agCevir(v, 'TRY', paraBirimi)) } : null}
               alisBirim={isManager && it.alisBirimFiyat != null ? it.alisBirimFiyat : null}
             />
             </Reveal>
@@ -1636,7 +1636,7 @@ function ItemCard({
   onMoveDown?: () => void;
   zip?: { table: ZipPerdeTableT; rates: RatesT | null; kar: number; onKarChange: (pct: number) => void; montajTl: number; onMontajChange: (tl: number) => void } | null;
   /** Ücretli 3B Tasarım eki açıksa dolu gelir. */
-  tasarim3d?: { firma: string; logo: string; onHata: (m: string) => void } | null;
+  tasarim3d?: { firma: string; logo: string; onHata: (m: string) => void; tl?: (v: number) => number | null } | null;
   /** Birim alış fiyatı (yalnız yöneticiye verilir) -- satış fiyatının altında alış ve kâr gösterilir. */
   alisBirim?: number | null;
 }) {
@@ -2181,6 +2181,8 @@ function ItemCard({
                   agCizim: cizim,
                   urunAdi: item.urunAdi || kalem.urunAdi,
                   aciklama: !item.aciklama || onceki ? kalem.aciklama : item.aciklama,
+                  // Albert Genau fiyatı hesaplandıysa (TL) teklifin birimine çevrilip yazılır; kur yoksa elle girilir.
+                  ...(kalem.birimFiyat ? (() => { const f = tasarim3d.tl?.(kalem.birimFiyat) ?? null; return f == null ? {} : { birimFiyat: f }; })() : {}),
                 });
                 setTasarimAcik(false);
               }}

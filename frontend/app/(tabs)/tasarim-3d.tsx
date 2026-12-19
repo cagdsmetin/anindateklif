@@ -15,7 +15,7 @@ export default function Tasarim3dScreen() {
   useFocusEffect(useCallback(() => { setOdakta(true); return () => setOdakta(false); }, []));
 
   const onEkle = useCallback(({ cizim, kalem }: Tasarim3dSonuc) => {
-    addPendingAlbertGenauItem({ urunAdi: kalem.urunAdi, aciklama: kalem.aciklama, birimFiyat: 0, agCizim: cizim });
+    addPendingAlbertGenauItem({ urunAdi: kalem.urunAdi, aciklama: kalem.aciklama, birimFiyat: kalem.birimFiyat || 0, agMaliyet: kalem.maliyet, agMontajBedeli: kalem.montaj, agCizim: cizim });
     router.navigate('/(tabs)/teklif' as any);
   }, [addPendingAlbertGenauItem, router]);
 

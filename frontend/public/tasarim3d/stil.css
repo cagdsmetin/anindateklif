@@ -398,3 +398,21 @@ body.izle #adimlar,body.izle #dock{display:none!important}
 .sablonSil{position:absolute;top:4px;right:4px;min-height:0;width:28px;height:28px;padding:0;border-radius:50%;font-size:12px;line-height:1;opacity:.85}
 /* ara konum kaydırıcısı */
 .hiz.konum input{min-width:72px}
+
+/* fiyat ve sipariş (Albert Genau) */
+.fiyat h3 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; opacity: .75; margin: 0 0 8px; }
+.fiyat .not { font-size: 12px; opacity: .7; margin: 4px 0 8px; }
+.fiyat table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+.fiyat td { padding: 4px 2px; border-bottom: 1px solid rgba(255,255,255,.08); vertical-align: top; }
+.fiyat td.sag { text-align: right; white-space: nowrap; }
+.fiyat details { margin: 6px 0; }
+.fiyat summary { cursor: pointer; font-size: 13px; }
+.fiyat > button { width: 100%; margin-top: 8px; }
+.fiyatAyar label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+.fiyatAyar input, .fiyatAyar select { width: 130px; background: rgba(255,255,255,.06); color: inherit; border: 1px solid rgba(255,255,255,.15); border-radius: 8px; padding: 6px 8px; font: inherit; }
+.fiyatKart { border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 10px; margin: 8px 0; display: grid; gap: 4px; }
+.fiyatKart small { opacity: .7; font-size: 12px; }
+.fiyatBas { display: flex; justify-content: space-between; gap: 8px; }
+.fiyatBas span { font-weight: 700; white-space: nowrap; }
+.fiyatToplam { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 2px; font-size: 14px; }
+.fiyatToplam b { font-size: 18px; }

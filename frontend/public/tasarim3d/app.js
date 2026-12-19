@@ -317,7 +317,7 @@ function adimGit(n) {
   $('#cizimPanel').hidden = n !== 1; $('#fotoBos').hidden = n !== 2 || !!foto; $('#fotoPanel').hidden = n !== 2 || !foto; $('#teklifPanel').hidden = n !== 3;
   $('#cubuk').hidden = !!foto; $('#dock').scrollTop = 0;
   if (n === 1) cizimKur();
-  if (n === 3) { onizle(); acilarCiz(); }
+  if (n === 3) { onizle(); acilarCiz(); fiyatCiz(); }
   editor?.goster(planGorunur());
   arayuz();
 }
@@ -1265,9 +1265,139 @@ function ekle() {
   const p = paket();
   gonder({
     type: 'ekle',
-    kalem: { urunAdi: spec.ad || baslikYazi(), aciklama: p.aciklama },
+    kalem: { urunAdi: spec.ad || baslikYazi(), aciklama: p.aciklama, ...fiyatKalem() },
     cizim: { kind: '3d', spec, satirlar: p.satirlar, svg: p.svg, gorsel: modelGorseli(), render: gecerli()?.kucuk || null, acilar },
   });
+}
+
+
+// ---------- fiyat ve sipariş: Albert Genau ----------
+// 3B yalnız ölçüyü verir; fiyat, profil ve aksesuar listesi uygulamadaki Albert Genau hesabından
+// olduğu gibi gelir (profil detayları burada değiştirilmez). Cam listesi açıklık/kanat ölçüsüdür.
+const AG_FINISH = { SATINE_NATUREL: 'Satine naturel', ANTRASIT_GRI: 'Antrasit gri', BRONZ_1122_BOYALI: 'Bronz 1122 boyalı', DIGER_RAL: 'Diğer RAL', BRONZ_ELOKSAL: 'Bronz eloksal', PRES: 'Pres' };
+const FIYAT_AYAR = 'tasarim3d_fiyatAyar';
+let fiyatAyar = (() => { try { return { iskonto: 0, montaj: 0, imalat: 0, kar: 0, odeme: 'nakit', finish: '', ...JSON.parse(localStorage.getItem(FIYAT_AYAR) || '{}') }; } catch { return { iskonto: 0, montaj: 0, imalat: 0, kar: 0, odeme: 'nakit', finish: '' }; } })();
+let fiyat = null, fiyatBekle = false; // fiyat: { imza, sonuc[] }
+const tl = (v) => `${(Math.round((Number(v) || 0) * 100) / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`;
+const fiyatGecerli = () => (fiyat?.imza === imza() + JSON.stringify(fiyatAyar) ? fiyat : null);
+function agModuller() {
+  return moduller(spec).map((md, j) => ({ md, j, ag: md.ortu === 'lamel' }));
+}
+function agIstek(md) {
+  const fin = fiyatAyar.finish || (/7016/.test(spec.renkAd || '') || /antrasit/i.test(spec.renkAd || '') ? 'ANTRASIT_GRI' : 'DIGER_RAL');
+  return {
+    tip: spec.montaj === 'duvar' ? '2ayak_duvar' : '4ayak_ustu',
+    genislikMm: Math.round(md.en * 1000), derinlikMm: Math.round(md.derinlik * 1000), yukseklikMm: Math.round(md.h1 * 1000),
+    finish: fin, ledOption: String(spec.isik || '').includes('serit') ? 'warm' : null,
+    alisIskontoPct: +fiyatAyar.iskonto || 0, montajBedeli: +fiyatAyar.montaj || 0, imalatBedeli: +fiyatAyar.imalat || 0,
+    karMarjiPct: +fiyatAyar.kar || 0, odemeTipi: fiyatAyar.odeme === 'kredi_karti' ? 'kredi_karti' : 'nakit',
+  };
+}
+function fiyatIste() {
+  const L = agModuller().filter((m) => m.ag);
+  if (!L.length) { bildir('Albert Genau hesabı yalnız bioklimatik (lamel) tavanlarda yapılır.'); return; }
+  fiyatBekle = true; fiyatCiz();
+  fiyat = { imza: imza() + JSON.stringify(fiyatAyar), sonuc: null, sira: L.map((m) => m.j) };
+  gonder({ type: 'fiyat', istekler: L.map((m) => agIstek(m.md)) });
+}
+window.tasarimFiyat = (v) => {
+  fiyatBekle = false;
+  if (fiyat) fiyat.sonuc = (v?.sonuc || []).map((r, i) => ({ ...r, j: fiyat.sira[i] }));
+  fiyatCiz();
+};
+function derinlikSec(j, mm) {
+  degisti(() => { const m = j === 0 ? spec : spec.ekler[j - 1]; m.derinlik = mm / 1000; });
+  fiyatIste();
+}
+function camListesi() {
+  const L = [], bilgi = model?.bilgi, mods = moduller(spec);
+  mods.forEach((md, j) => {
+    const mb = bilgi?.moduller?.[j] || (j === 0 ? bilgi : null), on = mods.length > 1 ? `M${j + 1} ` : '';
+    for (const k of ['on', 'arka', 'sol', 'sag']) {
+      const tip = md.cephe?.[k] || 'bos', cb = mb?.cepheBilgi?.[k], ana = tip.split('+')[0];
+      if (!cb || ['bos', 'duvar', 'zip'].includes(ana)) continue;
+      L.push({ yer: on + { on: 'Ön', arka: 'Arka', sol: 'Sol', sag: 'Sağ' }[k], tur: ana, adet: cb.kanat, w: cb.L / cb.kanat, h: cb.H });
+    }
+    if (md.ortu === 'camSabit' || md.ortu === 'camSurme') {
+      const nr = Math.max(2, Math.ceil(md.en / 0.75)), dilim = md.cati === 'besik' ? 2 : 1, parca = md.ortu === 'camSurme' ? 3 : 1;
+      const D = md.cati === 'besik' ? md.derinlik / 2 : md.derinlik, eg = md.cati === 'duz' ? D : Math.hypot(D, md.h2 - md.h1);
+      L.push({ yer: on + 'Tavan', tur: 'tavan', adet: nr * dilim * parca, w: md.en / nr, h: eg / parca });
+    }
+  });
+  return L;
+}
+function siparisCsv() {
+  const f = fiyatGecerli(), sat = [['Bölüm', 'Kod', 'Malzeme', 'Miktar', 'Birim fiyat (TL)', 'Toplam (TL)']];
+  (f?.sonuc || []).forEach((r) => (r.ok?.kalemler || []).forEach((k) => sat.push([`M${r.j + 1} ${r.ok.tipAdi}`, k.sku, k.label, k.miktar, k.birimFiyat, k.toplam])));
+  sat.push([]); sat.push(['Cam', 'Yer', 'Tür', 'Adet', 'En (mm)', 'Boy (mm)']);
+  camListesi().forEach((c) => sat.push(['Cam', c.yer, c.tur, c.adet, Math.round(c.w * 1000), Math.round(c.h * 1000)]));
+  const csv = '﻿' + sat.map((r) => r.map((h) => `"${String(h ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const ad = `${(spec.ad || baslikYazi()).replace(/[^\wğüşıöçĞÜŞİÖÇ -]/g, '').trim() || 'tasarim'} - siparis.csv`;
+  if (RN) { gonder({ type: 'dosya', ad, mime: 'text/csv', b64: btoa(unescape(encodeURIComponent(csv))) }); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = ad; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function fiyatCiz() {
+  const k = $('#fiyat'); if (!k) return;
+  const acik = gomulu && ozellik.includes('fiyat'); k.hidden = !acik && !camListesi().length;
+  k.replaceChildren(); if (k.hidden) return;
+  k.append(et('h3', '', acik ? 'Fiyat ve sipariş · Albert Genau' : 'Sipariş listesi'));
+  if (acik) {
+    const ay = et('details', 'fiyatAyar'), g = (ad, key, tip = 'number') => {
+      const i = document.createElement('input'); i.type = tip; i.inputMode = 'decimal'; i.value = fiyatAyar[key]; i.setAttribute('aria-label', ad);
+      i.onchange = () => { fiyatAyar[key] = Number(String(i.value).replace(',', '.')) || 0; localStorage.setItem(FIYAT_AYAR, JSON.stringify(fiyatAyar)); fiyatCiz(); };
+      return et('label', '', et('span', '', ad), i);
+    };
+    const sec = (ad, key, ops) => {
+      const s = document.createElement('select'); s.setAttribute('aria-label', ad);
+      for (const [v, t] of ops) { const o = document.createElement('option'); o.value = v; o.textContent = t; o.selected = fiyatAyar[key] === v; s.append(o); }
+      s.onchange = () => { fiyatAyar[key] = s.value; localStorage.setItem(FIYAT_AYAR, JSON.stringify(fiyatAyar)); fiyatCiz(); };
+      return et('label', '', et('span', '', ad), s);
+    };
+    ay.append(et('summary', '', 'Hesap ayarları'), g('Alış iskontosu %', 'iskonto'), g('Kâr marjı %', 'kar'), g('Montaj (₺)', 'montaj'), g('İmalat (₺)', 'imalat'),
+      sec('Ödeme', 'odeme', [['nakit', 'Nakit'], ['kredi_karti', 'Kredi kartı']]), sec('Boya', 'finish', [['', 'Renge göre'], ...Object.entries(AG_FINISH)]));
+    k.append(ay);
+    const f = fiyatGecerli(), L = agModuller();
+    if (L.some((m) => !m.ag)) k.append(et('p', 'not', `${L.filter((m) => !m.ag).map((m) => `M${m.j + 1}`).join(', ')}: lamelli tavan değil, Albert Genau hesabına girmez; fiyatı teklifte elle yazın.`));
+    if (spec && moduller(spec).some((md) => Object.values(md.cephe || {}).some((t) => String(t).includes('zip')))) k.append(et('p', 'not', 'Zip perdeler ve cam cepheler bu fiyata dahil değil.'));
+    let toplam = 0, tam = true;
+    for (const r of f?.sonuc || []) {
+      const kart = et('div', 'fiyatKart');
+      if (r.ok) {
+        toplam += r.ok.satisFiyati;
+        const tablo = et('table', ''), b = et('tbody', '');
+        for (const x of r.ok.kalemler || []) b.append(et('tr', '', et('td', '', x.label), et('td', 'sag', (Number(x.miktar) || 0).toLocaleString('tr-TR', { maximumFractionDigits: 3 })), et('td', 'sag', tl(x.toplam))));
+        tablo.append(b);
+        const fark = Math.abs(r.ok.girdi.yapilabilirDerinlikMm - r.ok.girdi.derinlikMmGirilen) > 1 ? ` · üretilen derinlik ${r.ok.girdi.yapilabilirDerinlikMm} mm` : '';
+        kart.append(et('div', 'fiyatBas', et('b', '', `M${r.j + 1} · ${r.ok.tipAdi}`), et('span', '', tl(r.ok.satisFiyati))),
+          et('small', '', `${r.ok.girdi.genislikMm} × ${r.ok.girdi.derinlikMmGirilen} mm · ${r.ok.girdi.modulSayisi} modül${fark} · maliyet ${tl(r.ok.maliyetIndirimli)}`),
+          et('details', '', et('summary', '', `Malzeme listesi (${(r.ok.kalemler || []).length} kalem)`), tablo));
+      } else if (r.derinlik) {
+        tam = false;
+        kart.append(et('b', '', `M${r.j + 1}: derinlik standart ölçüye denk gelmiyor`),
+          et('div', 'ikili', dugme(`${(r.derinlik.alt / 1000).toLocaleString('tr-TR')} m yap`, false, () => derinlikSec(r.j, r.derinlik.alt)),
+            dugme(`${(r.derinlik.ust / 1000).toLocaleString('tr-TR')} m yap`, false, () => derinlikSec(r.j, r.derinlik.ust))));
+      } else { tam = false; kart.append(et('b', '', `M${r.j + 1}: ${r.hata || 'hesaplanamadı'}`)); }
+      k.append(kart);
+    }
+    if (f?.sonuc?.length && tam) k.append(et('div', 'fiyatToplam', et('span', '', 'Satış fiyatı (KDV hariç)'), et('b', '', tl(toplam))));
+    const btn = dugme(fiyatBekle ? 'Hesaplanıyor…' : f?.sonuc ? 'Yeniden hesapla' : 'Fiyatı hesapla', false, fiyatIste);
+    btn.className = f?.sonuc ? '' : 'ana'; btn.disabled = fiyatBekle;
+    if (!f && fiyat?.sonuc) k.append(et('p', 'not', 'Tasarım ya da ayar değişti; fiyatı yeniden hesaplayın.'));
+    if (L.some((m) => m.ag)) k.append(btn);
+  }
+  const cam = camListesi();
+  if (cam.length) {
+    const b = et('tbody', '');
+    for (const c of cam) b.append(et('tr', '', et('td', '', `${c.yer} · ${c.tur}`), et('td', 'sag', `${c.adet} ad`), et('td', 'sag', `${Math.round(c.w * 1000)} × ${Math.round(c.h * 1000)}`)));
+    k.append(et('details', '', et('summary', '', `Cam listesi (${cam.reduce((t, c) => t + c.adet, 0)} adet)`),
+      et('p', 'not', 'Açıklık ÷ kanat ölçüsüdür; siparişten önce sistemin cam düşümünü uygulayın.'), et('table', '', b)));
+  }
+  const ind = dugme('⬇ Sipariş listesi (Excel/CSV)', false, siparisCsv); k.append(ind);
+}
+function fiyatKalem() {
+  const f = fiyatGecerli(); if (!f?.sonuc?.length || f.sonuc.some((r) => !r.ok)) return {};
+  const t = (a) => Math.round(f.sonuc.reduce((s, r) => s + (Number(r.ok[a]) || 0), 0) * 100) / 100;
+  return { birimFiyat: t('satisFiyati'), maliyet: t('maliyetIndirimli'), montaj: t('montajBedeli') };
 }
 
 // ---------- olaylar ----------
@@ -1301,7 +1431,7 @@ window.tasarimBasla = (v) => {
   adimGit(1); sonFoto = null; sonRender = null; gecmis.length = 0; ileri.length = 0; mi = 0;
   firma = v.firma || ''; logo = v.logo || '';
   ozellik = Array.isArray(v.ozellik) ? v.ozellik : [];
-  sablonlar = null; sablonBekle = false; // uygulama sunucu şablonlarını destekliyorsa oradan yeniden alınır
+  sablonlar = null; sablonBekle = false; fiyat = null; fiyatBekle = false; // uygulama sunucu şablonlarını destekliyorsa oradan yeniden alınır
   acilar = (Array.isArray(v.acilar) ? v.acilar : []).filter((a) => a && /^data:image\/jpeg;base64,/.test(a.src)).slice(0, 8).map((a) => ({ ad: String(a.ad || 'Görünüm').slice(0, 60), src: a.src }));
   if (v.spec?.sistem) spec = hazirSpec(v.spec.sistem, v.spec);
   if (v.musteri && !spec.musteri) spec.musteri = v.musteri;
@@ -1312,7 +1442,7 @@ window.tasarimBasla = (v) => {
 window.addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.data?.kaynak !== 'anindateklif') return;
   if (e.data.type === 'basla') window.tasarimBasla(e.data);
-  if (e.data.type === 'cagri' && ['tasarimLink', 'tasarimSablonlar'].includes(e.data.fn)) window[e.data.fn](e.data.v);
+  if (e.data.type === 'cagri' && ['tasarimLink', 'tasarimSablonlar', 'tasarimFiyat'].includes(e.data.fn)) window[e.data.fn](e.data.v);
 });
 
 editor = planKur($('#plan'), {

@@ -5,6 +5,7 @@ import { RAL, RAL_POPULER, CAMLAR, DOKULAR, ZIP_RENK, ZIP_SERI } from './renkler
 import { teknikCizimler, teknikFoy } from './cizim.js';
 import { kameraCoz, kameraYansit } from './perspektif.js';
 import { anlat, anlatUygula, ORNEKLER } from './anlat.js';
+import { giderCoz } from './gider.js';
 import { planKur } from './plan.js';
 import { balon, balonKapat } from './balon.js';
 import './hareket.js';
@@ -434,28 +435,33 @@ function anlatUygulaHepsi(r) {
   if (adim !== 1) adimGit(1);
   planGoster(false); git('3d', true); editor?.sigdir(); cizimKur();
 }
-function anlatAc() {
-  const d = document.createElement('dialog'); d.className = 'arDialog linkDialog anlatDialog';
-  const i = document.createElement('textarea'); i.rows = 3; i.maxLength = 400; i.setAttribute('aria-label', 'Tasarımı anlatın');
-  i.placeholder = RN ? 'Yazın ya da klavyedeki 🎤 tuşuna basıp konuşun…' : 'Yazın ya da mikrofona basıp konuşun…';
-  const anladim = et('div', 'anladim'), durum = et('p', 'not', SesTanima ? 'Mikrofona basın ve tasarımı tarif edin.' : RN ? 'Klavyedeki 🎤 tuşuyla konuşarak yazdırabilirsiniz.' : 'Bu tarayıcı sesi tanımıyor; yazarak anlatın.');
-  const goster = () => { const r = anlat(i.value); anladim.replaceChildren(...(r.bos ? (i.value.trim() ? [et('span', 'anlBos', 'Henüz bir şey anlayamadım. Sistem, ölçü, cephe ya da renk söyleyin.')] : []) : [et('b', '', 'Anladığım:'), ...r.ozet.map((o) => et('span', 'anlCip', o))])); ciz.disabled = r.bos; return r; };
-  i.oninput = goster;
+function mikrofon(i, durum, degis, bitti) { // i: yazının düştüğü alan
   let tan = null;
   const mik = dugme('🎤 Konuş', false, () => {
     if (tan) { tan.stop(); return; }
     tan = new SesTanima(); tan.lang = 'tr-TR'; tan.interimResults = true; tan.continuous = false;
     const bas = i.value ? i.value.trim() + ' ' : '';
-    tan.onresult = (e) => { i.value = bas + [...e.results].map((x) => x[0].transcript).join(' '); goster(); };
+    tan.onresult = (e) => { i.value = bas + [...e.results].map((x) => x[0].transcript).join(' '); degis(); };
     tan.onerror = (e) => { durum.textContent = e.error === 'not-allowed' ? 'Mikrofon izni verilmedi. Tarayıcı ayarından izin verin ya da yazın.' : 'Ses anlaşılamadı, tekrar deneyin ya da yazın.'; };
-    tan.onend = () => { tan = null; mik.textContent = '🎤 Konuş'; mik.classList.remove('dinliyor'); if (/[a-zçğıöşü]/i.test(i.value) && !anlat(i.value).bos) durum.textContent = 'Anladıklarımı kontrol edip “Çiz”e basın.'; };
-    tan.start(); mik.textContent = '■ Durdur'; mik.classList.add('dinliyor'); durum.textContent = 'Dinliyorum… Örn. “6’ya 4 bioklimatik, önü zip perde, antrasit”';
+    tan.onend = () => { tan = null; mik.textContent = '🎤 Konuş'; mik.classList.remove('dinliyor'); bitti?.(); };
+    tan.start(); mik.textContent = '■ Durdur'; mik.classList.add('dinliyor'); durum.textContent = 'Dinliyorum…';
   });
   mik.className = 'mikDugme'; if (!SesTanima) mik.hidden = true;
-  const ciz = dugme('Çiz', false, () => { const r = goster(); if (r.bos) return; d.close(); anlatUygulaHepsi(r); bildir('Çizildi: ' + r.ozet.slice(0, 3).join(' · ') + ' — beğenmezseniz “Geri al”.', 4500); }); ciz.className = 'ana'; ciz.disabled = true;
+  mik.birak = () => tan?.abort?.();
+  return mik;
+}
+function anlatAc() {
+  const d = document.createElement('dialog'); d.className = 'arDialog linkDialog anlatDialog';
+  const i = document.createElement('textarea'); i.rows = 3; i.maxLength = 400; i.setAttribute('aria-label', 'Tasarımı anlatın');
+  i.placeholder = RN ? 'Yazın ya da klavyedeki 🎤 tuşuna basıp konuşun…' : 'Yazın ya da mikrofona basıp konuşun…';
+  const anladim = et('div', 'anladim'), durum = et('p', 'not', SesTanima ? 'Mikrofona basın ve tasarımı tarif edin.' : RN ? 'Klavyedeki 🎤 tuşuyla konuşarak yazdırabilirsiniz.' : 'Bu tarayıcı sesi tanımıyor; yazarak anlatın.');
+  const goster = () => { const r = anlat(i.value); anladim.replaceChildren(...(r.bos ? (i.value.trim() ? [et('span', 'anlBos', 'Henüz bir şey anlayamadım. Sistem, ölçü, cephe ya da renk söyleyin.')] : []) : [et('b', '', 'Anladığım:'), ...r.ozet.map((o) => et('span', 'anlCip', o))])); ciz.disabled = r.bos; ciz.textContent = r.teklif && gomulu ? (r.cizim ? 'Çiz ve teklif hazırla' : 'Teklif hazırla') : 'Çiz'; return r; };
+  i.oninput = goster;
+  const mik = mikrofon(i, durum, goster, () => { if (/[a-zçğıöşü]/i.test(i.value) && !anlat(i.value).bos) durum.textContent = `Anladıklarımı kontrol edip “${ciz.textContent}”e basın.`; });
+  const ciz = dugme('Çiz', false, () => { const r = goster(); if (r.bos) return; d.close(); if (r.cizim) anlatUygulaHepsi(r); if (r.teklif && gomulu) { teklifAc(r); return; } if (!r.cizim) { bildir('Fiyat ve teklif için Anında Teklif’e giriş yapın.'); return; } bildir('Çizildi: ' + r.ozet.slice(0, 3).join(' · ') + ' — beğenmezseniz “Geri al”.', 4500); }); ciz.className = 'ana'; ciz.disabled = true;
   const ornek = et('div', 'anlOrnek', et('span', 'not', 'Örnekler (dokunun):'), ...ORNEKLER.map((o) => { const b = dugme(o, false, () => { i.value = o; goster(); }); b.className = 'anlOrn'; return b; }));
   d.append(et('h3', '', '🎙 Anlatın, biz çizelim'), durum, et('div', 'anlSatir', i, mik), anladim, ciz, ornek, dugme('Kapat', false, () => d.close()));
-  d.onclose = () => { tan?.abort?.(); d.remove(); }; document.body.append(d); d.showModal(); if (!SesTanima) i.focus();
+  d.onclose = () => { mik.birak(); d.remove(); }; document.body.append(d); d.showModal(); if (!SesTanima) i.focus();
 }
 
 // ---------- Kolay çizim: 4 soruda hazır tasarım ----------
@@ -685,7 +691,7 @@ function arayuz() {
     dugme(sunum ? '■ Durdur' : '▶ Sunum', !!sunum, () => (sunum ? sunumBitir() : sunumOyna())),
     ...(IZLE ? [] : [dugme('📷 Fotoğraf', false, aciEkleSimdi, 'Bu görünümü teklife fotoğraf olarak ekle'), dugme('✨ Gerçekçi render', false, renderPenceresi, 'Bu açıdan gerçekçi render al')]));
   $('#ozet').replaceChildren(...sec().satir.flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
-  $('#btnEkle').hidden = !gomulu; $('#btnLink').hidden = !gomulu || !ozellik.includes('paylas'); $('#btnAr').hidden = !gomulu || !ozellik.includes('ar');
+  $('#btnEkle').hidden = !gomulu; $('#btnTeklif').hidden = !gomulu; $('#btnLink').hidden = !gomulu || !ozellik.includes('paylas'); $('#btnAr').hidden = !gomulu || !ozellik.includes('ar');
   for (let i = 1; i < 4; i++) { const b = $(`#adimlar [data-is=adim${i}]`); b.toggleAttribute('aria-current', i === adim); b.classList.toggle('tamam', i < adim && (i !== 2 || !!gecerli())); }
 }
 
@@ -1002,7 +1008,7 @@ function cizimKur() {
   if (mOrtu === 'lamel') olcu.push(secim('yon', 'Lamel yönü', [['z', 'Genişlik boyunca'], ['x', 'Derinlik boyunca']], md.yon, (v) => { modul().yon = v; }));
   if (mOrtu !== 'lamel') olcu.push(secim('cati', 'Çatı biçimi', [['tek', 'Tek eğim'], ...(perg ? [] : [['besik', 'Beşik']]), ['duz', 'Düz']], md.cati, (v) => { const o = modul(); if (v !== 'duz' && o.h2 <= o.h1) o.h2 = o.h1 + 0.5; o.cati = v; }));
   if (mi === 0) {
-    olcu.push(sayi('maxAks', 'Dikmeler arası en çok'));
+    olcu.push(sayi('maxAks', mOrtu === 'lamel' ? 'Cam bölmesi en çok' : 'Dikmeler arası en çok'));
     olcu.push(secim('montaj', 'Montaj', [['duvar', 'Duvara bağlı'], ['serbest', 'Bağımsız']], spec.montaj, (v) => { spec.montaj = v; if (v === 'serbest' && spec.cephe.arka === 'duvar') spec.cephe.arka = 'bos'; }));
   }
   olcu.push(secim('ortu', cok ? `${mi ? `Modül ${mi + 1}` : 'Ana modül'} tavanı` : 'Tavan', Object.entries(ORTULER), mOrtu, (v) => { modul().ortu = v; }));
@@ -1729,11 +1735,11 @@ function pdf() {
   w.document.write(html); w.document.close();
   Promise.all([...w.document.images].map((i) => i.decode().catch(() => {}))).then(() => { w.focus(); w.print(); });
 }
-function ekle() {
+function ekle(ust) { // ust: hızlı teklif penceresinden gelen fiyat ve müşteri
   const p = paket();
   gonder({
-    type: 'ekle',
-    kalem: { urunAdi: spec.ad || baslikYazi(), aciklama: p.aciklama, ...fiyatKalem() },
+    type: 'ekle', ...(ust?.hizli ? { hizli: ust.hizli } : {}),
+    kalem: { urunAdi: spec.ad || baslikYazi(), aciklama: p.aciklama, ...(ust?.kalem || fiyatKalem()) },
     cizim: { kind: '3d', spec, satirlar: p.satirlar, svg: p.svg, gorsel: modelGorseli(), render: gecerli()?.kucuk || null, acilar },
   });
 }
@@ -1771,7 +1777,7 @@ function fiyatIste() {
 window.tasarimFiyat = (v) => {
   fiyatBekle = false;
   if (fiyat) fiyat.sonuc = (v?.sonuc || []).map((r, i) => ({ ...r, j: fiyat.sira[i] }));
-  fiyatCiz();
+  fiyatCiz(); teklifDinle?.();
 };
 function derinlikSec(j, mm) {
   degisti(() => { const m = j === 0 ? spec : spec.ekler[j - 1]; m.derinlik = mm / 1000; });
@@ -1872,6 +1878,68 @@ function fiyatKalem() {
   return { birimFiyat: t('satisFiyati'), maliyet: t('maliyetIndirimli'), montaj: t('montajBedeli') };
 }
 
+// ---------- hızlı teklif: giderleri ve kârı söyle, fiyat çıksın, teklif ve PDF hazırlansın ----------
+let teklifDinle = null;
+function teklifAc(r) {
+  const ag = ozellik.includes('fiyat') && agModuller().every((m) => m.ag); // bioklimatik malzeme fiyatı Albert Genau hesabından
+  const d = document.createElement('dialog'); d.className = 'arDialog linkDialog anlatDialog teklifDialog';
+  const g = { maliyet: 0, montaj: +fiyatAyar.montaj || 0, imalat: +fiyatAyar.imalat || 0, kar: +fiyatAyar.kar || 0, iskonto: +fiyatAyar.iskonto || 0, karTl: null };
+  const durum = et('p', 'not', SesTanima ? 'Söyleyin ya da alanları elle doldurun.' : 'Yazın ya da alanları elle doldurun.');
+  const soz = document.createElement('textarea'); soz.rows = 2; soz.maxLength = 400; soz.placeholder = 'Montaj 15 bin, imalat 20 bin, kâr yüzde 25, müşteri…'; soz.setAttribute('aria-label', 'Gider ve kârı söyleyin');
+  const alan = {}, giris = (ad, k) => { const i = document.createElement('input'); i.type = 'text'; i.inputMode = 'decimal'; i.setAttribute('aria-label', ad); alan[k] = i;
+    i.onchange = () => { g[k] = Math.max(0, para_(i.value)); if (k === 'kar') g.karTl = null; yaz(); if (k === 'iskonto') hesapla_(); }; return et('label', 'linkSat', et('span', '', ad), i); };
+  const para_ = (s) => Number(String(s).replace(/[^\d.,]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0;
+  const musteri = document.createElement('input'); musteri.type = 'text'; musteri.maxLength = 200; musteri.placeholder = 'Ad soyad ya da firma'; musteri.setAttribute('aria-label', 'Müşteri'); musteri.value = spec.musteri || '';
+  musteri.oninput = () => ciz_();
+  const ozet = et('div', 'teklifOzet');
+  const sonucAg = () => { const f = ag && fiyatGecerli(); return f?.sonuc || null; };
+  const toplam = () => {
+    const L = sonucAg(); if (ag && (!L || L.some((x) => !x.ok))) return null;
+    const malzeme = (L || []).reduce((t, x) => t + (Number(x.ok.maliyetIndirimli) || 0), 0) + g.maliyet; if (!(malzeme > 0)) return null;
+    const kar = g.karTl ?? malzeme * g.kar / 100, y = (v) => Math.round(v * 100) / 100;
+    return { malzeme: y(malzeme), kar: y(kar), satis: y(malzeme + kar + g.montaj + g.imalat) };
+  };
+  const yaz = () => { for (const k in alan) alan[k].value = k === 'kar' && g.karTl != null ? '' : g[k] ? g[k].toLocaleString('tr-TR', { maximumFractionDigits: 2 }) : ''; alan.kar.placeholder = g.karTl != null ? tl(g.karTl) : '0'; ciz_(); };
+  const hesapla_ = () => { // montaj, imalat ve kâr sonradan eklenir; Albert Genau'dan yalnız iskontolu malzeme maliyeti gerekir
+    Object.assign(fiyatAyar, { montaj: g.montaj, imalat: g.imalat, kar: g.kar, iskonto: g.iskonto }); localStorage.setItem(FIYAT_AYAR, JSON.stringify(fiyatAyar));
+    if (ag) fiyatIste(); ciz_();
+  };
+  const duyulan = (x) => {
+    for (const k of ['maliyet', 'montaj', 'imalat', 'kar', 'iskonto']) if (x.gider[k] != null) g[k] = x.gider[k];
+    if (x.gider.karTl != null) g.karTl = x.gider.karTl; else if (x.gider.kar != null) g.karTl = null;
+    if (x.musteri) musteri.value = x.musteri;
+  };
+  const hizliVar = ozellik.includes('hizliTeklif');
+  const kaydet = dugme(hizliVar ? 'Teklifi kaydet, PDF’i hazırla' : 'Teklife ekle', false, () => {
+    const t = toplam(); if (!t) return; const ad = musteri.value.trim();
+    if (hizliVar && !ad) { durum.textContent = 'Müşteri adını yazın ya da söyleyin.'; musteri.focus(); return; }
+    spec.musteri = ad || spec.musteri;
+    ekle({ hizli: hizliVar ? { musteri: ad } : null, kalem: { birimFiyat: t.satis, maliyet: t.malzeme, montaj: g.montaj, imalat: g.imalat } });
+    d.close();
+  }); kaydet.className = 'ana';
+  const ciz_ = () => {
+    const L = sonucAg(), t = toplam(), c = []; kaydet.disabled = !t;
+    const sor = L?.find((x) => x.derinlik);
+    if (ag && fiyatBekle) c.push(et('p', 'not', 'Albert Genau malzeme fiyatı hesaplanıyor…'));
+    else if (sor) c.push(et('b', '', `${sy(moduller(spec)[sor.j].derinlik)} m derinlik üretilmiyor. Hangisi olsun?`), et('div', 'ikili', ...[sor.derinlik.alt, sor.derinlik.ust].map((v) => dugme(`${(v / 1000).toLocaleString('tr-TR')} m`, false, () => { derinlikSec(sor.j, v); ciz_(); }))));
+    else if (L?.some((x) => x.hata)) c.push(et('p', 'not', L.find((x) => x.hata).hata));
+    else if (t) {
+      const s = (a, v, b) => et('div', 'linkSat' + (b ? ' buyuk' : ''), et('span', '', a), et('b', '', tl(v)));
+      c.push(s('Malzeme', t.malzeme), s('Kâr', t.kar), s('Montaj', g.montaj), s('İmalat', g.imalat), s('Satış fiyatı (+ KDV)', t.satis, true));
+      if (ag && !g.maliyet && moduller(spec).some((md) => Object.values(md.cephe || {}).some((x) => !['bos', 'duvar'].includes(x)))) c.push(et('p', 'not', 'Cephedeki zip perde ve camlar bu fiyatta yok. Maliyetini “Ek malzeme”ye yazın.'));
+    } else c.push(et('p', 'not', 'Malzeme maliyetini yazın ya da söyleyin: “malzeme 200 bin”.'));
+    ozet.replaceChildren(...c);
+  };
+  const dinle = () => { const x = giderCoz(soz.value); if (!Object.keys(x.gider).length && !x.musteri) return; const isk = g.iskonto; duyulan(x); yaz(); if (g.iskonto !== isk) hesapla_(); };
+  const mik = mikrofon(soz, durum, () => {}, () => { dinle(); durum.textContent = 'Rakamları kontrol edin, yanlışı elle düzeltin.'; });
+  soz.onchange = dinle; teklifDinle = ciz_;
+  d.append(et('h3', '', '🎙 Hızlı teklif'), durum, et('div', 'anlSatir', soz, mik), et('label', 'linkSat', et('span', '', 'Müşteri'), musteri),
+    giris(ag ? 'Ek malzeme (₺)' : 'Malzeme maliyeti (₺)', 'maliyet'), giris('Montaj (₺)', 'montaj'), giris('İmalat (₺)', 'imalat'), giris('Kâr (%)', 'kar'), ...(ag ? [giris('Alış iskontosu (%)', 'iskonto')] : []),
+    ozet, kaydet, dugme('Kapat', false, () => d.close()));
+  d.onclose = () => { mik.birak(); teklifDinle = null; d.remove(); fiyatAyar.montaj = g.montaj; fiyatAyar.imalat = g.imalat; fiyatAyar.kar = g.kar; localStorage.setItem(FIYAT_AYAR, JSON.stringify(fiyatAyar)); fiyatCiz(); };
+  if (r) duyulan(r);
+  document.body.append(d); d.showModal(); yaz(); if (ag) hesapla_();
+}
 
 // ---------- AR: telefonun kendi AR görüntüleyicisiyle bahçede gerçek ölçüde ----------
 let arBekle = false;
@@ -1990,7 +2058,7 @@ const ISLER = {
   maskeAkilli: () => { foto.firca.akilli = !foto.firca.akilli; fircaDugme(); }, maskeGeri: () => { foto.firca.geriAl(); fircaDugme(); },
   video: () => { $('#vSure').textContent = videoSuresi(); $('#dVideo').showModal(); },
   videoDikey: () => videoCek(true), videoYatay: () => videoCek(false), kayitIptal: () => { iptal = true; },
-  pdf, ekle, indir, paylas, ar: arAc, gercekci: renderPenceresi, galeri: galeriZip, anlat: anlatAc, kolay: kolayAc,
+  pdf, ekle: () => ekle(), teklif: () => teklifAc(), indir, paylas, ar: arAc, gercekci: renderPenceresi, galeri: galeriZip, anlat: anlatAc, kolay: kolayAc,
 };
 // basılan düğme yaylanarak yerine oturur (panel yeniden çizilse de son tıklanan seçili düğme)
 let sonTik = null;
@@ -2084,7 +2152,7 @@ window.tasarimBasla = (v) => {
   if (v.spec && v.render) sonRender = { kucuk: v.render, imza: imza() };
   if (!v.spec?.sistem) hubAc(); else hubKapat();
   // Claude bağlantısıyla gelen kalem: tasarım hazır, görseli ve çizimleri burada üretilip kendiliğinden geri gönderilir.
-  if (v.otomatik && v.spec?.sistem) setTimeout(ekle, 600);
+  if (v.otomatik && v.spec?.sistem) setTimeout(() => ekle(), 600);
 };
 window.addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.data?.kaynak !== 'anindateklif') return;

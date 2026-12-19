@@ -13,7 +13,7 @@ import { ThemeProvider } from '@/src/lib/theme-context';
 import { authTheme } from '@/src/lib/auth-theme';
 import SupportBubble from '@/src/components/SupportBubble';
 import { theme } from '@/src/lib/theme';
-import { peekMcpRequest } from '@/src/lib/mcp-return';
+import { peekMcpRequest, rememberQuoteLink, takeQuoteLink } from '@/src/lib/mcp-return';
 
 LogBox.ignoreAllLogs(true);
 SplashScreen.preventAutoHideAsync();
@@ -70,6 +70,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
       // avantajları neler" burada anlatılıyor; native app'te ise mağazadan
       // indirilen kullanıcı zaten niyetini biliyor, o yüzden orada eskisi
       // gibi kısa onboarding carousel'i (splash) gösteriliyor.
+      if (Platform.OS === 'web' && g === 'preview') { rememberQuoteLink(window.location.pathname + window.location.search); router.replace('/login'); return; }
       if (!inAuth) router.replace(Platform.OS === 'web' ? '/landing' : '/splash');
       return;
     }
@@ -93,7 +94,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
     // Fully onboarded — redirect out of auth/setup groups
     if (inAuth || inSetup) {
       const mcpReq = peekMcpRequest();
-      router.replace(mcpReq ? (`/mcp-onay?req=${encodeURIComponent(mcpReq)}` as any) : '/(tabs)');
+      router.replace(mcpReq ? (`/mcp-onay?req=${encodeURIComponent(mcpReq)}` as any) : ((takeQuoteLink() || '/(tabs)') as any));
     }
   }, [loading, user, segments, router]);
 

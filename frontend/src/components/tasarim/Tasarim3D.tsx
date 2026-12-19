@@ -15,7 +15,7 @@ import { useApp } from '@/src/state/AppContext';
 const NATIVE_URL = 'https://www.anindateklif.co/tasarim3d/index.html';
 
 // birimFiyat/maliyet/montaj: Albert Genau hesabından gelen TL değerler (hesap yapılmadıysa yok).
-export type Tasarim3dSonuc = { cizim: Tasarim3dModeli; kalem: { urunAdi: string; aciklama: string; birimFiyat?: number; maliyet?: number; montaj?: number } };
+export type Tasarim3dSonuc = { cizim: Tasarim3dModeli; kalem: { urunAdi: string; aciklama: string; birimFiyat?: number; maliyet?: number; montaj?: number; imalat?: number }; /** Hızlı teklif: müşteri belli, teklif doğrudan kaydedilip PDF açılır. */ hizli?: { musteri: string } | null };
 
 type Mesaj =
   | { type: 'hazir' }
@@ -30,7 +30,7 @@ type Mesaj =
   | { type: 'paylas'; veri: Parameters<typeof api.tasarim3dPaylas>[0] }
   | ({ type: 'ekle' } & Tasarim3dSonuc);
 
-export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, otomatik, onEkle, onHata }: {
+export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, otomatik, hizliTeklif, onEkle, onHata }: {
   spec?: Record<string, unknown> | null;
   /** Kayıtlı fotoğraf render'ı; tasarım değişmediği sürece korunur. */
   render?: string | null;
@@ -41,6 +41,8 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
   musteri?: string;
   /** Görseli eksik tasarım: sayfa açılır açılmaz görsel ve çizimleri üretip onEkle ile döner. */
   otomatik?: boolean;
+  /** Ekran teklifi kendisi kaydedip PDF'i açabiliyorsa sayfada o düğme görünür. */
+  hizliTeklif?: boolean;
   onEkle: (s: Tasarim3dSonuc) => void;
   onHata: (mesaj: string) => void;
 }) {
@@ -52,7 +54,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
   const webRef = useRef<WebView>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   // ozellik: sayfa, bu uygulama sürümünün desteklediği işleri buradan öğrenir (eski sürümde düğme gizlenir)
-  const basla = { spec: spec ?? null, render: render ?? null, acilar: acilar ?? [], firma: firma || '', logo: logo || '', musteri: musteri || '', otomatik: !!otomatik, ozellik: ['paylas', 'acilar', 'sablon', 'ar', ...(agAcik ? ['fiyat'] : [])] };
+  const basla = { spec: spec ?? null, render: render ?? null, acilar: acilar ?? [], firma: firma || '', logo: logo || '', musteri: musteri || '', otomatik: !!otomatik, ozellik: ['paylas', 'acilar', 'sablon', 'ar', ...(hizliTeklif ? ['hizliTeklif'] : []), ...(agAcik ? ['fiyat'] : [])] };
   const baslaRef = useRef(basla);
   baslaRef.current = basla;
 
@@ -72,7 +74,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
           frameRef.current?.contentWindow?.postMessage({ kaynak: 'anindateklif', type: 'basla', ...baslaRef.current }, window.location.origin);
         } else cagir('tasarimBasla', baslaRef.current);
       } else if (m.type === 'ekle') {
-        onEkle({ cizim: m.cizim, kalem: m.kalem });
+        onEkle({ cizim: m.cizim, kalem: m.kalem, hizli: m.hizli });
       } else if (m.type === 'fotoSec') {
         // WebView'in kendi dosya seçicisi iOS'ta "Fotoğraf Çek" de sunar; kamera
         // izni metni tanımlı olmadığından uygulamayı kapatır. Galeri buradan açılır.
@@ -147,7 +149,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
       ref: frameRef,
       src: '/tasarim3d/index.html',
       title: '3B Tasarım',
-      allow: 'web-share',
+      allow: 'web-share; microphone',
       style: { flex: 1, width: '100%', height: '100%', border: 'none', background: '#ffffff' },
     });
   }

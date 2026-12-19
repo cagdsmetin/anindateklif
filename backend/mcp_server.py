@@ -263,7 +263,8 @@ TOOLS: List[Dict[str, Any]] = [
         "description": (
             "Bioklimatik çizimin satış fiyatını firmanın Albert Genau fiyat listesinden hesaplar (TL, KDV hariç) ve "
             "çizime işler; teklif_olustur bu fiyatı cizimId ile kendisi alır. Kâr marjı, montaj, imalat ve alış "
-            "iskontosunu kullanıcıya sor, uydurma."
+            "iskontosunu kullanıcıya sor, uydurma; kullanıcı bunları söylediyse (sesle yazılmış olabilir: 'montaj on beş bin' = 15000) "
+            "yeniden sorma, söylenmeyen gideri 0 say ve sonucu tek özetle onaylat."
         ),
         "inputSchema": {
             "type": "object",
@@ -286,7 +287,8 @@ TOOLS: List[Dict[str, Any]] = [
             "Yeni teklif KAYDEDER (durum: Beklemede). Çağırmadan önce müşteri, kalemler, fiyatlar, para birimi "
             "ve iskontoyu kullanıcıya özetleyip onay al. Fiyat uydurma: kullanıcı söylemediyse katalogId ver "
             "(fiyat katalogdan alınır), katalogda da yoksa kullanıcıya sor. Kullanıcının yazdığı ürün adı ve "
-            "açıklamayı aynen aktar."
+            "açıklamayı aynen aktar. Dönen pdfLinki kullanıcıya mutlaka ver: telefonda ya da bilgisayarda açınca PDF'i "
+            "indirir, paylaşır, WhatsApp'tan gönderir."
         ),
         "inputSchema": {
             "type": "object",
@@ -744,9 +746,9 @@ def register(S) -> None:
         return {
             "kaydedildi": True, "teklifNo": quote.teklifNo, "musteri": quote.musFirma,
             "genelToplam": round(quote.genelToplam, 2), "paraBirimi": quote.paraBirimi,
-            "not": "Teklif Anında Teklif uygulamasında Geçmiş ekranında; PDF ve WhatsApp oradan gönderilir."
-                   + (" Çizimin görseli için teklifi uygulamada bir kez düzenlemeye açıp kaydedin; görsel kendiliğinden eklenir."
-                      if any(it.agCizim for it in items) else ""),
+            "pdfLink": f"{S.FRONTEND_BASE_URL.rstrip(chr(47))}/preview?quoteId={quote.id}&firma={company_id}",
+            "not": "pdfLink'i kullanıcıya ver: PDF oradan indirilir, paylaşılır, WhatsApp'tan gönderilir (Anında Teklif girişi ister, "
+                   "müşteriye gönderilecek link değildir; müşteriye PDF gider). Teklif uygulamada Geçmiş ekranında da durur.",
         }
 
     handlers = {"musteri_ara": search_customers, "katalog_ara": search_catalog,

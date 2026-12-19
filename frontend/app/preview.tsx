@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -24,6 +24,8 @@ import { shareQuoteViaWhatsApp, shouldPreOpenWaWindow } from '@/src/lib/whatsapp
 import { mergeAttachmentsIntoPdf, bytesToBase64 } from '@/src/lib/pdf-merge';
 import { downloadFileWeb } from '@/src/lib/web-download';
 import { htmlToPdfObjectUrlWeb } from '@/src/lib/pdf-web';
+import Tasarim3D, { type Tasarim3dSonuc } from '@/src/components/tasarim/Tasarim3D';
+import type { Tasarim3dModeli } from '@/src/lib/tasarim3d';
 import { themedStyles } from '@/src/components/motion';
 
 const TEMPLATES: { id: PdfTemplateId; label: string }[] = [
@@ -55,10 +57,41 @@ function withFixedPreviewWidth(html: string): string {
 export default function PreviewScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const params = useLocalSearchParams<{ quoteId?: string }>();
-  const { quotes, activeCompany, showToast, getQuoteAttachments } = useApp();
+  const params = useLocalSearchParams<{ quoteId?: string; firma?: string }>();
+  const { quotes, activeCompany, companies, setActiveCompanyId, saveQuote, loading, showToast, getQuoteAttachments } = useApp();
 
-  const quote = useMemo(() => quotes.find((q) => q.id === params.quoteId), [quotes, params.quoteId]);
+  // Claude'un verdiği link başka firmanın teklifine aitse önce o firmaya geçilir.
+  const gecilen = useRef(false);
+  useEffect(() => {
+    if (!params.firma || gecilen.current || !activeCompany || !companies.length) return;
+    gecilen.current = true;
+    if (activeCompany.id !== params.firma && companies.some((c) => c.id === params.firma)) setActiveCompanyId(params.firma);
+  }, [params.firma, activeCompany, companies, setActiveCompanyId]);
+
+  // Claude ile kaydedilen kalemde 3B görsel yoktur; burada bir kez üretilir, PDF ondan sonra hazırlanır.
+  const [cizimler, setCizimler] = useState<Record<string, Tasarim3dModeli | null>>({});
+  const kayitli = useMemo(() => quotes.find((q) => q.id === params.quoteId), [quotes, params.quoteId]);
+  const quote = useMemo(() => kayitli && ({
+    ...kayitli, items: (kayitli.items || []).map((it) => (cizimler[it.id] ? { ...it, agCizim: cizimler[it.id] as any } : it)),
+  }), [kayitli, cizimler]);
+  const eksik = activeCompany?.tasarim3dPaketi
+    ? (quote?.items || []).find((it) => it.agCizim?.kind === '3d' && !(it.agCizim as Tasarim3dModeli).gorsel && cizimler[it.id] !== null) : undefined;
+  const eksikId = eksik?.id;
+  const atla = useCallback(() => { if (eksikId) setCizimler((p) => ({ ...p, [eksikId]: null })); }, [eksikId]);
+  useEffect(() => {
+    if (!eksikId) return;
+    const z = setTimeout(atla, 30000); // görsel üretilemezse PDF görselsiz hazırlanır
+    return () => clearTimeout(z);
+  }, [eksikId, atla]);
+  const gorselGeldi = useCallback(({ cizim }: Tasarim3dSonuc) => {
+    if (eksikId) setCizimler((p) => ({ ...p, [eksikId]: cizim.gorsel ? cizim : null }));
+  }, [eksikId]);
+  const gorselKaydedildi = useRef(false);
+  useEffect(() => {
+    if (eksikId || gorselKaydedildi.current || !quote || !Object.values(cizimler).some(Boolean)) return;
+    gorselKaydedildi.current = true;
+    saveQuote(quote, quote.id).catch(() => {}); // kaydedilemezse PDF yine doğru çıkar
+  }, [eksikId, cizimler, quote, saveQuote]);
   const [template, setTemplate] = useState<PdfTemplateId>('classic');
 
   // Web only: the on-screen preview renders the REAL exported PDF (same
@@ -102,7 +135,7 @@ export default function PreviewScreen() {
   };
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || !quote || !activeCompany) return;
+    if (Platform.OS !== 'web' || !quote || !activeCompany || eksikId) return;
     let cancelled = false;
     setWebPreviewLoading(true);
     setWebPreviewError(null);
@@ -118,7 +151,7 @@ export default function PreviewScreen() {
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [template, quote?.id]);
+  }, [template, quote?.id, eksikId]);
 
   // Covers the WHOLE flow (PDF generation + WhatsApp hand-off), not just the
   // save step — previously nothing disabled the button while the PDF was
@@ -143,7 +176,7 @@ export default function PreviewScreen() {
           <Text style={s.topTitle}>Önizleme</Text>
           <View style={{ width: 22 }} />
         </View>
-        <View style={s.empty}><Text style={{ color: theme.colors.textMuted }}>Teklif bulunamadı</Text></View>
+        <View style={s.empty}>{loading || !quotes.length ? <ActivityIndicator color={theme.colors.primary} /> : <Text style={{ color: theme.colors.textMuted }}>Teklif bulunamadı</Text>}</View>
       </SafeAreaView>
     );
   }
@@ -237,10 +270,24 @@ export default function PreviewScreen() {
     }
   };
 
+  if (eksik) {
+    return (
+      <SafeAreaView style={s.container} edges={['top', 'bottom']}>
+        <View style={{ flex: 1 }} pointerEvents="none" testID="preview-3b-hazirlaniyor">
+          <Tasarim3D key={eksik.id} otomatik spec={(eksik.agCizim as Tasarim3dModeli).spec} firma={activeCompany.sirketAdi} logo={activeCompany.logoBase64} onEkle={gorselGeldi} onHata={atla} />
+          <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: theme.colors.surface }]}>
+            <ActivityIndicator color={theme.colors.primary} />
+            <Text style={s.previewStatusText}>3B görsel hazırlanıyor…</Text>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={s.container} edges={['top']}>
       <View style={s.topBar}>
-        <TouchableOpacity onPress={() => router.back()} testID="back-btn"><Ionicons name="arrow-back" size={22} color={theme.colors.text} /></TouchableOpacity>
+        <TouchableOpacity onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/history' as any))} testID="back-btn"><Ionicons name="arrow-back" size={22} color={theme.colors.text} /></TouchableOpacity>
         <Text style={s.topTitle}>PDF Önizleme</Text>
         <View style={{ width: 22 }} />
       </View>
@@ -321,7 +368,7 @@ export default function PreviewScreen() {
         </TouchableOpacity>
         <TouchableOpacity style={s.actionBtnAcc} onPress={doShare} testID="preview-pdf-btn">
           <Ionicons name="share-social" size={16} color="#fff" />
-          <Text style={s.actionBtnAccText}>PDF Paylaş</Text>
+          <Text style={s.actionBtnAccText}>{Platform.OS === 'web' ? 'PDF İndir' : 'PDF Paylaş'}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[s.actionBtnWa, waSharing && { opacity: 0.6 }]} onPress={doWhatsAppShare} disabled={waSharing} testID="preview-wa-btn">
           {waSharing ? <ActivityIndicator color="#fff" /> : (<><Ionicons name="logo-whatsapp" size={16} color="#fff" /><Text style={s.actionBtnAccText}>WhatsApp</Text></>)}

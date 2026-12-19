@@ -35,7 +35,7 @@ import ZipSecimSecici from '@/src/components/zip/ZipSecimSecici';
 import { zipCizimEsit, zipCizimModeli } from '@/src/lib/zip-cizim';
 import { ZIP_COLOR } from '@/src/components/zip/ZipPriceGrid';
 import { buildQuotePdfHtml } from '@/src/lib/pdf';
-import { buildItemDescription, buildQuoteFileName, buildTeklifNo, countQuotesToday, parseNoteSegments, toggleNoteEmphasis } from '@/src/lib/quote-utils';
+import { buildItemDescription, buildQuoteFileName, buildTeklifNo, countQuotesToday, yerelTarih, parseNoteSegments, toggleNoteEmphasis } from '@/src/lib/quote-utils';
 import { loadPriceMemory, savePriceMemory, normalizeItemName } from '@/src/lib/itemPricePrefs';
 import { saveQuoteDraft, loadQuoteDraft, clearQuoteDraft, QuoteDraft } from '@/src/lib/quoteDraft';
 import { loadQuoteDefaults, saveQuoteDefault, QuoteDefaultsT } from '@/src/lib/quoteDefaults';
@@ -51,8 +51,8 @@ import Reanimated, { useAnimatedRef, useAnimatedStyle } from 'react-native-reani
 
 const WA_GREEN = '#25D366'; // WhatsApp marka yesili
 
-function todayIso() { return new Date().toISOString().split('T')[0]; }
-function plusDaysIso(days: number) { return new Date(Date.now() + days * 86400000).toISOString().split('T')[0]; }
+function todayIso() { return yerelTarih(); }
+function plusDaysIso(days: number) { return yerelTarih(days); }
 function fmt(n: number, cur: string) {
   const s = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
   const sym = cur === 'USD' ? '$' : cur === 'EUR' ? '€' : '₺';

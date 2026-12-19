@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { OBJELER, objeYap } from './objeler.js';
 import { camKenar } from './profil.js';
-import { bioflexYapi, bioflexDikme } from './sistem-bioflex.js';
+import { bioflexYapi, bioflexDikme, agModul } from './sistem-bioflex.js';
 import { dolguGiyotin } from './sistem-giyotin.js';
 import { dolguSurme, dolguSabit } from './sistem-surme.js';
 import { RAL_POPULER, CAMLAR, DOKULAR, ZIP_RENK, ZIP_SERI } from './renkler.js';
@@ -266,8 +266,15 @@ function profil(s) {
 
 const pergolaMi = (s) => s.ortu === 'lamel' || s.ortu === 'kumas';
 
+// dikme gözü sayısı; bioklimatikte Albert Genau hesabındaki dikme adediyle aynıdır
 export function aksSayisi(s, yuz, L) {
   const d = s.cephe[yuz];
+  if (s.ortu === 'lamel') {
+    const capraz = s.yon === 'x', yan = yuz === 'sol' || yuz === 'sag';
+    if (yuz === 'pah' || yan !== capraz) return 1;
+    const [w, b] = capraz ? [s.derinlik, s.en] : [s.en, s.derinlik];
+    return Math.max(1, Math.round((agModul(w, b).goz * L) / w));
+  }
   const lim = d === 'bos' && pergolaMi(s) ? 4.5 : d === 'bos' ? Math.max(s.maxAks, 4.5) : s.maxAks;
   return Math.max(1, Math.ceil(L / lim - 1e-6));
 }
@@ -500,10 +507,12 @@ export function olustur(s, M) {
         continue;
       }
       const [ana, ek] = tip.split('+');
-      let n = 0, kanat = 0, Hmin = Infinity, Ls = 0, ucgen = false;
+      let n = 0, gozler = 0, kanat = 0, Hmin = Infinity, Ls = 0, ucgen = false;
       for (const [a, b] of aralik) {
         const len = b - a, na = aksSayisi(ms, y.ad, len);
-        n += na; Ls += len;
+        // dolgu dikme gözünden geniş olabilir: bioklimatikte göz, dikme eklemeden bölünür (zip tek parça 6 m'ye kadar)
+        const bol = bio && tip !== 'bos' ? Math.max(1, Math.ceil(len / na / (ana === 'zip' ? 6 : s.maxAks) - 1e-6)) : 1, nd = na * bol;
+        gozler += na; n += nd; Ls += len;
         // dikmeler
         const araDikme = y.ad === 'on' || y.ad === 'arka' || tip !== 'bos' || (!pergolaMi(ms) && D > 6.5);
         for (let i = 0; i <= na; i++) {
@@ -535,8 +544,8 @@ export function olustur(s, M) {
         // cephe dolgusu
         const H = Math.min(y.top(a), y.top(b)) - BH - 0.04; // 4 cm zemin döşemesi
         Hmin = Math.min(Hmin, H);
-        for (let i = 0; i < na; i++) {
-          const u0 = a + (i * len) / na, u1 = a + ((i + 1) * len) / na;
+        for (let i = 0; i < nd; i++) {
+          const u0 = a + (i * len) / nd - (i % bol ? P / 2 : 0), u1 = a + ((i + 1) * len) / nd + ((i + 1) % bol ? P / 2 : 0);
           const Lb = u1 - u0 - P - 0.01;
           const d = DOLGU_FN[ana](Lb, H, M);
           d.g.position.set(u0 + P / 2 + 0.005, 0.04, d.derinlik ? Math.max(0, (P - d.derinlik) / 2) : P / 2);
@@ -561,15 +570,15 @@ export function olustur(s, M) {
           sh.lineTo(a, tepe(a)); sh.closePath();
           const tri = new THREE.Mesh(new THREE.ShapeGeometry(sh), M.glass);
           tri.position.z = P / 2; tri.renderOrder = 2; fg.add(tri);
-          for (let i = 1; i < na; i++) {
-            const u = a + (i * len) / na;
+          for (let i = 1; i < nd; i++) {
+            const u = a + (i * len) / nd;
             const hh = tepe(u) - (Hu + 0.08);
             if (hh > 0.05) fg.add(kutu(0.05, hh, 0.06, M.frame, u, Hu + 0.08 + hh / 2, P / 2));
           }
           ucgen = true;
         }
       }
-      aks[y.ad] = n;
+      aks[y.ad] = gozler;
       if (tip !== 'bos' && n) cepheBilgi[y.ad] = { aks: n, kanat, H: Hmin, L: Ls, ucgen };
     }
 

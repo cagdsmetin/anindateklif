@@ -3,6 +3,7 @@
 // Örnek: "6'ya 4 bioklimatik pergola, önü zip perde, yanları sabit cam, antrasit, LED olsun"
 import { SISTEMLER, DOLGULAR } from './model.js';
 import { RAL } from './renkler.js';
+import { giderCoz, giderOzet } from './gider.js';
 
 const SAYI = { bir: 1, iki: 2, üç: 3, dört: 4, beş: 5, altı: 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10, yirmi: 20, otuz: 30 };
 const SAYI_RE = Object.keys(SAYI).join('|');
@@ -62,8 +63,9 @@ const N = '(\\d+(?:[.,]\\d+)?)', B = '\\s*(mm|milim(?:etre)?|cm|santim(?:etre)?|
 
 /** metni çözer: { sistem, olcu:{en,derinlik,h1,h2}, cephe:{}, renk, isik, montaj, cati, cevre, ozet:[], bos } */
 export function anlat(metin) {
-  let t = ' ' + sayilastir(String(metin || '').toLocaleLowerCase('tr').replace(/[’`´]/g, "'").replace(/\s+/g, ' ')) + ' ';
-  const r = { olcu: {}, cephe: {}, ozet: [] };
+  const gd = giderCoz(metin); // montaj, imalat, kâr ve müşteri önce ayıklanır
+  let t = ' ' + sayilastir(gd.kalan.toLocaleLowerCase('tr').replace(/[’`´]/g, "'").replace(/\s+/g, ' ')) + ' ';
+  const r = { olcu: {}, cephe: {}, ozet: [], gider: gd.gider, musteri: gd.musteri, teklif: gd.teklif };
 
   // ölçüler
   let m = t.match(new RegExp(`${N}${B}\\s*(?:x|×|\\*|çarpı|'?y?[ea](?![a-zçğıöşü])|e|a)\\s*${N}${B}`));
@@ -139,6 +141,8 @@ export function anlat(metin) {
   if (r.montaj) r.ozet.push(r.montaj === 'duvar' ? 'Duvara bitişik' : 'Serbest duran');
   if (r.cati) r.ozet.push({ besik: 'Beşik çatı', duz: 'Düz çatı', tek: 'Tek eğim' }[r.cati]);
   if (r.cevre) r.ozet.push({ villa: 'Villa önü', havuz: 'Havuz başı', bahce: 'Bahçe duvarlı', otopark: 'Otopark' }[r.cevre]);
+  r.cizim = !!r.ozet.length; // yalnız gider söylendiyse çizim değişmez
+  r.ozet.push(...giderOzet(r));
   r.bos = !r.ozet.length;
   return r;
 }
@@ -165,4 +169,5 @@ export const ORNEKLER = [
   '5 metreye 3 cam tavan, duvara bitişik, yanları sabit cam, beyaz',
   'Giyotin cam 7 x 3,5 yükseklik 2,6, önü giyotin ve zip',
   'Rengi siyah olsun, eni 8 metre',
+  'Montaj 15 bin, imalat 20 bin, kâr yüzde 25, müşteri Ahmet Yılmaz',
 ];

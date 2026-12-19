@@ -635,3 +635,13 @@ body.izle .hizliBar { display: none; }
 .kAlt { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
 @media (max-width: 480px) { .kSayac { grid-template-columns: 1fr auto 64px auto; } .kSayac button:nth-of-type(2), .kSayac button:nth-of-type(3) { display: none; } }
 .katSay { min-width: 34px; text-align: center; font-size: 15px; }
+
+/* Hızlı teklif: gider + kâr → satış fiyatı */
+.teklifDialog { gap: 9px; }
+.teklifDialog textarea { min-height: 60px; }
+.teklifDialog .linkSat > span { flex: none; }
+.teklifDialog .linkSat input { max-width: 210px; text-align: right; font-size: 16px; }
+.teklifOzet { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: rgba(243,227,199,.07); }
+.teklifOzet .buyuk { border-top: 1px solid rgba(255,255,255,.15); padding-top: 8px; font-size: 16px; }
+.teklifOzet .ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.teklifDialog button.ana { background: #f3e3c7; color: #1a1512; font-weight: 700; border: 0; }

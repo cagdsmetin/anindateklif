@@ -27,7 +27,7 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
     { name: 'teklif', title: tt('nav.teklif'), icon: 'create', color: m.teklif },
     // 3B Tasarım: ücretli ek; yalnız paketi açık firmada, Teklif'in hemen altında.
     ...(opts?.tasarim3d ? [{ name: 'tasarim-3d', title: '3B Tasarım', icon: 'cube', color: '#1F7F7C' }] : []),
-    { name: 'ai-baglanti', title: 'Yapay Zekâ', icon: 'sparkles', color: '#6D28D9' },
+    { name: 'ai-baglanti', title: 'Yapay Zekâ Bağlantısı', icon: 'sparkles', color: '#6D28D9' },
     { name: 'catalog', title: tt('nav.katalog'), icon: 'library', color: m.katalog },
     { name: 'history', title: tt('nav.gecmis'), icon: 'time', color: m.gecmis },
     { name: 'customers', title: tt('nav.musteri'), icon: 'people', color: m.musteri },

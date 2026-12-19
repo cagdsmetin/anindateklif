@@ -584,3 +584,12 @@ body.izle #adimlar .hubDon { display: none; }
   .hubCta { position: relative; opacity: 1; transform: none; pointer-events: auto; padding: 0 24px 18px; }
   .hubYazi { padding-bottom: 8px; }
 }
+
+/* Paket 5: kesit paneli */
+#kesitPanel { position: absolute; left: 12px; top: 72px; z-index: 6; width: 280px; display: grid; gap: 8px; background: rgba(16,9,4,.92); border: 1px solid var(--cizgi); border-radius: 16px; padding: 12px 14px; color: var(--metin); font-size: 13px; }
+#kesitPanel[hidden] { display: none; }
+#kesitPanel input[type=checkbox] { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: #f3e3c7; }
+#kesitPanel input[type=range] { flex: 1; }
+.kesitYon { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.kesitYon button { min-height: 34px; padding: 0 6px; border-radius: 10px; font-size: 12px; white-space: normal; line-height: 1.15; }
+@media (max-width:600px){ #kesitPanel { top: auto; bottom: 70px; left: 8px; right: 8px; width: auto; } }

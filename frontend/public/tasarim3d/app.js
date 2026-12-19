@@ -120,6 +120,7 @@ function kur() {
   gunesKur();
   if (maket) maketUygula();
   isaretCiz();
+  if (kesit) kesitUygula();
   try { localStorage.setItem('tasarim3d_son', JSON.stringify({ ...spec, musteri: '' })); } catch {}
   arayuz();
   if (foto) fotoCoz();
@@ -421,6 +422,68 @@ function gunesPaneli() {
   p.hidden = false; bilgiYaz();
 }
 
+
+// ---------- kesit düzlemi: modeli yatay ya da dikey keser (yalnız model malzemeleri; zemin ve çevre kesilmez) ----------
+let kesit = null; // { yon: 'yatay'|'on'|'yan', oran: 0..1, ters }
+const kesitPlan = new THREE.Plane(), kesitCizgi = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#e8792b', depthTest: false }));
+kesitCizgi.renderOrder = 13; kesitCizgi.visible = false; sahne.add(kesitCizgi);
+const kesitMalz = new Set();
+function kesitUygula() {
+  for (const m of kesitMalz) { m.clippingPlanes = m.userData.kesitAsil ?? null; m.needsUpdate = true; } kesitMalz.clear();
+  kesitCizgi.visible = false;
+  if (!kesit || !model || foto) { kirli = true; return; }
+  const k = kapsam(spec), H = Math.max(...moduller(spec).map((m) => Math.max(m.h1, m.h2))) + 0.4, p = 0.25;
+  const x0 = k.x0 - p, x1 = k.x1 + p, z0 = k.z0 - p, z1 = k.z1 + p, o = kesit.oran, t = kesit.ters ? -1 : 1;
+  let L;
+  if (kesit.yon === 'yatay') { const y = 0.05 + o * H; kesitPlan.set(new THREE.Vector3(0, -t, 0), t * y); L = [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]]; }
+  else if (kesit.yon === 'on') { const z = z0 + o * (z1 - z0); kesitPlan.set(new THREE.Vector3(0, 0, t), -t * z); L = [[x0, 0, z], [x1, 0, z], [x1, H, z], [x0, H, z]]; }
+  else { const x = x0 + o * (x1 - x0); kesitPlan.set(new THREE.Vector3(-t, 0, 0), t * x); L = [[x, 0, z0], [x, 0, z1], [x, H, z1], [x, H, z0]]; }
+  kesitCizgi.geometry.setFromPoints(L.map((v) => new THREE.Vector3(...v))); kesitCizgi.visible = true;
+  model.root.traverse((n) => {
+    if (!n.isMesh || n.isSprite) return;
+    for (const m of Array.isArray(n.material) ? n.material : [n.material]) {
+      if (!m || kesitMalz.has(m)) continue;
+      m.userData.kesitAsil = m.clippingPlanes; m.clippingPlanes = [...(m.clippingPlanes || []), kesitPlan]; m.clipShadows = true; m.needsUpdate = true; kesitMalz.add(m);
+    }
+  });
+  kirli = true;
+}
+function kesitPaneli() {
+  const p = $('#kesitPanel'); if (!p.hidden) { p.hidden = true; return; }
+  const ac = document.createElement('input'); ac.type = 'checkbox'; ac.checked = !!kesit;
+  const yonler = et('div', 'kesitYon'), aralik = document.createElement('input'), ters = document.createElement('input');
+  aralik.type = 'range'; aralik.min = 0; aralik.max = 100; aralik.value = Math.round((kesit?.oran ?? 0.5) * 100); aralik.setAttribute('aria-label', 'Kesit konumu');
+  ters.type = 'checkbox'; ters.checked = !!kesit?.ters;
+  let yon = kesit?.yon || 'yatay';
+  const ciz = () => yonler.replaceChildren(...[['yatay', 'Yatay (üstten)'], ['on', 'Önden'], ['yan', 'Yandan']].map(([k, y]) => dugme(y, yon === k, () => { yon = k; ciz(); guncelle(); })));
+  const govde = et('div', 'gunesGovde', et('span', 'etiket', 'Kesit yönü'), yonler, et('label', 'gunesSat', et('span', '', 'Konum'), aralik), et('label', 'gunesAc', ters, et('span', '', 'Diğer tarafı göster')));
+  const guncelle = () => { kesit = ac.checked ? { yon, oran: +aralik.value / 100, ters: ters.checked } : null; govde.hidden = !kesit; kesitUygula(); arayuz(); };
+  ac.onchange = guncelle; aralik.oninput = guncelle; ters.onchange = guncelle; ciz(); govde.hidden = !kesit;
+  const kapat = dugme('✕', false, () => { p.hidden = true; }, 'Kapat'); kapat.className = 'gunesKapat';
+  p.replaceChildren(et('div', 'gunesUst', et('label', 'gunesAc', ac, et('b', '', 'Kesit düzlemi')), kapat), govde); p.hidden = false;
+}
+
+// ---------- görsel galerisi: tasarım, teknik çizimler, açılar ve render tek ZIP ----------
+async function galeriZip() {
+  bildir('Görseller hazırlanıyor…', 20000);
+  await new Promise((r) => setTimeout(r, 50));
+  const { zipSync, strToU8 } = await import('./vendor/fflate.module.js');
+  const b64u8 = (d) => { const s = atob(d.split(',')[1]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+  const ad = (t) => t.toLocaleLowerCase('tr').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const D = {};
+  D['01-tasarim-3b.jpg'] = [b64u8(modelGorseli(2000, 1300, 0.9)), { level: 0 }];
+  const svg = paket().svg;
+  for (const [k, v] of Object.entries(svg)) D[`02-teknik-cizim-${k}.svg`] = strToU8(v);
+  if (gecerli() && (sonRender?.sonra || sonRender?.kucuk)) D['03-fotograf-uzerinde.jpg'] = [b64u8(sonRender.sonra ? kucult(sonRender.sonra, 2400, 0.9) : sonRender.kucuk), { level: 0 }];
+  acilar.forEach((a, i) => { D[`04-aci-${String(i + 1).padStart(2, '0')}-${ad(a.ad) || 'gorunum'}.jpg`] = [b64u8(a.src), { level: 0 }]; });
+  D['bilgi.txt'] = strToU8(`${baslikYazi()} ${olcuYazi()}\n${spec.renkAd || ''}\n${firma}\n${new Date().toLocaleString('tr-TR')}\n`);
+  const z = zipSync(D), dosya = `${ad(`${baslikYazi()}-${olcuYazi()}`)}-gorseller.zip`;
+  $('#bildirim').hidden = true;
+  if (RN) { let s = ''; for (let i = 0; i < z.length; i += 0x8000) s += String.fromCharCode(...z.subarray(i, i + 0x8000)); gonder({ type: 'dosya', ad: dosya, mime: 'application/zip', b64: btoa(s) }); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([z], { type: 'application/zip' })); a.download = dosya; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  bildir(`${Object.keys(D).length} dosya indirildi`, 2000);
+}
+
 // ---------- beyaz maket: tüm yüzeyler beyaz, kenarlar ince çizgi (mimar sunumu) ----------
 let maket = false;
 const MAKET_MALZ = new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: 0.85, metalness: 0 });
@@ -452,7 +515,7 @@ function maketUygula() {
   if (!foto) { sis.color.copy(maket ? new THREE.Color('#e9e6e0') : KARANLIK); zemin.material.color.copy(maket ? new THREE.Color('#d9d5cd') : ZEMIN_TON); zemin.material.map = maket ? null : zeminDokusu; zemin.material.needsUpdate = true; }
   kirli = true;
 }
-function maketDegis() { maket = !maket; maketUygula(); arayuz(); }
+function maketDegis() { maket = !maket; maketUygula(); if (kesit) kesitUygula(); arayuz(); }
 
 // ---------- görünüm küpü + sığdır + çift tıkla odaklan ----------
 const KUP_YUZ = [['on', 'ÖN', 0, 0.06, -1], ['arka', 'ARKA', 0, 0.06, 1], ['sol', 'SOL', 1, 0.06, 0], ['sag', 'SAĞ', -1, 0.06, 0], ['ust', 'ÜST', 0, 1, -0.001]];
@@ -546,6 +609,7 @@ function arayuz() {
     ...(spec.isik !== 'yok' ? [dugme(isikAcik ? 'Işıkları söndür' : 'Işıkları yak', isikAcik, () => { isikAcik = !isikAcik; isikUygula(); arayuz(); })] : []),
     ...(Object.keys(AC).some((k) => model.anim[k].length) ? [hizDenetim()] : []),
     ...(foto ? [] : [dugme('☀ Güneş', !!spec.gunes?.acik, gunesPaneli, 'Şehir, tarih ve saate göre gerçek güneş ve gölge')]),
+    ...(foto ? [] : [dugme('✂ Kesit', !!kesit, kesitPaneli, 'Modeli yatay ya da dikey kes')]),
     ...(foto ? [] : [dugme('Beyaz maket', maket, maketDegis, 'Beyaz maket görünümü: renksiz, kenar çizgili')]),
     dugme(sunum ? '■ Durdur' : '▶ Sunum', !!sunum, () => (sunum ? sunumBitir() : sunumOyna())),
     ...(IZLE ? [] : [dugme('📷 Fotoğraf', false, aciEkleSimdi, 'Bu görünümü teklife fotoğraf olarak ekle'), dugme('✨ Gerçekçi render', false, renderPenceresi, 'Bu açıdan gerçekçi render al')]));
@@ -957,10 +1021,10 @@ function durumlu(fn) {
   try { const s = fn(); if (s?.then) return s.finally(geri); geri(); return s; } catch (e) { geri(); throw e; }
 }
 function kopyaTuval(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-function modelGorseli(...a) { // teklif görselleri her zaman gerçek renkte; beyaz maket yalnız ekranda
-  if (!maket) return modelGorseliAl(...a);
-  maket = false; maketUygula();
-  try { return modelGorseliAl(...a); } finally { maket = true; maketUygula(); }
+function modelGorseli(...a) { // teklif görselleri her zaman tam model ve gerçek renkte; beyaz maket ve kesit yalnız ekranda
+  if (!maket && !kesit) return modelGorseliAl(...a);
+  const m = maket, k = kesit; maket = false; kesit = null; maketUygula(); kesitUygula();
+  try { return modelGorseliAl(...a); } finally { maket = m; kesit = k; maketUygula(); kesitUygula(); }
 }
 function modelGorseliAl(w = 1100, h = 720, q = 0.78) {
   return durumlu(() => {
@@ -1829,7 +1893,7 @@ const ISLER = {
   maskeAkilli: () => { foto.firca.akilli = !foto.firca.akilli; fircaDugme(); }, maskeGeri: () => { foto.firca.geriAl(); fircaDugme(); },
   video: () => { $('#vSure').textContent = videoSuresi(); $('#dVideo').showModal(); },
   videoDikey: () => videoCek(true), videoYatay: () => videoCek(false), kayitIptal: () => { iptal = true; },
-  pdf, ekle, indir, paylas, ar: arAc, gercekci: renderPenceresi,
+  pdf, ekle, indir, paylas, ar: arAc, gercekci: renderPenceresi, galeri: galeriZip,
 };
 // basılan düğme yaylanarak yerine oturur (panel yeniden çizilse de son tıklanan seçili düğme)
 let sonTik = null;

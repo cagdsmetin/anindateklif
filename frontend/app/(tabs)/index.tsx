@@ -516,6 +516,10 @@ export default function PanelScreen() {
     { key: 'firma', icon: 'business', label: t('panel.s074'), color: theme.colors.modules.firma, onPress: () => router.push('/(tabs)/company') },
     { key: 'mesaj', icon: 'chatbubbles', label: t('panel.s075'), color: theme.colors.modules.mesaj, onPress: () => router.push('/(tabs)/team-chat' as any) },
   ];
+  // 3B Tasarım: ücretli ek; paketi açık firmada Teklif'in hemen arkasında.
+  if (activeCompany?.tasarim3dPaketi) {
+    modules.splice(1, 0, { key: 'tasarim3d', icon: 'cube', label: '3B Tasarım', color: '#1F7F7C', onPress: () => router.push('/(tabs)/tasarim-3d' as any) });
+  }
   // Tedarikçi carisi alış maliyetlerini gösterir: yalnız yöneticilere, Tahsilat'ın yanına.
   if (!user?.is_staff || user?.staff_role === 'admin') {
     modules.splice(modules.findIndex((x) => x.key === 'tahsilat') + 1, 0,

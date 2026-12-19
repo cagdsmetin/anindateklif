@@ -22,12 +22,13 @@ export default function NavDrawer({ visible, onClose }: { visible: boolean; onCl
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { teamUnreadTotal } = useApp();
+  const { teamUnreadTotal, activeCompany } = useApp();
   const { t } = useLanguage();
   const items = buildNavItems({
     restricted: !!user?.is_staff && user?.staff_role !== 'admin',
     isOwner: !user?.is_staff,
     isAdmin: (user?.email || '').toLowerCase() === 'ncagdasm@gmail.com',
+    tasarim3d: !!activeCompany?.tasarim3dPaketi,
     t,
   });
   const [reordering, setReordering] = useState(false);

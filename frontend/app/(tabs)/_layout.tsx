@@ -194,7 +194,8 @@ export default function TabsLayout() {
   const isAdmin = (user?.email || '').toLowerCase() === 'ncagdasm@gmail.com';
 
   const { t: tNav } = useLanguage();
-  const navItems: NavItem[] = buildNavItems({ restricted, isOwner, isAdmin, t: tNav });
+  const { activeCompany } = useApp();
+  const navItems: NavItem[] = buildNavItems({ restricted, isOwner, isAdmin, tasarim3d: !!activeCompany?.tasarim3dPaketi, t: tNav });
 
   // Bildirimler: izin verilmişse push aboneliğini eşitle; bildirime dokunulunca
   // (telefon) ya da web push'tan ?nid= ile gelince okundu say ve ekrana git.

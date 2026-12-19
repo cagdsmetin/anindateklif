@@ -8,7 +8,7 @@ export type NavItem = { name: string; title: string; icon: string; color: string
 // sync automatically.
 // `t`: i18n.tsx'teki useLanguage().t fonksiyonu -- verilmezse (LanguageProvider
 // disinda bir cagri) Turkce sabit basliklara geri duser, hicbir cagri yeri kirmaz.
-export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; isAdmin?: boolean; t?: (key: string) => string }): NavItem[] {
+export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; isAdmin?: boolean; tasarim3d?: boolean; t?: (key: string) => string }): NavItem[] {
   const m = theme.colors.modules;
   const tt = opts?.t || ((k: string) => {
     const fallback: Record<string, string> = {
@@ -25,6 +25,8 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
   const items: NavItem[] = [
     { name: 'index', title: tt('nav.panel'), icon: 'grid', color: theme.colors.primary },
     { name: 'teklif', title: tt('nav.teklif'), icon: 'create', color: m.teklif },
+    // 3B Tasarım: ücretli ek; yalnız paketi açık firmada, Teklif'in hemen altında.
+    ...(opts?.tasarim3d ? [{ name: 'tasarim-3d', title: '3B Tasarım', icon: 'cube', color: '#1F7F7C' }] : []),
     { name: 'catalog', title: tt('nav.katalog'), icon: 'library', color: m.katalog },
     { name: 'history', title: tt('nav.gecmis'), icon: 'time', color: m.gecmis },
     { name: 'customers', title: tt('nav.musteri'), icon: 'people', color: m.musteri },

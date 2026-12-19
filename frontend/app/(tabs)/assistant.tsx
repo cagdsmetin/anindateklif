@@ -205,15 +205,13 @@ export default function AssistantScreen() {
       <View style={s.divider} />
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} keyboardVerticalOffset={8}>
-        {Platform.OS === 'web' ? (
-          <View style={s.figurKutu} testID={`assistant-figur-${figur}`}>
-            <ParticleAgent
-              state={figur}
-              height={figurKucuk ? 112 : 240}
-              fallback={<View style={s.figurYedek}><Ionicons name="sparkles" size={30} color="#93C5FD" /></View>}
-            />
-          </View>
-        ) : null}
+        <View style={s.figurKutu} testID={`assistant-figur-${figur}`}>
+          <ParticleAgent
+            state={figur}
+            height={figurKucuk ? 112 : Platform.OS === 'web' ? 240 : 170}
+            fallback={<View style={s.figurYedek}><Ionicons name="sparkles" size={30} color="#93C5FD" /></View>}
+          />
+        </View>
         <ScrollView
           ref={scrollRef}
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, width: '100%' }}
@@ -221,11 +219,6 @@ export default function AssistantScreen() {
         >
           {messages.length === 0 ? (
             <View style={s.emptyWrap}>
-              {Platform.OS !== 'web' ? (
-                <View style={s.emptyIcon}>
-                  <Ionicons name="sparkles" size={30} color={theme.colors.primary} />
-                </View>
-              ) : null}
               <Text style={s.emptyTitle}>{t('assistant.s010')}</Text>
               <Text style={s.emptyText}>
                 {t('assistant.s011')}</Text>
@@ -396,16 +389,7 @@ const s = themedStyles(() => StyleSheet.create({
   // Figür ışıktan oluşur; açık temada da koyu zeminde durur.
   figurKutu: { marginHorizontal: 16, marginTop: 12, borderRadius: 20, overflow: 'hidden', backgroundColor: '#0B1220' },
   figurYedek: { paddingVertical: 28, alignItems: 'center' },
-  emptyWrap: { alignItems: 'center', paddingTop: Platform.OS === 'web' ? 12 : 40, paddingHorizontal: 8 },
-  emptyIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: '#DBEAFE',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-  },
+  emptyWrap: { alignItems: 'center', paddingTop: 12, paddingHorizontal: 8 },
   emptyTitle: { fontSize: 18, fontWeight: '800', color: theme.colors.text, marginBottom: 8, textAlign: 'center' },
   emptyText: { fontSize: 14, color: theme.colors.textMuted, textAlign: 'center', lineHeight: 20, marginBottom: 20 },
   suggestWrap: { width: '100%', gap: 10 },

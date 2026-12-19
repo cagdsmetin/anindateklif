@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import {
   Image,
@@ -12,7 +12,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Redirect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { SITE_URL } from '@/src/lib/site';
+import SahneVideo, { type SahneVideoRef } from '@/src/components/landing/SahneVideo';
 import { authTheme, authRadius, authSpacing } from '@/src/lib/auth-theme';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { LanguageFlagSwitcher } from '@/src/components/LanguageFlagSwitcher';
@@ -43,8 +45,12 @@ const SEO_LINKS: [string, string][] = [
 ];
 
 const openStatic = (path: string) => {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') window.location.assign(path);
+  if (Platform.OS === 'web') window.location.assign(path);
+  else Linking.openURL(SITE_URL + path);
 };
+
+// Uygulamada görseller siteden gelir.
+const VARLIK = Platform.OS === 'web' ? '' : SITE_URL;
 
 function useIsDesktop() {
   const { width } = useWindowDimensions();
@@ -67,42 +73,16 @@ const SAHNE_ADIM: [string, number, number][] = [
   ['landing.s078', 11, 99],
 ];
 
-// Sahnenin kenarları sayfanın lacivertinde erisin, kutu gibi durmasın.
-const SAHNE_MASKE = 'radial-gradient(ellipse 50% 50% at 50% 52%, #000 68%, transparent 100%)';
-
 function Hero3D() {
   const { t } = useLanguage();
-  const video = useRef<HTMLVideoElement | null>(null);
+  const sahne = useRef<SahneVideoRef>(null);
   const [adim, setAdim] = useState(0);
-
-  useEffect(() => {
-    const v = video.current;
-    if (!v) return;
-    v.muted = true; // React "muted" özniteliğini yazmıyor; yazılmazsa otomatik oynatma engellenir
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) v.play().catch(() => {});
-    const izle = () => setAdim(SAHNE_ADIM.findIndex(([, bas, son]) => v.currentTime >= bas && v.currentTime < son));
-    v.addEventListener('timeupdate', izle);
-    return () => v.removeEventListener('timeupdate', izle);
-  }, []);
-
-  const sar = (sn: number) => {
-    const v = video.current;
-    if (!v) return;
-    v.currentTime = sn + 0.05;
-    v.play().catch(() => {});
-  };
+  const izle = useCallback((sn: number) => setAdim(SAHNE_ADIM.findIndex(([, bas, son]) => sn >= bas && sn < son)), []);
 
   return (
     <View style={m.wrap} testID="landing-hero-3d">
       <View style={m.sahne}>
-        {React.createElement('video', {
-          ref: video, src: '/gorsel/3b-giris.mp4?v=2', poster: '/gorsel/3b-giris.jpg?v=2',
-          muted: true, loop: true, playsInline: true, preload: 'auto', 'aria-label': t('landing.s079'),
-          style: {
-            width: '100%', height: '100%', objectFit: 'cover', display: 'block',
-            WebkitMaskImage: SAHNE_MASKE, maskImage: SAHNE_MASKE,
-          },
-        })}
+        <SahneVideo ref={sahne} onZaman={izle} etiket={t('landing.s079')} />
         <View style={m.etiket} pointerEvents="none">
           <Ionicons name="checkmark-circle" size={18} color="#22C55E" />
           <View>
@@ -113,16 +93,18 @@ function Hero3D() {
       </View>
       <View style={m.adimlar}>
         {SAHNE_ADIM.map(([key, sn], i) => (
-          <TouchableOpacity key={key} style={[m.adim, i === adim && m.adimAcik]} onPress={() => sar(sn)} activeOpacity={0.85} testID={`landing-3d-step-${i}`}>
+          <TouchableOpacity key={key} style={[m.adim, i === adim && m.adimAcik]} onPress={() => sahne.current?.sar(sn)} activeOpacity={0.85} testID={`landing-3d-step-${i}`}>
             <Text style={[m.adimYazi, i === adim && m.adimYaziAcik]}>{t(key)}</Text>
           </TouchableOpacity>
         ))}
       </View>
-      <TouchableOpacity style={m.dene} onPress={() => openStatic('/tasarim3d/index.html')} activeOpacity={0.85} testID="landing-hero-3d-try">
-        <Ionicons name="cube-outline" size={17} color="#fff" />
-        <Text style={m.deneYazi}>{t('landing.s081')}</Text>
-        <Ionicons name="arrow-forward" size={15} color="#fff" />
-      </TouchableOpacity>
+      {!IOS_STORE_MODE && (
+        <TouchableOpacity style={m.dene} onPress={() => openStatic('/tasarim3d/index.html')} activeOpacity={0.85} testID="landing-hero-3d-try">
+          <Ionicons name="cube-outline" size={17} color="#fff" />
+          <Text style={m.deneYazi}>{t('landing.s081')}</Text>
+          <Ionicons name="arrow-forward" size={15} color="#fff" />
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
@@ -170,27 +152,28 @@ function AiConnectSection({ isDesktop, onStart }: { isDesktop: boolean; onStart:
                 </View>
               ))}
               <TouchableOpacity style={[s.primaryCta, s.aiCta]} onPress={onStart} activeOpacity={0.9} testID="landing-ai-cta">
-                <Text style={s.primaryCtaText}>{t('landing.s008')}</Text>
+                <Text style={s.primaryCtaText}>{t(IOS_STORE_MODE ? 'landing.s009' : 'landing.s008')}</Text>
                 <Ionicons name="arrow-forward" size={18} color="#fff" style={{ marginLeft: 8 }} />
               </TouchableOpacity>
             </View>
           </View>
         </BorderBeam>
       </Reveal>
-      <Text style={s.aiNote}>{t('landing.s066')}</Text>
+      {!IOS_STORE_MODE && <Text style={s.aiNote}>{t('landing.s066')}</Text>}
     </View>
   );
 }
 
 export default function LandingScreen() {
-  // iOS'ta tanıtım/kayıt sayfası yok (App Store 3.1.1); sabit koşul, kanca sırası değişmez.
-  if (IOS_STORE_MODE) return <Redirect href="/login" />;
   const { t } = useLanguage();
   const router = useRouter();
   const isDesktop = useIsDesktop();
 
-  const goRegister = () => router.push('/register');
   const goLogin = () => router.push('/login');
+  // App Store 3.1.1: iPhone'da kayıt, fiyat, ek paket ve siteye giden bağlantı gösterilmez;
+  // aynı tanıtım sayfasının düğmeleri girişe gider.
+  const goStart = IOS_STORE_MODE ? goLogin : () => router.push('/register');
+  const startLabel = t(IOS_STORE_MODE ? 'landing.s009' : 'landing.s008');
 
   const steps: Step[] = [
     { icon: 'list-outline', title: t('landing.s043'), desc: t('landing.s044') },
@@ -235,11 +218,13 @@ export default function LandingScreen() {
             </View>
             <View style={s.navActions}>
               <LanguageFlagSwitcher />
-              <TouchableOpacity onPress={goLogin} hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }} testID="landing-login">
-                <Text style={s.navLogin}>{t('landing.s003')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={s.navCta} onPress={goRegister} activeOpacity={0.9} testID="landing-nav-cta">
-                <Text style={s.navCtaText}>{t('landing.s004')}</Text>
+              {!IOS_STORE_MODE && (
+                <TouchableOpacity onPress={goLogin} hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }} testID="landing-login">
+                  <Text style={s.navLogin}>{t('landing.s003')}</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity style={s.navCta} onPress={goStart} activeOpacity={0.9} testID="landing-nav-cta">
+                <Text style={s.navCtaText}>{t(IOS_STORE_MODE ? 'landing.s003' : 'landing.s004')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -274,33 +259,35 @@ export default function LandingScreen() {
                 </Text>
               </Reveal>
               <View style={[s.heroActions, !isDesktop && { justifyContent: 'center' }]}>
-                <TouchableOpacity style={s.primaryCta} onPress={goRegister} activeOpacity={0.9} testID="landing-hero-cta">
-                  <Text style={s.primaryCtaText}>{t('landing.s008')}</Text>
+                <TouchableOpacity style={s.primaryCta} onPress={goStart} activeOpacity={0.9} testID="landing-hero-cta">
+                  <Text style={s.primaryCtaText}>{startLabel}</Text>
                   <Ionicons name="arrow-forward" size={18} color="#fff" style={{ marginLeft: 8 }} />
                 </TouchableOpacity>
-                <TouchableOpacity style={s.secondaryCta} onPress={goLogin} activeOpacity={0.85}>
-                  <Text style={s.secondaryCtaText}>{t('landing.s009')}</Text>
-                </TouchableOpacity>
+                {!IOS_STORE_MODE && (
+                  <TouchableOpacity style={s.secondaryCta} onPress={goLogin} activeOpacity={0.85}>
+                    <Text style={s.secondaryCtaText}>{t('landing.s009')}</Text>
+                  </TouchableOpacity>
+                )}
               </View>
-              <View style={[s.trustRow, !isDesktop && { justifyContent: 'center' }]}>
-                <Ionicons name="lock-closed" size={12} color={authTheme.textMuted} />
-                <Text style={s.trustText}>{t('landing.s010')}</Text>
-              </View>
+              {!IOS_STORE_MODE && (
+                <View style={[s.trustRow, !isDesktop && { justifyContent: 'center' }]}>
+                  <Ionicons name="lock-closed" size={12} color={authTheme.textMuted} />
+                  <Text style={s.trustText}>{t('landing.s010')}</Text>
+                </View>
+              )}
             </View>
-            {Platform.OS === 'web' && (
-              <View style={[s.heroSahne, isDesktop && s.heroSahneDesktop]}>
-                <Hero3D />
-              </View>
-            )}
+            <View style={[s.heroSahne, isDesktop && s.heroSahneDesktop]}>
+              <Hero3D />
+            </View>
           </View>
 
-          {Platform.OS === 'web' && (
-            <Reveal variant="up" distance={22}>
-              <View style={[s.showcase, isDesktop && s.showcaseDesktop]} testID="landing-3d-showcase">
-                <View style={[s.showcaseText, isDesktop && { flex: 1 }]}>
-                  <Text style={[s.eyebrow, s.leftAlign]}>{t('landing.s067')}</Text>
-                  <Text style={[s.sectionTitle, s.leftAlign]}>{t('landing.s068')}</Text>
-                  <Text style={[s.cardDesc, s.leftAlign]}>{t('landing.s069')}</Text>
+          <Reveal variant="up" distance={22}>
+            <View style={[s.showcase, isDesktop && s.showcaseDesktop]} testID="landing-3d-showcase">
+              <View style={[s.showcaseText, isDesktop && { flex: 1 }]}>
+                <Text style={[s.eyebrow, s.leftAlign]}>{t('landing.s067')}</Text>
+                <Text style={[s.sectionTitle, s.leftAlign]}>{t('landing.s068')}</Text>
+                <Text style={[s.cardDesc, s.leftAlign]}>{t('landing.s069')}</Text>
+                {!IOS_STORE_MODE && (
                   <View style={s.showcaseActions}>
                     <TouchableOpacity style={s.primaryCta} onPress={() => openStatic('/3b-tasarim.html')} activeOpacity={0.9} testID="landing-3d-cta">
                       <Text style={s.primaryCtaText}>{t('landing.s070')}</Text>
@@ -309,15 +296,15 @@ export default function LandingScreen() {
                       <Text style={s.secondaryCtaText}>{t('landing.s071')}</Text>
                     </TouchableOpacity>
                   </View>
-                </View>
-                <TouchableOpacity style={[s.showcaseImgWrap, isDesktop && { flex: 1.2 }]} onPress={() => openStatic('/3b-tasarim.html')} activeOpacity={0.9}>
-                  <Image source={{ uri: '/gorsel/3b-bioklimatik.jpg' }} style={s.showcaseImg} resizeMode="cover" accessibilityLabel="3D" />
-                </TouchableOpacity>
+                )}
               </View>
-            </Reveal>
-          )}
+              <TouchableOpacity style={[s.showcaseImgWrap, isDesktop && { flex: 1.2 }]} onPress={() => openStatic('/3b-tasarim.html')} disabled={IOS_STORE_MODE} activeOpacity={0.9}>
+                <Image source={{ uri: `${VARLIK}/gorsel/3b-bioklimatik.jpg` }} style={s.showcaseImg} resizeMode="cover" accessibilityLabel="3D" />
+              </TouchableOpacity>
+            </View>
+          </Reveal>
 
-          <AiConnectSection isDesktop={isDesktop} onStart={goRegister} />
+          <AiConnectSection isDesktop={isDesktop} onStart={goStart} />
 
           {/* HOW IT WORKS */}
           <View style={s.section}>
@@ -398,10 +385,10 @@ export default function LandingScreen() {
           <Reveal variant="scale">
           <BorderBeam radius={22} width={1.5} background={authTheme.card} baseBorder={authTheme.cardBorder} style={{ marginTop: 40 }}>
           <View style={[s.finalCta, isDesktop && s.finalCtaDesktop, { marginTop: 0 }]}>
-            <Text style={s.finalTitle}>{t('landing.s035')}</Text>
-            <Text style={s.finalSubtitle}>{t('landing.s036')}</Text>
-            <TouchableOpacity style={s.finalBtn} onPress={goRegister} activeOpacity={0.9} testID="landing-final-cta">
-              <Text style={s.finalBtnText}>{t('landing.s037')}</Text>
+            <Text style={s.finalTitle}>{t(IOS_STORE_MODE ? 'landing.s006' : 'landing.s035')}</Text>
+            {!IOS_STORE_MODE && <Text style={s.finalSubtitle}>{t('landing.s036')}</Text>}
+            <TouchableOpacity style={s.finalBtn} onPress={goStart} activeOpacity={0.9} testID="landing-final-cta">
+              <Text style={s.finalBtnText}>{t(IOS_STORE_MODE ? 'landing.s009' : 'landing.s037')}</Text>
               <Ionicons name="arrow-forward" size={18} color={authTheme.primary} style={{ marginLeft: 8 }} />
             </TouchableOpacity>
           </View>

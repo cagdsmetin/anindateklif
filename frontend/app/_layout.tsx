@@ -69,13 +69,10 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
     }
 
     if (!user) {
-      // Not authenticated → force auth group. Web'de gerçek bir tanıtım
-      // (landing) sayfası var -- "Anında Teklif nedir, ne işe yarar,
-      // avantajları neler" burada anlatılıyor; native app'te ise mağazadan
-      // indirilen kullanıcı zaten niyetini biliyor, o yüzden orada eskisi
-      // gibi kısa onboarding carousel'i (splash) gösteriliyor.
+      // Not authenticated → force auth group. Web'de de uygulamada da tanıtım
+      // (landing) sayfası açılır; iPhone'da kayıt ve fiyat kısımları gizlidir.
       if (Platform.OS === 'web' && g === 'preview') { rememberQuoteLink(window.location.pathname + window.location.search); router.replace('/login'); return; }
-      if (!inAuth) router.replace(Platform.OS === 'web' ? '/landing' : '/splash');
+      if (!inAuth) router.replace('/landing');
       return;
     }
 

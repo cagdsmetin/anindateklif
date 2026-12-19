@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useReducedMotion } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { authRadius, authTheme } from '@/src/lib/auth-theme';
 import { useLanguage } from '@/src/lib/i18n';
@@ -24,6 +26,15 @@ export default function LandingAsistan({ isDesktop }: { isDesktop: boolean }) {
   /** Bölüme yaklaşılınca kurulur: ilk açılışa yük bindirmesin. */
   const [kurulu, setKurulu] = useState(false);
   const [gorunur, setGorunur] = useState(false);
+  const reduced = useReducedMotion();
+
+  // Uygulamada giriş ekranına geçilince tanıtım bellekte kalır; figür dursun.
+  useFocusEffect(useCallback(() => {
+    if (Platform.OS === 'web') return;
+    setKurulu(true);
+    setGorunur(true);
+    return () => { setKurulu(false); setGorunur(false); };
+  }, []));
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -37,7 +48,7 @@ export default function LandingAsistan({ isDesktop }: { isDesktop: boolean }) {
   }, []);
 
   useEffect(() => {
-    if (!gorunur || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!gorunur || reduced) return;
     let i = 0;
     let zaman: ReturnType<typeof setTimeout>;
     const ilerle = () => {
@@ -46,17 +57,18 @@ export default function LandingAsistan({ isDesktop }: { isDesktop: boolean }) {
     };
     ilerle();
     return () => clearTimeout(zaman);
-  }, [gorunur]);
+  }, [gorunur, reduced]);
 
   const bitti = adim === SON;
+  const boy = isDesktop ? 320 : 250;
 
   return (
     <View ref={kutu} style={s.wrap} testID="landing-asistan">
-      {Platform.OS === 'web' && (
-        <View style={[s.sahne, { height: isDesktop ? 320 : 250 }]}>
-          {kurulu && <ParticleAgent state={ADIM[adim].state} height={isDesktop ? 320 : 250} />}
-        </View>
-      )}
+      <View style={[s.sahne, { height: boy }]}>
+        {kurulu && (
+          <ParticleAgent state={ADIM[adim].state} height={boy} fallback={<Ionicons name="sparkles" size={44} color={authTheme.primary} style={{ alignSelf: 'center' }} />} />
+        )}
+      </View>
       <View style={s.kullanici}>
         <Text style={s.kullaniciYazi}>{t('landing.s063')}</Text>
       </View>

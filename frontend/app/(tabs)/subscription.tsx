@@ -127,6 +127,7 @@ function SubscriptionScreenInner() {
   const [adres, setAdres] = useState('');
   const [sehir, setSehir] = useState('İstanbul');
   const [posta, setPosta] = useState('34000');
+  const [kabul, setKabul] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
   const [promoCode, setPromoCode] = useState('');
   const [promoBusy, setPromoBusy] = useState(false);
@@ -219,6 +220,10 @@ function SubscriptionScreenInner() {
     }
     if (!adres.trim() || !sehir.trim()) {
       setError('Adres ve şehir zorunlu');
+      return;
+    }
+    if (!kabul) {
+      setError('Devam etmek için ön bilgilendirme ve mesafeli satış sözleşmesini onaylayın');
       return;
     }
     setError('');
@@ -481,8 +486,8 @@ function SubscriptionScreenInner() {
                         </View>
                         <View style={{ marginTop: 14, gap: 9 }}>
                           <PlanBullet text="Sınırsız teklif oluşturma" dark={selected} />
-                          <PlanBullet text={isYearly ? 'Yıllık otomatik yenileme' : 'Haftalık otomatik yenileme'} dark={selected} />
-                          <PlanBullet text="Dilediğiniz zaman iptal" dark={selected} />
+                          <PlanBullet text={isYearly ? 'Yıllık plan, tek seferlik ödeme' : 'Haftalık plan, tek seferlik ödeme'} dark={selected} />
+                          <PlanBullet text="Otomatik yenileme ve çekim yok" dark={selected} />
                         </View>
                         <View style={[s.radioOuter, selected && s.radioOuterSelected]}>
                           {selected && <View style={s.radioInner} />}
@@ -519,6 +524,21 @@ function SubscriptionScreenInner() {
                   <FieldRow label="Şehir" icon="business-outline" placeholder="İstanbul" value={sehir} onChange={setSehir} testID="sub-city" />
                   <FieldRow label="Posta Kodu" icon="mail-outline" placeholder="34000" value={posta} onChange={setPosta} keyboardType="number-pad" isLast testID="sub-zip" />
                 </View>
+
+                <TouchableOpacity
+                  style={s.consentRow}
+                  onPress={() => setKabul(!kabul)}
+                  activeOpacity={0.8}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: kabul }}
+                  testID="sub-consent"
+                >
+                  <Ionicons name={kabul ? 'checkbox' : 'square-outline'} size={22} color={kabul ? theme.colors.green : theme.colors.textMuted} />
+                  <Text style={s.consentText}>
+                    <Text style={s.consentLink} onPress={() => Linking.openURL('https://www.anindateklif.co/mesafeli-satis.html')}>Ön bilgilendirme ve mesafeli satış sözleşmesini</Text>
+                    {' '}okudum, onaylıyorum. Aboneliğin otomatik yenilenmediğini, hizmetin ödeme sonrası anında başladığını ve bu nedenle cayma hakkının bulunmadığını kabul ediyorum.
+                  </Text>
+                </TouchableOpacity>
 
                 {error ? <Text style={s.errorText}>{error}</Text> : null}
 
@@ -772,6 +792,9 @@ const s = themedStyles(() => StyleSheet.create({
   ctaDisabled: { opacity: 0.6 },
   ctaText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800', letterSpacing: 0.3 },
   ctaApprox: { fontSize: 12, color: theme.colors.textMuted, textAlign: 'center', marginTop: 6 },
+  consentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 14 },
+  consentText: { flex: 1, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
+  consentLink: { color: theme.colors.green, fontWeight: '700', textDecorationLine: 'underline' },
   footNote: { fontSize: 11.5, color: theme.colors.textMuted, textAlign: 'center', marginTop: 10 },
   promoToggle: {
     flexDirection: 'row',

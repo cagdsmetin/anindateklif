@@ -660,3 +660,14 @@ body.canliIzle #canliBar{top:62px}
 @media (max-width:900px){body.canliYayin #canliBar{top:auto;bottom:74px}}
 @media (max-width:600px){body.canliIzle #canliBar{top:12px}body.canliIzle #izleBar{display:none}body.canliIzle #kup{top:74px}}
 @media (max-width:900px){body.canliYayin #sahne:has(#sunumKatman:not([hidden])) #canliBar{bottom:150px}}
+
+/* üyeliksiz deneme */
+#deneBar{position:absolute;right:12px;bottom:74px;z-index:5;width:300px;display:grid;gap:10px;background:rgba(16,9,4,.9);border:1px solid var(--cizgi);border-radius:16px;padding:12px}
+#deneBar[hidden]{display:none}
+#deneBar button{min-height:42px;border-radius:var(--hap);font-size:13px}
+.deneRenkler{display:flex;gap:8px}
+#deneBar .deneRenk{flex:1;min-height:34px;padding:0;border-radius:10px;border:1px solid rgba(255,255,255,.25)}
+#deneBar .deneRenk.secili{outline:2px solid #e8792b;outline-offset:2px}
+.deneEkle,.deneAlt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.deneMadde{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}
+@media (max-width:600px){body.dene #baslik{top:12px}#deneBar{left:12px;width:auto;gap:8px;padding:10px}.deneEkle{display:flex;overflow-x:auto;scrollbar-width:none}.deneEkle button{flex:none}body.dene #kup{top:74px}}

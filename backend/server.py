@@ -1447,6 +1447,8 @@ class Company(BaseModel):
     asistanPaketi: bool = False
     # Ucretli 3B Tasarim eki -- sadece platform admini acar, CompanyCreate'de YOK.
     tasarim3dPaketi: bool = False
+    # Uyeliksiz denemeden gelen firmaya bir kez verilen 7 gunluk 3B deneme (ISO zaman).
+    tasarim3dDenemeBitis: Optional[str] = None
     # Katalogdan eklenen kalemlerin alış fiyatı teklif maliyetine otomatik
     # geçsin mi (bkz. _apply_alis_maliyet). CompanyCreate'de YOK: tam-kayıt
     # PUT'u eski istemcilerde bunu sıfırlamasın diye ayrı uçtan değişir.
@@ -2083,6 +2085,10 @@ def _company_out(doc: Dict[str, Any], user: Dict[str, Any]) -> Company:
     out = Company(**doc)
     if (user.get("email") or "").strip().lower() in ADMIN_EMAILS:
         out.tasarim3dPaketi = True
+    if out.tasarim3dPaketi or _ios_app_request.get():
+        out.tasarim3dDenemeBitis = None  # paket zaten açık: ekranda deneme süresi gösterilmesin
+    elif out.tasarim3dDenemeBitis:
+        out.tasarim3dPaketi = out.tasarim3dDenemeBitis > utc_now_iso()
     # iOS uygulamasinda satin alma yok (App Store 3.1.1): ucretli ekler
     # simdilik herkese acik. Uygulama ici satin alma gelince kaldirilir.
     if _ios_app_request.get():
@@ -6948,6 +6954,44 @@ async def tasarim3d_canli_izle(slug: str, request: Request):
                 _canli_ip.pop(ip, None)
 
     return StreamingResponse(akis(), media_type="text/event-stream", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+# ---------- üyeliksiz deneme ----------
+# Ziyaretçi tasarıma başlar; ekleme yapmak isteyince üye olur ve kaldığı yerden sürdürür.
+# Deneme tasarımı kişisel veri taşımaz ve 7 gün sonra kendiliğinden silinir (TTL indeksi).
+class Tasarim3dDenemeIn(BaseModel):
+    spec: Dict[str, Any]
+
+
+@api_router.post("/tasarim3d/deneme")
+async def tasarim3d_deneme_olustur(payload: Tasarim3dDenemeIn, request: Request):
+    _rate_limit(f"t3d-deneme:ip:{_client_ip(request)}", 20, 3600)
+    if not payload.spec.get("sistem") or len(json.dumps(payload.spec, ensure_ascii=False)) > 100_000:
+        raise HTTPException(status_code=400, detail="Tasarım okunamadı")
+    deneme_id = py_secrets.token_urlsafe(12)
+    await db.tasarim_deneme.insert_one({
+        "id": deneme_id, "spec": {**payload.spec, "musteri": ""}, "userId": None,
+        "createdAt": utc_now_iso(), "expiresAt": datetime.now(timezone.utc) + timedelta(days=7),
+    })
+    return {"id": deneme_id}
+
+
+@api_router.post("/tasarim3d/deneme/{deneme_id}/al")
+async def tasarim3d_deneme_al(deneme_id: str, company_id: str = Query(...), user=Depends(get_current_user)):
+    """Üye olan ziyaretçi denemesini alır; firması 3B Tasarım'ı bir kez 7 gün ücretsiz kullanır."""
+    company = await _own_company(user, company_id)
+    doc = await db.tasarim_deneme.find_one_and_update(
+        {"id": deneme_id, "userId": {"$in": [None, user["user_id"]]}, "expiresAt": {"$gt": datetime.now(timezone.utc)}},
+        {"$set": {"userId": user["user_id"]}}, projection={"_id": 0, "spec": 1},
+    )
+    if not doc:
+        raise HTTPException(status_code=404, detail="Deneme tasarımının süresi dolmuş")
+    # Hak hesap başına bir kez: ikinci firma açarak yenilenmez.
+    if not company.get("tasarim3dPaketi") and not user.get("is_staff") and not await db.companies.find_one(
+            {"userId": user["user_id"], "tasarim3dDenemeBitis": {"$ne": None}}, {"_id": 1}):
+        bitis = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+        await db.companies.update_one({"id": company_id, "userId": user["user_id"]}, {"$set": {"tasarim3dDenemeBitis": bitis}})
+    return {"spec": doc["spec"]}
 
 
 # ============ 3B TASARIM AR (artırılmış gerçeklik) ============
@@ -12849,6 +12893,8 @@ async def on_startup():
         # 3B AR dosyaları (GLB/USDZ) 7 gün sonra kendiliğinden silinir.
         await db.tasarim_ar.create_index("expiresAt", expireAfterSeconds=0)
         await db.tasarim_ar.create_index("id", unique=True)
+        await db.tasarim_deneme.create_index("expiresAt", expireAfterSeconds=0)  # üyeliksiz denemeler: 7 gün
+        await db.tasarim_deneme.create_index("id", unique=True)
         # Veri büyüdükçe (yüzlerce/binlerce teklif, tahsilat vb. biriktikçe)
         # her firma sorgusunun tüm koleksiyonu taramaması için: bu dört
         # koleksiyon userId+companyId ile filtreleniyor, listelerde de

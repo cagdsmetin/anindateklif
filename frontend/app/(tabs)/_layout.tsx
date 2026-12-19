@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Tabs, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import { Alert, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +16,7 @@ import { api } from '@/src/lib/api';
 import { syncPush } from '@/src/lib/push';
 import { useNativeNotificationTaps } from '@/src/lib/nativePush';
 import { refreshUnread } from '@/src/lib/notifStore';
+import { denemeyiDevral } from '@/src/lib/tasarim3d-deneme';
 
 function tabIcon(name: string, color: string) {
   return ({ focused }: { focused: boolean }) => (
@@ -195,7 +196,7 @@ export default function TabsLayout() {
   const isAdmin = !!user?.is_platform_admin;
 
   const { t: tNav } = useLanguage();
-  const { activeCompany } = useApp();
+  const { activeCompany, reloadCompanies } = useApp();
   const navItems: NavItem[] = buildNavItems({ restricted, isOwner, isAdmin, tasarim3d: !!activeCompany?.tasarim3dPaketi, t: tNav });
 
   // Bildirimler: izin verilmişse push aboneliğini eşitle; bildirime dokunulunca
@@ -209,6 +210,17 @@ export default function TabsLayout() {
       if (nid) api.readNotification(nid).then(refreshUnread).catch(() => {});
     }
   }, [user]);
+  // Üye olmadan 3B deneyip üyeliğe geçen ziyaretçi, tasarımının başında açılır.
+  const denemeBakildi = useRef(false);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !activeCompany || user?.is_staff || denemeBakildi.current) return;
+    denemeBakildi.current = true;
+    denemeyiDevral(activeCompany.id).then(async (var_) => {
+      if (!var_) return;
+      await reloadCompanies();
+      router.push('/(tabs)/tasarim-3d' as any);
+    }).catch(() => {});
+  }, [activeCompany, user, reloadCompanies, router]);
   const onNotifTap = useCallback((link: string, id: string) => {
     if (id) api.readNotification(id).then(refreshUnread).catch(() => {});
     router.push((link || '/bildirimler') as any);

@@ -18,10 +18,13 @@ const $ = (q) => document.querySelector(q);
 const RN = window.ReactNativeWebView;
 // ?izle=<kod>: müşterinin üyeliksiz açtığı paylaşım linki (yalnız 3B sunum, düzenleme yok)
 const IZLE = new URLSearchParams(location.search).get('izle');
+// ?dene: üye olmadan deneme. Yer, ölçü ve sistem seçilir; ekleme yapmak isteyen üyeliğe geçer.
+const DENE = !IZLE && new URLSearchParams(location.search).has('dene');
+const MISAFIR = IZLE || DENE; // düzenleme düğmeleri gizli
 const API_KOK = 'https://anindateklif-production.up.railway.app/api';
 let ozellik = []; // uygulamanın desteklediği işler (basla mesajından)
 let acilar = []; // farklı açılardan fotoğraflar: { ad, src }
-const gomulu = !!RN || window.parent !== window;
+const gomulu = !DENE && (!!RN || window.parent !== window);
 const gonder = (m) => (RN ? RN.postMessage(JSON.stringify(m)) : gomulu && window.parent.postMessage({ ...m, kaynak: 'tasarim3d' }, location.origin));
 
 // ---------- sahne ----------
@@ -126,7 +129,7 @@ function kur() {
   if (maket) maketUygula();
   isaretCiz();
   if (kesit) kesitUygula();
-  try { localStorage.setItem('tasarim3d_son', JSON.stringify({ ...spec, musteri: '' })); } catch {}
+  if (DENE) deneKaydet(); else try { localStorage.setItem('tasarim3d_son', JSON.stringify({ ...spec, musteri: '' })); } catch {}
   arayuz();
   if (foto) fotoCoz();
   editor?.ciz();
@@ -399,7 +402,7 @@ let gunOyun = 0;
 function gunesPaneli() {
   const p = $('#gunesPanel'); if (!p.hidden) { p.hidden = true; clearInterval(gunOyun); return; }
   spec.gunes = { ...gunesVarsayilan(), ...(spec.gunes || {}) };
-  const g = spec.gunes, deg = () => { gunesKur(); kirli = true; bilgiYaz(); if (!IZLE) try { localStorage.setItem('tasarim3d_son', JSON.stringify({ ...spec, musteri: '' })); } catch {} };
+  const g = spec.gunes, deg = () => { gunesKur(); kirli = true; bilgiYaz(); if (!MISAFIR) try { localStorage.setItem('tasarim3d_son', JSON.stringify({ ...spec, musteri: '' })); } catch {} };
   const acKutu = document.createElement('input'); acKutu.type = 'checkbox'; acKutu.checked = g.acik;
   acKutu.onchange = () => { g.acik = acKutu.checked; govde.hidden = !g.acik; deg(); arayuz(); };
   const sel = (ops, v, fn, ad) => { const s = document.createElement('select'); s.setAttribute('aria-label', ad); for (const [k, y] of ops) { const o = document.createElement('option'); o.value = k; o.textContent = y; o.selected = String(k) === String(v); s.append(o); } s.onchange = () => fn(s.value); return s; };
@@ -467,17 +470,20 @@ function anlatAc() {
   d.onclose = () => { mik.birak(); d.remove(); }; document.body.append(d); d.showModal(); if (!SesTanima) i.focus();
 }
 
+// ölçü artır/azalt satırı (Kolay çizim ve üyeliksiz deneme)
+function olcuSayaci(s, ad, k, min, max) {
+  const v = et('b', '', ''), yaz = () => { v.textContent = s[k].toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' m'; };
+  const art = (x) => () => { s[k] = Math.round(Math.min(max, Math.max(min, s[k] + x)) * 100) / 100; if (k === 'h1') s.h2 = Math.max(s.h2, s.h1); yaz(); };
+  yaz(); return et('div', 'kSayac', et('span', '', ad), dugme('−', false, art(-0.5), ad + ' azalt'), dugme('−10', false, art(-0.1), ad + ' 10 cm azalt'), v, dugme('+10', false, art(0.1), ad + ' 10 cm artır'), dugme('+', false, art(0.5), ad + ' artır'));
+}
+
 // ---------- Kolay çizim: 4 soruda hazır tasarım ----------
 function kolayAc() {
   const d = document.createElement('dialog'); d.className = 'arDialog linkDialog kolayDialog';
   let n = 0, sistem = spec.sistem || 'bioklimatik', s = hazirSpec(sistem, { musteri: spec.musteri });
   const kur_ = (k) => { const c = { en: s.en, derinlik: s.derinlik, h1: s.h1 }; sistem = k; s = hazirSpec(k, { musteri: spec.musteri, en: c.en, derinlik: c.derinlik }); };
   const SECENEK = [['bos', 'Açık'], ['sabit', 'Sabit cam'], ['surme', 'Sürme cam'], ['katlanir', 'Katlanır'], ['giyotin', 'Giyotin'], ['zip', 'Zip perde']];
-  const sayac = (ad, k, min, max) => {
-    const v = et('b', '', ''), yaz = () => { v.textContent = s[k].toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' m'; };
-    const art = (x) => () => { s[k] = Math.round(Math.min(max, Math.max(min, s[k] + x)) * 100) / 100; if (k === 'h1') s.h2 = Math.max(s.h2, s.h1); yaz(); };
-    yaz(); return et('div', 'kSayac', et('span', '', ad), dugme('−', false, art(-0.5), ad + ' azalt'), dugme('−10', false, art(-0.1), ad + ' 10 cm azalt'), v, dugme('+10', false, art(0.1), ad + ' 10 cm artır'), dugme('+', false, art(0.5), ad + ' artır'));
-  };
+  const sayac = (...a) => olcuSayaci(s, ...a);
   const ADIMLAR = [
     ['Ne yapıyoruz?', () => et('div', 'kIzgara', ...Object.entries(SISTEMLER).map(([k, v]) => { const b = dugme('', sistem === k, () => { kur_(k); n = 1; ciz(); }); b.innerHTML = simge(v.p) + `<span>${v.ad}</span>`; b.className = 'kSistem' + (sistem === k ? ' secili' : ''); return b; }))],
     ['Ölçüler', () => et('div', 'kGovde', sayac('Genişlik (en)', 'en', 1, 40), sayac('Derinlik (çıkma)', 'derinlik', 1, 20), sayac('Yükseklik', 'h1', 1.8, 8),
@@ -679,12 +685,12 @@ function arayuz() {
   if (!model) return;
   $('#baslik strong').textContent = `${baslikYazi()} ${olcuYazi()}`;
   $('#baslik span').textContent = [[...new Set(moduller(spec).map((x) => ORTULER[x.ortu]))].join(' + '), spec.renkAd].join(' · ');
-  $('#gorunumler').replaceChildren(...(adim === 1 && !IZLE ? [dugme('Plan', planAcik, () => planGoster(true))] : []), ...GOR.filter(([k]) => k !== 'arka' || spec.montaj !== 'duvar').map(([k, y]) => dugme(y, !planGorunur() && gorunum === k, () => { planGoster(false); git(k); })));
+  $('#gorunumler').replaceChildren(...(adim === 1 && !MISAFIR ? [dugme('Plan', planAcik, () => planGoster(true))] : []), ...GOR.filter(([k]) => k !== 'arka' || spec.montaj !== 'duvar').map(([k, y]) => dugme(y, !planGorunur() && gorunum === k, () => { planGoster(false); git(k); })));
   $('#ackapa').hidden = planGorunur(); $('#baslik').hidden = planGorunur();
   kupYap(); $('#kup').hidden = planGorunur() || !!foto;
   $('#ackapa').replaceChildren(
     dugme('Ölçüler', olcuAcik, () => { olcuAcik = !olcuAcik; model.olcu.visible = olcuAcik; isaretGorunur(); arayuz(); kirli = true; }),
-    ...(foto || IZLE ? [] : [dugme('📏 Ölç', isaretArac === 'olc', () => isaretAc('olc'), 'İki nokta arasını ölç'), dugme('📝 Not', isaretArac === 'not', () => isaretAc('not'), '3B üzerine not ekle')]),
+    ...(foto || MISAFIR ? [] : [dugme('📏 Ölç', isaretArac === 'olc', () => isaretAc('olc'), 'İki nokta arasını ölç'), dugme('📝 Not', isaretArac === 'not', () => isaretAc('not'), '3B üzerine not ekle')]),
     ...Object.keys(AC).filter((k) => model.anim[k].length).map((k) => dugme(AC[k][hedef[k] >= 0.5 ? 1 : 0], hedef[k] >= 0.5, () => { hedef[k] = hedef[k] >= 0.5 ? 0 : 1; konumAnim = k; arayuz(); })),
     ...(Object.keys(AC).some((k) => model.anim[k].length) ? [konumDenetim()] : []),
     ...(spec.isik !== 'yok' ? [dugme(isikAcik ? 'Işıkları söndür' : 'Işıkları yak', isikAcik, () => { isikAcik = !isikAcik; isikUygula(); arayuz(); })] : []),
@@ -693,7 +699,7 @@ function arayuz() {
     ...(foto ? [] : [dugme('✂ Kesit', !!kesit, kesitPaneli, 'Modeli yatay ya da dikey kes')]),
     ...(foto ? [] : [dugme('Beyaz maket', maket, maketDegis, 'Beyaz maket görünümü: renksiz, kenar çizgili')]),
     dugme(sunum ? '■ Durdur' : '▶ Sunum', !!sunum, () => (sunum ? sunumBitir() : sunumOyna())),
-    ...(IZLE ? [] : [dugme('📷 Fotoğraf', false, aciEkleSimdi, 'Bu görünümü teklife fotoğraf olarak ekle'), dugme('✨ Gerçekçi render', false, renderPenceresi, 'Bu açıdan gerçekçi render al')]));
+    ...(MISAFIR ? [] : [dugme('📷 Fotoğraf', false, aciEkleSimdi, 'Bu görünümü teklife fotoğraf olarak ekle'), dugme('✨ Gerçekçi render', false, renderPenceresi, 'Bu açıdan gerçekçi render al')]));
   $('#ozet').replaceChildren(...sec().satir.flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
   $('#btnEkle').hidden = !gomulu; $('#btnTeklif').hidden = !gomulu; $('#btnLink').hidden = !gomulu || !ozellik.includes('paylas'); $('#btnAr').hidden = !gomulu || !ozellik.includes('ar');
   for (let i = 1; i < 4; i++) { const b = $(`#adimlar [data-is=adim${i}]`); b.toggleAttribute('aria-current', i === adim); b.classList.toggle('tamam', i < adim && (i !== 2 || !!gecerli())); }
@@ -2286,6 +2292,78 @@ function kureBasla() {
   requestAnimationFrame(kare);
 }
 
+// ---------- üyeliksiz deneme ----------
+const DENE_KAYIT = 'tasarim3d_deneme', DENE_SURE = 7 * 864e5; // tasarım 7 gün saklanır, sonra silinir
+let deneHazir = false;
+function deneKayit() {
+  try {
+    const k = JSON.parse(localStorage.getItem(DENE_KAYIT));
+    if (k?.spec?.sistem && Date.now() - k.zaman < DENE_SURE) return k;
+    localStorage.removeItem(DENE_KAYIT);
+  } catch {}
+  return null;
+}
+function deneKaydet(ek) { if (deneHazir) try { localStorage.setItem(DENE_KAYIT, JSON.stringify({ spec: { ...spec, musteri: '' }, zaman: Date.now(), ...ek })); } catch {} }
+function deneBaslat() {
+  document.body.classList.add('izle', 'dene'); document.title = 'Üye olmadan 3B deneyin · Anında Teklif'; planAcik = false;
+  const k = deneKayit();
+  if (k) spec = hazirSpec(k.spec.sistem, k.spec); else { spec = hazirSpec('bioklimatik', { en: 6, derinlik: 4 }); cevreKur('villa'); }
+  kur(); boyut(); git('3d', true); adimGit(1); requestAnimationFrame(dongu); deneBarCiz(); deneSor(k);
+}
+function deneSor(kayit) {
+  const d = document.createElement('dialog'); d.className = 'arDialog linkDialog kolayDialog'; d.setAttribute('aria-label', 'Üye olmadan deneyin');
+  let n = 0, yer = 'villa'; const olcu = { en: 6, derinlik: 4 };
+  const BOS = { temiz: 'Boş alan' };
+  const kart = (svg, ad, is) => { const b = dugme('', false, is); b.innerHTML = `${svg}<span>${ad}</span>`; b.className = 'kSistem'; return b; };
+  const ADIMLAR = [
+    ['Nereye yapacaksınız?', () => et('div', 'kGovde',
+      et('div', 'kIzgara', ...CEVRELER.map(([k, y]) => kart(`<svg viewBox="0 0 56 38" aria-hidden="true">${CEVRE_SIMGE[k]}</svg>`, BOS[k] || y, () => { yer = k; n = 1; ciz(); }))),
+      ...(kayit ? [dugme(`Son denemenize devam edin: ${baslikYazi()} ${olcuYazi()}`, false, () => { d.close(); deneHazir = true; vitrin(); })] : []))],
+    ['Ölçüsü yaklaşık ne kadar?', () => et('div', 'kGovde', olcuSayaci(olcu, 'Genişlik (en)', 'en', 1, 40), olcuSayaci(olcu, 'Derinlik (çıkma)', 'derinlik', 1, 20),
+      et('div', 'kHazir', et('span', 'not', 'Hızlı seç:'), ...[[3, 3], [4, 3], [5, 4], [6, 4], [8, 5]].map(([a, b]) => dugme(`${a} × ${b}`, olcu.en === a && olcu.derinlik === b, () => { olcu.en = a; olcu.derinlik = b; ciz(); }))))],
+    ['Sistemi seçin', () => et('div', 'kIzgara', ...Object.entries(SISTEMLER).map(([k, v]) => kart(simge(v.p), v.ad, () => { d.close(); deneKur(k, yer, olcu); })))],
+  ];
+  const ciz = () => {
+    const [baslik, govde] = ADIMLAR[n], geri = dugme('← Geri', false, () => { n--; ciz(); }), ileri = dugme('İleri →', false, () => { n++; ciz(); }); ileri.className = 'ana';
+    d.replaceChildren(et('div', 'kUst', et('span', 'not', `Adım ${n + 1} / 3`), et('div', 'kNokta', ...[0, 1, 2].map((j) => et('i', j <= n ? 'dolu' : ''))), dugme('✕', false, () => d.close(), 'Kapat')),
+      et('h3', '', baslik), ...(n ? [] : [et('p', 'not', 'Üye olmadan deneyin: üç adımda 3B tasarımınız ekranda.')]), govde(), ...(n === 1 ? [et('div', 'kAlt', geri, ileri)] : n ? [geri] : []));
+  };
+  ciz(); d.onclose = () => { deneHazir = true; d.remove(); }; document.body.append(d); d.showModal();
+}
+function deneKur(sistem, yer, olcu) {
+  if (sunum) sunumBitir();
+  deneHazir = true; isikAcik = false; for (const k in acik) acik[k] = hedef[k] = 0;
+  spec = hazirSpec(sistem, { en: olcu.en, derinlik: olcu.derinlik }); cevreKur(yer);
+  kur(); git('3d', true); deneBarCiz(); vitrin();
+}
+const DENE_ISTEK = { cephe: 'Cam ya da perde eklemek', sistem: 'Yeni sistem eklemek', isik: 'Işık ve aksesuar eklemek', teklif: 'Fiyatlı teklif hazırlamak', uye: 'Tasarıma devam etmek' };
+function deneBarCiz() {
+  const b = $('#deneBar'), ek = (y, k) => dugme(y, false, () => deneKapi(k));
+  const renkler = RAL_POPULER.slice(0, 6).map((r) => { const x = dugme('', false, () => { spec.renk = r.hex; spec.renkAd = r.ad; kur(); deneBarCiz(); }, r.ad); x.className = 'deneRenk' + (spec.renk === r.hex ? ' secili' : ''); x.style.background = r.hex; x.setAttribute('aria-pressed', spec.renk === r.hex); return x; });
+  const uye = ek('Ücretsiz üye ol', 'uye'); uye.className = 'ana';
+  b.replaceChildren(et('div', 'deneRenkler', ...renkler), et('div', 'deneEkle', ek('+ Cam / perde ekle', 'cephe'), ek('+ Sistem ekle', 'sistem'), ek('+ Işık ekle', 'isik'), ek('Teklif hazırla', 'teklif')),
+    et('div', 'deneAlt', dugme('Baştan başla', false, () => deneSor(null)), uye));
+  b.hidden = false;
+}
+function deneKapi(istek) {
+  const d = document.createElement('dialog'); d.className = 'arDialog linkDialog deneKapi';
+  const git_ = (yol) => async (e) => {
+    for (const b of d.querySelectorAll('button')) b.disabled = true;
+    e.currentTarget.textContent = 'Tasarımınız saklanıyor…';
+    let id = null;
+    try { const r = await fetch(`${API_KOK}/tasarim3d/deneme`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spec }), signal: AbortSignal.timeout(8000) }); if (r.ok) id = (await r.json()).id; } catch {}
+    deneKaydet({ id, uyelik: true }); // bağlantı koptuysa uygulama girişten sonra tasarımı kendisi yollar
+    window.top.location.assign(yol);
+  };
+  const uye = dugme('Ücretsiz üye ol ve devam et', false, git_('/register')); uye.className = 'ana';
+  d.append(et('h3', '', `${DENE_ISTEK[istek]} için üye olun`),
+    et('p', '', `${baslikYazi()} ${olcuYazi()} tasarımınız sizi bekler; üye olunca kaldığınız yerden eklemeye devam edersiniz.`),
+    et('ul', 'deneMadde', et('li', '', '3B Tasarım 7 gün ücretsiz, sonra ek pakettir'), et('li', '', 'Ücretsiz planda ayda 5 teklif'), et('li', '', 'Kredi kartı istenmez')),
+    uye, dugme('Zaten üyeyim', false, git_('/login')), dugme('Bakmaya devam et', false, () => d.close()),
+    et('p', 'not', 'Deneme tasarımı 7 gün saklanır, sonra silinir.'));
+  d.onclose = () => d.remove(); document.body.append(d); d.showModal();
+}
+
 window.tasarimBasla = (v) => {
   canliBitir(true); canliAday = null;
   adimGit(1); sonFoto = null; sonRender = null; gecmis.length = 0; ileri.length = 0; mi = 0;
@@ -2319,6 +2397,8 @@ editor = planKur($('#plan'), {
 const yerel = ['localhost', '127.0.0.1'].includes(location.hostname);
 if (IZLE) {
   izleBaslat();
+} else if (DENE) {
+  deneBaslat();
 } else if (!gomulu && !yerel) {
   document.body.innerHTML = '<p style="padding:32px;max-width:40ch">3B Tasarım, AnındaTeklif uygulamasının içinden açılır. <a style="color:#4f46e5" href="/">Uygulamaya git</a></p>';
 } else {

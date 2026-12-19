@@ -18,6 +18,7 @@ import { authTheme, authRadius } from '@/src/lib/auth-theme';
 import { useAuth } from '@/src/state/AuthContext';
 import { api } from '@/src/lib/api';
 import { useLanguage } from '@/src/lib/i18n';
+import { denemeBekliyor } from '@/src/lib/tasarim3d-deneme';
 import { MotionInput, MotionScrollView, themedStyles } from '@/src/components/motion';
 
 const TOTAL_STEPS = 6;
@@ -39,6 +40,8 @@ export default function SetupWizard() {
   const { user, updateUser, signOut } = useAuth();
   const [step, setStep] = useState(1);
   const [busy, setBusy] = useState(false);
+  // Üyeliksiz 3B denemeden gelen, firma adını yazınca kalan adımları atlayıp tasarımına dönebilir.
+  const [denemeVar] = useState(denemeBekliyor);
 
   // Step 1 – country
   const [country, setCountry] = useState<Country>(COUNTRIES[0]);
@@ -72,6 +75,11 @@ export default function SetupWizard() {
       setStep(step + 1);
       return;
     }
+    await bitir();
+  };
+
+  const bitir = async () => {
+    if (busy) return;
     // Final step — persist everything
     setBusy(true);
     try {
@@ -383,6 +391,11 @@ export default function SetupWizard() {
               </>
             )}
           </TouchableOpacity>
+          {denemeVar && step > 1 && step < TOTAL_STEPS && (
+            <TouchableOpacity style={s.kisayol} onPress={bitir} disabled={busy || !canNext()} activeOpacity={0.8} testID="setup-deneme-don">
+              <Text style={[s.kisayolYazi, (busy || !canNext()) && s.ctaDisabled]}>Kalanı sonra doldur, 3B tasarımıma dön</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -537,5 +550,7 @@ const s = themedStyles(() => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
   },
   ctaDisabled: { opacity: 0.55 },
+  kisayol: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  kisayolYazi: { color: authTheme.text, fontSize: 15, fontWeight: '600' },
   ctaText: { color: '#fff', fontSize: 16, fontWeight: '800', letterSpacing: 0.3 },
 }));

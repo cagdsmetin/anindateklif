@@ -529,6 +529,11 @@ export const api = {
   // 3B tasarımı müşteriye üyeliksiz açılan link olarak paylaş
   tasarim3dPaylas: (data: { spec: Record<string, unknown>; baslik?: string; firma?: string; logo?: string | null; gorsel?: string | null; musteri?: string; fiyat?: number | null; paraBirimi?: string; kdvDahil?: boolean; not?: string; gecerlilik?: string | null; filigran?: string; foy?: boolean }): Promise<{ slug: string; url: string }> =>
     req('/tasarim3d/paylasim', { method: 'POST', body: JSON.stringify(data) }),
+  // üyeliksiz deneme: tasarım 7 gün saklanır, üye olan devralır
+  tasarim3dDeneme: (spec: Record<string, unknown>): Promise<{ id: string }> =>
+    req('/tasarim3d/deneme', { method: 'POST', body: JSON.stringify({ spec }) }),
+  tasarim3dDenemeAl: (id: string, companyId: string): Promise<{ spec: Record<string, unknown> }> =>
+    req(`/tasarim3d/deneme/${encodeURIComponent(id)}/al?company_id=${encodeURIComponent(companyId)}`, { method: 'POST' }),
   tasarim3dSablonlar: (): Promise<{ sablonlar: { id: string; ad: string; spec: Record<string, unknown>; gorsel?: string | null; createdAt: string }[] }> =>
     req('/tasarim3d/sablonlar'),
   tasarim3dSablonKaydet: (data: { ad: string; spec: Record<string, unknown>; gorsel?: string | null }) =>
@@ -887,6 +892,8 @@ export type CompanyT = {
   zipPerdeEnabled?: boolean;
   // Ücretli 3B Tasarım eki -- sadece admin açar; admin hesabında hep açık gelir.
   tasarim3dPaketi?: boolean;
+  /** 7 günlük ücretsiz 3B denemenin bitişi (ISO). */
+  tasarim3dDenemeBitis?: string | null;
   // Katalogdaki alış fiyatı teklif maliyetine otomatik geçsin mi (varsayılan açık).
   alisOtoMaliyet?: boolean;
 };

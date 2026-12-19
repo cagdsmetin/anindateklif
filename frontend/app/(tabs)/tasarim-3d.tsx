@@ -8,6 +8,7 @@ import { theme } from '@/src/lib/theme';
 import { buildTeklifNo, countQuotesToday, yerelTarih } from '@/src/lib/quote-utils';
 import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { useAuth } from '@/src/state/AuthContext';
+import { bekleyenDenemeyiAl } from '@/src/lib/tasarim3d-deneme';
 import Tasarim3D, { type Tasarim3dSonuc } from '@/src/components/tasarim/Tasarim3D';
 
 export default function Tasarim3dScreen() {
@@ -17,7 +18,16 @@ export default function Tasarim3dScreen() {
   const kaydediliyor = useRef(false);
   // Sekmeler bellekte kalır; ekrandan çıkınca WebGL bağlamı bırakılsın.
   const [odakta, setOdakta] = useState(false);
-  useFocusEffect(useCallback(() => { setOdakta(true); return () => setOdakta(false); }, []));
+  // Üyeliksiz denemeden gelen tasarım ilk açılışta yüklenir; sonra "Son tasarım" olarak sürer.
+  const [deneme, setDeneme] = useState<Record<string, unknown> | null>(null);
+  useFocusEffect(useCallback(() => {
+    setDeneme(bekleyenDenemeyiAl());
+    setOdakta(true);
+    return () => setOdakta(false);
+  }, []));
+  const denemeBitis = activeCompany?.tasarim3dDenemeBitis ? new Date(activeCompany.tasarim3dDenemeBitis).getTime() : 0;
+  const denemeBitti = !!denemeBitis && denemeBitis <= Date.now();
+  const denemeGun = Math.ceil((denemeBitis - Date.now()) / 86400000);
 
   // "Gider ve kârı söyle": teklif burada kaydedilir, PDF önizleme (indir / paylaş / WhatsApp) açılır.
   const hizliKaydet = async (ad: string, { cizim, kalem }: Tasarim3dSonuc) => {
@@ -66,10 +76,13 @@ export default function Tasarim3dScreen() {
       {!activeCompany?.tasarim3dPaketi ? (
         <View style={s.center}>
           <Ionicons name="lock-closed-outline" size={28} color={theme.colors.textMuted} />
-          <Text style={s.muted}>3B Tasarım bu firma için açık değil.</Text>
+          <Text style={s.muted}>{denemeBitti ? '7 günlük ücretsiz 3B Tasarım denemeniz doldu. Devam etmek için destekten ek paketi açtırın.' : '3B Tasarım bu firma için açık değil.'}</Text>
         </View>
       ) : odakta ? (
-        <Tasarim3D firma={activeCompany.sirketAdi} logo={activeCompany.logoBase64} hizliTeklif onEkle={onEkle} onHata={showToast} />
+        <>
+          {denemeGun > 0 && <Text style={s.deneme} testID="tasarim3d-deneme">3B Tasarım ücretsiz deneme: {denemeGun} gün kaldı</Text>}
+          <Tasarim3D spec={deneme} firma={activeCompany.sirketAdi} logo={activeCompany.logoBase64} hizliTeklif onEkle={onEkle} onHata={showToast} />
+        </>
       ) : null}
     </SafeAreaView>
   );
@@ -81,5 +94,6 @@ const s = StyleSheet.create({
   headerBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 17, fontWeight: '700', color: theme.colors.text },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
+  deneme: { textAlign: 'center', fontSize: 13, fontWeight: '600', color: theme.colors.text, paddingBottom: 8 },
   muted: { color: theme.colors.textMuted, fontSize: 14, textAlign: 'center' },
 });

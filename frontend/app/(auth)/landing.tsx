@@ -386,7 +386,7 @@ export default function LandingScreen() {
           <BorderBeam radius={22} width={1.5} background={authTheme.card} baseBorder={authTheme.cardBorder} style={{ marginTop: 40 }}>
           <View style={[s.finalCta, isDesktop && s.finalCtaDesktop, { marginTop: 0 }]}>
             <Text style={s.finalTitle}>{t(IOS_STORE_MODE ? 'landing.s006' : 'landing.s035')}</Text>
-            {!IOS_STORE_MODE && <Text style={s.finalSubtitle}>{t('landing.s036')}</Text>}
+            {IOS_STORE_MODE ? <View style={{ height: 20 }} /> : <Text style={s.finalSubtitle}>{t('landing.s036')}</Text>}
             <TouchableOpacity style={s.finalBtn} onPress={goStart} activeOpacity={0.9} testID="landing-final-cta">
               <Text style={s.finalBtnText}>{t(IOS_STORE_MODE ? 'landing.s009' : 'landing.s037')}</Text>
               <Ionicons name="arrow-forward" size={18} color={authTheme.primary} style={{ marginLeft: 8 }} />

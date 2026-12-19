@@ -99,7 +99,14 @@ export function normalize(s) {
   if (!ISIKLAR[s.isik]) s.isik = 'yok';
   if (!ISIK_RENK[s.isikRenk]) s.isikRenk = 'sicak';
   const dizi = (v, n) => (Array.isArray(v) ? v : []).slice(0, n);
-  s.binalar = dizi(s.binalar, 20).map((b) => ({ x: sayi(b.x, -300, 300, 0), z: sayi(b.z, -300, 300, 0), en: sayi(b.en, 1, 200, 10), derinlik: sayi(b.derinlik, 1, 200, 8), h: sayi(b.h, 2, 60, 6) }));
+  s.binalar = dizi(s.binalar, 20).map((b) => {
+    const y = { x: sayi(b.x, -300, 300, 0), z: sayi(b.z, -300, 300, 0), en: sayi(b.en, 1, 200, 10), derinlik: sayi(b.derinlik, 1, 200, 8), h: sayi(b.h, 2, 60, 6), katH: sayi(b.katH, 2.5, 4.5, 3) };
+    if (['on', 'cevre'].includes(b.balkon)) y.balkon = b.balkon; // balkon: ön cephe ya da dört cephe
+    if (b.zemin === 'dukkan') y.zemin = 'dukkan';                 // zemin kat dükkân vitrini
+    if (b.teras) y.teras = true;                                   // çatı terası korkuluğu
+    return y;
+  });
+  s.zeminY = sayi(s.zeminY, 0, 60, 0); if (s.zeminY < 0.05) delete s.zeminY; // tasarımın oturduğu kot (balkon / çatı terası)
   s.duvarlar = dizi(s.duvarlar, 40).map((d) => ({ x1: sayi(d.x1, -300, 300, 0), z1: sayi(d.z1, -300, 300, 0), x2: sayi(d.x2, -300, 300, 1), z2: sayi(d.z2, -300, 300, 0), h: sayi(d.h, 0.3, 15, 2.5), k: sayi(d.k, 0.08, 1, 0.2) })).filter((d) => Math.hypot(d.x2 - d.x1, d.z2 - d.z1) > 0.15);
   s.objeler = dizi(s.objeler, 60).filter((o) => OBJELER[o.tip]).map((o) => ({ tip: o.tip, x: sayi(o.x, -300, 300, 0), z: sayi(o.z, -300, 300, 0), aci: sayi(o.aci, -720, 720, 0) }));
   const nokta = (p) => (Array.isArray(p) ? [sayi(p[0], -300, 300, 0), sayi(p[1], -5, 60, 0), sayi(p[2], -300, 300, 0)] : [0, 0, 0]);
@@ -432,7 +439,8 @@ export function olustur(s, M) {
   const mods = moduller(s);
   const perg = pergolaMi(s);
   const tek = mods.length === 1;
-  const yapi = new THREE.Group();
+  const yapi = new THREE.Group(), tasarim = new THREE.Group(), Y0 = s.zeminY || 0;
+  tasarim.position.y = Y0; olcu.position.y = Y0; yapi.add(tasarim);
   root.add(yapi, olcu);
 
   // duvar kenarları (dünya): üzerlerine dikme konmaz
@@ -463,7 +471,7 @@ export function olustur(s, M) {
     if (md.i === 0) { P0 = P; BH0 = BH; }
     const g = new THREE.Group();
     g.position.set(md.x, 0, md.z);
-    yapi.add(g);
+    tasarim.add(g);
 
     // zemin döşemesi
     const pad = kutu(W + 0.8, 0.04, D + 0.8, M.pad, W / 2, 0.02 + md.i * 0.0007, D / 2, false);
@@ -755,18 +763,55 @@ export function olustur(s, M) {
 
   // ---------- çevre: binalar, serbest duvarlar, objeler ----------
   const cevre = new THREE.Group(); cevre.name = 'cevre'; yapi.add(cevre);
-  const binaM = M.bina || M.wall, pencM = M.binaCam || M.fitil || M.frame;
+  const binaM = M.bina || M.wall, pencM = M.binaCam || M.fitil || M.frame, K = kapsam(s);
+  const korkulukM = M.korkuluk || (M.korkuluk = new THREE.MeshStandardMaterial({ color: '#cfe3e6', transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.1, depthWrite: false }));
+  const tasarimda = (x0, x1, z0, z1, y0, y1) => Y0 > 0 && x1 > K.x0 - 0.05 && x0 < K.x1 + 0.05 && z1 > K.z0 - 0.05 && z0 < K.z1 + 0.05 && y1 > Y0 - 0.3 && y0 < Y0 + 3.2;
+  const korkuluk = (L, x, y, z, yan) => { // cam korkuluk + küpeşte, 1,0 m
+    cevre.add(yan ? kutu(0.02, 0.9, L, korkulukM, x, y + 0.5, z, false) : kutu(L, 0.9, 0.02, korkulukM, x, y + 0.5, z, false));
+    cevre.add(yan ? kutu(0.05, 0.05, L, M.frame, x, y + 1.0, z) : kutu(L, 0.05, 0.05, M.frame, x, y + 1.0, z));
+  };
   for (const b of s.binalar || []) {
-    cevre.add(kutu(b.en, b.h, b.derinlik, binaM, b.x + b.en / 2, b.h / 2, b.z + b.derinlik / 2));
-    cevre.add(kutu(b.en + 0.08, 0.1, b.derinlik + 0.08, M.pad, b.x + b.en / 2, b.h + 0.05, b.z + b.derinlik / 2));
-    const kat = Math.max(1, Math.floor(b.h / 3));
-    for (const [L, yuzF] of [[b.en, (u) => [b.x + u, b.z - 0.012, 0]], [b.en, (u) => [b.x + u, b.z + b.derinlik + 0.012, 0]], [b.derinlik, (u) => [b.x - 0.012, b.z + u, 1]], [b.derinlik, (u) => [b.x + b.en + 0.012, b.z + u, 1]]]) {
-      const n = Math.floor((L - 0.8) / 2.6);
-      for (let f = 0; f < kat; f++) for (let i = 0; i < n; i++) {
-        const [x, z, yan] = yuzF(((i + 0.5) * L) / n), y = f * 3 + 0.9 + 0.75;
-        cevre.add(yan ? kutu(0.025, 1.5, 1.3, pencM, x, y, z, false) : kutu(1.3, 1.5, 0.025, pencM, x, y, z, false));
+    const kh = b.katH || 3, kat = Math.max(1, Math.round(b.h / kh)), cx = b.x + b.en / 2, cz = b.z + b.derinlik / 2;
+    cevre.add(kutu(b.en, b.h, b.derinlik, binaM, cx, b.h / 2, cz));
+    cevre.add(kutu(b.en + 0.08, 0.1, b.derinlik + 0.08, M.pad, cx, b.h + 0.05, cz));
+    // döşeme çizgileri: her kat arasında ince kat silmesi
+    for (let f = 1; f < kat; f++) cevre.add(kutu(b.en + 0.06, 0.12, b.derinlik + 0.06, M.pad, cx, f * kh, cz, false));
+    const yuzler = [ // [uzunluk, nokta(u), yan mı, dış normal, cephe adı]
+      [b.en, (u) => [b.x + u, b.z], 0, -1, 'on'], [b.en, (u) => [b.x + u, b.z + b.derinlik], 0, 1, 'arka'],
+      [b.derinlik, (u) => [b.x, b.z + u], 1, -1, 'sol'], [b.derinlik, (u) => [b.x + b.en, b.z + u], 1, 1, 'sag'],
+    ];
+    for (const [L, nok, yan, nrm, ad] of yuzler) {
+      const n = Math.max(1, Math.floor((L - 0.8) / 2.6)), adim = L / n;
+      const balkonlu = b.balkon === 'cevre' || (b.balkon === 'on' && ad === 'on');
+      for (let f = 0; f < kat; f++) {
+        const y0 = f * kh, dukkan = f === 0 && b.zemin === 'dukkan' && ad === 'on';
+        for (let i = 0; i < n; i++) {
+          const [x, z] = nok((i + 0.5) * adim), dx = yan ? nrm * 0.014 : 0, dz = yan ? 0 : nrm * 0.014;
+          const pw = dukkan ? adim - 0.5 : balkonlu && f > 0 ? Math.min(adim - 0.8, 2.2) : 1.3, ph = dukkan ? kh - 0.9 : balkonlu && f > 0 ? kh - 0.75 : 1.5, py = dukkan ? y0 + 0.15 + ph / 2 : balkonlu && f > 0 ? y0 + 0.1 + ph / 2 : y0 + 0.9 + 0.75;
+          if (tasarimda(yan ? x - 1.5 : x - pw / 2, yan ? x + 1.5 : x + pw / 2, yan ? z - pw / 2 : z - 1.5, yan ? z + pw / 2 : z + 1.5, y0, y0 + kh)) continue; // tasarımın arkası boş kalsın
+          cevre.add(yan ? kutu(0.025, ph, pw, pencM, x + dx, py, z, false) : kutu(pw, ph, 0.025, pencM, x, py, z + dz, false));
+          // pencere kayıtları: orta dikey + üstte vasistas çizgisi
+          if (!dukkan) cevre.add(yan ? kutu(0.03, ph, 0.04, M.pad, x + dx * 1.6, py, z, false) : kutu(0.04, ph, 0.03, M.pad, x, py, z + dz * 1.6, false));
+          cevre.add(yan ? kutu(0.03, 0.04, pw, M.pad, x + dx * 1.6, py + ph / 2 - 0.35, z, false) : kutu(pw, 0.04, 0.03, M.pad, x, py + ph / 2 - 0.35, z + dz * 1.6, false));
+          if (balkonlu && f > 0) { // balkon döşemesi + cam korkuluk
+            const bd = 1.3, bw = adim - 0.25, bx = yan ? x + nrm * bd / 2 : x, bz = yan ? z : z + nrm * bd / 2;
+            if (tasarimda(yan ? bx - bd / 2 : bx - bw / 2, yan ? bx + bd / 2 : bx + bw / 2, yan ? bz - bw / 2 : bz - bd / 2, yan ? bz + bw / 2 : bz + bd / 2, y0, y0 + kh)) continue;
+            cevre.add(yan ? kutu(bd, 0.16, bw, M.pad, bx, y0 + 0.08, bz) : kutu(bw, 0.16, bd, M.pad, bx, y0 + 0.08, bz));
+            if (yan) { korkuluk(bw, x + nrm * bd, y0 + 0.16, bz, 1); } else { korkuluk(bw, bx, y0 + 0.16, z + nrm * bd, 0); }
+          }
+        }
+        if (dukkan) cevre.add(kutu(b.en + 0.3, 0.12, 1.1, M.frame, cx, y0 + kh - 0.55, b.z - 0.55)); // dükkân saçağı
       }
     }
+    if (b.teras) { // çatı terası: kenarda 1,1 m cam korkuluk
+      const y = b.h + 0.1;
+      korkuluk(b.en, cx, y, b.z + 0.05, 0); korkuluk(b.en, cx, y, b.z + b.derinlik - 0.05, 0);
+      korkuluk(b.derinlik, b.x + 0.05, y, cz, 1); korkuluk(b.derinlik, b.x + b.en - 0.05, y, cz, 1);
+    }
+  }
+  // tasarım yükseltilmişse ve altında bina çatısı yoksa balkon döşemesi
+  if (Y0 > 0 && !(s.binalar || []).some((b) => Math.abs(b.h - Y0) < 0.25 && b.x <= K.x0 + 0.05 && b.x + b.en >= K.x1 - 0.05 && b.z <= K.z0 + 0.05 && b.z + b.derinlik >= K.z1 - 0.05)) {
+    cevre.add(kutu(K.W + 0.3, 0.22, K.D + 0.15, M.pad, (K.x0 + K.x1) / 2, Y0 - 0.11, (K.z0 + K.z1) / 2 - 0.075));
   }
   for (const d of s.duvarlar || []) {
     const L = Math.hypot(d.x2 - d.x1, d.z2 - d.z1), a = -Math.atan2(d.z2 - d.z1, d.x2 - d.x1);
@@ -775,7 +820,8 @@ export function olustur(s, M) {
   }
   const objG = new THREE.Group(); yapi.add(objG);
   for (const o of s.objeler || []) {
-    const g = objeYap(o.tip); g.position.set(o.x, 0.04, o.z); g.rotation.y = (o.aci * Math.PI) / 180; objG.add(g);
+    const ust = Y0 > 0 && o.x > K.x0 && o.x < K.x1 && o.z > K.z0 && o.z < K.z1; // tasarımın içindeki obje onunla birlikte yükselir
+    const g = objeYap(o.tip); g.position.set(o.x, (ust ? Y0 : 0) + 0.04, o.z); g.rotation.y = (o.aci * Math.PI) / 180; objG.add(g);
   }
 
   const b0 = bilgiler[0];

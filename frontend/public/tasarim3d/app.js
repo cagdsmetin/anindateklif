@@ -77,6 +77,7 @@ const M = {
   kompozit: new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.3 }),
   bina: new THREE.MeshStandardMaterial({ color: '#ebe6dc', roughness: 0.95 }),
   binaCam: new THREE.MeshStandardMaterial({ color: '#2a3236', roughness: 0.18, metalness: 0.35 }),
+  korkuluk: new THREE.MeshStandardMaterial({ color: '#cfe3e6', transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.1, depthWrite: false }),
   ledSerit: new THREE.MeshStandardMaterial({ color: '#f6f3ee', emissive: '#ffc27e', emissiveIntensity: 0.1, roughness: 0.5 }),
   ledSpot: new THREE.MeshStandardMaterial({ color: '#d9dadb', emissive: '#ffc27e', emissiveIntensity: 0.1, roughness: 0.4, metalness: 0.4 }),
   camKenar: new THREE.MeshStandardMaterial({ color: '#5f8c7d', roughness: 0.12, metalness: 0, transparent: true, opacity: 0.78 }), // camın kesit kenarı: yandan yeşilimsi görünür
@@ -179,7 +180,7 @@ function bakis(ad, oran = kam.aspect) {
   const fov = ad === 'ic' ? (oran < 1 ? 82 : 66) : 38;
   const tv = Math.tan(THREE.MathUtils.degToRad(fov / 2));
   const uz = (w, h) => Math.max(h / 2 / tv, w / 2 / (tv * oran)) * 1.18;
-  const c = new THREE.Vector3(kp.x0 + W / 2, H * 0.45, kp.z0 + D / 2);
+  const Y0 = spec.zeminY || 0, c = new THREE.Vector3(kp.x0 + W / 2, Y0 + H * 0.45, kp.z0 + D / 2);
   const y = (dx, dy, dz, d) => ({ fov, hedef: c.clone(), poz: c.clone().add(new THREE.Vector3(dx, dy, dz).normalize().multiplyScalar(d)) });
   if (ad === 'on') return y(0, 0.06, -1, uz(W + 2.4, H + 1.2) + D / 2);
   if (ad === 'arka') return y(0, 0.06, 1, uz(W + 2.4, H + 1.2) + D / 2);
@@ -504,9 +505,10 @@ function kesitUygula() {
   const k = kapsam(spec), H = Math.max(...moduller(spec).map((m) => Math.max(m.h1, m.h2))) + 0.4, p = 0.25;
   const x0 = k.x0 - p, x1 = k.x1 + p, z0 = k.z0 - p, z1 = k.z1 + p, o = kesit.oran, t = kesit.ters ? -1 : 1;
   let L;
-  if (kesit.yon === 'yatay') { const y = 0.05 + o * H; kesitPlan.set(new THREE.Vector3(0, -t, 0), t * y); L = [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]]; }
-  else if (kesit.yon === 'on') { const z = z0 + o * (z1 - z0); kesitPlan.set(new THREE.Vector3(0, 0, t), -t * z); L = [[x0, 0, z], [x1, 0, z], [x1, H, z], [x0, H, z]]; }
-  else { const x = x0 + o * (x1 - x0); kesitPlan.set(new THREE.Vector3(-t, 0, 0), t * x); L = [[x, 0, z0], [x, 0, z1], [x, H, z1], [x, H, z0]]; }
+  const Y0 = spec.zeminY || 0;
+  if (kesit.yon === 'yatay') { const y = Y0 + 0.05 + o * H; kesitPlan.set(new THREE.Vector3(0, -t, 0), t * y); L = [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]]; }
+  else if (kesit.yon === 'on') { const z = z0 + o * (z1 - z0); kesitPlan.set(new THREE.Vector3(0, 0, t), -t * z); L = [[x0, Y0, z], [x1, Y0, z], [x1, Y0 + H, z], [x0, Y0 + H, z]]; }
+  else { const x = x0 + o * (x1 - x0); kesitPlan.set(new THREE.Vector3(-t, 0, 0), t * x); L = [[x, Y0, z0], [x, Y0, z1], [x, Y0 + H, z1], [x, Y0 + H, z0]]; }
   kesitCizgi.geometry.setFromPoints(L.map((v) => new THREE.Vector3(...v))); kesitCizgi.visible = true;
   model.root.traverse((n) => {
     if (!n.isMesh || n.isSprite) return;
@@ -602,7 +604,7 @@ function kupGuncelle() {
   ic.style.transform = `translateZ(-40px) rotateX(${(-el * 180) / Math.PI}deg) rotateY(${(az * 180) / Math.PI}deg)`;
 }
 function uzaklikSigdir(yon) { // kutunun bu yönden ekrana sığdığı uzaklık
-  const kp = kapsam(spec), c = new THREE.Vector3(kp.x0 + kp.W / 2, kp.H * 0.45, kp.z0 + kp.D / 2), r = Math.hypot(kp.W, kp.D, kp.H) / 2 + 0.6;
+  const kp = kapsam(spec), c = new THREE.Vector3(kp.x0 + kp.W / 2, (spec.zeminY || 0) + kp.H * 0.45, kp.z0 + kp.D / 2), r = Math.hypot(kp.W, kp.D, kp.H) / 2 + 0.6;
   const tv = Math.tan(THREE.MathUtils.degToRad(kam.fov / 2)), d = r / Math.min(tv, tv * kam.aspect);
   return { c, poz: c.clone().add(yon.clone().normalize().multiplyScalar(d)) };
 }
@@ -808,20 +810,36 @@ function aynala() {
 }
 
 // ---------- hazır çevre: tek dokunuşla bina, havuz, bahçe, otopark ----------
-const CEVRELER = [['villa', 'Villa önü'], ['havuz', 'Havuz başı'], ['bahce', 'Bahçe duvarlı'], ['otopark', 'Otopark'], ['temiz', 'Çevreyi temizle']];
+const CEVRELER = [['villa', 'Villa önü'], ['havuz', 'Havuz başı'], ['bahce', 'Bahçe duvarlı'], ['otopark', 'Otopark'], ['apartman', 'Apartman önü'], ['balkon', 'Apartman balkonu'], ['teras', 'Çatı terası'], ['temiz', 'Çevreyi temizle']];
 const CEVRE_SIMGE = {
   villa: '<rect x="8" y="3" width="40" height="12"/><rect class="d" x="16" y="17" width="24" height="15"/>',
   havuz: '<rect x="8" y="3" width="40" height="9"/><rect class="d" x="18" y="13" width="20" height="9"/><rect x="14" y="25" width="28" height="9"/>',
   bahce: '<rect class="d" x="16" y="12" width="24" height="14"/><path d="M5 4H51V35H34M22 35H5Z"/>',
   otopark: '<rect x="4" y="5" width="22" height="28"/><rect class="d" x="28" y="5" width="22" height="28"/><rect x="33" y="11" width="12" height="17" rx="3"/>',
+  apartman: '<rect x="8" y="1" width="40" height="22"/><path d="M8 8H48M8 15H48"/><rect class="d" x="16" y="25" width="24" height="11"/>',
+  balkon: '<rect x="8" y="1" width="40" height="34"/><path d="M8 12H48M8 24H48"/><rect class="d" x="18" y="13" width="20" height="10"/>',
+  teras: '<rect x="6" y="18" width="44" height="18"/><path d="M6 27H50"/><rect class="d" x="16" y="6" width="24" height="11"/>',
   temiz: '<rect class="d" x="16" y="10" width="24" height="18"/>',
 };
 function cevreKur(ad) {
   const k = kapsam(spec), cx = (k.x0 + k.x1) / 2, cz = (k.z0 + k.z1) / 2, duvarda = spec.montaj === 'duvar';
   const O = (tip, x, z, aci = 0) => ({ tip, x, z, aci });
   const ev = (pay = 3) => ({ x: k.x0 - pay, z: duvarda ? k.z1 : k.z1 + 2, en: k.W + 2 * pay, derinlik: 10, h: 7 });
-  spec.binalar = []; spec.duvarlar = []; spec.objeler = [];
+  spec.binalar = []; spec.duvarlar = []; spec.objeler = []; delete spec.zeminY;
   if (ad === 'temiz') return;
+  const apt = (kat, ek = {}) => ({ x: k.x0 - 4, z: k.z1, en: k.W + 8, derinlik: 12, katH: 3, h: kat * 3, balkon: 'on', ...ek });
+  if (ad === 'apartman') { // zemin kat dükkânlı apartman, tasarım kaldırım önünde (kafe / dükkân önü)
+    spec.binalar.push(apt(5, { zemin: 'dukkan' }));
+    spec.objeler.push(O('masa', cx, cz), O('insan', k.x1 + 1.2, k.z0 - 1.4), O('agac', k.x0 - 2.5, k.z0 - 1.5));
+  }
+  if (ad === 'balkon') { // tasarım 2. kat balkonunda (balkon kapatma)
+    spec.binalar.push(apt(6)); spec.zeminY = 6;
+    spec.objeler.push(O('masa', cx, cz), O('agac', k.x1 + 5, k.z0 - 2));
+  }
+  if (ad === 'teras') { // tasarım 4 katlı binanın çatı terasında
+    spec.binalar.push({ x: k.x0 - 3, z: k.z0 - 2, en: k.W + 6, derinlik: k.D + 8, katH: 3, h: 12, teras: true }); spec.zeminY = 12;
+    spec.objeler.push(O('kanepe', cx, cz), O('saksi', k.x0 - 1.2, k.z0 - 1), O('saksi', k.x1 + 1.2, k.z0 - 1));
+  }
   if (ad === 'villa') {
     spec.binalar.push(ev());
     spec.objeler.push(O('masa', cx, cz), O('saksi', k.x0 - 0.7, k.z0 - 0.6), O('saksi', k.x1 + 0.7, k.z0 - 0.6), O('agac', k.x1 + 4, k.z0 + 1), O('insan', cx + 1.2, k.z0 - 1.2));
@@ -932,7 +950,13 @@ function cizimKur() {
   const ps = planSec, bina = ps?.tur === 'bina' && spec.binalar[ps.i], duvar = ps?.tur === 'duvar' && spec.duvarlar[ps.i], obje = ps?.tur === 'obje' && spec.objeler[ps.i];
   if (bina) yerlesim.push(et('div', 'alan', et('span', 'etiket kalin', 'Seçili: Bina')),
     sayac('bEn', 'Genişlik', bina.en, (v) => { spec.binalar[ps.i].en = v; }), sayac('bDer', 'Derinlik', bina.derinlik, (v) => { spec.binalar[ps.i].derinlik = v; }),
-    sayac('bH', 'Yükseklik', bina.h, (v) => { spec.binalar[ps.i].h = v; }, 50), silD('Binayı sil', () => spec.binalar.splice(ps.i, 1)));
+    et('div', 'alan', et('span', 'etiket', 'Kat sayısı'), et('div', 'sayac', d('bK-', '−', false, () => degisti(() => { const b = spec.binalar[ps.i], n = Math.max(1, Math.round(b.h / (b.katH || 3)) - 1); b.h = n * (b.katH || 3); }), 'Kat azalt'),
+      et('b', 'katSay', String(Math.max(1, Math.round(bina.h / (bina.katH || 3))))), et('span', 'birim', 'kat'), d('bK+', '+', false, () => degisti(() => { const b = spec.binalar[ps.i], n = Math.min(20, Math.round(b.h / (b.katH || 3)) + 1); b.h = n * (b.katH || 3); }), 'Kat ekle'))),
+    sayac('bKH', 'Kat yüksekliği', bina.katH || 3, (v) => { const b = spec.binalar[ps.i], n = Math.max(1, Math.round(b.h / (b.katH || 3))); b.katH = v; b.h = n * v; }),
+    secim('bBalkon', 'Balkon', [['yok', 'Yok'], ['on', 'Ön cephede'], ['cevre', 'Dört cephede']], bina.balkon || 'yok', (v) => { const b = spec.binalar[ps.i]; if (v === 'yok') delete b.balkon; else b.balkon = v; }),
+    secim('bZemin', 'Zemin kat', [['konut', 'Konut'], ['dukkan', 'Dükkân vitrini']], bina.zemin || 'konut', (v) => { const b = spec.binalar[ps.i]; if (v === 'konut') delete b.zemin; else b.zemin = v; }),
+    secim('bTeras', 'Çatı', [['yok', 'Düz çatı'], ['var', 'Teras korkuluklu']], bina.teras ? 'var' : 'yok', (v) => { const b = spec.binalar[ps.i]; if (v === 'var') b.teras = true; else delete b.teras; }),
+    sayac('bH', 'Toplam yükseklik', bina.h, (v) => { spec.binalar[ps.i].h = v; }, 50), silD('Binayı sil', () => spec.binalar.splice(ps.i, 1)));
   if (duvar) {
     const L = Math.hypot(duvar.x2 - duvar.x1, duvar.z2 - duvar.z1);
     yerlesim.push(et('div', 'alan', et('span', 'etiket kalin', 'Seçili: Duvar')),
@@ -949,6 +973,10 @@ function cizimKur() {
       et('p', 'kucuk', 'Planda araç çubuğundan sürükleyerek de çizebilirsiniz. Binaya ya da duvara dayanan modül kenarına dikme ve cam konmaz.'));
     yerlesim.push(et('div', 'alan', et('span', 'etiket', 'Hazır yerleşim'), yerSablon), modSec());
     yerlesim.push(et('div', 'alan', et('span', 'etiket', 'Hazır çevre'), et('div', 'kartlar yer', ...CEVRELER.map(([k, y]) => d('c' + k, `<svg viewBox="0 0 56 38" aria-hidden="true">${CEVRE_SIMGE[k]}</svg><span>${y}</span>`, false, planYeni(() => { cevreKur(k); planSec = null; if (k !== 'temiz') bildir('Çevre eklendi. Planda sürükleyip yerini değiştirebilirsiniz.'); }))))));
+    { const B = spec.binalar, kh = B[0]?.katH || 3, nmax = B.length ? Math.max(...B.map((b) => Math.round(b.h / (b.katH || 3)))) : 0, Y = spec.zeminY || 0;
+      const ops = [['0', 'Zemin'], ...Array.from({ length: Math.min(nmax, 10) }, (_, f) => f + 1).filter((f) => f < nmax).map((f) => [String(f * kh), `${f}. kat balkonu`]), ...(nmax ? [[String(Math.max(...B.map((b) => b.h))), 'Çatı terası']] : [])];
+      if (!ops.some(([v]) => Math.abs(+v - Y) < 0.01)) ops.push([String(Y), `${Y.toLocaleString('tr-TR')} m kotu`]);
+      if (nmax || Y) yerlesim.push(secim('kot', 'Tasarım nerede?', ops, ops.find(([v]) => Math.abs(+v - Y) < 0.01)[0], (v) => { spec.zeminY = +v; }), et('p', 'kucuk', 'Balkon kapatma ya da çatı terası için tasarımı kata çıkarın. Altına balkon döşemesi kendiliğinden konur.')); }
     const ayna = d('aynala', '⇆ Yerleşimi aynala (sol ↔ sağ)', false, () => degisti(aynala), 'Modülleri, cepheleri ve çevreyi sol ile sağ arasında çevir'); ayna.className = 'ince'; yerlesim.push(ayna);
     if (modul() && (md.ortu || spec.ortu) !== 'lamel') {
       const p = md.pah;

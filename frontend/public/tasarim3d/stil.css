@@ -476,3 +476,22 @@ body.izle #uyg{grid-template:1fr/1fr}body.izle #sahne{grid-area:1/1}
 .kupSigdir { min-height: 28px; padding: 0 10px; border-radius: 999px; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; background: rgba(16,9,4,.86); border: 1px solid var(--cizgi); color: var(--metin); }
 body.izle #kup { top: 130px; }
 @media (max-width:600px){ #kup { top: 120px; right: 8px; transform: scale(.85); transform-origin: top right; } body.izle #kup { top: 170px; } }
+
+/* Paket 3: güneş ve gölge paneli */
+#gunesPanel { position: absolute; left: 12px; bottom: 76px; z-index: 6; width: 280px; display: grid; gap: 8px; background: rgba(16,9,4,.92); border: 1px solid var(--cizgi); border-radius: 16px; padding: 12px 14px; color: var(--metin); font-size: 13px; }
+#gunesPanel[hidden] { display: none; }
+.gunesUst { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gunesAc { display: flex; gap: 8px; align-items: center; }
+.gunesKapat { min-height: 30px; width: 30px; padding: 0; border-radius: 999px; }
+.gunesGovde { display: grid; gap: 6px; }
+.gunesGovde[hidden] { display: none; }
+.gunesSat { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gunesSat select { max-width: 170px; background: rgba(255,255,255,.06); color: inherit; border: 1px solid rgba(255,255,255,.15); border-radius: 8px; padding: 6px; font: inherit; }
+.gunesGovde input[type=range] { width: 100%; }
+.gunesGovde button { min-height: 34px; border-radius: 999px; font-size: 12px; }
+.gunesBilgi { margin: 0; font-size: 12px; opacity: .75; min-height: 1em; }
+@media (max-width:600px){ #gunesPanel { left: 8px; right: 8px; width: auto; bottom: 70px; } }
+#gunesPanel { bottom: auto; top: 72px; }
+#gunesPanel input[type=checkbox] { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: #f3e3c7; }
+.gunesAc b { font-size: 13px; }
+@media (max-width:600px){ #gunesPanel { top: auto; bottom: 70px; } }

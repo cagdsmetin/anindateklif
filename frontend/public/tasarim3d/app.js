@@ -145,7 +145,8 @@ function gunesKur() {
   const kp = kapsam(spec), r = Math.hypot(kp.W, kp.D, kp.H) / 2 + 1.2, der = THREE.MathUtils.degToRad;
   const ro = !foto && renderOrtam ? RENDER_ORTAM[renderOrtam] : null;
   const an = foto?.an || { gunesRenk: ro?.gunesRenk || [1, 0.95, 0.86], gokRenk: ro?.gokRenk || [0.8, 0.9, 1], zem: ro?.zem || STUDYO.zem, pay: ro?.pay ?? 0.3, poz: ro?.poz ?? 0.95 };
-  const a = foto ? foto.kam[3] + der(+$('#gunes').value) : der(ro?.a ?? 215), y = der(foto ? +$('#gunesY').value : ro?.y ?? 46);
+  const gk = !foto && spec.gunes?.acik && !ro?.gece ? gunesKonumu(spec.gunes) : null; // gerçek güneş: şehir + tarih + saat + cephe yönü
+  const a = foto ? foto.kam[3] + der(+$('#gunes').value) : gk ? gk.a : der(ro?.a ?? 215), y = foto ? der(+$('#gunesY').value) : gk ? gk.y : der(ro?.y ?? 46);
   const gece = isikAcik && spec.isik !== 'yok' && !foto;
   const ton = foto ? +$('#ton').value / 100 : 0, g = (foto ? +$('#isik').value / 100 : 1) * (gece ? 0.06 : 1), E = Math.PI * an.poz * g, k = an.pay;
   hat.hedef.set((kp.x0 + kp.x1) / 2, kp.H / 2, (kp.z0 + kp.z1) / 2); hat.yon.set(Math.sin(a) * Math.cos(y), Math.sin(y), Math.cos(a) * Math.cos(y)); hat.uzak = r * 2.5;
@@ -159,6 +160,7 @@ function gunesKur() {
   yerIsik.groundColor.setRGB(...an.zem); yerIsik.intensity = Math.PI * 0.6 * g;
   sahne.environmentIntensity = gece ? 0.08 : Math.sqrt(g);
   hat.isikKur(new THREE.Color().copy(gunes.color).multiplyScalar(1 - k), new THREE.Color().copy(gok.color).multiplyScalar(k));
+  kuzeyOkuKur(kp);
 }
 // fotoğraf ortamı kameranın yönüne ve ufka bağlıdır; yalnız bunlar değişince yeniden kurulur
 function fotoOrtam() {
@@ -253,6 +255,78 @@ function dongu(z) {
   else if (z - durus > 140 && say < ORNEK) { if (!say && foto) fotoOrtam(); hat.ornek(say++); if (say > 11) hat.goster(); }
 }
 
+
+
+// ---------- güneş ve gölge: şehir, tarih, saat, cephe yönü (NOAA yaklaşık formülleri) ----------
+const SEHIRLER = { istanbul: ['İstanbul', 41.01, 28.98], ankara: ['Ankara', 39.93, 32.86], izmir: ['İzmir', 38.42, 27.14], antalya: ['Antalya', 36.9, 30.7], bursa: ['Bursa', 40.18, 29.06], kocaeli: ['Kocaeli', 40.77, 29.92], yalova: ['Yalova', 40.65, 29.27], sakarya: ['Sakarya', 40.78, 30.4], tekirdag: ['Tekirdağ', 40.98, 27.51], canakkale: ['Çanakkale', 40.15, 26.41], bodrum: ['Muğla / Bodrum', 37.03, 27.43], aydin: ['Aydın', 37.85, 27.85], denizli: ['Denizli', 37.78, 29.09], eskisehir: ['Eskişehir', 39.78, 30.52], konya: ['Konya', 37.87, 32.48], kayseri: ['Kayseri', 38.73, 35.48], adana: ['Adana', 37, 35.32], mersin: ['Mersin', 36.8, 34.63], gaziantep: ['Gaziantep', 37.07, 37.38], diyarbakir: ['Diyarbakır', 37.91, 40.24], samsun: ['Samsun', 41.29, 36.33], trabzon: ['Trabzon', 41, 39.72], erzurum: ['Erzurum', 39.9, 41.27], lefkosa: ['Lefkoşa', 35.18, 33.36] };
+const YONLER = [['K', 'Kuzey', 0], ['KD', 'Kuzeydoğu', 45], ['D', 'Doğu', 90], ['GD', 'Güneydoğu', 135], ['G', 'Güney', 180], ['GB', 'Güneybatı', 225], ['B', 'Batı', 270], ['KB', 'Kuzeybatı', 315]];
+const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const gunesVarsayilan = () => ({ acik: false, sehir: 'istanbul', ay: new Date().getMonth() + 1, saat: 15, on: 180 });
+function gunesHesap(g) { // pusula azimutu (kuzeyden saat yönünde) ve yükseklik, derece
+  const [, lat, lon] = SEHIRLER[g.sehir] || SEHIRLER.istanbul, r = Math.PI / 180;
+  const N = Math.round(30.42 * (g.ay - 1) + 15), B = (360 / 365) * (N - 81) * r;
+  const dek = 23.44 * Math.sin(B) * r, eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  const lst = g.saat + (4 * (lon - 45) + eot) / 60, H = 15 * (lst - 12) * r, f = lat * r; // Türkiye UTC+3 (45° boylam)
+  const yuk = Math.asin(Math.sin(f) * Math.sin(dek) + Math.cos(f) * Math.cos(dek) * Math.cos(H));
+  const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(f) - Math.tan(dek) * Math.cos(f)) / r + 180;
+  return { az: (az + 360) % 360, yuk: yuk / r };
+}
+function gunesKonumu(g) { // sahne açısına çevir: tasarımın önü -z yönüne bakar ve pusulada g.on derecesindedir
+  const h = gunesHesap(g), phi = THREE.MathUtils.degToRad(h.az - g.on);
+  return { a: Math.PI - phi, y: THREE.MathUtils.degToRad(Math.max(3, h.yuk)), ...h };
+}
+const yonAdi = (d) => YONLER[Math.round((((d % 360) + 360) % 360) / 45) % 8][1];
+let kuzeyOku = null;
+function kuzeyOkuKur(kp) {
+  const ac = !foto && !!spec.gunes?.acik;
+  if (!kuzeyOku && ac) {
+    const n = 256, c = kopyaTuval(n, n), x = c.getContext('2d');
+    x.fillStyle = 'rgba(20,12,6,.72)'; x.beginPath(); x.arc(n / 2, n / 2, n / 2 - 4, 0, 7); x.fill();
+    x.fillStyle = '#f3e3c7'; x.beginPath(); x.moveTo(n / 2, 30); x.lineTo(n / 2 + 38, n / 2 + 40); x.lineTo(n / 2, n / 2 + 14); x.lineTo(n / 2 - 38, n / 2 + 40); x.closePath(); x.fill();
+    x.font = '700 54px -apple-system,system-ui,sans-serif'; x.textAlign = 'center'; x.fillText('K', n / 2, n - 34);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    kuzeyOku = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+    kuzeyOku.renderOrder = 2; sahne.add(kuzeyOku);
+  }
+  if (!kuzeyOku) return;
+  kuzeyOku.visible = ac;
+  if (!ac) return;
+  // ok kuzeyi gösterir: kuzeyin göreli açısı -g.on; doku yukarısı -z (ön) yönündedir
+  kuzeyOku.position.set(kp.x0 - 1.4, 0.015, kp.z0 - 1.4);
+  kuzeyOku.rotation.y = THREE.MathUtils.degToRad(spec.gunes.on);
+}
+let gunOyun = 0;
+function gunesPaneli() {
+  const p = $('#gunesPanel'); if (!p.hidden) { p.hidden = true; clearInterval(gunOyun); return; }
+  spec.gunes = { ...gunesVarsayilan(), ...(spec.gunes || {}) };
+  const g = spec.gunes, deg = () => { gunesKur(); kirli = true; bilgiYaz(); if (!IZLE) try { localStorage.setItem('tasarim3d_son', JSON.stringify({ ...spec, musteri: '' })); } catch {} };
+  const acKutu = document.createElement('input'); acKutu.type = 'checkbox'; acKutu.checked = g.acik;
+  acKutu.onchange = () => { g.acik = acKutu.checked; govde.hidden = !g.acik; deg(); arayuz(); };
+  const sel = (ops, v, fn, ad) => { const s = document.createElement('select'); s.setAttribute('aria-label', ad); for (const [k, y] of ops) { const o = document.createElement('option'); o.value = k; o.textContent = y; o.selected = String(k) === String(v); s.append(o); } s.onchange = () => fn(s.value); return s; };
+  const aralik = (min, max, adim, v, fn, ad) => { const i = document.createElement('input'); i.type = 'range'; i.min = min; i.max = max; i.step = adim; i.value = v; i.setAttribute('aria-label', ad); i.oninput = () => fn(+i.value); return i; };
+  const saatYazi = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+  const ayY = et('b', '', AYLAR[g.ay - 1]), saatY = et('b', '', saatYazi(g.saat)), bilgi = et('p', 'gunesBilgi', '');
+  const saatI = aralik(5, 21, 0.25, g.saat, (v) => { g.saat = v; saatY.textContent = saatYazi(v); deg(); }, 'Saat');
+  function bilgiYaz() {
+    if (!g.acik) { bilgi.textContent = ''; return; }
+    const h = gunesHesap(g);
+    bilgi.textContent = h.yuk <= 0 ? 'Bu saatte güneş batmış; gölge en uzun hâliyle gösteriliyor.' : `Güneş ${yonAdi(h.az).toLocaleLowerCase('tr')} yönünde, ufkun ${Math.round(h.yuk)}° üstünde.`;
+  }
+  const oyna = dugme('▶ Günü oynat', false, () => {
+    if (gunOyun) { clearInterval(gunOyun); gunOyun = 0; oyna.textContent = '▶ Günü oynat'; return; }
+    oyna.textContent = '■ Durdur'; g.saat = 6;
+    gunOyun = setInterval(() => { g.saat = Math.min(20, g.saat + 0.25); saatI.value = g.saat; saatY.textContent = saatYazi(g.saat); deg(); if (g.saat >= 20) { clearInterval(gunOyun); gunOyun = 0; oyna.textContent = '▶ Günü oynat'; } }, 160);
+  });
+  const govde = et('div', 'gunesGovde',
+    et('label', 'gunesSat', et('span', '', 'Şehir'), sel(Object.entries(SEHIRLER).map(([k, v]) => [k, v[0]]), g.sehir, (v) => { g.sehir = v; deg(); }, 'Şehir')),
+    et('label', 'gunesSat', et('span', '', 'Tasarımın önü'), sel(YONLER.map(([, ad, d]) => [d, `${ad} yönüne bakıyor`]), g.on, (v) => { g.on = +v; deg(); }, 'Tasarımın önü hangi yöne bakıyor')),
+    et('label', 'gunesSat', et('span', '', 'Ay'), ayY), aralik(1, 12, 1, g.ay, (v) => { g.ay = v; ayY.textContent = AYLAR[v - 1]; deg(); }, 'Ay'),
+    et('label', 'gunesSat', et('span', '', 'Saat'), saatY), saatI, oyna, bilgi);
+  govde.hidden = !g.acik;
+  const kapat = dugme('✕', false, () => { p.hidden = true; clearInterval(gunOyun); gunOyun = 0; }, 'Kapat'); kapat.className = 'gunesKapat';
+  p.replaceChildren(et('div', 'gunesUst', et('label', 'gunesAc', acKutu, et('b', '', 'Gerçek güneş ve gölge')), kapat), govde);
+  p.hidden = false; bilgiYaz();
+}
 
 // ---------- beyaz maket: tüm yüzeyler beyaz, kenarlar ince çizgi (mimar sunumu) ----------
 let maket = false;
@@ -377,6 +451,7 @@ function arayuz() {
     ...(Object.keys(AC).some((k) => model.anim[k].length) ? [konumDenetim()] : []),
     ...(spec.isik !== 'yok' ? [dugme(isikAcik ? 'Işıkları söndür' : 'Işıkları yak', isikAcik, () => { isikAcik = !isikAcik; isikUygula(); arayuz(); })] : []),
     ...(Object.keys(AC).some((k) => model.anim[k].length) ? [hizDenetim()] : []),
+    ...(foto ? [] : [dugme('☀ Güneş', !!spec.gunes?.acik, gunesPaneli, 'Şehir, tarih ve saate göre gerçek güneş ve gölge')]),
     ...(foto ? [] : [dugme('Beyaz maket', maket, maketDegis, 'Beyaz maket görünümü: renksiz, kenar çizgili')]),
     dugme(sunum ? '■ Durdur' : '▶ Sunum', !!sunum, () => (sunum ? sunumBitir() : sunumOyna())),
     ...(IZLE ? [] : [dugme('📷 Fotoğraf', false, aciEkleSimdi, 'Bu görünümü teklife fotoğraf olarak ekle'), dugme('✨ Gerçekçi render', false, renderPenceresi, 'Bu açıdan gerçekçi render al')]));

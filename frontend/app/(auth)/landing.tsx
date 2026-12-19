@@ -17,6 +17,7 @@ import { authTheme, authRadius, authSpacing } from '@/src/lib/auth-theme';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { LanguageFlagSwitcher } from '@/src/components/LanguageFlagSwitcher';
 import BlackHoleBackground from '@/src/components/BlackHoleBackground';
+import LandingAsistan from '@/src/components/asistan-figur/LandingAsistan';
 import { useLanguage } from '@/src/lib/i18n';
 import { BorderBeam, MotionScrollView, Reveal, themedStyles } from '@/src/components/motion';
 import { theme } from '@/src/lib/theme';
@@ -156,16 +157,7 @@ function AiConnectSection({ isDesktop, onStart }: { isDesktop: boolean; onStart:
                   <Text key={name} style={s.aiChip}>{name}</Text>
                 ))}
               </View>
-              <View style={s.aiBubbleUser}>
-                <Text style={s.aiBubbleUserText}>{t('landing.s063')}</Text>
-              </View>
-              <View style={s.aiBubbleBot}>
-                <View style={s.aiBotRow}>
-                  <Ionicons name="checkmark-circle" size={16} color="#22C55E" />
-                  <Text style={s.aiBotTitle}>{t('landing.s064')}</Text>
-                </View>
-                <Text style={s.cardDesc}>{t('landing.s065')}</Text>
-              </View>
+              <LandingAsistan isDesktop={isDesktop} />
             </View>
             <View style={[s.aiSteps, isDesktop && { flex: 1 }]}>
               {steps.map(([title, desc], i) => (
@@ -610,17 +602,6 @@ const s = themedStyles(() => StyleSheet.create({
     color: authTheme.textSoft, fontSize: 12, fontWeight: '800', borderWidth: 1, borderColor: authTheme.cardBorder,
     borderRadius: authRadius.pill, paddingVertical: 5, paddingHorizontal: 12, overflow: 'hidden',
   },
-  aiBubbleUser: {
-    alignSelf: 'flex-end', maxWidth: '90%', backgroundColor: authTheme.primaryBg,
-    borderRadius: authRadius.lg, borderBottomRightRadius: 4, padding: 12,
-  },
-  aiBubbleUserText: { color: '#fff', fontSize: 13.5, lineHeight: 19, fontWeight: '600' },
-  aiBubbleBot: {
-    alignSelf: 'flex-start', maxWidth: '90%', backgroundColor: authTheme.bg, borderWidth: 1, borderColor: authTheme.line,
-    borderRadius: authRadius.lg, borderBottomLeftRadius: 4, padding: 12, gap: 6,
-  },
-  aiBotRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  aiBotTitle: { color: authTheme.text, fontSize: 13.5, fontWeight: '800' },
   aiSteps: { gap: 16 },
   aiStepRow: { flexDirection: 'row', gap: 12 },
   aiStepNum: {

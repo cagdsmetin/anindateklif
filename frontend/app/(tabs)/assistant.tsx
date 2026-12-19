@@ -17,6 +17,8 @@ import { theme } from '@/src/lib/theme';
 import { api } from '@/src/lib/api';
 import type { AssistantActionT, AssistantQuoteDraftT, SystemTypeDefT } from '@/src/lib/api';
 import { useApp } from '@/src/state/AppContext';
+import ParticleAgent from '@/src/components/asistan-figur/ParticleAgent';
+import type { ParticleAgentState } from '@/src/components/asistan-figur/types';
 import { useLanguage } from '@/src/lib/i18n';
 import { themedStyles } from '@/src/components/motion';
 import { pickQuoteFile } from '@/src/lib/quote-file';
@@ -86,6 +88,15 @@ export default function AssistantScreen() {
   const [sending, setSending] = useState(false);
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [kbInset, setKbInset] = useState(0);
+  // Cevaptan sonra figürün kısa süre gösterdiği sonuç.
+  const [sonuc, setSonuc] = useState<'speaking' | 'error' | null>(null);
+  useEffect(() => {
+    if (!sonuc) return;
+    const z = setTimeout(() => setSonuc(null), 4000);
+    return () => clearTimeout(z);
+  }, [sonuc]);
+  const figur: ParticleAgentState = sending ? 'thinking' : sonuc ?? (file ? 'reading' : input.trim() ? 'listening' : 'idle');
+  const figurKucuk = messages.length > 0 || kbInset > 0;
 
   // Web'de mobil klavye açıldığında görünür alanı (visualViewport) küçültür;
   // bu değişikliği izleyip alt gönderim çubuğunu klavyenin üstünde tutuyoruz,
@@ -125,6 +136,7 @@ export default function AssistantScreen() {
     setInput('');
     setFile(null);
     setSending(true);
+    setSonuc(null);
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
     try {
       // Devam istekleri ("adedi 3 yap") için son mesajlar da gider.
@@ -135,6 +147,7 @@ export default function AssistantScreen() {
       const res = await api.assistantChat({ message: text, companyId: activeCompany?.id, history, dosyaAdi: attached?.name, dosyaMetni: attached?.text });
       const reply = (res && res.reply) || t('assistant.s005');
       setMessages((prev) => [...prev, { id: newId(), role: 'assistant', text: reply, action: res?.action || null, quoteDraft: res?.quoteDraft || null }]);
+      setSonuc('speaking');
     } catch (e: any) {
       // Gönderilemeyen yazı ve dosya kaybolmasın.
       if (attached) { setFile(attached); setInput(text); }
@@ -147,6 +160,7 @@ export default function AssistantScreen() {
         } catch {}
       }
       setMessages((prev) => [...prev, { id: newId(), role: 'assistant', text: msg }]);
+      setSonuc('error');
     } finally {
       setSending(false);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
@@ -191,6 +205,15 @@ export default function AssistantScreen() {
       <View style={s.divider} />
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} keyboardVerticalOffset={8}>
+        {Platform.OS === 'web' ? (
+          <View style={s.figurKutu} testID={`assistant-figur-${figur}`}>
+            <ParticleAgent
+              state={figur}
+              height={figurKucuk ? 112 : 240}
+              fallback={<View style={s.figurYedek}><Ionicons name="sparkles" size={30} color="#93C5FD" /></View>}
+            />
+          </View>
+        ) : null}
         <ScrollView
           ref={scrollRef}
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, width: '100%' }}
@@ -198,9 +221,11 @@ export default function AssistantScreen() {
         >
           {messages.length === 0 ? (
             <View style={s.emptyWrap}>
-              <View style={s.emptyIcon}>
-                <Ionicons name="sparkles" size={30} color={theme.colors.primary} />
-              </View>
+              {Platform.OS !== 'web' ? (
+                <View style={s.emptyIcon}>
+                  <Ionicons name="sparkles" size={30} color={theme.colors.primary} />
+                </View>
+              ) : null}
               <Text style={s.emptyTitle}>{t('assistant.s010')}</Text>
               <Text style={s.emptyText}>
                 {t('assistant.s011')}</Text>
@@ -368,7 +393,10 @@ const s = themedStyles(() => StyleSheet.create({
   headerBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '800', color: theme.colors.text, letterSpacing: 0.1 },
   divider: { height: 1, backgroundColor: theme.colors.line },
-  emptyWrap: { alignItems: 'center', paddingTop: 40, paddingHorizontal: 8 },
+  // Figür ışıktan oluşur; açık temada da koyu zeminde durur.
+  figurKutu: { marginHorizontal: 16, marginTop: 12, borderRadius: 20, overflow: 'hidden', backgroundColor: '#0B1220' },
+  figurYedek: { paddingVertical: 28, alignItems: 'center' },
+  emptyWrap: { alignItems: 'center', paddingTop: Platform.OS === 'web' ? 12 : 40, paddingHorizontal: 8 },
   emptyIcon: {
     width: 72,
     height: 72,

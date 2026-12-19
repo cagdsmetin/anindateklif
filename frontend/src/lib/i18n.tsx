@@ -1704,6 +1704,10 @@ const tr: Dict = {
     s081: 'Üye olmadan kendiniz çizin',
     s082: 'Sürme camı açın',
     s083: 'Giyotini indirin',
+    s084: 'İsteğinizi dinliyor',
+    s085: 'Ürünü ve adedi ayırıyor',
+    s086: 'Fiyatı hesaplıyor',
+    s087: 'Teklifi yazıyor',
   },
   supportBubble: {
     s001: 'Nasıl yardımcı olabiliriz?',
@@ -3572,6 +3576,10 @@ const en: Dict = {
     s081: 'Draw one yourself, no sign-up',
     s082: 'Slide the glass open',
     s083: 'Lower the guillotine glass',
+    s084: 'Listening to your request',
+    s085: 'Working out product and quantity',
+    s086: 'Calculating the price',
+    s087: 'Writing the quote',
   },
   supportBubble: {
     s001: 'How can we help?',
@@ -5440,6 +5448,10 @@ const it: Dict = {
     s081: 'Disegna tu stesso, senza registrarti',
     s082: 'Apri la vetrata scorrevole',
     s083: 'Abbassa la vetrata a ghigliottina',
+    s084: 'Ascolta la tua richiesta',
+    s085: 'Individua prodotto e quantità',
+    s086: 'Calcola il prezzo',
+    s087: 'Scrive il preventivo',
   },
   supportBubble: {
     s001: 'Come possiamo aiutarti?',

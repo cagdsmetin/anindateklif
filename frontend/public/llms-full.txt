@@ -1019,6 +1019,8 @@ Anında Teklif'in 3B Tasarım aracında aynı işi cümleyle de yapabilirsiniz: 
 
 Teklif kalemlerini nasıl yazacağınız için pergola teklif örneği sayfamızdaki hazır listeyi ve Excel şablonunu kullanabilirsiniz.
 
+**Pergola çizimini AutoCAD'e aktarabilir miyim?** Evet. Anında Teklif'in 3B Tasarım ekinde plan, ön ve yan görünüş DXF dosyası olarak iner; ölçüler milimetredir, AutoCAD ve benzeri programlarda açılır. Bu çizim ön tasarımdır; kesim ve bağlantı detaylarını projeci ya da üretici tamamlar.
+
 **Ücretsiz pergola çizim programı var mı?** Genel amaçlı 3B programların ücretsiz sürümleriyle pergola çizilebilir ama parçaları kendiniz modellersiniz. Anında Teklif'in 3B aracını tarayıcıda kayıtsız deneyebilirsiniz; çizimi teklife eklemek için hesap ve 3B Tasarım ek paketi gerekir.
 
 **Telefonda pergola çizebilir miyim?** Evet. Tarayıcıda çalışan 3B araçlar telefonda da açılır; modeli parmakla döndürüp yakınlaştırırsınız.

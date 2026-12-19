@@ -34,6 +34,7 @@ BLOG = [
 <p>Teklif kalemlerini nasıl yazacağınız için <a href="/sektor/pergola-golgelendirme-teklifi.html">pergola teklif örneği</a> sayfamızdaki hazır listeyi ve Excel şablonunu kullanabilirsiniz.</p>
 """,
         "sss": [
+            ("Pergola çizimini AutoCAD'e aktarabilir miyim?", "Evet. Anında Teklif'in 3B Tasarım ekinde plan, ön ve yan görünüş DXF dosyası olarak iner; ölçüler milimetredir, AutoCAD ve benzeri programlarda açılır. Bu çizim ön tasarımdır; kesim ve bağlantı detaylarını projeci ya da üretici tamamlar."),
             ("Ücretsiz pergola çizim programı var mı?", "Genel amaçlı 3B programların ücretsiz sürümleriyle pergola çizilebilir ama parçaları kendiniz modellersiniz. Anında Teklif'in 3B aracını <a href=\"/3b-dene.html\">tarayıcıda kayıtsız deneyebilirsiniz</a>; çizimi teklife eklemek için hesap ve 3B Tasarım ek paketi gerekir."),
             ("Telefonda pergola çizebilir miyim?", "Evet. Tarayıcıda çalışan 3B araçlar telefonda da açılır; modeli parmakla döndürüp yakınlaştırırsınız."),
             ("Bu çizimle imalata girilir mi?", "Hayır. Satış çizimi ön tasarımdır. Ölçü, kesit, ankraj ve cam seçimi yerinde ölçü ve statik kontrolden sonra kesinleşir."),

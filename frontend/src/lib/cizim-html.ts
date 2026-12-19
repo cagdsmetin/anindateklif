@@ -380,48 +380,73 @@ export const CIZIM_CSS = `
   .cz-cift { width:100%; border-collapse:collapse; } .cz-cift td { width:50%; vertical-align:top; padding:0 4px; }
   .cz-bas { font-size:10px; font-weight:800; color:${CIZGI}; margin:8px 0 2px; }
   .cz-aci { width:100%; max-height:95mm; object-fit:contain; display:block; }
+  .cz-pafta { width:100%; border-collapse:collapse; } .cz-pafta td { width:50%; vertical-align:top; padding:2px 4px 6px; border:1px solid #e2e8f0; text-align:center; }
+  .cz-pafta .cz-bas { text-align:left; }
+  .cz-p1 { display:block; width:auto; height:auto; max-width:100%; max-height:235px; margin:0 auto; }
+  .cz-p2 { display:block; width:auto; height:auto; max-width:100%; max-height:175px; margin:0 auto; }
+  .cz-p3 { display:block; width:auto; height:auto; max-width:100%; max-height:300px; margin:0 auto; }
+  .cz-alt { width:100%; border-collapse:collapse; margin-top:8px; } .cz-alt td { vertical-align:top; }
+  .cz-alt-sol { padding-right:8px; } .cz-alt-sag { width:42%; }
+  .cz-sik { margin-top:2px; font-size:8px; } .cz-sik th, .cz-sik td { padding:2px 5px; } .cz-sik th { width:34%; }
+  .cz-antet { width:100%; border-collapse:collapse; border:1.5px solid ${CIZGI}; font-size:8.5px; color:${CIZGI}; }
+  .cz-antet th { text-align:left; padding:3px 6px; border:1px solid #94a3b8; width:30%; background:#f1f5f9; font-weight:700; letter-spacing:.04em; }
+  .cz-antet td { padding:3px 6px; border:1px solid #94a3b8; }
+  .cz-antet-firma { font-size:12px; font-weight:800; padding:6px !important; }
+  .cz-antet-no { font-size:12px; font-weight:800; }
+  .cz-antet-uyari { text-align:center; font-weight:800; font-size:8px; letter-spacing:.06em; background:${CIZGI}; color:#fff; }
   .cz-not { margin-top:6px; font-size:9.5px; color:${SOLUK}; line-height:1.5; }
 `;
 
-/** Farklı açılardan görseller: sayfa başına 4 (2×2). */
-function acilarSayfalari(model: Tasarim3dModeli, ust: string): string {
-  const L = (Array.isArray(model.acilar) ? model.acilar : [])
-    .map((a) => ({ ad: String(a?.ad || '').slice(0, 60), src: guvenliJpeg(a?.src) }))
-    .filter((a): a is { ad: string; src: string } => !!a.src)
-    .slice(0, 8);
-  let html = '';
-  for (let i = 0; i < L.length; i += 4) {
-    const hucre = (a?: { ad: string; src: string }) => (a ? `<td><div class="cz-bas">${esc(a.ad.toLocaleUpperCase('tr'))}</div><img class="cz-aci" src="${a.src}"/></td>` : '<td></td>');
-    const p = L.slice(i, i + 4);
-    html += `<div class="cz-page">${ust}<table class="cz-cift"><tr>${hucre(p[0])}${hucre(p[1])}</tr><tr>${hucre(p[2])}${hucre(p[3])}</tr></table></div>`;
-  }
-  return html;
+const trTarih = (iso: string) => {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : String(iso || '');
+};
+
+/** Pafta antedi (mimari çizimlerdeki başlık kutusu): her 3B paftanın altında. */
+function antet(company: CompanyT, quote: QuoteT, baslik: string, pafta: string): string {
+  const satir = (k: string, v: string) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`;
+  const musteri = [quote.musFirma, quote.musYetkili].filter(Boolean).join(' / ');
+  return `<table class="cz-antet"><tbody>
+    <tr><td colspan="2" class="cz-antet-firma">${esc(company.sirketAdi || '')}</td></tr>
+    ${satir('PROJE', quote.projeAdi || baslik)}${musteri ? satir('MÜŞTERİ', musteri) : ''}
+    ${satir('KALEM', baslik)}${satir('TEKLİF NO', quote.teklifNo || '')}${satir('TARİH', trTarih(quote.tarih))}
+    ${satir('ÖLÇEK', 'Ölçeksiz · ölçüler mm')}
+    <tr><th>PAFTA</th><td class="cz-antet-no">${esc(pafta)}</td></tr>
+    <tr><td colspan="2" class="cz-antet-uyari">ÖN TASARIM · İMALAT ÇİZİMİ DEĞİLDİR</td></tr>
+  </tbody></table>`;
 }
 
-/** 3B tasarım: 1. sayfa görseller, (varsa) açı sayfaları, sonra ölçülü çizimler ve teknik özet. */
-function tasarim3dSayfalari(model: Tasarim3dModeli, ust: string): string {
-  const resim = (src: string | null, sinif: string) => (src ? `<img class="${sinif}" src="${src}"/>` : '');
-  const cizim = (ad: string, svg: unknown) => {
-    const src = svgResim(svg);
-    return src ? `<div class="cz-bas">${ad}</div>${resim(src, 'cz-3lu')}` : '';
-  };
-  const foto = (ad: string, j: unknown) => {
-    const src = guvenliJpeg(j);
-    return src ? `<div class="cz-bas">${ad}</div>${resim(src, 'cz-foto')}` : '';
-  };
-  const satirlar = (model.satirlar || [])
-    .map(([k, v]) => `<tr><th style="width:22%">${esc(k)}</th><td>${esc(v)}</td></tr>`)
-    .join('');
-  return `
+/** 3B tasarım = tek antetli pafta (görsel + plan + iki cephe + teknik bilgi);
+ *  yerinde görünüm ve açı görselleri varsa ikinci paftada 2×2 toplanır. */
+function tasarim3dSayfalari(model: Tasarim3dModeli, ust: string, ant: (p: string) => string, no: number, toplam: number): string {
+  const img = (src: string | null, sinif: string) => (src ? `<img class="${sinif}" src="${src}"/>` : '');
+  const hucre = (ad: string, src: string | null, sinif: string) => `<td>${src ? `<div class="cz-bas">${ad}</div>${img(src, sinif)}` : ''}</td>`;
+  const svg = (x: unknown) => svgResim(x);
+  const satirlar = (model.satirlar || []).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
+  const gorseller = [
+    ...(guvenliJpeg(model.render) ? [{ ad: 'YERİNDE GÖRÜNÜM', src: guvenliJpeg(model.render) as string }] : []),
+    ...(Array.isArray(model.acilar) ? model.acilar : [])
+      .map((a) => ({ ad: String(a?.ad || 'Görünüm').slice(0, 60).toLocaleUpperCase('tr'), src: guvenliJpeg(a?.src) }))
+      .filter((a): a is { ad: string; src: string } => !!a.src),
+  ].slice(0, 4);
+  const kod = (h: string) => `3B-${String(no).padStart(2, '0')}${h} · ${no}/${toplam}`;
+  let html = `
   <div class="cz-page">${ust}
-    ${foto('TASARIM', model.gorsel)}${foto('YERİNDE GÖRÜNÜM', model.render)}
-  </div>${acilarSayfalari(model, ust)}
-  <div class="cz-page">${ust}
-    ${cizim('KAT PLANI', model.svg?.plan)}
-    <table class="cz-cift"><tr><td>${cizim('ÖN CEPHE', model.svg?.on)}</td><td>${cizim('YAN CEPHE', model.svg?.yan)}</td></tr></table>
-    <table class="cz-tbl"><tbody>${satirlar}</tbody></table>
-    <div class="cz-not">Ön tasarım çizimidir, imalat çizimi değildir. Ölçü, kesit, ankraj ve cam seçimi yerinde ölçü ve statik kontrol sonrası kesinleşir.</div>
+    <table class="cz-pafta"><tr>${hucre('3B TASARIM', guvenliJpeg(model.gorsel), 'cz-p1')}${hucre('KAT PLANI', svg(model.svg?.plan), 'cz-p1')}</tr>
+    <tr>${hucre('ÖN CEPHE', svg(model.svg?.on), 'cz-p2')}${hucre('YAN CEPHE', svg(model.svg?.yan), 'cz-p2')}</tr></table>
+    <table class="cz-alt"><tr><td class="cz-alt-sol"><div class="cz-bas">TEKNİK BİLGİLER</div><table class="cz-tbl cz-sik"><tbody>${satirlar}</tbody></table>
+      <div class="cz-not">Ölçü, kesit, ankraj ve cam seçimi yerinde ölçü ve statik kontrol sonrası kesinleşir.</div></td>
+    <td class="cz-alt-sag">${ant(kod(gorseller.length ? 'A' : ''))}</td></tr></table>
   </div>`;
+  if (gorseller.length) {
+    const h = (g?: { ad: string; src: string }) => (g ? hucre(g.ad, g.src, 'cz-p3') : '<td></td>');
+    html += `
+  <div class="cz-page">${ust}
+    <table class="cz-pafta"><tr>${h(gorseller[0])}${h(gorseller[1])}</tr>${gorseller.length > 2 ? `<tr>${h(gorseller[2])}${h(gorseller[3])}</tr>` : ''}</table>
+    <table class="cz-alt"><tr><td class="cz-alt-sol"></td><td class="cz-alt-sag">${ant(kod('B'))}</td></tr></table>
+  </div>`;
+  }
+  return html;
 }
 
 /** Teklifteki çizimli kalemler için sayfa üretir. Çizimi olmayan kalem
@@ -429,6 +454,7 @@ function tasarim3dSayfalari(model: Tasarim3dModeli, ust: string): string {
 export function buildCizimPagesHtml(company: CompanyT, quote: QuoteT): string {
   const kalemler = (quote.items || []).filter((it) => !!it.agCizim);
   if (!kalemler.length) return '';
+  const uc = kalemler.filter((it) => (it.agCizim as CizimModeli).kind === '3d');
 
   return kalemler
     .map((it, i) => {
@@ -446,7 +472,7 @@ export function buildCizimPagesHtml(company: CompanyT, quote: QuoteT): string {
     </div>
     <div class="cz-title">${esc(baslik)}</div>
     <div class="cz-sub">${esc(it.aciklama || '')}</div>`;
-      if (model.kind === '3d') return tasarim3dSayfalari(model, ust);
+      if (model.kind === '3d') return tasarim3dSayfalari(model, ust, (p) => antet(company, quote, baslik, p), uc.indexOf(it) + 1, uc.length);
       return `
   <div class="cz-page">${ust}
     <div class="cz-draw">${svgFor(model)}</div>

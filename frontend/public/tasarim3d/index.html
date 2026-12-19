@@ -5,13 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>3B Tasarım</title>
-<link rel="stylesheet" href="stil.css?v=20261220g">
+<link rel="stylesheet" href="stil.css?v=20261220h">
 <script src="./vendor/qrcode.js"></script>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","./app.js":"./app.js?v=20261220g","./ar.js":"./ar.js?v=20261220g","./balon.js":"./balon.js?v=20261220g","./cizim.js":"./cizim.js?v=20261220g","./hareket.js":"./hareket.js?v=20261220g","./foto.js":"./foto.js?v=20261220g","./model.js":"./model.js?v=20261220g","./objeler.js":"./objeler.js?v=20261220g","./perspektif.js":"./perspektif.js?v=20261220g","./plan.js":"./plan.js?v=20261220g","./profil.js":"./profil.js?v=20261220g","./renkler.js":"./renkler.js?v=20261220g","./sistem-bioflex.js":"./sistem-bioflex.js?v=20261220g","./sistem-giyotin.js":"./sistem-giyotin.js?v=20261220g","./sistem-surme.js":"./sistem-surme.js?v=20261220g"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","./app.js":"./app.js?v=20261220h","./ar.js":"./ar.js?v=20261220h","./balon.js":"./balon.js?v=20261220h","./cizim.js":"./cizim.js?v=20261220h","./hareket.js":"./hareket.js?v=20261220h","./foto.js":"./foto.js?v=20261220h","./model.js":"./model.js?v=20261220h","./objeler.js":"./objeler.js?v=20261220h","./perspektif.js":"./perspektif.js?v=20261220h","./plan.js":"./plan.js?v=20261220h","./profil.js":"./profil.js?v=20261220h","./renkler.js":"./renkler.js?v=20261220h","./sistem-bioflex.js":"./sistem-bioflex.js?v=20261220h","./sistem-giyotin.js":"./sistem-giyotin.js?v=20261220h","./sistem-surme.js":"./sistem-surme.js?v=20261220h"}}</script>
 </head>
 <body>
 <section id="hub" hidden aria-label="3B Tasarım Stüdyosu">
   <header class="hubUst"><div><span class="hubFirma" id="hubFirma"></span><h1>3B Tasarım Stüdyosu</h1><p>Sistemi seçin, ölçüleri çizin; müşterinize 3B, AR ve gerçekçi görsellerle sunun.</p></div></header>
+  <div class="hubHizli">
+    <button type="button" data-hub="anlat"><b>🎙 Anlatın, biz çizelim</b><small>“6’ya 4 bioklimatik, önü zip perde, antrasit”</small></button>
+    <button type="button" data-hub="kolay"><b>✨ Kolay çizim</b><small>4 soruda hazır: sistem, ölçü, kenarlar, renk</small></button>
+  </div>
   <div class="hubIzgara">
     <article class="hubKart hk1" tabindex="-1"><div class="hubArka"><div class="hubSerit"><div class="hubIz" id="hubSistemler"></div></div></div>
       <div class="hubYazi"><div class="hubSimge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3 3 7.5 12 12l9-4.5L12 3Z"/><path d="M3 7.5v9L12 21l9-4.5v-9"/><path d="M12 12v9"/></svg></div><h3>Yeni tasarım</h3><p>Cam tavandan bioklimatiğe 10 sistem. Birine dokunun, çizime başlayın.</p></div>
@@ -58,6 +62,7 @@
 
   <aside id="dock">
     <div id="cizimPanel">
+      <div class="hizliBar"><button data-is="anlat">🎙 Anlat, çizelim</button><button data-is="kolay">✨ Kolay çizim</button></div>
       <div class="sekme dort" id="bolumSec" role="group" aria-label="Çizim ayarları"></div>
       <div id="bolumler"></div>
       <div class="alt"><button data-is="geriAl" id="btnGeri" title="Geri al (Ctrl+Z)">Geri al</button><button data-is="yinele" id="btnIleri" title="Yinele (Ctrl+Y)">Yinele</button><button class="ana" data-is="adim2">Devam: Fotoğraf</button></div>
@@ -135,6 +140,6 @@
   <div id="sonuc"></div><div class="ikili"><button type="button" data-is="indir">İndir</button><button type="button" class="ana" data-is="paylas">Paylaş</button></div></form></dialog>
 <dialog id="dKayit"><p id="kayitYazi">Video hazırlanıyor</p><progress id="kayitCubuk" max="1" value="0"></progress><p class="kucuk">Bitene kadar bu ekranı açık tutun.</p><button data-is="kayitIptal">İptal</button></dialog>
 <input type="file" id="dosya" accept="image/*" hidden>
-<script type="module" src="app.js?v=20261220g"></script>
+<script type="module" src="app.js?v=20261220h"></script>
 </body>
 </html>

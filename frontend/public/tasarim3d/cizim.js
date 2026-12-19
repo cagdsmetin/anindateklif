@@ -153,24 +153,39 @@ export const teknikCizimler = (s, b) => ({ plan: plan(s, b), on: onGorunus(s, b)
 
 export const NOT_METNI = 'Ön tasarım çizimidir, imalat çizimi değildir. Ölçü, kesit, ankraj ve cam seçimi yerinde ölçü ve statik kontrol sonrası kesinleşir.';
 
-export function teknikFoy({ spec: s, baslik, satir, svg: c, gorsel, render, firma, logo, tarih }) {
+export function teknikFoy({ spec: s, baslik, satir, svg: c, gorsel, render, acilar = [], firma, logo, tarih }) {
+  // toplu proje paftası: A4 yatay; solda görsel + plan + iki cephe, sağda teknik bilgi ve antet.
+  // Yerinde görünüm ve açı görselleri varsa ikinci paftada 2×2 toplanır (sayfa sayısı en çok 2).
   const tablo = satir.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
-  const sayfalar = [gorsel, render].filter(Boolean), n = sayfalar.length + 1;
-  const bas = () => `<header><div><small>${esc([firma, s.musteri].filter(Boolean).join('  /  '))}</small><h1>${esc(s.ad || baslik)}</h1></div>
-    <div class="r">${logo ? `<img src="${esc(logo)}">` : ''}<small>${esc(tarih)}</small><b>${esc(satir[0][1])}</b></div></header>`;
-  const alt = (i, t) => `<footer><div><b>ÖN TASARIM • İMALAT ÇİZİMİ DEĞİLDİR</b><br>${esc(NOT_METNI)}</div><b>${i} / ${t}</b></footer>`;
-  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${esc((s.ad || baslik) + ' teknik çizim')}</title><style>
+  const G4 = [render && { ad: 'YERİNDE GÖRÜNÜM', src: render }, ...acilar.map((a) => ({ ad: String(a.ad || 'Görünüm').toLocaleUpperCase('tr'), src: a.src }))].filter(Boolean).slice(0, 4);
+  const n = G4.length ? 2 : 1, proje = s.ad || baslik;
+  const antet = (i) => `<table class="ant"><tr><td colspan="2" class="af">${logo ? `<img src="${esc(logo)}">` : ''}<b>${esc(firma || '')}</b></td></tr>
+    <tr><th>PROJE</th><td>${esc(proje)}</td></tr>${s.musteri ? `<tr><th>MÜŞTERİ</th><td>${esc(s.musteri)}</td></tr>` : ''}
+    <tr><th>ÖLÇÜ</th><td>${esc(satir[0]?.[1] || '')}</td></tr><tr><th>TARİH</th><td>${esc(tarih)}</td></tr>
+    <tr><th>ÖLÇEK</th><td>Ölçeksiz · ölçüler mm</td></tr><tr><th>PAFTA</th><td class="no">3B-${String(i).padStart(2, '0')} · ${i}/${n}</td></tr>
+    <tr><td colspan="2" class="uy">ÖN TASARIM · İMALAT ÇİZİMİ DEĞİLDİR</td></tr></table>`;
+  const hucre = (no, ad, ic) => `<section><h2><i>${no}</i>${ad}</h2><div class="c">${ic}</div></section>`;
+  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${esc(proje + ' teknik çizim')}</title><style>
   @page{size:A4 landscape;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{margin:0;font-family:Helvetica,Arial,sans-serif;color:${K};background:#fff}
-  .s{width:297mm;height:209mm;position:relative;overflow:hidden;page-break-after:always}.s:last-child{page-break-after:auto}
-  header{background:${K};color:#fff;display:flex;justify-content:space-between;align-items:center;padding:5mm 9mm;height:25mm}
-  h1{margin:1mm 0 0;font-size:21pt}header small{font-size:9pt;font-weight:700}.r{text-align:right;display:grid;gap:1mm}.r b{font-size:13pt}.r img{max-height:8mm;max-width:40mm;justify-self:end}
-  .g{display:grid;grid-template-columns:1fr 1fr;gap:3mm 9mm;padding:5mm 9mm}h2{font-size:10.5pt;margin:0 0 2mm;padding-bottom:1.5mm;border-bottom:1px solid #d4dcdf}
-  .c{height:66mm;display:flex;justify-content:center}.c svg{width:100%;height:100%}
-  table{width:100%;border-collapse:collapse;font-size:8pt}th,td{text-align:left;padding:1.6mm 2mm;vertical-align:top}th{width:24%}tr:nth-child(odd){background:#eff4f5}
-  footer{position:absolute;left:9mm;right:9mm;bottom:5mm;border-top:1px solid #d4dcdf;padding-top:2mm;display:flex;justify-content:space-between;font-size:7.5pt;color:${G}}footer b{color:${K}}
-  .b{padding:6mm 9mm;height:162mm;display:grid;gap:5mm;grid-auto-flow:column;grid-auto-columns:1fr}.b img{width:100%;height:100%;min-height:0;object-fit:contain}
-  </style></head><body><div class="s">${bas()}<div class="g">
-  <section><h2>01 / KAT PLANI</h2><div class="c">${c.plan}</div></section><section><h2>02 / ÖN CEPHE</h2><div class="c">${c.on}</div></section>
-  <section><h2>03 / YAN CEPHE</h2><div class="c">${c.yan}</div></section><section><h2>04 / TEKNİK BİLGİLER</h2><table>${tablo}</table></section></div>${alt(1, n)}</div>${sayfalar.map((g, i) => `<div class="s">${bas()}<div class="b"><img src="${g}"></div>${alt(i + 2, n)}</div>`).join('')}</body></html>`;
+  .s{width:297mm;height:209mm;padding:6mm;page-break-after:always;overflow:hidden}.s:last-child{page-break-after:auto}
+  .cer{height:100%;border:.5mm solid ${K};display:grid;grid-template-columns:1fr 74mm}
+  .sol{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;border-right:.5mm solid ${K}}
+  section{border-right:.2mm solid #b8c4c8;border-bottom:.2mm solid #b8c4c8;padding:2.5mm 3mm;display:flex;flex-direction:column;min-height:0}
+  section:nth-child(2n){border-right:0}section:nth-child(n+3){border-bottom:0}
+  h2{font-size:8pt;letter-spacing:.06em;margin:0 0 1.5mm;display:flex;gap:2mm;align-items:center}h2 i{font-style:normal;background:${K};color:#fff;border-radius:50%;width:5mm;height:5mm;display:grid;place-items:center;font-size:6.5pt}
+  .c{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}.c svg{width:100%;height:100%}.c img{max-width:100%;max-height:100%;object-fit:contain}
+  .sag{display:flex;flex-direction:column;min-height:0}
+  .bilgi{flex:1;min-height:0;overflow:hidden;padding:3mm}.bilgi h2{border-bottom:.2mm solid #b8c4c8;padding-bottom:1.2mm}
+  .bilgi table{width:100%;border-collapse:collapse;font-size:6.8pt}.bilgi th,.bilgi td{text-align:left;padding:.9mm 1.2mm;vertical-align:top}.bilgi th{width:36%;font-weight:700}.bilgi tr:nth-child(odd){background:#eff4f5}
+  .not{font-size:6pt;color:${G};margin-top:2mm;line-height:1.35}
+  .ant{width:100%;border-collapse:collapse;font-size:7pt;border-top:.5mm solid ${K}}.ant th,.ant td{border-bottom:.2mm solid #b8c4c8;padding:1.3mm 2mm;text-align:left;vertical-align:top}.ant th{width:24mm;font-size:6.3pt;letter-spacing:.05em;color:${G}}
+  .ant .af{padding:2.5mm 2mm;font-size:10.5pt}.ant .af img{max-height:9mm;max-width:40mm;display:block;margin-bottom:1.5mm}.ant .no{font-size:10pt;font-weight:800}
+  .ant .uy{background:${K};color:#fff;text-align:center;font-weight:800;font-size:6.3pt;letter-spacing:.08em;border:0}
+  </style></head><body>
+  <div class="s"><div class="cer"><div class="sol">${hucre(1, '3B TASARIM', gorsel ? `<img src="${gorsel}">` : '')}${hucre(2, 'KAT PLANI', c.plan)}${hucre(3, 'ÖN CEPHE', c.on)}${hucre(4, 'YAN CEPHE', c.yan)}</div>
+    <div class="sag"><div class="bilgi"><h2>TEKNİK BİLGİLER</h2><table>${tablo}</table><div class="not">${esc(NOT_METNI)}</div></div>${antet(1)}</div></div></div>
+  ${G4.length ? `<div class="s"><div class="cer"><div class="sol">${G4.map((g, i) => hucre(i + 5, g.ad, `<img src="${g.src}">`)).join('')}${'<section></section>'.repeat(4 - G4.length)}</div>
+    <div class="sag"><div class="bilgi"><h2>GÖRSELLER</h2><div class="not">Görseller temsilidir; renk ve doku ekran ve baskıya göre farklı görünebilir.</div></div>${antet(2)}</div></div></div>` : ''}
+  </body></html>`;
 }

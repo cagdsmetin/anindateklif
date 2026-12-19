@@ -4,6 +4,7 @@ import { DOLGULAR, ORTULER, SISTEMLER, ISIKLAR, ISIK_RENK, PAH_KOSE, hazirSpec, 
 import { RAL, RAL_POPULER, CAMLAR, DOKULAR, ZIP_RENK, ZIP_SERI } from './renkler.js';
 import { teknikCizimler, teknikFoy } from './cizim.js';
 import { kameraCoz, kameraYansit } from './perspektif.js';
+import { anlat, anlatUygula, ORNEKLER } from './anlat.js';
 import { planKur } from './plan.js';
 import { balon, balonKapat } from './balon.js';
 import './hareket.js';
@@ -422,6 +423,74 @@ function gunesPaneli() {
   p.hidden = false; bilgiYaz();
 }
 
+
+
+// ---------- Anlat, biz çizelim: sesle ya da yazıyla tarif → tasarım ----------
+const SesTanima = !RN && (window.SpeechRecognition || window.webkitSpeechRecognition); // uygulama içinde klavyenin mikrofonu kullanılır
+function anlatUygulaHepsi(r) {
+  degisti(() => { spec = anlatUygula(r, spec, hazirSpec); if (r.cevre) { spec = normalize(spec); cevreKur(r.cevre); } });
+  if (!hub.hidden) hubKapat();
+  if (adim !== 1) adimGit(1);
+  planGoster(false); git('3d', true); editor?.sigdir(); cizimKur();
+}
+function anlatAc() {
+  const d = document.createElement('dialog'); d.className = 'arDialog linkDialog anlatDialog';
+  const i = document.createElement('textarea'); i.rows = 3; i.maxLength = 400; i.setAttribute('aria-label', 'Tasarımı anlatın');
+  i.placeholder = RN ? 'Yazın ya da klavyedeki 🎤 tuşuna basıp konuşun…' : 'Yazın ya da mikrofona basıp konuşun…';
+  const anladim = et('div', 'anladim'), durum = et('p', 'not', SesTanima ? 'Mikrofona basın ve tasarımı tarif edin.' : RN ? 'Klavyedeki 🎤 tuşuyla konuşarak yazdırabilirsiniz.' : 'Bu tarayıcı sesi tanımıyor; yazarak anlatın.');
+  const goster = () => { const r = anlat(i.value); anladim.replaceChildren(...(r.bos ? (i.value.trim() ? [et('span', 'anlBos', 'Henüz bir şey anlayamadım. Sistem, ölçü, cephe ya da renk söyleyin.')] : []) : [et('b', '', 'Anladığım:'), ...r.ozet.map((o) => et('span', 'anlCip', o))])); ciz.disabled = r.bos; return r; };
+  i.oninput = goster;
+  let tan = null;
+  const mik = dugme('🎤 Konuş', false, () => {
+    if (tan) { tan.stop(); return; }
+    tan = new SesTanima(); tan.lang = 'tr-TR'; tan.interimResults = true; tan.continuous = false;
+    const bas = i.value ? i.value.trim() + ' ' : '';
+    tan.onresult = (e) => { i.value = bas + [...e.results].map((x) => x[0].transcript).join(' '); goster(); };
+    tan.onerror = (e) => { durum.textContent = e.error === 'not-allowed' ? 'Mikrofon izni verilmedi. Tarayıcı ayarından izin verin ya da yazın.' : 'Ses anlaşılamadı, tekrar deneyin ya da yazın.'; };
+    tan.onend = () => { tan = null; mik.textContent = '🎤 Konuş'; mik.classList.remove('dinliyor'); if (/[a-zçğıöşü]/i.test(i.value) && !anlat(i.value).bos) durum.textContent = 'Anladıklarımı kontrol edip “Çiz”e basın.'; };
+    tan.start(); mik.textContent = '■ Durdur'; mik.classList.add('dinliyor'); durum.textContent = 'Dinliyorum… Örn. “6’ya 4 bioklimatik, önü zip perde, antrasit”';
+  });
+  mik.className = 'mikDugme'; if (!SesTanima) mik.hidden = true;
+  const ciz = dugme('Çiz', false, () => { const r = goster(); if (r.bos) return; d.close(); anlatUygulaHepsi(r); bildir('Çizildi: ' + r.ozet.slice(0, 3).join(' · ') + ' — beğenmezseniz “Geri al”.', 4500); }); ciz.className = 'ana'; ciz.disabled = true;
+  const ornek = et('div', 'anlOrnek', et('span', 'not', 'Örnekler (dokunun):'), ...ORNEKLER.map((o) => { const b = dugme(o, false, () => { i.value = o; goster(); }); b.className = 'anlOrn'; return b; }));
+  d.append(et('h3', '', '🎙 Anlatın, biz çizelim'), durum, et('div', 'anlSatir', i, mik), anladim, ciz, ornek, dugme('Kapat', false, () => d.close()));
+  d.onclose = () => { tan?.abort?.(); d.remove(); }; document.body.append(d); d.showModal(); if (!SesTanima) i.focus();
+}
+
+// ---------- Kolay çizim: 4 soruda hazır tasarım ----------
+function kolayAc() {
+  const d = document.createElement('dialog'); d.className = 'arDialog linkDialog kolayDialog';
+  let n = 0, sistem = spec.sistem || 'bioklimatik', s = hazirSpec(sistem, { musteri: spec.musteri });
+  const kur_ = (k) => { const c = { en: s.en, derinlik: s.derinlik, h1: s.h1 }; sistem = k; s = hazirSpec(k, { musteri: spec.musteri, en: c.en, derinlik: c.derinlik }); };
+  const SECENEK = [['bos', 'Açık'], ['sabit', 'Sabit cam'], ['surme', 'Sürme cam'], ['katlanir', 'Katlanır'], ['giyotin', 'Giyotin'], ['zip', 'Zip perde']];
+  const sayac = (ad, k, min, max) => {
+    const v = et('b', '', ''), yaz = () => { v.textContent = s[k].toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' m'; };
+    const art = (x) => () => { s[k] = Math.round(Math.min(max, Math.max(min, s[k] + x)) * 100) / 100; if (k === 'h1') s.h2 = Math.max(s.h2, s.h1); yaz(); };
+    yaz(); return et('div', 'kSayac', et('span', '', ad), dugme('−', false, art(-0.5), ad + ' azalt'), dugme('−10', false, art(-0.1), ad + ' 10 cm azalt'), v, dugme('+10', false, art(0.1), ad + ' 10 cm artır'), dugme('+', false, art(0.5), ad + ' artır'));
+  };
+  const ADIMLAR = [
+    ['Ne yapıyoruz?', () => et('div', 'kIzgara', ...Object.entries(SISTEMLER).map(([k, v]) => { const b = dugme('', sistem === k, () => { kur_(k); n = 1; ciz(); }); b.innerHTML = simge(v.p) + `<span>${v.ad}</span>`; b.className = 'kSistem' + (sistem === k ? ' secili' : ''); return b; }))],
+    ['Ölçüler', () => et('div', 'kGovde', sayac('Genişlik (en)', 'en', 1, 40), sayac('Derinlik (çıkma)', 'derinlik', 1, 20), sayac('Yükseklik', 'h1', 1.8, 8),
+      et('div', 'kHazir', et('span', 'not', 'Hızlı seç:'), ...[[3, 3], [4, 3], [5, 4], [6, 4], [8, 5]].map(([a, b]) => dugme(`${a} × ${b}`, s.en === a && s.derinlik === b, () => { s.en = a; s.derinlik = b; ciz(); }))))],
+    ['Kenarlar neyle kapansın?', () => et('div', 'kGovde',
+      et('div', 'kMontaj', ...[['duvar', 'Duvara bitişik'], ['serbest', 'Serbest duran']].map(([k, y]) => dugme(y, s.montaj === k, () => { s.montaj = k; if (k === 'duvar') s.cephe.arka = 'bos'; ciz(); }))),
+      ...['on', 'sol', 'sag', ...(s.montaj === 'serbest' ? ['arka'] : [])].map((y) => et('div', 'kYan', et('span', '', { on: 'Ön', sol: 'Sol', sag: 'Sağ', arka: 'Arka' }[y]), et('div', 'kSec', ...SECENEK.map(([k, a]) => dugme(a, s.cephe[y] === k, () => { s.cephe[y] = k; ciz(); }))))),
+      dugme('Tümünü öne eşitle', false, () => { for (const y of ['sol', 'sag', ...(s.montaj === 'serbest' ? ['arka'] : [])]) s.cephe[y] = s.cephe.on; ciz(); }))],
+    ['Renk', () => et('div', 'kRenk', ...RAL_POPULER.slice(0, 10).map((r) => { const b = dugme('', s.renk === r.hex, () => { s.renk = r.hex; s.renkAd = r.ad; ciz(); }); b.className = 'kRenkB' + (s.renk === r.hex ? ' secili' : ''); b.innerHTML = `<i style="background:${r.hex}"></i><span>${r.ad.replace(/^RAL /, '')}</span>`; return b; }))],
+  ];
+  const ciz = () => {
+    const [baslik, govde] = ADIMLAR[n];
+    const geri = dugme('← Geri', false, () => { n--; ciz(); }); geri.disabled = !n;
+    const ileri = dugme(n === 3 ? 'Bitir ve çiz' : 'İleri →', false, () => { if (n < 3) { n++; ciz(); return; } d.close(); bitir(); }); ileri.className = 'ana';
+    d.replaceChildren(et('div', 'kUst', et('span', 'not', `Adım ${n + 1} / 4`), et('div', 'kNokta', ...[0, 1, 2, 3].map((j) => et('i', j <= n ? 'dolu' : ''))), dugme('✕', false, () => d.close(), 'Kapat')), et('h3', '', baslik), govde(), et('div', 'kAlt', geri, ileri));
+  };
+  const bitir = () => {
+    degisti(() => { spec = normalize({ ...s, binalar: spec.binalar, duvarlar: spec.duvarlar, objeler: spec.objeler }); });
+    if (!hub.hidden) hubKapat(); if (adim !== 1) adimGit(1); planGoster(false); git('3d', true); editor?.sigdir(); cizimKur();
+    bildir('Hazır. Değiştirmek için soldaki sekmeleri ya da “🎙 Anlat”ı kullanın.', 4500);
+  };
+  ciz(); d.onclose = () => d.remove(); document.body.append(d); d.showModal();
+}
 
 // ---------- kesit düzlemi: modeli yatay ya da dikey keser (yalnız model malzemeleri; zemin ve çevre kesilmez) ----------
 let kesit = null; // { yon: 'yatay'|'on'|'yan', oran: 0..1, ters }
@@ -1625,7 +1694,7 @@ function paket() {
 }
 function pdf() {
   const p = paket();
-  const html = teknikFoy({ spec, baslik: `${baslikYazi()} ${olcuYazi()}`, satir: p.satirlar, svg: p.svg, gorsel: modelGorseli(1500, 1000, 0.85), render: gecerli() && (sonRender.sonra ? kucult(sonRender.sonra, 1500, 0.85) : sonRender.kucuk), firma, logo, tarih: new Date().toLocaleDateString('tr-TR') });
+  const html = teknikFoy({ spec, baslik: `${baslikYazi()} ${olcuYazi()}`, satir: p.satirlar, svg: p.svg, gorsel: modelGorseli(1500, 1000, 0.85), render: gecerli() && (sonRender.sonra ? kucult(sonRender.sonra, 1500, 0.85) : sonRender.kucuk), acilar, firma, logo, tarih: new Date().toLocaleDateString('tr-TR') });
   if (RN) { gonder({ type: 'pdf', html }); return; }
   const w = window.open('', '_blank');
   if (!w) { bildir('Açılır pencere engellendi. Tarayıcıdan izin verin.'); return; }
@@ -1893,7 +1962,7 @@ const ISLER = {
   maskeAkilli: () => { foto.firca.akilli = !foto.firca.akilli; fircaDugme(); }, maskeGeri: () => { foto.firca.geriAl(); fircaDugme(); },
   video: () => { $('#vSure').textContent = videoSuresi(); $('#dVideo').showModal(); },
   videoDikey: () => videoCek(true), videoYatay: () => videoCek(false), kayitIptal: () => { iptal = true; },
-  pdf, ekle, indir, paylas, ar: arAc, gercekci: renderPenceresi, galeri: galeriZip,
+  pdf, ekle, indir, paylas, ar: arAc, gercekci: renderPenceresi, galeri: galeriZip, anlat: anlatAc, kolay: kolayAc,
 };
 // basılan düğme yaylanarak yerine oturur (panel yeniden çizilse de son tıklanan seçili düğme)
 let sonTik = null;
@@ -1948,7 +2017,7 @@ function hubDevam(uc) {
 }
 hub.addEventListener('click', (e) => {
   const k = e.target.closest('[data-hub]')?.dataset.hub; if (!k) return;
-  if (k === 'yeni') yeniTasarim('bioklimatik'); else if (k === 'devam') hubDevam(); else if (k === 'sun') hubDevam(true); else if (k === 'cevre') yeniTasarim('bioklimatik', 'villa');
+  if (k === 'anlat') anlatAc(); else if (k === 'kolay') kolayAc(); else if (k === 'yeni') yeniTasarim('bioklimatik'); else if (k === 'devam') hubDevam(); else if (k === 'sun') hubDevam(true); else if (k === 'cevre') yeniTasarim('bioklimatik', 'villa');
 });
 $('#hubAra').addEventListener('input', hubListe);
 $('#adimlar .hubDon').onclick = () => hubAc();

@@ -51,6 +51,13 @@ const EXAMPLES = [
   'Ahmet Yılmaz’a 3 adet sürme cam, tanesi 1.250 TL teklif hazırla.',
 ];
 
+// 3B Tasarım eki açık firmada gösterilir (araçlar da yalnız orada açılır).
+const DRAW_EXAMPLES = [
+  '6’ya 4 bioklimatik çiz, önü zip perde, antrasit, LED olsun.',
+  'Aynısını 7 metre yap, %25 kârla fiyatını hesapla.',
+  'Bu çizimi Ahmet Yılmaz’a TL teklif olarak kaydet.',
+];
+
 export default function AiBaglantiScreen() {
   const router = useRouter();
   const { activeCompany, showToast } = useApp();
@@ -105,7 +112,9 @@ export default function AiBaglantiScreen() {
       <ScrollView contentContainerStyle={s.body}>
         <Text style={s.lead}>
           Kullandığınız yapay zekâ asistanını Anında Teklif’e bağlayın; müşteri arasın, tekliflerinizi listelesin ve
-          istediğiniz teklifi sizin yerinize kaydetsin. Silme ve düzenleme yapamaz.
+          istediğiniz teklifi sizin yerinize kaydetsin.{activeCompany?.tasarim3dPaketi ? ' Anlattığınız tasarımı 3B çizip teklife de ekler.' : ''} Silme ve
+          düzenleme yapamaz. Kullanım kendi asistan hesabınızdan yürür: ücretsiz hesapta ücretsiz hakkınız, Pro veya Max’te
+          üyeliğinizin hakkı kullanılır.
         </Text>
 
         {error ? (
@@ -166,7 +175,7 @@ export default function AiBaglantiScreen() {
 
             <Text style={s.section}>3. Deneyin</Text>
             <View style={s.card}>
-              {EXAMPLES.map((e, i) => (
+              {[...(activeCompany?.tasarim3dPaketi ? DRAW_EXAMPLES : []), ...EXAMPLES].map((e, i) => (
                 <View key={e} style={s.exampleRow}>
                   <Text style={[s.example, { flex: 1 }]} selectable>“{e}”</Text>
                   <CopyButton text={e} testID={`copy-example-${i}`} />

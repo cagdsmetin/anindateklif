@@ -2083,6 +2083,8 @@ window.tasarimBasla = (v) => {
   planSec = null; kur(); git('3d', true); cizimKur(); editor.sigdir();
   if (v.spec && v.render) sonRender = { kucuk: v.render, imza: imza() };
   if (!v.spec?.sistem) hubAc(); else hubKapat();
+  // Claude bağlantısıyla gelen kalem: tasarım hazır, görseli ve çizimleri burada üretilip kendiliğinden geri gönderilir.
+  if (v.otomatik && v.spec?.sistem) setTimeout(ekle, 600);
 };
 window.addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.data?.kaynak !== 'anindateklif') return;

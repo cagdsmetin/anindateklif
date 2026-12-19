@@ -403,6 +403,9 @@ export default function Cizim({
   }, [model]);
 
   if (model?.kind === 'zip') return <ZipCizim model={model} />;
+  if (model?.kind === '3d' && !model.render && !model.gorsel) {
+    return <Text style={{ color: palet?.metinSoluk, fontSize: 12.5, paddingVertical: 10 }}>3B görsel, teklif düzenlemeye açılınca hazırlanır.</Text>;
+  }
   if (model?.kind === '3d') {
     return (
       <Image

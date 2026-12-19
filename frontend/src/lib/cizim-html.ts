@@ -432,8 +432,8 @@ function tasarim3dSayfalari(model: Tasarim3dModeli, ust: string, ant: (p: string
   const kod = (h: string) => `3B-${String(no).padStart(2, '0')}${h} · ${no}/${toplam}`;
   let html = `
   <div class="cz-page">${ust}
-    <table class="cz-pafta"><tr>${hucre('3B TASARIM', guvenliJpeg(model.gorsel), 'cz-p1')}${hucre('KAT PLANI', svg(model.svg?.plan), 'cz-p1')}</tr>
-    <tr>${hucre('ÖN CEPHE', svg(model.svg?.on), 'cz-p2')}${hucre('YAN CEPHE', svg(model.svg?.yan), 'cz-p2')}</tr></table>
+    ${guvenliJpeg(model.gorsel) ? `<table class="cz-pafta"><tr>${hucre('3B TASARIM', guvenliJpeg(model.gorsel), 'cz-p1')}${hucre('KAT PLANI', svg(model.svg?.plan), 'cz-p1')}</tr>
+    <tr>${hucre('ÖN CEPHE', svg(model.svg?.on), 'cz-p2')}${hucre('YAN CEPHE', svg(model.svg?.yan), 'cz-p2')}</tr></table>` : ''}
     <table class="cz-alt"><tr><td class="cz-alt-sol"><div class="cz-bas">TEKNİK BİLGİLER</div><table class="cz-tbl cz-sik"><tbody>${satirlar}</tbody></table>
       <div class="cz-not">Ölçü, kesit, ankraj ve cam seçimi yerinde ölçü ve statik kontrol sonrası kesinleşir.</div></td>
     <td class="cz-alt-sag">${ant(kod(gorseller.length ? 'A' : ''))}</td></tr></table>

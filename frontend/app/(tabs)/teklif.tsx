@@ -2119,7 +2119,18 @@ function ItemCard({
 
         {item.agCizim ? (
           <>
-            <Cizim model={item.agCizim} palet={cizimPaleti} caption="teklife eklenecek" />
+            {item.agCizim.kind === '3d' && !item.agCizim.gorsel && tasarim3d && !tasarimAcik ? (
+              // Claude bağlantısıyla kaydedilen kalemde yalnız tasarım var; görseli burada bir kez üretilir.
+              <View style={{ height: 180, borderRadius: 10, overflow: 'hidden' }} pointerEvents="none" testID={`item-${idx}-3b-hazirlaniyor`}>
+                <Tasarim3D otomatik spec={item.agCizim.spec} firma={tasarim3d.firma} logo={tasarim3d.logo} onHata={tasarim3d.onHata} onEkle={({ cizim }) => onChange({ agCizim: cizim })} />
+                <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: theme.colors.surfaceSoft }]}>
+                  <ActivityIndicator color={theme.colors.primary} />
+                  <Text style={{ color: theme.colors.textMuted, fontSize: 12.5 }}>3B görsel hazırlanıyor…</Text>
+                </View>
+              </View>
+            ) : (
+              <Cizim model={item.agCizim} palet={cizimPaleti} caption="teklife eklenecek" />
+            )}
             {item.agCizim.kind !== 'zip' && (item.agCizim.kind !== '3d' || !!tasarim3d) && (
             <TouchableOpacity
               style={itemStyles.cizimBtn}

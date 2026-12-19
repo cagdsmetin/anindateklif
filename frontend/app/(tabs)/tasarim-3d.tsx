@@ -26,7 +26,9 @@ export default function Tasarim3dScreen() {
           <Ionicons name="arrow-back" size={22} color={theme.colors.text} />
         </TouchableOpacity>
         <Text style={s.title}>3B Tasarım</Text>
-        <View style={s.headerBtn} />
+        <TouchableOpacity onPress={() => router.push('/(tabs)/ai-baglanti' as any)} style={s.headerBtn} accessibilityRole="button" accessibilityLabel="Claude ile çizdir" testID="tasarim3d-claude" hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+          <Ionicons name="sparkles-outline" size={20} color={theme.colors.primary} />
+        </TouchableOpacity>
       </View>
       {!activeCompany?.tasarim3dPaketi ? (
         <View style={s.center}>

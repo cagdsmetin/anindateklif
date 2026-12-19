@@ -30,7 +30,7 @@ type Mesaj =
   | { type: 'paylas'; veri: Parameters<typeof api.tasarim3dPaylas>[0] }
   | ({ type: 'ekle' } & Tasarim3dSonuc);
 
-export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, onEkle, onHata }: {
+export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, otomatik, onEkle, onHata }: {
   spec?: Record<string, unknown> | null;
   /** Kayıtlı fotoğraf render'ı; tasarım değişmediği sürece korunur. */
   render?: string | null;
@@ -39,6 +39,8 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
   firma?: string;
   logo?: string;
   musteri?: string;
+  /** Görseli eksik tasarım: sayfa açılır açılmaz görsel ve çizimleri üretip onEkle ile döner. */
+  otomatik?: boolean;
   onEkle: (s: Tasarim3dSonuc) => void;
   onHata: (mesaj: string) => void;
 }) {
@@ -50,7 +52,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
   const webRef = useRef<WebView>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   // ozellik: sayfa, bu uygulama sürümünün desteklediği işleri buradan öğrenir (eski sürümde düğme gizlenir)
-  const basla = { spec: spec ?? null, render: render ?? null, acilar: acilar ?? [], firma: firma || '', logo: logo || '', musteri: musteri || '', ozellik: ['paylas', 'acilar', 'sablon', 'ar', ...(agAcik ? ['fiyat'] : [])] };
+  const basla = { spec: spec ?? null, render: render ?? null, acilar: acilar ?? [], firma: firma || '', logo: logo || '', musteri: musteri || '', otomatik: !!otomatik, ozellik: ['paylas', 'acilar', 'sablon', 'ar', ...(agAcik ? ['fiyat'] : [])] };
   const baslaRef = useRef(basla);
   baslaRef.current = basla;
 

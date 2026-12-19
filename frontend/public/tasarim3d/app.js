@@ -43,7 +43,8 @@ function zeminDoku() { // ince çakıllı beton: düz renk yerine iki ölçekli 
   for (let i = 0; i < 26000; i++) { const g = 110 + Math.random() * 120; x.fillStyle = `rgba(${g},${g - 3},${g - 9},.3)`; x.fillRect(Math.random() * n, Math.random() * n, 1.5, 1.5); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60, 60); t.anisotropy = 8; return t;
 }
-const zemin = new THREE.Mesh(new THREE.CircleGeometry(180, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: zeminDoku(), roughness: 0.95 }));
+const zeminDokusu = zeminDoku();
+const zemin = new THREE.Mesh(new THREE.CircleGeometry(180, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: zeminDokusu, roughness: 0.95 }));
 zemin.receiveShadow = true;
 const golge = new THREE.Mesh(new THREE.PlaneGeometry(160, 160).rotateX(-Math.PI / 2), golgeMalzeme());
 golge.receiveShadow = true; golge.visible = false; golge.renderOrder = -1;
@@ -117,6 +118,7 @@ function kur() {
   model.olcu.visible = olcuAcik && !foto;
   model.root.traverse((o) => { if (o.name === 'cevre') o.visible = !foto; });
   gunesKur();
+  if (maket) maketUygula();
   try { localStorage.setItem('tasarim3d_son', JSON.stringify({ ...spec, musteri: '' })); } catch {}
   arayuz();
   if (foto) fotoCoz();
@@ -245,10 +247,87 @@ function dongu(z) {
     kirli = true;
   } else if (!foto) orb.update();
   }
+  kupGuncelle();
   // hareket varken tek kare; durunca örnekler birikir ve görüntü render kalitesine oturur
   if (kirli) { kirli = false; say = 0; durus = z; hat.hizli(); }
   else if (z - durus > 140 && say < ORNEK) { if (!say && foto) fotoOrtam(); hat.ornek(say++); if (say > 11) hat.goster(); }
 }
+
+
+// ---------- beyaz maket: tüm yüzeyler beyaz, kenarlar ince çizgi (mimar sunumu) ----------
+let maket = false;
+const MAKET_MALZ = new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: 0.85, metalness: 0 });
+const MAKET_CAM = new THREE.MeshStandardMaterial({ color: '#dfe7ea', roughness: 0.3, transparent: true, opacity: 0.35, depthWrite: false });
+const MAKET_CIZGI = new THREE.LineBasicMaterial({ color: '#3a3530' });
+function maketUygula() {
+  if (!model) return;
+  const L = [];
+  model.root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.name !== 'cevre' && !o.userData.maketCizgi) L.push(o); });
+  for (const o of L) {
+    let ic = false; for (let p = o; p; p = p.parent) if (p === model.olcu || p.name === 'cevre') ic = true;
+    if (ic) continue;
+    if (maket) {
+      if (!o.userData.asil) o.userData.asil = o.material;
+      const asil = o.userData.asil, cam = (Array.isArray(asil) ? asil[0] : asil)?.transparent;
+      o.material = cam ? MAKET_CAM : MAKET_MALZ;
+      if (!o.userData.kenar && o.geometry.attributes.position.count < 20000) {
+        const c = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 30), MAKET_CIZGI); c.userData.maketCizgi = true; c.raycast = () => {};
+        o.add(c); o.userData.kenar = c;
+      }
+      if (o.userData.kenar) o.userData.kenar.visible = true;
+    } else if (o.userData.asil) {
+      o.material = o.userData.asil;
+      if (o.userData.kenar) o.userData.kenar.visible = false;
+    }
+  }
+  model.root.traverse((o) => { if (o.isInstancedMesh) { if (maket) { o.userData.asil ??= o.material; o.material = MAKET_MALZ; } else if (o.userData.asil) o.material = o.userData.asil; } });
+  sahne.background = maket ? new THREE.Color('#e9e6e0') : foto ? sahne.background : KARANLIK.clone();
+  if (!foto) { sis.color.copy(maket ? new THREE.Color('#e9e6e0') : KARANLIK); zemin.material.color.copy(maket ? new THREE.Color('#d9d5cd') : ZEMIN_TON); zemin.material.map = maket ? null : zeminDokusu; zemin.material.needsUpdate = true; }
+  kirli = true;
+}
+function maketDegis() { maket = !maket; maketUygula(); arayuz(); }
+
+// ---------- görünüm küpü + sığdır + çift tıkla odaklan ----------
+const KUP_YUZ = [['on', 'ÖN', 0, 0.06, -1], ['arka', 'ARKA', 0, 0.06, 1], ['sol', 'SOL', 1, 0.06, 0], ['sag', 'SAĞ', -1, 0.06, 0], ['ust', 'ÜST', 0, 1, -0.001]];
+function kupYap() {
+  const el = $('#kup'); if (!el || el.dataset.hazir) return; el.dataset.hazir = 1;
+  const ic = et('div', 'kupIc');
+  for (const [ad, yazi, x, y, z] of KUP_YUZ) { const b = document.createElement('button'); b.className = `kupYuz ${ad}`; b.textContent = yazi; b.setAttribute('aria-label', `${yazi.toLocaleLowerCase('tr')} taraftan bak`); b.onclick = () => yoneBak(new THREE.Vector3(x, y, z)); ic.append(b); }
+  const alt = et('div', 'kupYuz alt', '');
+  const sig = document.createElement('button'); sig.className = 'kupSigdir'; sig.textContent = 'Sığdır'; sig.title = 'Tasarımın tamamını ekrana sığdır'; sig.onclick = sigdir;
+  ic.append(alt); el.append(ic, sig);
+}
+function kupGuncelle() {
+  const ic = $('#kup .kupIc'); if (!ic) return;
+  const v = kam.position.clone().sub(orb.target), az = Math.atan2(v.x, -v.z), el = Math.atan2(v.y, Math.hypot(v.x, v.z));
+  ic.style.transform = `translateZ(-40px) rotateX(${(-el * 180) / Math.PI}deg) rotateY(${(az * 180) / Math.PI}deg)`;
+}
+function uzaklikSigdir(yon) { // kutunun bu yönden ekrana sığdığı uzaklık
+  const kp = kapsam(spec), c = new THREE.Vector3(kp.x0 + kp.W / 2, kp.H * 0.45, kp.z0 + kp.D / 2), r = Math.hypot(kp.W, kp.D, kp.H) / 2 + 0.6;
+  const tv = Math.tan(THREE.MathUtils.degToRad(kam.fov / 2)), d = r / Math.min(tv, tv * kam.aspect);
+  return { c, poz: c.clone().add(yon.clone().normalize().multiplyScalar(d)) };
+}
+function kameraGit(poz, hedef) {
+  orb.autoRotate = false; gorunum = 'serbest';
+  const b = { fov: kam.fov, poz, hedef };
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { tween = null; uygula(b); } else tween = { t: 0, a: { fov: kam.fov, poz: kam.position.clone(), hedef: orb.target.clone() }, b };
+  orb.maxPolarAngle = Math.PI / 2 - 0.02; arayuz(); kirli = true;
+}
+function yoneBak(yon) { const { c, poz } = uzaklikSigdir(yon); kameraGit(poz, c); }
+function sigdir() { yoneBak(kam.position.clone().sub(orb.target)); }
+const isin = new THREE.Raycaster();
+tuval.addEventListener('dblclick', (e) => {
+  if (!model || foto || planGorunur() || sunum) return;
+  const r = tuval.getBoundingClientRect(), p = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  isin.setFromCamera(p, kam);
+  const h = isin.intersectObject(model.root, true).find((x) => x.object.visible && x.face && !x.object.isSprite && x.object.name !== 'cevre');
+  if (!h) { sigdir(); return; }
+  const n = h.face.normal.clone().transformDirection(h.object.matrixWorld);
+  if (n.dot(kam.position.clone().sub(h.point)) < 0) n.negate();
+  n.y = Math.max(n.y, 0.12);
+  const d = Math.max(3, Math.min(kam.position.distanceTo(orb.target), 14));
+  kameraGit(h.point.clone().add(n.normalize().multiplyScalar(d)), h.point.clone());
+});
 
 // ---------- arayüz ----------
 const AC = { tavan: ['Tavanı aç', 'Tavanı kapat'], surme: ['Sürmeleri aç', 'Sürmeleri kapat'], giyotin: ['Giyotinleri aç', 'Giyotinleri kapat'], katlanir: ['Katlanırları aç', 'Katlanırları kapat'], zip: ['Zip perdeleri topla', 'Zip perdeleri indir'], tavanZip: ['Tavan zipi topla', 'Tavan zipi kapat'] };
@@ -291,12 +370,14 @@ function arayuz() {
   $('#baslik span').textContent = [[...new Set(moduller(spec).map((x) => ORTULER[x.ortu]))].join(' + '), spec.renkAd].join(' · ');
   $('#gorunumler').replaceChildren(...(adim === 1 && !IZLE ? [dugme('Plan', planAcik, () => planGoster(true))] : []), ...GOR.filter(([k]) => k !== 'arka' || spec.montaj !== 'duvar').map(([k, y]) => dugme(y, !planGorunur() && gorunum === k, () => { planGoster(false); git(k); })));
   $('#ackapa').hidden = planGorunur(); $('#baslik').hidden = planGorunur();
+  kupYap(); $('#kup').hidden = planGorunur() || !!foto;
   $('#ackapa').replaceChildren(
     dugme('Ölçüler', olcuAcik, () => { olcuAcik = !olcuAcik; model.olcu.visible = olcuAcik; arayuz(); kirli = true; }),
     ...Object.keys(AC).filter((k) => model.anim[k].length).map((k) => dugme(AC[k][hedef[k] >= 0.5 ? 1 : 0], hedef[k] >= 0.5, () => { hedef[k] = hedef[k] >= 0.5 ? 0 : 1; konumAnim = k; arayuz(); })),
     ...(Object.keys(AC).some((k) => model.anim[k].length) ? [konumDenetim()] : []),
     ...(spec.isik !== 'yok' ? [dugme(isikAcik ? 'Işıkları söndür' : 'Işıkları yak', isikAcik, () => { isikAcik = !isikAcik; isikUygula(); arayuz(); })] : []),
     ...(Object.keys(AC).some((k) => model.anim[k].length) ? [hizDenetim()] : []),
+    ...(foto ? [] : [dugme('Beyaz maket', maket, maketDegis, 'Beyaz maket görünümü: renksiz, kenar çizgili')]),
     dugme(sunum ? '■ Durdur' : '▶ Sunum', !!sunum, () => (sunum ? sunumBitir() : sunumOyna())),
     ...(IZLE ? [] : [dugme('📷 Fotoğraf', false, aciEkleSimdi, 'Bu görünümü teklife fotoğraf olarak ekle'), dugme('✨ Gerçekçi render', false, renderPenceresi, 'Bu açıdan gerçekçi render al')]));
   $('#ozet').replaceChildren(...sec().satir.flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
@@ -705,7 +786,12 @@ function durumlu(fn) {
   try { const s = fn(); if (s?.then) return s.finally(geri); geri(); return s; } catch (e) { geri(); throw e; }
 }
 function kopyaTuval(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-function modelGorseli(w = 1100, h = 720, q = 0.78) {
+function modelGorseli(...a) { // teklif görselleri her zaman gerçek renkte; beyaz maket yalnız ekranda
+  if (!maket) return modelGorseliAl(...a);
+  maket = false; maketUygula();
+  try { return modelGorseliAl(...a); } finally { maket = true; maketUygula(); }
+}
+function modelGorseliAl(w = 1100, h = 720, q = 0.78) {
   return durumlu(() => {
     const t0 = orb.target.clone();
     R.setPixelRatio(1); R.setSize(w, h, false); kam.aspect = w / h;
@@ -1386,11 +1472,15 @@ function siparisCsv() {
   if (RN) { gonder({ type: 'dosya', ad, mime: 'text/csv', b64: btoa(unescape(encodeURIComponent(csv))) }); return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = ad; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
+let fiyatGizli = !!localStorage.getItem('tasarim3d_fiyatGizli');
 function fiyatCiz() {
   const k = $('#fiyat'); if (!k) return;
   const acik = gomulu && ozellik.includes('fiyat'); k.hidden = !acik && !camListesi().length;
   k.replaceChildren(); if (k.hidden) return;
-  k.append(et('h3', '', acik ? 'Fiyat ve sipariş · Albert Genau' : 'Sipariş listesi'));
+  const gz = dugme(fiyatGizli ? '👁 Fiyatları göster' : '🙈 Fiyatları gizle', fiyatGizli, () => { fiyatGizli = !fiyatGizli; localStorage.setItem('tasarim3d_fiyatGizli', fiyatGizli ? '1' : ''); fiyatCiz(); }, 'Müşteri yanınızdayken fiyat ve maliyetleri gizler');
+  gz.className = 'fiyatGizleDugme';
+  k.append(et('div', 'fiyatBaslik', et('h3', '', acik ? 'Fiyat ve sipariş · Albert Genau' : 'Sipariş listesi'), gz));
+  if (fiyatGizli) { k.append(et('p', 'not', 'Fiyatlar gizli. Müşteriniz ekranı görürken açık kalabilir.')); return; }
   if (acik) {
     const ay = et('details', 'fiyatAyar'), g = (ad, key, tip = 'number') => {
       const i = document.createElement('input'); i.type = tip; i.inputMode = 'decimal'; i.value = fiyatAyar[key]; i.setAttribute('aria-label', ad);

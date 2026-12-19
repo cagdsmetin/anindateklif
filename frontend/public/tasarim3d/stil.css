@@ -458,3 +458,21 @@ body.izle #uyg{grid-template:1fr/1fr}body.izle #sahne{grid-area:1/1}
 #filigran{gap:0 48px}
 @media (max-width:600px){#izleTeklif{left:12px;right:12px;top:auto;bottom:118px;padding:10px 12px}.izleFiyat b{font-size:19px}}
 @media (max-width:600px){#izleBar{flex-wrap:wrap;justify-content:center;border-radius:18px}#izleBar strong{flex-basis:100%;text-align:center}#izleBar button{min-height:34px;padding:0 10px}}
+
+/* Paket 2: fiyatı gizle, görünüm küpü */
+.fiyatBaslik { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.fiyatBaslik h3 { margin: 0; }
+.fiyatGizleDugme { min-height: 34px; padding: 0 12px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
+#kup { position: absolute; right: 14px; top: 70px; z-index: 4; width: 64px; display: grid; justify-items: center; gap: 8px; perspective: 260px; }
+.kupIc { position: relative; width: 56px; height: 56px; transform-style: preserve-3d; margin-top: 4px; }
+.kupYuz { position: absolute; inset: 0; display: grid; place-items: center; font: 700 10px/1 -apple-system, system-ui, sans-serif; letter-spacing: .06em; color: #f3e3c7; background: rgba(36,24,14,.9); border: 1px solid rgba(243,227,199,.35); padding: 0; cursor: pointer; backface-visibility: hidden; min-height: 0; border-radius: 4px; }
+.kupYuz:hover { background: #f3e3c7; color: #1a1512; }
+.kupYuz.on { transform: translateZ(28px); }
+.kupYuz.arka { transform: rotateY(180deg) translateZ(28px); }
+.kupYuz.sol { transform: rotateY(-90deg) translateZ(28px); }
+.kupYuz.sag { transform: rotateY(90deg) translateZ(28px); }
+.kupYuz.ust { transform: rotateX(90deg) translateZ(28px); }
+.kupYuz.alt { transform: rotateX(-90deg) translateZ(28px); cursor: default; }
+.kupSigdir { min-height: 28px; padding: 0 10px; border-radius: 999px; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; background: rgba(16,9,4,.86); border: 1px solid var(--cizgi); color: var(--metin); }
+body.izle #kup { top: 130px; }
+@media (max-width:600px){ #kup { top: 120px; right: 8px; transform: scale(.85); transform-origin: top right; } body.izle #kup { top: 170px; } }

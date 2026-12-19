@@ -1,12 +1,12 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { authRadius, authTheme } from '@/src/lib/auth-theme';
 import { useLanguage } from '@/src/lib/i18n';
 import ParticleAgent from './ParticleAgent';
 import type { ParticleAgentState } from './types';
+import { useGorunur } from './useGorunur';
 
 // Tanıtım sayfasındaki örnek sohbet: figür isteği dinler, düşünür, hesaplar,
 // teklifi yazar ve sonucu söyler; balonlar ve durum yazısı onunla birlikte akar.
@@ -21,31 +21,9 @@ const SON = ADIM.length - 1;
 
 export default function LandingAsistan({ isDesktop }: { isDesktop: boolean }) {
   const { t } = useLanguage();
-  const kutu = useRef<View>(null);
+  const { kutu, kurulu, gorunur } = useGorunur();
   const [adim, setAdim] = useState(SON);
-  /** Bölüme yaklaşılınca kurulur: ilk açılışa yük bindirmesin. */
-  const [kurulu, setKurulu] = useState(false);
-  const [gorunur, setGorunur] = useState(false);
   const reduced = useReducedMotion();
-
-  // Uygulamada giriş ekranına geçilince tanıtım bellekte kalır; figür dursun.
-  useFocusEffect(useCallback(() => {
-    if (Platform.OS === 'web') return;
-    setKurulu(true);
-    setGorunur(true);
-    return () => { setKurulu(false); setGorunur(false); };
-  }, []));
-
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const el = kutu.current as unknown as Element | null;
-    if (!el) return;
-    const yakin = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setKurulu(true); yakin.disconnect(); } }, { rootMargin: '300px' });
-    const icinde = new IntersectionObserver(([e]) => setGorunur(e.isIntersecting), { threshold: 0.35 });
-    yakin.observe(el);
-    icinde.observe(el);
-    return () => { yakin.disconnect(); icinde.disconnect(); };
-  }, []);
 
   useEffect(() => {
     if (!gorunur || reduced) return;

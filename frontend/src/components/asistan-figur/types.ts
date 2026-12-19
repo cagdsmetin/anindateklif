@@ -13,13 +13,17 @@ export type ParticleAgentState =
   | 'speaking'
   | 'error'
   | 'asleep'
-  | 'streaming';
+  | 'streaming'
+  /** Yalnız beyinden kalbe akan veri; arka planda kullanılır. */
+  | 'flow';
 
 export interface ParticleAgentProps {
   state?: ParticleAgentState;
   /** Boştayken baş imleci izlesin mi. */
   followCursor?: boolean;
   height: number;
+  /** Telefonda WebView zemini çizilmesin (web'de tuval zaten saydam). */
+  saydam?: boolean;
   /** WebGL yoksa ve yerel uygulamada bunun yerine çizilen öğe. */
   fallback?: ReactNode;
 }

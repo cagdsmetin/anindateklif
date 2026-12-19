@@ -208,7 +208,7 @@ export default function AssistantScreen() {
         <View style={s.figurKutu} testID={`assistant-figur-${figur}`}>
           <ParticleAgent
             state={figur}
-            height={figurKucuk ? 112 : Platform.OS === 'web' ? 240 : 170}
+            height={figurKucuk ? (sending ? 190 : 112) : Platform.OS === 'web' ? 240 : 170}
             fallback={<View style={s.figurYedek}><Ionicons name="sparkles" size={30} color="#93C5FD" /></View>}
           />
         </View>

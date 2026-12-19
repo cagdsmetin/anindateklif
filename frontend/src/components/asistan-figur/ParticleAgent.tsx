@@ -6,7 +6,7 @@ import type { ParticleAgentProps } from './types';
 
 // Telefon uygulaması: aynı motor, sitedeki küçük sayfadan (public/asistan-figur)
 // WebView içinde çalışır. İnternet yoksa yedek öğe çizilir.
-export default function ParticleAgent({ state = 'idle', height, fallback = null }: ParticleAgentProps) {
+export default function ParticleAgent({ state = 'idle', height, saydam = false, fallback = null }: ParticleAgentProps) {
   const web = useRef<WebView>(null);
   const [ilk] = useState(state);
   const [failed, setFailed] = useState(false);
@@ -19,8 +19,8 @@ export default function ParticleAgent({ state = 'idle', height, fallback = null 
     <View style={{ width: '100%', height }} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <WebView
         ref={web}
-        source={{ uri: `${SITE_URL}/asistan-figur/index.html#${ilk}` }}
-        style={{ flex: 1, backgroundColor: '#0B1220' }}
+        source={{ uri: `${SITE_URL}/asistan-figur/index.html${saydam ? '?saydam' : ''}#${ilk}` }}
+        style={{ flex: 1, backgroundColor: saydam ? 'transparent' : '#0B1220' }}
         originWhitelist={['https://*']}
         scrollEnabled={false}
         onLoadEnd={gonder}

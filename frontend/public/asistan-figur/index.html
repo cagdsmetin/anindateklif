@@ -11,6 +11,7 @@
 <canvas aria-hidden="true"></canvas>
 <script type="module">
 import { createFigure, fitFigure } from '/asistan-figur/motor.js';
+if (location.search === '?saydam') document.documentElement.style.background = document.body.style.background = 'transparent';
 const el = document.querySelector('canvas');
 const figur = createFigure(el, {
   reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,

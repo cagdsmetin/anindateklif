@@ -456,18 +456,35 @@ function mikrofon(i, durum, degis, bitti) { // i: yazının düştüğü alan
   mik.birak = () => tan?.abort?.();
   return mik;
 }
+// Anlatım penceresinin üstündeki parçacık figür (sitedeki asistanla aynı motor):
+// konuşurken dinler, tarif anlaşıldıkça beyinden kalbe veri akar. Açılmazsa pencere onsuz çalışır.
+function figurKur() {
+  const tuval = document.createElement('canvas'); tuval.className = 'anlFigur'; tuval.setAttribute('aria-hidden', 'true');
+  let f = null, durum = 'idle', kapandi = false, izle = null;
+  const ayarla = (y) => { if (y === durum) return; durum = y; f?.setState(y); if (y !== 'idle') f?.ripple(1); };
+  const birak = () => { kapandi = true; izle?.disconnect(); f?.destroy(); if (f) tuval.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext(); };
+  import('/asistan-figur/motor.js').then(({ createFigure, fitFigure }) => {
+    if (kapandi) return;
+    f = createFigure(tuval, { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, pointer: { current: { x: 0, y: 0, on: false } }, level: { current: 0 } });
+    if (!f) { tuval.remove(); return; }
+    f.setState(durum); izle = new ResizeObserver(() => fitFigure(f, tuval)); izle.observe(tuval); fitFigure(f, tuval);
+  }).catch(() => tuval.remove());
+  return { tuval, ayarla, birak };
+}
 function anlatAc() {
   const d = document.createElement('dialog'); d.className = 'arDialog linkDialog anlatDialog';
   const i = document.createElement('textarea'); i.rows = 3; i.maxLength = 400; i.setAttribute('aria-label', 'Tasarımı anlatın');
   i.placeholder = RN ? 'Yazın ya da klavyedeki 🎤 tuşuna basıp konuşun…' : 'Yazın ya da mikrofona basıp konuşun…';
   const anladim = et('div', 'anladim'), durum = et('p', 'not', SesTanima ? 'Mikrofona basın ve tasarımı tarif edin.' : RN ? 'Klavyedeki 🎤 tuşuyla konuşarak yazdırabilirsiniz.' : 'Bu tarayıcı sesi tanımıyor; yazarak anlatın.');
-  const goster = () => { const r = anlat(i.value); anladim.replaceChildren(...(r.bos ? (i.value.trim() ? [et('span', 'anlBos', 'Henüz bir şey anlayamadım. Sistem, ölçü, cephe ya da renk söyleyin.')] : []) : [et('b', '', 'Anladığım:'), ...r.ozet.map((o) => et('span', 'anlCip', o))])); ciz.disabled = r.bos; ciz.textContent = r.teklif && gomulu ? (r.cizim ? 'Çiz ve teklif hazırla' : 'Teklif hazırla') : 'Çiz'; return r; };
+  const figur = figurKur();
+  const goster = () => { const r = anlat(i.value); figur.ayarla(r.bos ? (i.value.trim() || mik.classList.contains('dinliyor') ? 'listening' : 'idle') : 'flow'); anladim.replaceChildren(...(r.bos ? (i.value.trim() ? [et('span', 'anlBos', 'Henüz bir şey anlayamadım. Sistem, ölçü, cephe ya da renk söyleyin.')] : []) : [et('b', '', 'Anladığım:'), ...r.ozet.map((o) => et('span', 'anlCip', o))])); ciz.disabled = r.bos; ciz.textContent = r.teklif && gomulu ? (r.cizim ? 'Çiz ve teklif hazırla' : 'Teklif hazırla') : 'Çiz'; return r; };
   i.oninput = goster;
   const mik = mikrofon(i, durum, goster, () => { if (/[a-zçğıöşü]/i.test(i.value) && !anlat(i.value).bos) durum.textContent = `Anladıklarımı kontrol edip “${ciz.textContent}”e basın.`; });
+  mik.addEventListener('click', () => goster());
   const ciz = dugme('Çiz', false, () => { const r = goster(); if (r.bos) return; d.close(); if (r.cizim) anlatUygulaHepsi(r); if (r.teklif && gomulu) { teklifAc(r); return; } if (!r.cizim) { bildir('Fiyat ve teklif için Anında Teklif’e giriş yapın.'); return; } bildir('Çizildi: ' + r.ozet.slice(0, 3).join(' · ') + ' — beğenmezseniz “Geri al”.', 4500); }); ciz.className = 'ana'; ciz.disabled = true;
   const ornek = et('div', 'anlOrnek', et('span', 'not', 'Örnekler (dokunun):'), ...ORNEKLER.map((o) => { const b = dugme(o, false, () => { i.value = o; goster(); }); b.className = 'anlOrn'; return b; }));
-  d.append(et('h3', '', '🎙 Anlatın, biz çizelim'), durum, et('div', 'anlSatir', i, mik), anladim, ciz, ornek, dugme('Kapat', false, () => d.close()));
-  d.onclose = () => { mik.birak(); d.remove(); }; document.body.append(d); d.showModal(); if (!SesTanima) i.focus();
+  d.append(figur.tuval, et('h3', '', '🎙 Anlatın, biz çizelim'), durum, et('div', 'anlSatir', i, mik), anladim, ciz, ornek, dugme('Kapat', false, () => d.close()));
+  d.onclose = () => { mik.birak(); figur.birak(); d.remove(); }; document.body.append(d); d.showModal(); if (!SesTanima) i.focus();
 }
 
 // ölçü artır/azalt satırı (Kolay çizim ve üyeliksiz deneme)

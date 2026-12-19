@@ -20,6 +20,7 @@ import { BrandLogo } from '@/src/components/BrandLogo';
 import { LanguageFlagSwitcher } from '@/src/components/LanguageFlagSwitcher';
 import BlackHoleBackground from '@/src/components/BlackHoleBackground';
 import LandingAsistan from '@/src/components/asistan-figur/LandingAsistan';
+import FigurArka from '@/src/components/asistan-figur/FigurArka';
 import { useLanguage } from '@/src/lib/i18n';
 import { BorderBeam, MotionScrollView, Reveal, themedStyles } from '@/src/components/motion';
 import { theme } from '@/src/lib/theme';
@@ -388,8 +389,9 @@ export default function LandingScreen() {
           <Reveal variant="scale">
           <BorderBeam radius={22} width={1.5} background={authTheme.card} baseBorder={authTheme.cardBorder} style={{ marginTop: 40 }}>
           <View style={[s.finalCta, isDesktop && s.finalCtaDesktop, { marginTop: 0 }]}>
-            <Text style={s.finalTitle}>{t(IOS_STORE_MODE ? 'landing.s006' : 'landing.s035')}</Text>
-            {IOS_STORE_MODE ? <View style={{ height: 20 }} /> : <Text style={s.finalSubtitle}>{t('landing.s036')}</Text>}
+            <FigurArka height={isDesktop ? 400 : 270} style={isDesktop ? s.finalFigurDesktop : s.finalFigur} />
+            <Text style={[s.finalTitle, isDesktop && s.finalTitleDesktop]}>{t(IOS_STORE_MODE ? 'landing.s006' : 'landing.s035')}</Text>
+            {IOS_STORE_MODE ? <View style={{ height: 20 }} /> : <Text style={[s.finalSubtitle, isDesktop && s.finalSubtitleDesktop]}>{t('landing.s036')}</Text>}
             <TouchableOpacity style={s.finalBtn} onPress={goStart} activeOpacity={0.9} testID="landing-final-cta">
               <Text style={s.finalBtnText}>{t(IOS_STORE_MODE ? 'landing.s009' : 'landing.s037')}</Text>
               <Ionicons name="arrow-forward" size={18} color={authTheme.primary} style={{ marginLeft: 8 }} />
@@ -681,9 +683,14 @@ const s = themedStyles(() => StyleSheet.create({
     padding: 28,
     alignItems: 'center',
   },
-  finalCtaDesktop: { paddingVertical: 44 },
+  // Masaüstünde yazı solda, figür sağda; telefonda figür üstte, yazı göğsün altında.
+  finalCtaDesktop: { paddingVertical: 44, paddingLeft: 56, paddingRight: '46%', minHeight: 400, alignItems: 'flex-start', justifyContent: 'center', overflow: 'hidden' },
+  finalFigur: { alignSelf: 'stretch', marginTop: -16, marginBottom: -8 },
+  finalFigurDesktop: { position: 'absolute', right: 0, top: 0, width: '46%' },
+  finalTitleDesktop: { fontSize: 34, lineHeight: 42, textAlign: 'left' },
   finalTitle: { color: '#fff', fontSize: 21, fontWeight: '900', textAlign: 'center' },
   finalSubtitle: { color: authTheme.textMuted, fontSize: 13.5, textAlign: 'center', marginTop: 8, marginBottom: 20 },
+  finalSubtitleDesktop: { fontSize: 16, textAlign: 'left', marginTop: 12 },
   finalBtn: {
     backgroundColor: theme.colors.surface,
     borderRadius: authRadius.xl,

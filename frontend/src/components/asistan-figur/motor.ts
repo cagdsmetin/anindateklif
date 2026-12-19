@@ -289,6 +289,139 @@ function buildEyes(count: number): Shape {
   });
 }
 
+/* ─────────────────────────── Veri akışı ───────────────────────────
+ *
+ * Beyinden kalbe inen turuncu veri: kafanın içinde kıvrımlı bir beyin, göğüste
+ * atan bir kalp ve ikisi arasında boyundan geçen ışık paketleri. Hepsi ek
+ * taneciktir; uFlow açılana kadar görünmez. Yolu ve atışı gölgelendirici çizer.
+ */
+
+/** Kalbin yeri (göğsün önü, bakana göre biraz sağda). */
+const HEART: Vec3 = [0.17, BUST_LIFT - 0.5, 0.3];
+const LANES = 16;
+
+function brainPoint(rand: () => number): Vec3 {
+  for (;;) {
+    const a = rand() * Math.PI * 2;
+    const c = rand() * 2 - 1;
+    const r = Math.sqrt(1 - c * c);
+    const p: Vec3 = [r * Math.cos(a), c, r * Math.sin(a)];
+    // İki yarım küre arasındaki yarık ve yüzeydeki kıvrımlar boş kalır.
+    if (Math.abs(p[0]) < 0.07 || p[1] < -0.75) continue;
+    if (Math.sin(p[1] * 13 + Math.sin(p[0] * 9) * 1.7 + Math.sin(p[2] * 7)) < -0.1) continue;
+    return [p[0] * 0.25, BUST_LIFT + 0.64 + p[1] * 0.17, 0.03 + p[2] * 0.25];
+  }
+}
+
+function buildBrain(count: number): Shape {
+  const rand = mulberry(41);
+  return collect(count, () => [brainPoint(rand), [0, 0, 1]]);
+}
+
+/** Konum: şeridin beyindeki başı. "Normal": kalpteki varış kayması ve şeridin sırası. */
+function buildStream(count: number): Shape {
+  const rand = mulberry(59);
+  const lanes = Array.from({ length: LANES }, (_, i) => ({
+    from: brainPoint(rand),
+    to: [rand() * 2 - 1, rand() * 2 - 1, (i * 0.618) % 1] as Vec3,
+  }));
+  return collect(count, (i) => [lanes[i % LANES].from, lanes[i % LANES].to]);
+}
+
+/** Kalbin merkezine göre konumlar; gölgelendirici yerine koyup attırır. */
+function buildHeart(count: number): Shape {
+  const rand = mulberry(97);
+  return collect(count, (i) => {
+    let t = 0;
+    do t = rand() * Math.PI * 2; while (rand() > Math.abs(Math.sin(t)) ** 1.5 + 0.06);
+    // Çoğu dolgu, bir kısmı kenar çizgisi; uçta yığılmasın diye kenar kalınca.
+    const k = i % 3 ? Math.sqrt(rand()) : 0.94 + rand() * 0.08;
+    return [[
+      (16 * Math.sin(t) ** 3 * k) / 17,
+      ((13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * k) / 17,
+      (rand() - 0.5) * 0.4,
+    ], [0, 0, 1]];
+  });
+}
+
+/**
+ * Damarlar: kalpten omuzlara, kollara ve gövdeye dallanan atardamarlar ile
+ * boyundan beyne dönen toplardamarlar. Tanecikler yerinde durur; akan şey
+ * ışıktır. "Normal": kalpten uzaklık, incelik (0 kalın..1 ince), dönüş damarı mı.
+ */
+function buildVessels(count: number): Shape {
+  const rand = mulberry(131);
+  type Line = { pts: [number, number][]; from: number; level: number; back: number };
+  const lines: Line[] = [];
+
+  const at = (pts: [number, number][], t: number): [number, number] => {
+    // Catmull-Rom: verilen noktalardan geçen yumuşak eğri.
+    const f = Math.min(t, 0.9999) * (pts.length - 1);
+    const i = Math.floor(f);
+    const u = f - i;
+    const g = (k: number) => pts[Math.min(pts.length - 1, Math.max(0, k))];
+    const axis = (k: 0 | 1) => {
+      const [a, b, c, d] = [g(i - 1)[k], g(i)[k], g(i + 1)[k], g(i + 2)[k]];
+      return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u);
+    };
+    return [axis(0), axis(1)];
+  };
+  const length = (pts: [number, number][]) => {
+    let sum = 0;
+    for (let i = 1; i <= 24; i++) {
+      const a = at(pts, (i - 1) / 24);
+      const b = at(pts, i / 24);
+      sum += Math.hypot(b[0] - a[0], b[1] - a[1]);
+    }
+    return sum;
+  };
+  const grow = (line: Line, branches: number) => {
+    lines.push(line);
+    const long = length(line.pts);
+    for (let b = 0; b < branches; b++) {
+      const t = 0.15 + (0.8 * (b + rand() * 0.8)) / branches;
+      const p = at(line.pts, t);
+      const q = at(line.pts, Math.min(1, t + 0.04));
+      const turn = (b % 2 ? 1 : -1) * (0.5 + rand() * 0.6);
+      let angle = Math.atan2(q[1] - p[1], q[0] - p[0]) + turn;
+      const reach = (line.level ? 0.1 : 0.2) * (0.7 + rand() * 0.8);
+      const pts: [number, number][] = [p];
+      for (let k = 1; k <= 3; k++) {
+        const last = pts[k - 1];
+        angle += (rand() - 0.5) * 0.7 - turn * 0.12;
+        pts.push([last[0] + (Math.cos(angle) * reach) / 2, last[1] + (Math.sin(angle) * reach) / 2]);
+      }
+      grow({ pts, from: line.from + long * t, level: line.level + 1, back: line.back }, line.level < 1 ? 3 : 0);
+    }
+  };
+
+  const h: [number, number] = [HEART[0], HEART[1] - BUST_LIFT];
+  grow({ pts: [h, [0.08, -0.36], [-0.14, -0.37], [-0.42, -0.45], [-0.68, -0.56], [-0.84, -0.74], [-0.88, -1.05]], from: 0, level: 0, back: 0 }, 9);
+  grow({ pts: [h, [0.34, -0.42], [0.58, -0.5], [0.78, -0.62], [0.87, -0.8], [0.88, -1.05]], from: 0, level: 0, back: 0 }, 8);
+  grow({ pts: [h, [0.1, -0.68], [0, -0.82], [-0.06, -1.05]], from: 0, level: 0, back: 0 }, 6);
+  grow({ pts: [h, [0.28, -0.68], [0.42, -0.84], [0.46, -1.05]], from: 0, level: 0, back: 0 }, 5);
+  grow({ pts: [[-0.5, -1], [-0.34, -0.72], [-0.2, -0.42], [-0.11, -0.14], [-0.12, 0.08], [-0.22, 0.3], [-0.24, 0.55]], from: 1.1, level: 0, back: 1 }, 8);
+  grow({ pts: [[0.6, -1], [0.48, -0.74], [0.27, -0.36], [0.12, -0.12], [0.13, 0.08], [0.23, 0.3], [0.24, 0.55]], from: 1.1, level: 0, back: 1 }, 8);
+
+  // Tanecikler damar boyuna göre paylaştırılır; ana damar daha dolgun.
+  const share = lines.map((l) => length(l.pts) * [1.7, 0.8, 0.5][l.level]);
+  const total = share.reduce((a, b) => a + b, 0);
+  return collect(count, () => {
+    let pick = rand() * total;
+    let i = 0;
+    while (i < lines.length - 1 && pick > share[i]) pick -= share[i++];
+    const line = lines[i];
+    const t = rand();
+    const [lx, ly] = at(line.pts, t);
+    const wide = [0.013, 0.006, 0.003][line.level];
+    const y = Math.min(0.95, Math.max(-1.08, ly + (rand() - 0.5) * 2 * wide));
+    const { rx, rz, cz, n } = section(y);
+    const x = Math.max(-rx * 0.97, Math.min(rx * 0.97, lx + (rand() - 0.5) * 2 * wide));
+    const z = cz + rz * 0.96 * (1 - (Math.abs(x) / rx) ** n) ** (1 / n);
+    return [[x, y + BUST_LIFT, z], [line.from + length(line.pts) * t, line.level / 2, line.back]];
+  });
+}
+
 /* ───────────────────────────── Engine ───────────────────────────── */
 
 /*
@@ -328,7 +461,7 @@ const VERT = `
 attribute vec3 aPos;
 attribute vec3 aNor;
 attribute vec3 aSeed;
-attribute float aKind;  // 0: the surface. 1: an eye.
+attribute float aKind;  // 0: the surface. 1: an eye. 2: brain. 3: stream. 4: heart. 5: vessel.
 
 uniform vec2 uCenter;
 uniform vec2 uScale;
@@ -352,6 +485,7 @@ uniform float uSpeak;
 uniform float uGlitch;
 uniform float uSleep;
 uniform float uShed;
+uniform float uFlow;    // beyinden kalbe veri akışı
 uniform float uLevel;   // how loud the microphone is right now, 0..1
 uniform vec2 uMouth;    // x: how open, 0..1, or below 0 when nothing drives it; y: width, 1 = neutral
 
@@ -362,6 +496,7 @@ varying vec3 vColor;
 
 const float CAMERA = 5.0;
 const float CHIN = ${BUST_LIFT.toFixed(3)};
+const vec3 HEART = vec3(${HEART.map((v) => v.toFixed(3)).join(", ")});
 const vec2 EYE = vec2(${EYE.x.toFixed(3)}, ${EYE.y.toFixed(3)});
 const vec2 EYE_HALF = vec2(${EYE.halfWidth.toFixed(3)}, ${EYE.halfHeight.toFixed(3)});
 
@@ -380,7 +515,8 @@ vec3 turn(vec3 v, vec2 by) {
 }
 
 void main() {
-  vec3 n0 = normalize(aNor + 0.0001);
+  float inner = step(1.5, aKind);              // akış tanecikleri
+  vec3 n0 = inner > 0.5 ? vec3(0.0, 0.0, 1.0) : normalize(aNor + 0.0001);
 
   // What this particle is.
   float surface = 1.0 - step(0.5, aKind);
@@ -412,7 +548,8 @@ void main() {
   float speed = (hash(band) - 0.5) * 5.0;
   float streak = pow(0.5 + 0.5 * sin(around * 2.0 + uTime * speed + hash(band + 7.0) * 6.283), 5.0);
   float climb = pow(0.5 + 0.5 * sin(aPos.y * 7.0 - uTime * 4.5), 10.0);
-  glow += uThink * mix(climb * 0.55, streak * 1.1, head);
+  // Veri akarken bant ışığı geri çekilir ki beyin ve akış seçilsin.
+  glow += uThink * mix(climb * 0.55, streak * 1.1, head) * (1.0 - 0.75 * uFlow);
   lift += uThink * head * streak * 0.035 * (0.5 + aSeed.z);
 
   // RESEARCH — latitude and longitude, turning slowly.
@@ -562,6 +699,37 @@ void main() {
   glow += leaving * (1.0 - trip) * 0.6;
   float fade = 1.0 - leaving * trip;
 
+  // VERİ AKIŞI — beyin kıvılcımlanır, ışık paketleri boyundan geçip kalbe
+  // iner; kalp atar ve her atış göğse bir halka yayar.
+  float pulseT = fract(uTime * 0.85);
+  float pump = exp(-pow((pulseT - 0.12) / 0.07, 2.0)) + 0.6 * exp(-pow((pulseT - 0.34) / 0.08, 2.0));
+  float chest = distance(aPos, HEART);
+  glow += uFlow * surface * front * exp(-pow((chest - pulseT * 0.95) * 9.0, 2.0)) * exp(-pulseT * 2.6) * 0.5;
+  float flowLight = 0.0;
+  if (aKind > 4.5) {
+    // Kan dolaşımı: her kalp atışı damarlarda ilerleyen bir dalga yollar.
+    float wave = fract(uTime * 0.85 - 0.12 - aNor.x * 1.5);
+    flowLight = mix(0.95, 0.5, aNor.y) * (0.16 + exp(-wave * 4.0) * (0.55 + 0.45 * aSeed.x));
+  } else if (aKind > 3.5) {
+    home = HEART + aPos * 0.115 * (1.0 + 0.16 * pump);
+    flowLight = 0.45 + 0.55 * pump;
+  } else if (aKind > 2.5) {
+    // Her şeritte peş peşe iki paket; baş parlak, kuyruk sönük.
+    float tail = aSeed.x * aSeed.x;
+    float s = fract(uTime * 0.26 + aNor.z + floor(aSeed.y * 2.0) * 0.5 - tail * 0.2);
+    vec3 p1 = vec3(aPos.x * 0.2, CHIN + 0.26, 0.12);
+    vec3 p2 = vec3(aNor.x * 0.1, CHIN - 0.22, 0.22);
+    vec3 p3 = HEART + vec3(aNor.xy * 0.05, 0.0);
+    float q = 1.0 - s;
+    home = q * q * q * aPos + 3.0 * q * q * s * p1 + 3.0 * q * s * s * p2 + s * s * s * p3;
+    home += (aSeed.zxy - 0.5) * 0.05 * (0.25 + tail);
+    home.x += sin(s * 11.0 + aNor.z * 40.0) * 0.018 * sin(s * 3.1416);
+    flowLight = smoothstep(0.0, 0.06, s) * smoothstep(1.0, 0.94, s) * mix(1.1, 0.12, tail);
+  } else if (aKind > 1.5) {
+    float spark = pow(0.5 + 0.5 * sin(uTime * (1.2 + 2.6 * aSeed.x) + aSeed.y * 6.283), 5.0);
+    flowLight = 0.2 + 0.8 * spark;
+  }
+
   // Idle drift: each particle wanders a hair around its place, so the figure
   // is never perfectly still.
   vec3 drift = vec3(
@@ -574,7 +742,7 @@ void main() {
   // POSE. The head turns about the base of the neck, and the turn fades out
   // down the neck so it bends instead of shearing. Then the whole figure
   // turns, a little, with it.
-  float bend = smoothstep(-0.05, 0.3, hy);
+  float bend = smoothstep(-0.05, 0.3, mix(hy, home.y - CHIN, inner));
   vec3 pivot = vec3(0.0, CHIN + 0.02, 0.0);
   p = turn(p - pivot, uHead * bend);
   vec3 n = turn(n0, uHead * bend);
@@ -611,11 +779,12 @@ void main() {
   float bounce = max(dot(n, normalize(vec3(0.0, -0.85, 0.5))), 0.0);
   float light = 0.07 + 0.45 * key * key + 1.1 * rim + 0.7 * pow(bounce, 3.0);
   // While a pattern is showing, the rest of the surface steps back for it.
-  light *= 1.0 - 0.3 * max(max(uGrid, uRows), max(uBars, max(uThink, max(uVoice, uEyes))));
+  light *= 1.0 - 0.3 * max(max(uGrid, uRows), max(uBars, max(uThink, max(uVoice, max(uEyes, uFlow)))));
   light += glow + near * 0.45;
   // A feature gives its own light and takes none from the scene: dark until
   // its state is on, then full.
   light = mix(light, 0.8 * open * core, isEye);
+  light = mix(light, flowLight * uFlow, inner);
   // Asleep: most of the light goes out, and what is left breathes.
   light *= mix(1.0, 0.3 + 0.14 * sin(uTime * 1.2), uSleep);
   light *= fade;
@@ -624,7 +793,7 @@ void main() {
   // steadily into the dark, and is gone before the surface stops.
   // An arm fades into the hem like the body does while it hangs, and stops
   // fading as it reaches out.
-  float hem = smoothstep(-1.0, -0.3, aPos.y);
+  float hem = inner > 0.5 ? smoothstep(-1.05, -0.65, home.y) : smoothstep(-1.0, -0.3, aPos.y);
   // REVIEW writes on the whole body, so there the hem starts much lower.
   hem = mix(hem, smoothstep(-0.92, -0.62, aPos.y), uRows);
   light *= hem;
@@ -635,12 +804,12 @@ void main() {
   // MARKA RENGİ. Duran yüzey mavi, kenar ışığı buz mavisi; bir durumun ışığı
   // turuncuya döner. Hata kırmızıdır.
   vec3 cool = mix(vec3(0.30, 0.56, 1.0), vec3(0.80, 0.90, 1.0), clamp(rim + key * 0.5, 0.0, 1.0));
-  float warm = max(smoothstep(0.08, 0.55, glow), isEye);
-  vColor = mix(cool, mix(vec3(1.0, 0.60, 0.42), vec3(1.0, 0.32, 0.32), uGlitch), warm);
+  float warm = max(smoothstep(0.08, 0.55, glow), max(isEye, inner));
+  vColor = mix(cool, mix(mix(vec3(1.0, 0.60, 0.42), mix(vec3(1.0, 0.50, 0.24), vec3(1.0, 0.36, 0.20), step(4.5, aKind) * aNor.z), inner), vec3(1.0, 0.32, 0.32), uGlitch), warm);
 
   // Grains barely change size with brightness; light is carried by how
   // opaque each one is and by how many overlap.
-  gl_PointSize = max(1.0, uSize * (0.8 + 0.7 * light) * persp * (0.75 + 0.5 * aSeed.y));
+  gl_PointSize = max(1.0, uSize * (0.8 + 0.7 * light) * persp * (0.75 + 0.5 * aSeed.y) * (1.0 + 0.2 * inner));
   vAlpha = clamp(light, 0.0, 1.0);
 }
 `;
@@ -675,6 +844,11 @@ const PATTERNS = {
 
 type PatternState = keyof typeof PATTERNS;
 
+/** Beyinden kalbe akan verinin her durumdaki gücü; yazmayanlarda akış yok. */
+const FLOW: Partial<Record<FigureState, number>> = {
+  flow: 1, thinking: 1, analyse: 0.8, research: 0.8, streaming: 0.8, review: 0.55, speaking: 0.55, listening: 0.35,
+};
+
 /**
  * How the head is held in a state: extra yaw, pitch and roll in radians
  * (positive pitch looks down, positive roll tips the crown to the viewer's
@@ -693,6 +867,8 @@ const POSE: Partial<Record<FigureState, { yaw: number; pitch: number; roll: numb
   error: { yaw: 0, pitch: 0.04, roll: -0.1, follow: 0.3 },
   // Head dropped forward and to one side.
   asleep: { yaw: 0, pitch: 0.34, roll: 0.1, follow: 0 },
+  // Öne bakar; akış baştan göğse düz okunsun.
+  flow: { yaw: 0, pitch: 0.04, roll: 0, follow: 0.4 },
   // Turned part-way, so one stream comes toward you.
   streaming: { yaw: 0.25, pitch: -0.04, roll: 0, follow: 0.3 },
 };
@@ -761,18 +937,24 @@ export function createFigure(canvas: HTMLCanvasElement, { reduced, pointer, leve
   // pile grains on top of each other.
   const surface = window.innerWidth < 640 ? 24000 : 46000;
   const eyes = 1600;
-  const count = surface + eyes;
+  const brain = 2600;
+  const stream = 4000;
+  const heart = 1100;
+  const vessels = surface > 30000 ? 12000 : 8000;
+  /** Yayla yerine gelenler: yüzey ve gözler. */
+  const sprung = surface + eyes;
+  const count = sprung + brain + stream + heart + vessels;
 
   // One set of arrays for everything: the surface first, then each feature.
-  const bust = buildBust(surface);
-  const eyeShape = buildEyes(eyes);
   const target = { pos: new Float32Array(count * 3), nor: new Float32Array(count * 3) };
-  target.pos.set(bust.pos);
-  target.pos.set(eyeShape.pos, surface * 3);
-  target.nor.set(bust.nor);
-  target.nor.set(eyeShape.nor, surface * 3);
   const kind = new Float32Array(count);
-  kind.fill(1, surface);
+  let filled = 0;
+  [buildBust(surface), buildEyes(eyes), buildBrain(brain), buildStream(stream), buildHeart(heart), buildVessels(vessels)].forEach((shape, k) => {
+    target.pos.set(shape.pos, filled * 3);
+    target.nor.set(shape.nor, filled * 3);
+    kind.fill(k, filled, filled + shape.pos.length / 3);
+    filled += shape.pos.length / 3;
+  });
 
   const pos = new Float32Array(count * 3);
   const nor = new Float32Array(count * 3);
@@ -793,6 +975,8 @@ export function createFigure(canvas: HTMLCanvasElement, { reduced, pointer, leve
     // ARRIVAL. Start as loose dust filling the space and let the springs
     // assemble the figure — the page's one unprompted moment.
     for (let i = 0; i < count * 3; i++) pos[i] = (Math.random() - 0.5) * 6;
+    // Akış taneciklerinin konumu yolun verisidir; yayla savrulmaz.
+    pos.set(target.pos.subarray(sprung * 3), sprung * 3);
   }
 
   const attribute = (name: string, data: Float32Array, usage: number, size = 3) => {
@@ -822,6 +1006,7 @@ export function createFigure(canvas: HTMLCanvasElement, { reduced, pointer, leve
   const uLevel = uniform("uLevel");
   const uMouth = uniform("uMouth");
   const uDensity = uniform("uDensity");
+  const uFlow = uniform("uFlow");
   const patternNames = Object.keys(PATTERNS) as PatternState[];
   const patternUniforms = patternNames.map((name) => uniform(PATTERNS[name]));
   /** Current weight of each pattern, eased toward 1 for the active state. */
@@ -850,6 +1035,7 @@ export function createFigure(canvas: HTMLCanvasElement, { reduced, pointer, leve
   let rippleAge = 100;
   let rippleStrength = 0;
   let loud = 0;
+  let flow = 0;
 
   /** Yaylar hâlâ çalışıyor mu; figür yerine oturunca hesap ve yükleme durur. */
   let moving = !reduced;
@@ -858,7 +1044,7 @@ export function createFigure(canvas: HTMLCanvasElement, { reduced, pointer, leve
     const damp = Math.exp(-dt * 7);
     const tp = target.pos;
     let most = 0;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < sprung; i++) {
       const k = stiff[i] * dt;
       for (let j = i * 3, end = j + 3; j < end; j++) {
         const gap = tp[j] - pos[j];
@@ -887,6 +1073,7 @@ export function createFigure(canvas: HTMLCanvasElement, { reduced, pointer, leve
     patternNames.forEach((name, i) => {
       weights[i] += ((state === name ? 1 : 0) - weights[i]) * ease;
     });
+    flow += ((FLOW[state] ?? 0) - flow) * ease;
     const pose = POSE[state] ?? REST;
     headYaw += (pose.yaw - headYaw) * ease;
     headPitch += (pose.pitch - headPitch) * ease;
@@ -947,6 +1134,7 @@ export function createFigure(canvas: HTMLCanvasElement, { reduced, pointer, leve
     );
     gl.uniform1f(uRoll, headRoll);
     gl.uniform1f(uLevel, loud);
+    gl.uniform1f(uFlow, flow);
     gl.uniform2f(uMouth, -1, 1);
     gl.uniform3f(uPointer, pointerX, pointerY, presence);
     gl.uniform2f(uRipple, rippleAge, rippleStrength);
@@ -983,6 +1171,7 @@ export function createFigure(canvas: HTMLCanvasElement, { reduced, pointer, leve
       if (!reduced) return;
       // No loop to ease through: jump to the state's still frame.
       patternNames.forEach((name, i) => (weights[i] = next === name ? 1 : 0));
+      flow = FLOW[next] ?? 0;
       const pose = POSE[next] ?? REST;
       headYaw = pose.yaw;
       headPitch = pose.pitch;
@@ -1004,7 +1193,7 @@ export function createFigure(canvas: HTMLCanvasElement, { reduced, pointer, leve
       if (reduced) return;
       moving = true;
       const tn = target.nor;
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < sprung; i++) {
         const kick = 0.5 + Math.random() * 1.1;
         for (let j = i * 3, end = j + 3; j < end; j++) vel[j] += tn[j] * kick;
       }

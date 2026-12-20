@@ -344,6 +344,7 @@ const s = themedStyles(() => StyleSheet.create({
   inputWrapError: { borderColor: theme.colors.red, backgroundColor: theme.colors.redSoft },
   input: {
     flex: 1,
+    minWidth: 0,
     fontSize: 13.5,
     color: theme.colors.text,
     paddingVertical: 0,

@@ -174,6 +174,8 @@ export default function LandingScreen() {
   const { t } = useLanguage();
   const router = useRouter();
   const isDesktop = useIsDesktop();
+  // Çok dar telefonda üst menüdeki ikinci düğme sığmıyor; aynısı hemen altta var.
+  const dar = useWindowDimensions().width < 360;
 
   const goLogin = () => router.push('/login');
   // App Store 3.1.1: iPhone'da kayıt, fiyat, ek paket ve siteye giden bağlantı gösterilmez;
@@ -229,9 +231,11 @@ export default function LandingScreen() {
                   <Text style={s.navLogin}>{t('landing.s003')}</Text>
                 </TouchableOpacity>
               )}
-              <TouchableOpacity style={s.navCta} onPress={goStart} activeOpacity={0.9} testID="landing-nav-cta">
-                <Text style={s.navCtaText}>{t(IOS_STORE_MODE ? 'landing.s003' : 'landing.s004')}</Text>
-              </TouchableOpacity>
+              {(IOS_STORE_MODE || !dar) && (
+                <TouchableOpacity style={s.navCta} onPress={goStart} activeOpacity={0.9} testID="landing-nav-cta">
+                  <Text style={s.navCtaText}>{t(IOS_STORE_MODE ? 'landing.s003' : 'landing.s004')}</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
 

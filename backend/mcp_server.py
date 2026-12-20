@@ -96,7 +96,7 @@ SISTEMLER: Dict[str, Dict[str, Any]] = {
     "katlanir": {"ad": "Katlanır sistemler", **_T, "cephe": {"on": "katlanir", "sol": "sabit", "sag": "sabit"}},
     "pavyon": {"ad": "Cam pavyon / kış bahçesi", **_T, "cati": "besik", "montaj": "serbest", "en": 20, "derinlik": 10,
                "h1": 3, "h2": 5, "cephe": {"on": "surme", "arka": "sabit", "sol": "giyotin", "sag": "giyotin"}},
-    "duvar": {"ad": "Yalnız duvar (tavansız)", **_T, "ortu": "yok", "cati": "duz", "montaj": "serbest", "en": 5, "h1": 2.7, "h2": 2.7,
+    "duvar": {"ad": "Yalnız duvar (tavansız)", **_T, "ortu": "yok", "cati": "duz", "montaj": "serbest", "en": 5, "derinlik": 3, "h1": 2.7, "h2": 2.7,
               "cephe": {"on": "c60kapi"}},
 }
 DOLGULAR = {
@@ -110,6 +110,8 @@ DOLGULAR = {
 }
 ISIKLAR = {"yok": "Aydınlatma yok", "serit": "LED şerit", "spot": "Gömme spot", "serit+spot": "LED şerit + spot"}
 CATILAR = {"tek": "Tek eğim", "besik": "Beşik çatı", "duz": "Düz çatı"}
+DUVAR_BICIM = {"duz": ("on",), "L": ("on", "sol"), "U": ("on", "sol", "sag"), "oda": ("on", "sol", "arka", "sag")}
+DUVAR_AD = {"duz": "Düz duvar", "L": "L köşe", "U": "U biçimi", "oda": "Oda (4 duvar)"}
 CEPHELER = {"on": "Ön", "arka": "Arka", "sol": "Sol", "sag": "Sağ"}
 # RAL kodu -> (ad, ekran rengi): renkler.js ile ayni
 RENKLER = {
@@ -192,33 +194,62 @@ def cizim_spec(args: Dict[str, Any], temel: Optional[Dict[str, Any]] = None) -> 
     s["isik"] = secim("aydinlatma", ISIKLAR) or s["isik"]
     if args.get("ad"):
         s["ad"] = str(args["ad"]).strip()[:80]
+    bicim = secim("duvarBicimi", DUVAR_BICIM)
     if sistem == "duvar":
-        _duvar_kur(s)
+        _duvar_kur(s, args, bicim)
+    elif bicim:
+        raise ToolError("duvarBicimi yalnız duvar sisteminde kullanılır.")
     return s
 
 
-def _duvar_kur(s: Dict[str, Any]) -> None:
-    """Yalniz duvar: en = duvar boyu, on = duvardaki urun (model.js duvarBosluk ile ayni olculer)."""
-    L, H, k = s["en"], s["h1"], s["cephe"]["on"].split("+")[0]
-    if k in ("egik", "ucgen"):
-        raise ToolError("Duvara eğimli ya da üçgen cam buradan eklenemez; çizim 3B sayfasında düzenlenebilir.")
+def _duvar_bosluk(k: str, L: float, H: float) -> Dict[str, Any]:
+    """Urunun hazir olcusu ve duvarin ortasina yerlesimi (model.js duvarBosluk ile ayni)."""
+    en, h, alt = (1, 2.2, 0) if k in ("c60kapi", "alukapi") else (1.5, 1.3, 0.9) if k in (
+        "alupencere", "c60sabit", "c60dograma", "aldox") else (min(3, L - 0.6), 2.3, 0)
+    en, alt = max(0.4, min(en, L - 0.2)), min(alt, max(0, H - 1))
+    return {"en": round(en, 3), "alt": alt, "h": round(max(0.4, min(h, H - alt - 0.2)), 3), "u": round((L - en) / 2, 3), "dolgu": k}
+
+
+def _duvar_kur(s: Dict[str, Any], args: Dict[str, Any], bicim: Optional[str]) -> None:
+    """Yalniz duvar: en = on duvarin boyu, derinlik = yan duvarlarin boyu, on/sol/sag/arka = o duvardaki urun."""
+    W, D, H = s["en"], s["derinlik"], s["h1"]
+    istenen = [k for k in CEPHELER if args.get(k) not in (None, "bos")]
+    if not bicim:  # soylenmediyse urun konan duvarlardan anlasilir; var olan bicim kucultulmez
+        gerek = "oda" if "arka" in istenen else "U" if {"sol", "sag"} <= set(istenen) else "L" if {"sol", "sag"} & set(istenen) else "duz"
+        eski = s.get("duvarBicimi", "duz")
+        bicim = max(eski, gerek, key=list(DUVAR_BICIM).index)
+        if eski == "L" and gerek == "L" and istenen and not set(istenen) <= set(s["duvarYuzleri"]):
+            bicim = "U"
+    yuzler = DUVAR_BICIM[bicim]
+    if bicim == "L" and ("sag" in istenen or (s.get("duvarYuzleri") == ["on", "sag"] and "sol" not in istenen)):
+        yuzler = ("on", "sag")
+    olmayan = [CEPHELER[k] for k in istenen if k not in yuzler]
+    if olmayan:
+        raise ToolError(f"{DUVAR_AD[bicim]} seçiminde şu duvar yok: {', '.join(olmayan)}. Başka duvarBicimi seçin.")
     s["cati"], s["h2"], s["montaj"], s["isik"] = "duz", H, "serbest", "yok"
-    d: Dict[str, Any] = {"x1": 0, "z1": 0, "x2": L, "z2": 0, "h": H, "k": 0.2}
-    if k != "bos":
-        en, h, alt = (1, 2.2, 0) if k in ("c60kapi", "alukapi") else (1.5, 1.3, 0.9) if k in (
-            "alupencere", "c60sabit", "c60dograma", "aldox") else (min(3, L - 0.6), 2.3, 0)
-        en, alt = max(0.4, min(en, L - 0.2)), min(alt, max(0, H - 1))
-        d["bosluk"] = [{"en": round(en, 3), "alt": alt, "h": round(max(0.4, min(h, H - alt - 0.2)), 3),
-                        "u": round((L - en) / 2, 3), "dolgu": k}]
-    s["cephe"] = {a: ("bos" if a != "on" else k) for a in CEPHELER}
-    s["duvarlar"] = [d]
+    uc = {"on": (0, 0, W, 0), "sol": (W, 0, W, D), "arka": (W, D, 0, D), "sag": (0, D, 0, 0)}
+    s["duvarlar"] = []
+    for y in CEPHELER:
+        s["cephe"][y] = s["cephe"][y].split("+")[0] if y in yuzler else "bos"
+    for y in yuzler:
+        k, boy = s["cephe"][y], W if y in ("on", "arka") else D
+        if k in ("egik", "ucgen"):
+            raise ToolError("Duvara eğimli ya da üçgen cam buradan eklenemez; çizim 3B sayfasında düzenlenebilir.")
+        d: Dict[str, Any] = dict(zip(("x1", "z1", "x2", "z2"), uc[y]), h=H, k=0.2)
+        if k != "bos":
+            d["bosluk"] = [_duvar_bosluk(k, boy, H)]
+        s["duvarlar"].append(d)
+    s["duvarBicimi"], s["duvarYuzleri"] = bicim, list(yuzler)
 
 
 def cizim_satirlar(s: Dict[str, Any]) -> List[List[str]]:
     if s["sistem"] == "duvar":
-        L = [["Sistem", "Yalnız duvar"], ["Duvar (boy × yükseklik)", f"{_m(s['en'])} × {_m(s['h1'])} m"], ["Renk", s["renkAd"]]]
-        for b in s["duvarlar"][0].get("bosluk", []):
-            L.append(["Duvardaki ürün", f"{DOLGULAR[b['dolgu']]} {_m(b['en'])} × {_m(b['h'])} m"])
+        if "duvarBicimi" not in s:  # ilk surumde cizilmis tek duvar
+            s = {**s, "duvarBicimi": "duz", "duvarYuzleri": ["on"]}
+        L = [["Sistem", "Yalnız duvar"], ["Duvar biçimi", DUVAR_AD[s["duvarBicimi"]]], ["Yükseklik", f"{_m(s['h1'])} m"], ["Renk", s["renkAd"]]]
+        for y, d in zip(s["duvarYuzleri"], s["duvarlar"]):
+            urun = "".join(f" · {DOLGULAR[b['dolgu']]} {_m(b['en'])} × {_m(b['h'])} m" for b in d.get("bosluk", []))
+            L.append([f"{CEPHELER[y]} duvar", f"{_m(s['en'] if y in ('on', 'arka') else s['derinlik'])} m{urun or ' · boş'}"])
         return L
     L = [["Sistem", SISTEMLER[s["sistem"]]["ad"]], ["Ölçü (en × derinlik)", f"{_m(s['en'])} × {_m(s['derinlik'])} m"],
          ["Yükseklik", f"{_m(s['h1'])} m" if s["cati"] == "duz" else f"{_m(s['h1'])} / {_m(s['h2'])} m"],
@@ -274,7 +305,9 @@ TOOLS: List[Dict[str, Any]] = [
             "properties": {
                 "temelCizimId": {"type": "string", "description": "Değiştirilecek önceki çizim"},
                 "sistem": {"type": "string", "enum": list(SISTEMLER),
-                           "description": "; ".join(f"{k}: {v['ad']}" for k, v in SISTEMLER.items()) + ". duvar sisteminde en duvarın boyu, on duvara konan üründür (kapı, pencere, cam); derinlik verilmez. temelCizimId yoksa zorunlu."},
+                           "description": "; ".join(f"{k}: {v['ad']}" for k, v in SISTEMLER.items()) + ". duvar sisteminde en ön duvarın, derinlik yan duvarların boyudur; on/sol/sag/arka o duvara konan üründür (kapı, pencere, cam), biçimi duvarBicimi belirler. temelCizimId yoksa zorunlu."},
+                "duvarBicimi": {"type": "string", "enum": list(DUVAR_BICIM),
+                                "description": "Yalnız duvar sistemi için. duz: tek duvar; L: ön + bir yan (sol, sag'a ürün verilirse sağ); U: ön + iki yan; oda: 4 duvar"},
                 "en": {"type": "number", "description": "Ön cephe genişliği, metre (1-40)"},
                 "derinlik": {"type": "number", "description": "Metre (1-20)"},
                 "yukseklik": {"type": "number", "description": "Alçak taraf yüksekliği, metre"},
@@ -660,7 +693,8 @@ def register(S) -> None:
         base = (await get_drawing(user, company_id, args["temelCizimId"]))["spec"] if args.get("temelCizimId") else None
         spec = cizim_spec(args, base)
         rows = cizim_satirlar(spec)
-        title = spec["ad"] or f"{SISTEMLER[spec['sistem']]['ad']} {_m(spec['en'])} × {_m(spec['h1' if spec['sistem'] == 'duvar' else 'derinlik'])} m"
+        duz = spec.get("duvarBicimi") == "duz"
+        title = spec["ad"] or f"{SISTEMLER[spec['sistem']]['ad']} {_m(spec['en'])} × {_m(spec['h1' if duz else 'derinlik'])} m"
         share = await S.tasarim3d_paylasim_olustur(S.Tasarim3dPaylasimIn(
             spec=spec, baslik=title, firma=(company.get("sirketAdi") or "")[:160], logo=company.get("logoBase64") or None), user=user)
         # Maliyet buraya yazilir; herkese acik paylasim kaydina ASLA yazilmaz.

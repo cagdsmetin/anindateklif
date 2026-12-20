@@ -18,6 +18,7 @@ import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
 import { useLanguage, upper } from '@/src/lib/i18n';
 import { IconBadge, MotionInput, MotionScrollView, Reveal, ScreenHero, themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 
 const ROLE_IDS = ['staff', 'admin'] as const;
 
@@ -151,9 +152,9 @@ export default function PersonelScreen() {
               subtitle={activeCompany?.sirketAdi}
               color={theme.colors.gold}
               stats={[
-                { label: 'EKİPTE', value: members.filter((m) => m.type !== 'pending').length },
-                { label: 'DAVET BEKLİYOR', value: members.filter((m) => m.type === 'pending').length, tone: '#FCD34D' },
-                { label: 'YÖNETİCİ', value: members.filter((m) => m.role === 'admin').length },
+                { label: tx('EKİPTE'), value: members.filter((m) => m.type !== 'pending').length },
+                { label: tx('DAVET BEKLİYOR'), value: members.filter((m) => m.type === 'pending').length, tone: '#FCD34D' },
+                { label: tx('YÖNETİCİ'), value: members.filter((m) => m.role === 'admin').length },
               ]}
             />
             {/* iOS'ta yeni personel daveti yok (App Store 3.1.1); davetler web'den. */}
@@ -225,8 +226,7 @@ export default function PersonelScreen() {
                 <Text style={s.emptyTitle}>{t('personel.s018')}</Text>
                 {!IOS_STORE_MODE && (
                 <Text style={s.emptyText}>
-                  Yukarıya bir e-posta yazıp davet linki oluşturun; ekip arkadaşınız linke tıkladığında
-                  kendi hesabıyla firmanıza katılır.
+                  {tx('Yukarıya bir e-posta yazıp davet linki oluşturun; ekip arkadaşınız linke tıkladığında kendi hesabıyla firmanıza katılır.')}
                 </Text>
                 )}
               </View>

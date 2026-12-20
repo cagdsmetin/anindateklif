@@ -22,6 +22,7 @@ import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
 import { useLanguage } from '@/src/lib/i18n';
 import { themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 
 const ROLE_LABEL: Record<string, string> = {
   owner: 'Firma Sahibi',
@@ -237,7 +238,7 @@ export default function TeamChatScreen() {
                 disabled={deletingThread}
                 testID="team-chat-confirm-delete"
               >
-                <Text style={{ fontWeight: '900', color: '#fff' }}>{deletingThread ? 'Siliniyor...' : 'Evet, Sil'}</Text>
+                <Text style={{ fontWeight: '900', color: '#fff' }}>{deletingThread ? tx('Siliniyor...') : tx('Evet, Sil')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -274,7 +275,7 @@ export default function TeamChatScreen() {
                     </View>
                     <View style={s.rowTop}>
                       <Text style={s.rowSub} numberOfLines={1}>
-                        {conv ? conv.lastText : `${ROLE_LABEL[m.role] || m.role} · henüz mesaj yok`}
+                        {conv ? conv.lastText : tx('{0} · henüz mesaj yok', tx(ROLE_LABEL[m.role] || m.role))}
                       </Text>
                       {conv && conv.unreadCount > 0 ? (
                         <View style={s.unreadBadge}><Text style={s.unreadBadgeText}>{conv.unreadCount}</Text></View>

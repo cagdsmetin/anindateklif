@@ -8,6 +8,7 @@ import { useApp } from '@/src/state/AppContext';
 import { computeCustomerDebtSummaries } from '@/src/lib/tahsilat-utils';
 import { useLanguage } from '@/src/lib/i18n';
 import { IconBadge, PAGE_MAX_WIDTH, Reveal, ScreenHero, compactNumber, themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 
 /**
  * Tahsilat ekranındaki "BORÇLU MÜŞTERİ" kartına tıklanınca açılan liste.
@@ -93,14 +94,14 @@ export default function BorcluMusterilerScreen() {
             subtitle={activeCompany?.sirketAdi}
             color={theme.colors.modules.tahsilat}
             stats={[
-              { label: 'BORÇLU MÜŞTERİ', value: heroStats.count },
+              { label: tx('BORÇLU MÜŞTERİ'), value: heroStats.count },
               {
-                label: 'TL KALAN BORÇ',
+                label: tx('TL KALAN BORÇ'),
                 value: heroStats.tlKalan,
                 format: (n) => `₺${compactNumber(n, [t('panel.unitK'), t('panel.unitM'), t('panel.unitB')])}`,
                 tone: heroStats.tlKalan > 0 ? '#FCA5A5' : undefined,
               },
-              { label: 'DÖVİZLİ KALEM', value: heroStats.doviz },
+              { label: tx('DÖVİZLİ KALEM'), value: heroStats.doviz },
             ]}
           />
         }
@@ -119,8 +120,8 @@ export default function BorcluMusterilerScreen() {
               {item.musteriTelefon ? <Text style={s.rowPhone}>{item.musteriTelefon}</Text> : null}
               {item.perCurrency.map((x) => (
                 <View key={x.paraBirimi} style={s.curRow}>
-                  <Text style={s.curLabel}>{t('borcluMusteriler.s004')}<Text style={s.curValue}>{fmt(x.toplamBorc, x.paraBirimi)}</Text></Text>
-                  <Text style={s.curLabel}>{t('borcluMusteriler.s005')}<Text style={[s.curValue, { color: theme.colors.red }]}>{fmt(x.kalanBorc, x.paraBirimi)}</Text></Text>
+                  <Text style={s.curLabel}>{t('borcluMusteriler.s004')}{' '}<Text style={s.curValue}>{fmt(x.toplamBorc, x.paraBirimi)}</Text></Text>
+                  <Text style={s.curLabel}>{t('borcluMusteriler.s005')}{' '}<Text style={[s.curValue, { color: theme.colors.red }]}>{fmt(x.kalanBorc, x.paraBirimi)}</Text></Text>
                 </View>
               ))}
             </View>

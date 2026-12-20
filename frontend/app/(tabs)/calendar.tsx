@@ -14,11 +14,13 @@ import { theme } from '@/src/lib/theme';
 import { useApp } from '@/src/state/AppContext';
 import { ManualReminderT } from '@/src/lib/api';
 import { getHolidaysForYears } from '@/src/lib/holidays';
-import { useLanguage, upper } from '@/src/lib/i18n';
+import { useLanguage, upper, getLang, LOCALES } from '@/src/lib/i18n';
 import { MotionScrollView, Reveal, ScreenHero, SoftIcon, themedStyles } from '@/src/components/motion';
 import CalendarSync from '@/src/components/CalendarSync';
+import { tx } from '@/src/lib/metin';
 
 const AY_ADLARI = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const ayAdi = (m: number) => getLang() === 'tr' ? AY_ADLARI[m] : new Date(2024, m, 1).toLocaleDateString(LOCALES[getLang()], { month: 'long' });
 const GUN_BASLIKLARI = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'];
 
 type EventKind = 'garanti' | 'bakim' | 'teklif' | 'not' | 'resmi' | 'dini';
@@ -129,18 +131,19 @@ export default function CalendarScreen() {
         add(r.tarih, {
           id: `n-${r.id}`,
           kind: 'not',
-          title: r.baslik || 'Not',
+          title: r.baslik || tx('Not'),
           sub: r.notu || '',
           onPress: () => openEditReminder(r),
         });
       }
     });
-    getHolidaysForYears([viewYear - 1, viewYear, viewYear + 1]).forEach((h) => {
+    // Liste Türkiye'nin resmi ve dini günleridir; yalnız Türkçede gösterilir.
+    if (getLang() === 'tr') getHolidaysForYears([viewYear - 1, viewYear, viewYear + 1]).forEach((h) => {
       add(h.date, {
         id: `h-${h.kind}-${h.date}-${h.title}`,
         kind: h.kind,
         title: h.title,
-        sub: h.kind === 'resmi' ? 'Resmi Tatil' : t('calendar.s017'),
+        sub: h.kind === 'resmi' ? tx('Resmi Tatil') : t('calendar.s017'),
       });
     });
     return map;
@@ -252,12 +255,12 @@ export default function CalendarScreen() {
         <ScreenHero
           icon="calendar"
           title={t('calendar.s001')}
-          subtitle={`${AY_ADLARI[viewMonth]} ${viewYear}`}
+          subtitle={`${ayAdi(viewMonth)} ${viewYear}`}
           color={theme.colors.modules.hatirlatma}
           stats={[
             { label: 'BU AY KAYIT', value: monthStats.total },
-            { label: 'BUGÜN', value: monthStats.today, tone: monthStats.today > 0 ? '#FCD34D' : undefined },
-            { label: 'GARANTİ / BAKIM', value: monthStats.service },
+            { label: tx('BUGÜN'), value: monthStats.today, tone: monthStats.today > 0 ? '#FCD34D' : undefined },
+            { label: tx('GARANTİ / BAKIM'), value: monthStats.service },
           ]}
         />
         <CalendarSync />
@@ -265,15 +268,15 @@ export default function CalendarScreen() {
           <TouchableOpacity onPress={goPrevMonth} style={s.monthNavBtn}>
             <Ionicons name="chevron-back" size={20} color={theme.colors.text} />
           </TouchableOpacity>
-          <Text style={s.monthLabel}>{AY_ADLARI[viewMonth]} {viewYear}</Text>
+          <Text style={s.monthLabel}>{ayAdi(viewMonth)} {viewYear}</Text>
           <TouchableOpacity onPress={goNextMonth} style={s.monthNavBtn}>
             <Ionicons name="chevron-forward" size={20} color={theme.colors.text} />
           </TouchableOpacity>
         </View>
 
         <View style={s.weekRow}>
-          {GUN_BASLIKLARI.map((g) => (
-            <Text key={g} style={s.weekDayLabel}>{g}</Text>
+          {GUN_BASLIKLARI.map((g, gi) => (
+            <Text key={g} style={s.weekDayLabel}>{getLang() === 'tr' ? g : new Date(2024, 0, gi + 1).toLocaleDateString(LOCALES[getLang()], { weekday: 'short' }).slice(0, 2)}</Text>
           ))}
         </View>
 
@@ -317,7 +320,7 @@ export default function CalendarScreen() {
           {(Object.keys(KIND_LABEL) as EventKind[]).map((k) => (
             <View key={k} style={s.legendItem}>
               <View style={[s.dot, { backgroundColor: KIND_COLOR[k] }]} />
-              <Text style={s.legendText}>{KIND_LABEL[k]}</Text>
+              <Text style={s.legendText}>{tx(KIND_LABEL[k])}</Text>
             </View>
           ))}
         </View>
@@ -341,7 +344,7 @@ export default function CalendarScreen() {
               <SoftIcon icon={KIND_ICON[ev.kind]} color={KIND_COLOR[ev.kind]} size={34} iconSize={16} />
               <View style={{ flex: 1 }}>
                 <Text style={s.eventTitle} numberOfLines={1}>{ev.title}</Text>
-                <Text style={s.eventSub} numberOfLines={1}>{KIND_LABEL[ev.kind]}{ev.sub ? ` · ${ev.sub}` : ''}</Text>
+                <Text style={s.eventSub} numberOfLines={1}>{tx(KIND_LABEL[ev.kind])}{ev.sub ? ` · ${ev.sub}` : ''}</Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color={theme.colors.textMuted} />
             </TouchableOpacity>
@@ -385,7 +388,7 @@ export default function CalendarScreen() {
                 <Text style={s.modalCancelText}>{t('calendar.s026')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={s.modalSaveBtn} onPress={saveReminder} disabled={savingReminder} testID="reminder-save-btn">
-                <Text style={s.modalSaveText}>{savingReminder ? 'Kaydediliyor...' : 'Kaydet'}</Text>
+                <Text style={s.modalSaveText}>{savingReminder ? tx('Kaydediliyor...') : tx('Kaydet')}</Text>
               </TouchableOpacity>
             </View>
           </TouchableOpacity>

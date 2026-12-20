@@ -11,8 +11,9 @@ import { api, RatesT, TedarikciHareketT, TedarikciHareketTur, TedarikciT } from 
 import { currentRateFor, sumToTRY } from '@/src/lib/tahsilat-utils';
 import { addDays, computeTedarikciBalances, daysUntil, fmtMoney, localToday, parseAmount } from '@/src/lib/tedarikci';
 import { PillButton, TedStage } from '@/src/components/tedarikci/Stage';
-import { fill, statusLabel, translate, upper, useLanguage } from '@/src/lib/i18n';
+import { LOCALES, fill, statusLabel, translate, upper, useLanguage } from '@/src/lib/i18n';
 import { BeamRow, BubbleButton, Donut, MotionInput, MotionScrollView, Reveal, TracingBeam, alpha, themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 
 // Tek bir tedarikçinin carisi: alış (borçlandık) ve ödeme (ödedik) hareketleri,
 // para birimine göre net bakiye. Ödeme Kasa'ya backend'de otomatik gider
@@ -70,7 +71,7 @@ export default function TedarikciCariScreen() {
   const bal = useMemo(() => (tedarikciId ? computeTedarikciBalances(all, today)[tedarikciId] : undefined), [all, today, tedarikciId]);
   const monthName = (ay: string) => {
     const [y, m] = ay.split('-').map(Number);
-    return new Intl.DateTimeFormat(lang === 'tr' ? 'tr-TR' : lang === 'it' ? 'it-IT' : 'en-US', { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1));
+    return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : LOCALES[lang], { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1));
   };
   const sorted = useMemo(() => [...all].sort((a, b) => b.tarih.localeCompare(a.tarih) || b.createdAt.localeCompare(a.createdAt)), [all]);
   const months = useMemo(() => {
@@ -252,7 +253,7 @@ export default function TedarikciCariScreen() {
                 <View style={s.row2}>
                   <View style={{ flex: 1 }}>
                     <Text style={s.label}>{upper(tt('tarih'))}</Text>
-                    <MotionInput style={s.input} value={tarih} onChangeText={setTarih} placeholder="YYYY-AA-GG" placeholderTextColor="#94a3b8" testID="ted-cari-tarih" />
+                    <MotionInput style={s.input} value={tarih} onChangeText={setTarih} placeholder={tx('YYYY-AA-GG')} placeholderTextColor="#94a3b8" testID="ted-cari-tarih" />
                   </View>
                   {formTur === 'alis' ? (
                     <View style={{ flex: 1 }}>

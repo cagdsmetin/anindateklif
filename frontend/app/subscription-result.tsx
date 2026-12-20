@@ -8,6 +8,7 @@ import { authTheme, authRadius, authSpacing } from '@/src/lib/auth-theme';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import BlackHoleBackground from '@/src/components/BlackHoleBackground';
 import { useAuth } from '@/src/state/AuthContext';
+import { tx } from '@/src/lib/metin';
 
 // iyzico ödeme formu bittikten sonra backend /subscription/callback
 // kullanıcıyı buraya yönlendirir (?status=success | failed). Abonelik
@@ -51,26 +52,26 @@ function SubscriptionResultScreenInner() {
         <View style={[s.iconWrap, { backgroundColor: ok ? authTheme.success : authTheme.danger }]}>
           <Ionicons name={ok ? 'checkmark' : 'close'} size={34} color="#fff" />
         </View>
-        <Text style={s.title}>{ok ? 'Ödemeniz alındı' : 'Ödeme tamamlanamadı'}</Text>
+        <Text style={s.title}>{ok ? tx('Ödemeniz alındı') : tx('Ödeme tamamlanamadı')}</Text>
         <Text style={s.subtitle}>
           {ok
-            ? 'Aboneliğiniz hesabınıza tanımlandı. Teşekkür ederiz!'
-            : 'Kartınızdan para çekilmedi. Bilgileri kontrol edip tekrar deneyebilirsiniz.'}
+            ? tx('Aboneliğiniz hesabınıza tanımlandı. Teşekkür ederiz!')
+            : tx('Kartınızdan para çekilmedi. Bilgileri kontrol edip tekrar deneyebilirsiniz.')}
         </Text>
 
         {refreshing ? (
           <ActivityIndicator color={authTheme.primary} style={{ marginTop: authSpacing.xl }} />
         ) : ok ? (
           <TouchableOpacity style={s.primary} onPress={goApp} testID="subscription-result-continue">
-            <Text style={s.primaryText}>Uygulamaya geç</Text>
+            <Text style={s.primaryText}>{tx('Uygulamaya geç')}</Text>
           </TouchableOpacity>
         ) : (
           <>
             <TouchableOpacity style={s.primary} onPress={goSubscription} testID="subscription-result-retry">
-              <Text style={s.primaryText}>Tekrar dene</Text>
+              <Text style={s.primaryText}>{tx('Tekrar dene')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.secondary} onPress={goApp}>
-              <Text style={s.secondaryText}>Uygulamaya dön</Text>
+              <Text style={s.secondaryText}>{tx('Uygulamaya dön')}</Text>
             </TouchableOpacity>
           </>
         )}

@@ -27,6 +27,7 @@ import { htmlToPdfObjectUrlWeb } from '@/src/lib/pdf-web';
 import Tasarim3D, { type Tasarim3dSonuc } from '@/src/components/tasarim/Tasarim3D';
 import type { Tasarim3dModeli } from '@/src/lib/tasarim3d';
 import { themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 
 const TEMPLATES: { id: PdfTemplateId; label: string }[] = [
   { id: 'classic', label: 'Klasik' },
@@ -108,7 +109,7 @@ export default function PreviewScreen() {
   // early "not found" return, keeping every hook call unconditional as
   // React's rules require.
   const generatePdf = async () => {
-    if (!quote || !activeCompany) throw new Error('Teklif veya firma bulunamadı');
+    if (!quote || !activeCompany) throw new Error(tx('Teklif veya firma bulunamadı'));
     const html = buildQuotePdfHtml(activeCompany, quote, template);
     const desired = buildQuoteFileName(new Date()) + '.pdf';
     let finalUri: string;
@@ -144,7 +145,7 @@ export default function PreviewScreen() {
         const { uri } = await generatePdf();
         if (!cancelled) setWebPreviewUri(uri);
       } catch (e: any) {
-        if (!cancelled) setWebPreviewError(e?.message || 'Önizleme oluşturulamadı');
+        if (!cancelled) setWebPreviewError(e?.message || tx('Önizleme oluşturulamadı'));
       } finally {
         if (!cancelled) setWebPreviewLoading(false);
       }
@@ -173,10 +174,10 @@ export default function PreviewScreen() {
       <SafeAreaView style={s.container} edges={['top', 'bottom']}>
         <View style={s.topBar}>
           <TouchableOpacity onPress={() => router.back()}><Ionicons name="arrow-back" size={22} color={theme.colors.text} /></TouchableOpacity>
-          <Text style={s.topTitle}>Önizleme</Text>
+          <Text style={s.topTitle}>{tx('Önizleme')}</Text>
           <View style={{ width: 22 }} />
         </View>
-        <View style={s.empty}>{loading || !quotes.length ? <ActivityIndicator color={theme.colors.primary} /> : <Text style={{ color: theme.colors.textMuted }}>Teklif bulunamadı</Text>}</View>
+        <View style={s.empty}>{loading || !quotes.length ? <ActivityIndicator color={theme.colors.primary} /> : <Text style={{ color: theme.colors.textMuted }}>{tx('Teklif bulunamadı')}</Text>}</View>
       </SafeAreaView>
     );
   }
@@ -192,23 +193,23 @@ export default function PreviewScreen() {
       // what "PDF Paylaş" is supposed to do here per the button's own label.
       if (Platform.OS === 'web') {
         await downloadFileWeb(uri, fileName);
-        showToast('PDF indirildi');
+        showToast(tx('PDF indirildi'));
         return;
       }
       const avail = await Sharing.isAvailableAsync();
       if (avail) {
-        await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: SHARE_MESSAGE, UTI: 'com.adobe.pdf' });
+        await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: tx(SHARE_MESSAGE), UTI: 'com.adobe.pdf' });
       } else {
         await downloadFileWeb(uri, fileName);
-        showToast('PDF indirildi');
+        showToast(tx('PDF indirildi'));
       }
-    } catch (e: any) { showToast('PDF hatası: ' + (e?.message || '')); }
+    } catch (e: any) { showToast(tx('PDF hatası: ') + (e?.message || '')); }
   };
 
   const doWhatsAppShare = async () => {
     if (waSharing) return;
     setWaSharing(true);
-    showToast('Hazırlanıyor...');
+    showToast(tx('Hazırlanıyor...'));
     // On web, open a blank tab synchronously — right here, still inside the
     // click handler's user-gesture window — before any `await`. PDF
     // generation below can take a second or more; calling window.open()
@@ -225,12 +226,12 @@ export default function PreviewScreen() {
       if (result.toast) {
         showToast(result.toast);
       } else if (result.downloaded) {
-        showToast('PDF indirildi — WhatsApp Web açıldı, sohbeti seçip dosyayı sürükleyip bırakın');
+        showToast(tx('PDF indirildi — WhatsApp Web açıldı, sohbeti seçip dosyayı sürükleyip bırakın'));
       }
       if (result.attached && waWindow) { try { waWindow.close(); } catch {} }
     } catch (e: any) {
       if (waWindow) { try { waWindow.close(); } catch {} }
-      showToast('WhatsApp hatası: ' + (e?.message || ''));
+      showToast(tx('WhatsApp hatası: ') + (e?.message || ''));
     } finally {
       setWaSharing(false);
     }
@@ -253,20 +254,20 @@ export default function PreviewScreen() {
         const blob = new Blob([buf], { type: mime });
         const url = URL.createObjectURL(blob);
         await downloadFileWeb(url, fileName);
-        showToast('Excel indirildi');
+        showToast(tx('Excel indirildi'));
       } else {
         const b64 = bytesToBase64(new Uint8Array(buf));
         const uri = FileSystem.cacheDirectory + fileName;
         await FileSystem.writeAsStringAsync(uri, b64, { encoding: FileSystem.EncodingType.Base64 });
         const avail = await Sharing.isAvailableAsync();
         if (avail) {
-          await Sharing.shareAsync(uri, { mimeType: mime, dialogTitle: 'Teklif Excel', UTI: 'org.openxmlformats.spreadsheetml.sheet' });
+          await Sharing.shareAsync(uri, { mimeType: mime, dialogTitle: tx('Teklif Excel'), UTI: 'org.openxmlformats.spreadsheetml.sheet' });
         } else {
-          showToast('Excel dosyası oluşturuldu ama paylaşım kullanılamıyor');
+          showToast(tx('Excel dosyası oluşturuldu ama paylaşım kullanılamıyor'));
         }
       }
     } catch (e: any) {
-      showToast('Excel hatası: ' + (e?.message || ''));
+      showToast(tx('Excel hatası: ') + (e?.message || ''));
     }
   };
 
@@ -277,7 +278,7 @@ export default function PreviewScreen() {
           <Tasarim3D key={eksik.id} otomatik spec={(eksik.agCizim as Tasarim3dModeli).spec} firma={activeCompany.sirketAdi} logo={activeCompany.logoBase64} onEkle={gorselGeldi} onHata={atla} />
           <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: theme.colors.surface }]}>
             <ActivityIndicator color={theme.colors.primary} />
-            <Text style={s.previewStatusText}>3B görsel hazırlanıyor…</Text>
+            <Text style={s.previewStatusText}>{tx('3B görsel hazırlanıyor…')}</Text>
           </View>
         </View>
       </SafeAreaView>
@@ -288,7 +289,7 @@ export default function PreviewScreen() {
     <SafeAreaView style={s.container} edges={['top']}>
       <View style={s.topBar}>
         <TouchableOpacity onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/history' as any))} testID="back-btn"><Ionicons name="arrow-back" size={22} color={theme.colors.text} /></TouchableOpacity>
-        <Text style={s.topTitle}>PDF Önizleme</Text>
+        <Text style={s.topTitle}>{tx('PDF Önizleme')}</Text>
         <View style={{ width: 22 }} />
       </View>
 
@@ -303,7 +304,7 @@ export default function PreviewScreen() {
             style={[s.templateChip, template === t.id && s.templateChipActive]}
             testID={`template-${t.id}`}
           >
-            <Text style={[s.templateChipText, template === t.id && s.templateChipTextActive]}>{t.label}</Text>
+            <Text style={[s.templateChipText, template === t.id && s.templateChipTextActive]}>{tx(t.label)}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -325,7 +326,7 @@ export default function PreviewScreen() {
               'data-testid': 'preview-webview',
               src: webPreviewUri,
               style: { flex: 1, width: '100%', height: '100%', border: 'none' },
-              title: 'PDF Önizleme',
+              title: tx('PDF Önizleme'),
             })
           ) : (
             <View style={s.previewStatus}>
@@ -334,7 +335,7 @@ export default function PreviewScreen() {
               ) : (
                 <>
                   <ActivityIndicator color={theme.colors.primary} />
-                  <Text style={s.previewStatusText}>Önizleme hazırlanıyor…</Text>
+                  <Text style={s.previewStatusText}>{tx('Önizleme hazırlanıyor…')}</Text>
                 </>
               )}
             </View>
@@ -364,11 +365,11 @@ export default function PreviewScreen() {
       <View style={[s.actionBar, { paddingBottom: insets.bottom + 8 }]}>
         <TouchableOpacity style={s.actionBtnGhost} onPress={() => router.push({ pathname: '/(tabs)/teklif', params: { quoteId: quote.id } })} testID="preview-edit-btn">
           <Ionicons name="pencil" size={16} color={theme.colors.textSoft} />
-          <Text style={s.actionBtnGhostText}>Düzenle</Text>
+          <Text style={s.actionBtnGhostText}>{tx('Düzenle')}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={s.actionBtnAcc} onPress={doShare} testID="preview-pdf-btn">
           <Ionicons name="share-social" size={16} color="#fff" />
-          <Text style={s.actionBtnAccText}>{Platform.OS === 'web' ? 'PDF İndir' : 'PDF Paylaş'}</Text>
+          <Text style={s.actionBtnAccText}>{Platform.OS === 'web' ? tx('PDF İndir') : tx('PDF Paylaş')}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[s.actionBtnWa, waSharing && { opacity: 0.6 }]} onPress={doWhatsAppShare} disabled={waSharing} testID="preview-wa-btn">
           {waSharing ? <ActivityIndicator color="#fff" /> : (<><Ionicons name="logo-whatsapp" size={16} color="#fff" /><Text style={s.actionBtnAccText}>WhatsApp</Text></>)}

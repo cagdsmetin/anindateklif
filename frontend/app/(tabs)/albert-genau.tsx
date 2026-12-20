@@ -2923,6 +2923,8 @@ export default function AlbertGenauScreen() {
   if (!activeCompany.albertGenauEnabled) {
     const msg = lang === 'en'
       ? 'The Albert Genau module is not enabled for your company. Mark "I am an Albert Genau dealer" during setup and our team will open access.'
+      : lang === 'de'
+        ? 'Das Albert-Genau-Modul ist für Ihre Firma nicht freigeschaltet. Unser Team schaltet es auf Anfrage frei.'
       : lang === 'it'
         ? 'Il modulo Albert Genau non è attivo per la tua azienda. Il nostro team lo attiverà su richiesta.'
         : 'Albert Genau modülü firmanız için henüz açık değil. Kurulumda "Albert Genau bayisiyim" seçeneğini işaretleyin, ekibimiz erişimi açsın.';
@@ -2930,7 +2932,7 @@ export default function AlbertGenauScreen() {
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: '#0B1220' }}>
         <Text style={{ color: '#F4F5F7', fontSize: 15, lineHeight: 22, textAlign: 'center', maxWidth: 420 }}>{msg}</Text>
         <TouchableOpacity onPress={() => router.replace('/(tabs)')} style={{ marginTop: 18, paddingVertical: 12, paddingHorizontal: 22, borderRadius: 12, backgroundColor: '#2563EB' }}>
-          <Text style={{ color: '#fff', fontWeight: '800' }}>{lang === 'en' ? 'Back to panel' : lang === 'it' ? 'Torna al pannello' : 'Panele dön'}</Text>
+          <Text style={{ color: '#fff', fontWeight: '800' }}>{lang === 'en' ? 'Back to panel' : lang === 'de' ? 'Zurück zur Übersicht' : lang === 'it' ? 'Torna al pannello' : 'Panele dön'}</Text>
         </TouchableOpacity>
       </View>
     );

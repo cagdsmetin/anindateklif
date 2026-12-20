@@ -20,6 +20,7 @@ import { api, ServiceT, TeamDirectoryMemberT } from '@/src/lib/api';
 import { useAuth } from '@/src/state/AuthContext';
 import { normalizePhoneForWhatsApp } from '@/src/lib/whatsapp';
 import { useLanguage, statusLabel } from '@/src/lib/i18n';
+import { tx } from '@/src/lib/metin';
 
 const STATUSES = ['Açık', 'Devam ediyor', 'Tamamlandı', 'İptal'];
 const ALL = 'Tümü';
@@ -117,23 +118,23 @@ export default function ServicesScreen() {
   const remind = (svc: ServiceT) => {
     const cleaned = normalizePhoneForWhatsApp(svc.musTelefon || '');
     const musteri = svc.musYetkili || svc.musFirma || t('services.s005');
-    const parts: string[] = [`Merhaba ${musteri},`, ''];
+    const parts: string[] = [tx('Merhaba {0},', musteri), ''];
     const gDays = daysUntil(svc.garantiBitis);
     const bDays = daysUntil(svc.bakimTarihi);
     const sDays = daysUntil(svc.servisTarihi);
     if (svc.servisTarihi && sDays !== null && sDays >= 0 && isOpen(svc)) {
-      parts.push(`${svc.baslik} için servis randevunuz ${trDate(svc.servisTarihi)} tarihindedir.`);
-      if (svc.atananAd) parts.push(`Görevli personelimiz: ${svc.atananAd}.`);
+      parts.push(tx('{0} için servis randevunuz {1} tarihindedir.', svc.baslik, trDate(svc.servisTarihi)));
+      if (svc.atananAd) parts.push(tx('Görevli personelimiz: {0}.', svc.atananAd));
     } else if (svc.bakimTarihi && bDays !== null && bDays >= 0) {
-      parts.push(`${svc.baslik} için bakım tarihiniz yaklaşıyor: ${trDate(svc.bakimTarihi)}.`);
+      parts.push(tx('{0} için bakım tarihiniz yaklaşıyor: {1}.', svc.baslik, trDate(svc.bakimTarihi)));
     } else if (svc.garantiBitis && gDays !== null) {
       parts.push(
         gDays >= 0
-          ? `${svc.baslik} garanti süreniz ${trDate(svc.garantiBitis)} tarihinde sona eriyor.`
-          : `${svc.baslik} garanti süreniz ${trDate(svc.garantiBitis)} tarihinde sona ermiştir.`
+          ? tx('{0} garanti süreniz {1} tarihinde sona eriyor.', svc.baslik, trDate(svc.garantiBitis))
+          : tx('{0} garanti süreniz {1} tarihinde sona ermiştir.', svc.baslik, trDate(svc.garantiBitis))
       );
     } else {
-      parts.push(`${svc.baslik} ile ilgili sizi bilgilendirmek isteriz.`);
+      parts.push(tx('{0} ile ilgili sizi bilgilendirmek isteriz.', svc.baslik));
     }
     parts.push('', t('services.s006'), activeCompany?.sirketAdi || t('services.s007'));
     const text = encodeURIComponent(parts.join('\n'));

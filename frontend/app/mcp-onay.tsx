@@ -7,6 +7,7 @@ import { useAuth } from '@/src/state/AuthContext';
 import { useApp } from '@/src/state/AppContext';
 import { themedStyles } from '@/src/components/motion';
 import { rememberMcpRequest, clearMcpRequest } from '@/src/lib/mcp-return';
+import { tx } from '@/src/lib/metin';
 
 // Yapay zekâ asistanı bağlanırken tarayıcıda açılan izin sayfası.
 
@@ -27,7 +28,7 @@ export default function McpOnayScreen() {
   useEffect(() => {
     if (loading || !user || !req) return;
     clearMcpRequest();
-    api.mcpRequest(req).then(setInfo).catch(() => setError('Bağlantı isteğinin süresi dolmuş. Asistanınızdan yeniden bağlanın.'));
+    api.mcpRequest(req).then(setInfo).catch(() => setError(tx('Bağlantı isteğinin süresi dolmuş. Asistanınızdan yeniden bağlanın.')));
   }, [loading, user, req]);
 
   const answer = async (allow: boolean) => {
@@ -38,7 +39,7 @@ export default function McpOnayScreen() {
       const res = allow ? await api.mcpApprove(req, activeCompany!.id) : await api.mcpDeny(req);
       window.location.assign(res.redirectUrl);
     } catch (e: any) {
-      let msg = 'İşlem yapılamadı, asistanınızdan yeniden bağlanın.';
+      let msg = tx('İşlem yapılamadı, asistanınızdan yeniden bağlanın.');
       try { msg = JSON.parse(e.body).detail || msg; } catch {}
       setError(msg);
       setBusy(false);
@@ -55,16 +56,16 @@ export default function McpOnayScreen() {
   return (
     <ScrollView style={s.container} contentContainerStyle={s.body}>
       <View style={s.card}>
-        <Text style={s.title}>Asistan bağlantısı</Text>
+        <Text style={s.title}>{tx('Asistan bağlantısı')}</Text>
         {framed || Platform.OS !== 'web' || !req ? (
-          <Text style={s.text}>Bu sayfa yalnız asistanınızın açtığı tarayıcı penceresinde kullanılır.</Text>
+          <Text style={s.text}>{tx('Bu sayfa yalnız asistanınızın açtığı tarayıcı penceresinde kullanılır.')}</Text>
         ) : loading ? (
           <ActivityIndicator color={theme.colors.primary} />
         ) : !user ? (
           <>
-            <Text style={s.text}>Devam etmek için Anında Teklif hesabınıza giriş yapın.</Text>
+            <Text style={s.text}>{tx('Devam etmek için Anında Teklif hesabınıza giriş yapın.')}</Text>
             <TouchableOpacity style={s.primaryBtn} onPress={login} testID="mcp-login">
-              <Text style={s.primaryBtnText}>Giriş yap</Text>
+              <Text style={s.primaryBtnText}>{tx('Giriş yap')}</Text>
             </TouchableOpacity>
           </>
         ) : error ? (
@@ -74,20 +75,19 @@ export default function McpOnayScreen() {
         ) : (
           <>
             <Text style={s.text}>
-              <Text style={s.bold}>{info.clientName}</Text>, <Text style={s.bold}>{activeCompany.sirketAdi}</Text> firmasının
-              müşterilerini ve tekliflerini okumak, kataloğa bakmak ve yeni teklif kaydetmek istiyor. Silme ve düzenleme yapamaz.
+              <Text style={s.bold}>{info.clientName}</Text>, <Text style={s.bold}>{activeCompany.sirketAdi}</Text>{' '}{tx('firmasının müşterilerini ve tekliflerini okumak, kataloğa bakmak ve yeni teklif kaydetmek istiyor. Silme ve düzenleme yapamaz.')}
             </Text>
-            <Text style={s.muted}>İzin şu adrese gidecek: {info.redirectHost}</Text>
+            <Text style={s.muted}>{tx('İzin şu adrese gidecek:')}{' '}{info.redirectHost}</Text>
             {!known ? (
-              <Text style={s.warn}>Bu tanıdığımız bir asistan adresi değil. Bağlantıyı siz başlatmadıysanız reddedin.</Text>
+              <Text style={s.warn}>{tx('Bu tanıdığımız bir asistan adresi değil. Bağlantıyı siz başlatmadıysanız reddedin.')}</Text>
             ) : (
-              <Text style={s.muted}>Bu bağlantıyı siz başlatmadıysanız reddedin.</Text>
+              <Text style={s.muted}>{tx('Bu bağlantıyı siz başlatmadıysanız reddedin.')}</Text>
             )}
             <TouchableOpacity style={s.primaryBtn} onPress={() => answer(true)} disabled={busy} testID="mcp-allow">
-              <Text style={s.primaryBtnText}>İzin ver</Text>
+              <Text style={s.primaryBtnText}>{tx('İzin ver')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.secondaryBtn} onPress={() => answer(false)} disabled={busy} testID="mcp-deny">
-              <Text style={s.secondaryBtnText}>Reddet</Text>
+              <Text style={s.secondaryBtnText}>{tx('Reddet')}</Text>
             </TouchableOpacity>
           </>
         )}

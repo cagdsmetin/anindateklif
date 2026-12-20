@@ -1,9 +1,9 @@
 // Sayfanın dili. Kaynak dil Türkçedir: kod Türkçe yazar, bu katman ekrana, tuvale ve çıktılara giden
-// metni sözlükten (dil-veri.js) çevirir. Dil adresle gelir (?dil=en|it); Türkçede hiçbir şey yüklenmez.
+// metni sözlükten (dil-veri.js) çevirir. Dil adresle gelir (?dil=en|it|de); Türkçede hiçbir şey yüklenmez.
 // Sözlükte olmayan metin (firma, müşteri, proje adı…) olduğu gibi kalır.
 const istenen = new URLSearchParams(location.search).get('dil');
-export const dil = ['en', 'it'].includes(istenen) ? istenen : 'tr';
-export const YEREL = { tr: 'tr-TR', en: 'en-GB', it: 'it-IT' }[dil];
+export const dil = ['en', 'it', 'de'].includes(istenen) ? istenen : 'tr';
+export const YEREL = { tr: 'tr-TR', en: 'en-GB', it: 'it-IT', de: 'de-DE' }[dil];
 
 const kucuk = (t) => t.toLocaleLowerCase('tr'), buyuk = (t) => t.toLocaleUpperCase('tr');
 const TAM = new Map(), KUCUK = new Map(), BELLEK = new Map(); let KALIP = [];
@@ -11,9 +11,9 @@ const eksik = ['localhost', '127.0.0.1'].includes(location.hostname) ? (window.d
 
 if (dil !== 'tr') {
   const [{ SOZLUK, RAL_AD }, { RAL }] = await Promise.all([import('./dil-veri.js'), import('./renkler.js')]);
-  const s = dil === 'en' ? 1 : 2, kacis = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const s = { en: 1, it: 2, de: 3 }[dil], kacis = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const l of SOZLUK.split('\n')) {
-    const p = l.split('|'); if (p.length !== 3) continue;
+    const p = l.split('|'); if (p.length !== 4) continue;
     if (/\{\d\}/.test(p[0])) {
       const sira = []; // "{0} … {1}" → düzenli ifade; yakalanan parçalar ayrıca çevrilir
       const re = p[0].split(/(\{\d\})/).map((x) => (/^\{\d\}$/.test(x) ? (sira.push(+x[1]), '([\\s\\S]*?)') : kacis(x))).join('');
@@ -22,17 +22,23 @@ if (dil !== 'tr') {
   }
   KALIP = KALIP.filter((k) => k.harf).sort((a, b) => b.harf - a.harf || b.sira.length - a.sira.length);
   const ad = new Map(RAL_AD.split(';').map((x) => [x.slice(0, 4), x.slice(5).split('|')[s - 1]]));
-  for (const r of RAL) if (ad.has(r.kod) && !TAM.has(r.ad)) { TAM.set(r.ad, ad.get(r.kod)); KUCUK.set(kucuk(r.ad), ad.get(r.kod)); }
+  for (const r of RAL) if (ad.has(r.kod)) {
+    const y = ad.get(r.kod), yalin = r.ad.replace(/^(?:RAL )?\d{4} /, '');
+    for (const [t, c] of [[yalin, y], [`${r.kod} ${yalin}`, `${r.kod} ${y}`], [`RAL ${r.kod} ${yalin}`, `RAL ${r.kod} ${y}`]]) if (!TAM.has(t)) { TAM.set(t, c); KUCUK.set(kucuk(t), c); }
+  }
   document.documentElement.lang = dil;
 }
 
 const AYRAC = [/(\n)/, /( · | • )/, /( — |; )/, /(: )/, /(, )/, /( \+ )/, /( \(|\))/]; // dıştan içe bölünür
 const TEKIL = { moduli: 'modulo', campate: 'campata', voci: 'voce', scene: 'scena', faretti: 'faretto', vetri: 'vetro', misure: 'misura', spettatori: 'spettatore', orizzontali: 'orizzontale', verticali: 'verticale', lamelle: 'lamella' };
-const tekil = (t) => t.replace(dil === 'en' ? /(?<![\d.,])1 (module|bay|pane|pc|scene|photo|file|measurement|note|item|spot|louvre)s\b/g : /(?<![\d.,])1 (moduli|campate|voci|scene|faretti|vetri|misure|spettatori|orizzontali|verticali|lamelle)\b/g, (_, s) => `1 ${dil === 'en' ? s : TEKIL[s]}`);
+const TEKIL_DE = { Module: 'Modul', Felder: 'Feld', Positionen: 'Position', Szenen: 'Szene', Spots: 'Spot', Scheiben: 'Scheibe', Fotos: 'Foto', Dateien: 'Datei', Maße: 'Maß', Notizen: 'Notiz', Lamellen: 'Lamelle', Kopien: 'Kopie', Tage: 'Tag' };
+const tekil = (t) => (dil === 'de' ? t.replace(/(?<![\d.,])1 (Module|Felder|Positionen|Szenen|Spots|Scheiben|Fotos|Dateien|Maße|Notizen|Lamellen|Kopien|Tage)(?![a-zäöüß])/g, (_, s) => `1 ${TEKIL_DE[s]}`) : t.replace(dil === 'en' ? /(?<![\d.,])1 (module|bay|pane|pc|scene|photo|file|measurement|note|item|spot|louvre)s\b/g : /(?<![\d.,])1 (moduli|campate|voci|scene|faretti|vetri|misure|spettatori|orizzontali|verticali|lamelle)\b/g, (_, s) => `1 ${dil === 'en' ? s : TEKIL[s]}`));
 function coz(k, d = 0) {
   const t = TAM.get(k); if (t !== undefined) return t;
-  const a = KUCUK.get(kucuk(k)); if (a !== undefined) return k === kucuk(k) ? (/^.[A-Z]/.test(a) ? a : a[0].toLowerCase() + a.slice(1)) : k === buyuk(k) ? a.toUpperCase() : a;
+  const a = KUCUK.get(kucuk(k)); if (a !== undefined) return k === kucuk(k) ? (dil === 'de' || /^.[A-Z]/.test(a) ? a : a[0].toLowerCase() + a.slice(1)) : k === buyuk(k) ? a.toUpperCase() : a;
   if (d > 5 || !/[A-Za-zÇĞİÖŞÜçğıöşüâÂ]{2}/.test(k)) return k;
+  // "Cam pavyon 2 modül", "M1 Sağ yan": ad ve sayı ayrı çevrilir
+  const mo = /^(\D+?) (\d+ modül)$/.exec(k) || /^(M\d+) (\D+)$/.exec(k); if (mo) return `${coz(mo[1], d + 1)} ${coz(mo[2], d + 1)}`;
   for (const p of KALIP) {
     const m = p.re.exec(k); if (!m) continue;
     const parca = {}; p.sira.forEach((n, i) => { const g = m[i + 1], b = g.trim(); parca[n] = b ? g.replace(b, () => coz(b, d + 1)) : g; });
@@ -40,6 +46,7 @@ function coz(k, d = 0) {
   }
   // "Bioklimatik pergola 5 × 4 m", "+ Sola": baştaki ad çevrilir, ölçü kalır
   const o = /^(\D+?) ([\d.,]+ × [\d.,]+(?: × [\d.,]+)? c?m)$/.exec(k); if (o) return `${coz(o[1], d + 1)} ${o[2]}`;
+  const so = /^(\D+?) (\d+)$/.exec(k); if (so) return `${coz(so[1], d + 1)} ${so[2]}`;
   const ar = /^([+−]) (.+)$/.exec(k); if (ar) return `${ar[1]} ${coz(ar[2], d + 1)}`;
   const ral = /^(\d{4}) (.+)$/.exec(k); if (ral) return `${ral[1]} ${coz(ral[2], d + 1)}`;
   const ay = AYRAC.find((x) => x.test(k)); if (ay) return k.split(ay).map((x, i) => { const b = x.trim(); return i % 2 || !b ? x : x.replace(b, () => coz(b, d + 1)); }).join('');
@@ -55,18 +62,30 @@ export function cevir(t) {
   if (BELLEK.size > 5000) BELLEK.clear();
   BELLEK.set(t, s); return s;
 }
+/** Para birimi ve biçim: yabancı dilde gider ve fiyat ₺ değil, o dilin para birimiyle yazılır (de/it EUR, en USD).
+ *  ana: yeni tasarımınki. pb: açık tasarımınki (app.js tasarımdan okur). soz: cümle çözücüsü olan diller (anlat-dil.js). */
+const ana = { tr: 'TRY', en: 'USD', it: 'EUR', de: 'EUR' }[dil];
+export const DIL = {
+  kod: dil, loc: YEREL, tr: dil === 'tr', soz: dil === 'de' || dil === 'en', ana, pb: ana,
+  simge: (pb = DIL.pb) => ({ TRY: '₺', TL: '₺', EUR: '€', USD: '$', GBP: '£' }[pb] || pb),
+  para: (n, pb = DIL.pb) => (dil === 'en' && /^(EUR|USD|GBP)$/.test(pb) ? DIL.simge(pb) + n : `${n} ${DIL.simge(pb)}`),
+  link: (u) => { // ürettiğimiz bağlantılar aynı dilde açılsın
+    if (dil === 'tr') return u;
+    try { const x = new URL(u, location.href); x.searchParams.set('dil', dil); return /^https?:/.test(u) ? x.href : x.pathname + x.search + x.hash; } catch { return u; }
+  },
+};
 const ham = (t) => t.replace(/&nbsp;/g, '\u00a0').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const kacir = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** HTML ya da SVG metni: yalnız etiketler arası yazı ve başlık nitelikleri çevrilir. */
 export const cevirHtml = (h) => (dil === 'tr' || typeof h !== 'string' ? h : h
-  .replace(/>([^<>]+)</g, (o, t) => { const a = ham(t), b = cevir(a); return a === b ? o : `>${kacir(b)}<`; })
+  .replace(/( translate="no"[^>]*)?>([^<>]+)</g, (o, ozgun, t) => { if (ozgun) return o; const a = ham(t), b = cevir(a); return a === b ? o : `>${kacir(b)}<`; })
   .replace(/ (title|alt|aria-label)="([^"]+)"/g, (o, n, t) => ` ${n}="${kacir(cevir(ham(t)))}"`)
   .replace(/<html lang="tr"/, `<html lang="${dil}"`));
 
 // ---- ekran: eklenen ve değişen her yazı, çizilmeden önce çevrilir ----
 const NITELIK = ['title', 'aria-label', 'placeholder', 'alt'], yazilan = new WeakMap();
 function metinDugumu(n) {
-  if (yazilan.get(n) === n.data || /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode?.nodeName || '')) return;
+  if (yazilan.get(n) === n.data || /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode?.nodeName || '') || n.parentElement?.closest('[translate="no"]')) return;
   const c = cevir(n.data); yazilan.set(n, c); if (c !== n.data) n.data = c;
 }
 function nitelik(e, ad) {
@@ -92,7 +111,7 @@ if (dil !== 'tr') {
   }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: NITELIK });
   // tuvale yazılanlar: ölçü etiketleri, video yazıları
   const P = CanvasRenderingContext2D.prototype;
-  for (const f of ['fillText', 'strokeText', 'measureText']) { const o = P[f]; P[f] = function (t, ...a) { return o.call(this, cevir(String(t)), ...a); }; }
+  for (const f of ['fillText', 'strokeText', 'measureText']) { const o = P[f]; P[f] = function (t, ...a) { return o.call(this, this.cevirme ? t : cevir(String(t)), ...a); }; }
   // sayı ve tarih biçimi
   for (const [K, A] of [[Number, ['toLocaleString']], [Date, ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString']]]) {
     for (const f of A) { const o = K.prototype[f]; K.prototype[f] = function (l, ...a) { return o.call(this, l === 'tr-TR' ? YEREL : l, ...a); }; }
@@ -132,7 +151,7 @@ const GIRDI = {
   ],
 };
 export function girdiTr(metin) {
-  if (dil === 'tr') return metin;
+  if (!GIRDI[dil]) return metin; // Almanca cümleyi anlat-dil.js çözer
   let t = String(metin || '').replace(/[’`´]/g, "'");
   SAYI[dil].split(' ').forEach((s, i) => { t = t.replace(new RegExp(`\\b${s}\\b(?= ?(?:m\\b|met|by|x|per \\w|times|and a half|wide|deep|high|di ))|(?<=(?:by|x|per) )${s}\\b`, 'gi'), i + 1); });
   // \b yalnız ASCII bilir ("açık" içindeki a'yı ayrı kelime sanır); sınır bütün harflere göre kurulur

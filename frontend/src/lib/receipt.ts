@@ -5,7 +5,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import type { CompanyT, TahsilatEntryT } from '@/src/lib/api';
 import { htmlToPdfObjectUrlWeb } from '@/src/lib/pdf-web';
 import { downloadFileWeb } from '@/src/lib/web-download';
-import { fill, getLang, statusLabel, translate, type Lang } from '@/src/lib/i18n';
+import { LOCALES, fill, getLang, statusLabel, translate, type Lang } from '@/src/lib/i18n';
 
 // Tahsilat makbuzu: musteriden alinan odeme icin tek sayfalik, imza alanli PDF.
 
@@ -86,19 +86,41 @@ export function numberToWordsIt(n: number): string {
   return out;
 }
 
+// ---- Deutsch ----
+const DE_ONES = ['', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn'];
+const DE_TENS = ['', '', 'zwanzig', 'dreißig', 'vierzig', 'fünfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig'];
+function deUnder1000(n: number): string {
+  const h = Math.floor(n / 100), r = n % 100;
+  const u = r % 10;
+  const rest = r < 20 ? DE_ONES[r] : `${u ? DE_ONES[u] + 'und' : ''}${DE_TENS[Math.floor(r / 10)]}`;
+  return (h ? DE_ONES[h] + 'hundert' : '') + rest;
+}
+/** Para tutarı biçimi: "ein Euro", "einundzwanzig Euro" (sonda "eins" olmaz). */
+export function numberToWordsDe(n: number): string {
+  n = Math.floor(Math.abs(n));
+  if (n === 0) return 'null';
+  const mrd = Math.floor(n / 1e9), mio = Math.floor((n % 1e9) / 1e6), k = Math.floor((n % 1e6) / 1000), r = n % 1000;
+  const p: string[] = [];
+  if (mrd) p.push(mrd === 1 ? 'eine Milliarde' : `${deUnder1000(mrd)} Milliarden`);
+  if (mio) p.push(mio === 1 ? 'eine Million' : `${deUnder1000(mio)} Millionen`);
+  const alt = (k ? deUnder1000(k) + 'tausend' : '') + deUnder1000(r);
+  if (alt) p.push(alt);
+  return p.join(' ');
+}
+
 const PARA: Record<string, Record<Lang, [string, string]> & { sym: string }> = {
-  TRY: { sym: '₺', tr: ['Türk Lirası', 'Kuruş'], en: ['Turkish Lira', 'kuruş'], it: ['lire turche', 'kuruş'] },
-  USD: { sym: '$', tr: ['ABD Doları', 'Sent'], en: ['US Dollars', 'cents'], it: ['dollari USA', 'centesimi'] },
-  EUR: { sym: '€', tr: ['Euro', 'Sent'], en: ['Euros', 'cents'], it: ['euro', 'centesimi'] },
+  TRY: { sym: '₺', tr: ['Türk Lirası', 'Kuruş'], en: ['Turkish Lira', 'kuruş'], it: ['lire turche', 'kuruş'], de: ['Türkische Lira', 'Kuruş'] },
+  USD: { sym: '$', tr: ['ABD Doları', 'Sent'], en: ['US Dollars', 'cents'], it: ['dollari USA', 'centesimi'], de: ['US-Dollar', 'Cent'] },
+  EUR: { sym: '€', tr: ['Euro', 'Sent'], en: ['Euros', 'cents'], it: ['euro', 'centesimi'], de: ['Euro', 'Cent'] },
 };
 
 export function tutarYaziyla(tutar: number, cur: string, lang: Lang = getLang()) {
   const p = PARA[cur] || PARA.TRY;
   const [ana, alt] = p[lang] || p.tr;
-  const words = lang === 'en' ? numberToWordsEn : lang === 'it' ? numberToWordsIt : sayiyiYaziyaCevir;
+  const words = lang === 'en' ? numberToWordsEn : lang === 'it' ? numberToWordsIt : lang === 'de' ? numberToWordsDe : sayiyiYaziyaCevir;
   const tam = Math.floor(tutar);
   const kurus = Math.round((tutar - tam) * 100);
-  const and = lang === 'en' ? ' and' : lang === 'it' ? ' e' : '';
+  const and = lang === 'en' ? ' and' : lang === 'it' ? ' e' : lang === 'de' ? ' und' : '';
   return `${translate('receipt.only', lang)} ${words(tam)} ${ana}${kurus ? `${and} ${words(kurus)} ${alt}` : ''}`;
 }
 
@@ -106,7 +128,7 @@ export function buildReceiptHtml(company: CompanyT, tx: TahsilatEntryT, lang: La
   const T = (k: string) => translate(`receipt.${k}`, lang);
   const cur = tx.paraBirimi || 'TRY';
   const sym = (PARA[cur] || PARA.TRY).sym;
-  const tutar = new Intl.NumberFormat(lang === 'tr' ? 'tr-TR' : lang === 'it' ? 'it-IT' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(tx.tutar || 0);
+  const tutar = new Intl.NumberFormat(LOCALES[lang], { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(tx.tutar || 0);
   const tarih = (tx.tarih || '').split('-').reverse().join('.');
   const no = `M-${(tx.tarih || '').replace(/-/g, '').slice(2)}-${(tx.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 5).toUpperCase()}`;
   const logo = company.logoBase64 ? `<img src="${esc(company.logoBase64)}" class="logo"/>` : `<div class="lf">${esc(company.sirketAdi)}</div>`;

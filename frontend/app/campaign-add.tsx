@@ -130,7 +130,7 @@ export default function CampaignAddScreen() {
                 />
               </View>
               <Text style={s.helperText}>
-                {t('campaignAdd.s012')}<Text style={s.helperCode}>{'{musteri}'}</Text> ve <Text style={s.helperCode}>{'{firma}'}</Text> {t('campaignAdd.s013')}</Text>
+                {t('campaignAdd.s012')}<Text style={s.helperCode}>{'{musteri}'}</Text>{' / '}<Text style={s.helperCode}>{'{firma}'}</Text> {t('campaignAdd.s013')}</Text>
             </View>
           </View>
           </View>

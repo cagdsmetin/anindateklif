@@ -1,3 +1,5 @@
+import { tx } from '@/src/lib/metin';
+
 // Web-only helper: forces the browser to download a blob:/data:/http(s) URI as a
 // real file with a chosen filename, instead of just navigating to it (which many
 // browsers render inline or ignore for large data: URIs).
@@ -32,7 +34,7 @@ function keepAliveUntilPageHide(url: string) {
 }
 
 export async function downloadFileWeb(uri: string, fileName: string): Promise<void> {
-  if (!uri) throw new Error('İndirilecek dosya yok');
+  if (!uri) throw new Error(tx('İndirilecek dosya yok'));
 
   let blobUrl = uri;
 

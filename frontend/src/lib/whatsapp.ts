@@ -4,6 +4,8 @@ import * as FileSystem from 'expo-file-system/legacy';
 import type { QuoteT } from './api';
 import { downloadFileWeb } from './web-download';
 import { promptWhatsAppShareWeb } from './wa-share-prompt-web';
+import { getLang, LOCALES } from '@/src/lib/i18n';
+import { tx } from '@/src/lib/metin';
 
 /**
  * Normalize a Turkish phone number to E.164 without '+' (WhatsApp URL-friendly).
@@ -18,19 +20,19 @@ export function normalizePhoneForWhatsApp(raw?: string): string {
 }
 
 function fmtMoney(n: number, cur: string): string {
-  const parts = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
+  const parts = new Intl.NumberFormat(LOCALES[getLang()], { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
   const sym = cur === 'USD' ? '$' : cur === 'EUR' ? '€' : '₺';
   return `${sym} ${parts}`;
 }
 
 export function composeQuoteWhatsAppMessage(quote: QuoteT, sirketAdi?: string): string {
-  const musteri = (quote.musYetkili || quote.musFirma || 'Değerli Müşterimiz').trim();
-  const firma = (sirketAdi || 'Firmamız').trim();
+  const musteri = (quote.musYetkili || quote.musFirma || tx('Değerli Müşterimiz')).trim();
+  const firma = (sirketAdi || tx('Firmamız')).trim();
   return (
-    `Merhaba ${musteri},\n\n` +
-    `${quote.teklifNo} numaralı teklifinizi hazırladık — PDF olarak ekteki dosyada iletilmiştir.\n\n` +
-    `Herhangi bir sorunuz olursa bize dönüş yapabilirsiniz.\n\n` +
-    `İyi çalışmalar dileriz,\n${firma}`
+    tx('Merhaba {0},\n\n', musteri) +
+    tx('{0} numaralı teklifinizi hazırladık — PDF olarak ekteki dosyada iletilmiştir.\n\n', quote.teklifNo) +
+    tx('Herhangi bir sorunuz olursa bize dönüş yapabilirsiniz.\n\n') +
+    tx('İyi çalışmalar dileriz,\n{0}', firma)
   );
 }
 
@@ -100,8 +102,8 @@ export const WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
  * with real values from a quote + company name.
  */
 export function renderWhatsAppTemplate(body: string, quote: QuoteT, companyName?: string): string {
-  const musteri = (quote.musYetkili || quote.musFirma || 'Değerli Müşterimiz').trim();
-  const isletme = (companyName || 'Firmamız').trim();
+  const musteri = (quote.musYetkili || quote.musFirma || tx('Değerli Müşterimiz')).trim();
+  const isletme = (companyName || tx('Firmamız')).trim();
   const tutar = fmtMoney(quote.genelToplam, quote.paraBirimi);
   const teklifNo = quote.teklifNo || '';
   return body
@@ -342,7 +344,7 @@ export async function shareQuoteViaWhatsApp(opts: {
           return {
             attached: false,
             downloaded: true,
-            toast: 'PDF indirildi — WhatsApp’ta sohbeti açıp ataç ile ekleyebilirsiniz',
+            toast: tx('PDF indirildi — WhatsApp’ta sohbeti açıp ataç ile ekleyebilirsiniz'),
           };
         }
         if (r.action === 'chat-opened') return { attached: false, downloaded: false };
@@ -357,7 +359,7 @@ export async function shareQuoteViaWhatsApp(opts: {
       return {
         attached: false,
         downloaded: true,
-        toast: 'PDF indirildi — WhatsApp’ta ataç ile ekleyebilirsiniz',
+        toast: tx('PDF indirildi — WhatsApp’ta ataç ile ekleyebilirsiniz'),
       };
     }
 
@@ -428,7 +430,7 @@ export async function shareQuoteViaWhatsApp(opts: {
   //    permission/path errors early instead of showing an empty share dialog.
   try {
     const info = await FileSystem.getInfoAsync(stableUri);
-    if (!info.exists) throw new Error('PDF dosyası oluşturulamadı');
+    if (!info.exists) throw new Error(tx('PDF dosyası oluşturulamadı'));
   } catch (e) {
     throw e;
   }
@@ -436,7 +438,7 @@ export async function shareQuoteViaWhatsApp(opts: {
   const available = await Sharing.isAvailableAsync();
   if (!available) {
     // Extremely rare on modern iOS/Android — fall back to a WA text-only deep link.
-    await openWhatsAppChat(quote.musTelefon || '', message + '\n\n(PDF paylaşımı bu cihazda desteklenmiyor.)');
+    await openWhatsAppChat(quote.musTelefon || '', message + tx('\n\n(PDF paylaşımı bu cihazda desteklenmiyor.)'));
     return { attached: false, downloaded: false };
   }
 

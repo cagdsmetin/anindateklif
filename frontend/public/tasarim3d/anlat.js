@@ -4,7 +4,8 @@
 import { SISTEMLER, DOLGULAR } from './model.js';
 import { RAL } from './renkler.js';
 import { giderCoz, giderOzet } from './gider.js';
-import { girdiTr } from './dil.js';
+import { anlatDil, ORNEK_DIL } from './anlat-dil.js';
+import { DIL, girdiTr } from './dil.js';
 
 const SAYI = { bir: 1, iki: 2, üç: 3, dört: 4, beş: 5, altı: 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10, yirmi: 20, otuz: 30 };
 const SAYI_RE = Object.keys(SAYI).join('|');
@@ -66,6 +67,7 @@ const N = '(\\d+(?:[.,]\\d+)?)', B = '\\s*(mm|milim(?:etre)?|cm|santim(?:etre)?|
 
 /** metni çözer: { sistem, olcu:{en,derinlik,h1,h2}, cephe:{}, renk, isik, montaj, cati, cevre, ozet:[], bos } */
 export function anlat(metin) {
+  if (DIL.soz) { const r = ozetle(anlatDil(metin, DIL.kod)); if (!r.bos) return r; } // anlaşılmazsa Türkçe karşılığıyla denenir
   const gd = giderCoz(girdiTr(metin)); // montaj, imalat, kâr ve müşteri önce ayıklanır
   let t = ' ' + sayilastir(gd.kalan.toLocaleLowerCase('tr').replace(/[’`´]/g, "'").replace(/\s+/g, ' ')) + ' ';
   const r = { olcu: {}, cephe: {}, ozet: [], gider: gd.gider, musteri: gd.musteri, teklif: gd.teklif };
@@ -131,7 +133,11 @@ export function anlat(metin) {
   if (/be[şs]ik/.test(t)) r.cati = 'besik'; else if (/d[üu]z [çc]at[ıi]|e[ğg]imsiz/.test(t)) r.cati = 'duz'; else if (/tek e[ğg]im|e[ğg]imli/.test(t)) r.cati = 'tek';
   for (const [k, re] of CEVRE) if (re.test(t)) { r.cevre = k; break; }
 
-  // özet
+  return ozetle(r);
+}
+
+/** anlaşılanların özeti: ekrandaki çipler (Türkçe yazılır, dil.js çevirir) */
+function ozetle(r) {
   if (r.sistem) r.ozet.push(SISTEMLER[r.sistem].ad);
   const f = (v) => v.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
   if (r.olcu.en && r.olcu.derinlik) r.ozet.push(`${f(r.olcu.en)} × ${f(r.olcu.derinlik)} m`);
@@ -167,7 +173,7 @@ export function anlatUygula(r, spec, hazirSpec) {
   return s;
 }
 
-export const ORNEKLER = [
+export const ORNEKLER = ORNEK_DIL[DIL.kod] || [
   "6'ya 4 bioklimatik pergola, önü zip perde, antrasit, LED olsun",
   '5 metreye 3 cam tavan, duvara bitişik, yanları sabit cam, beyaz',
   'Giyotin cam 7 x 3,5 yükseklik 2,6, önü giyotin ve zip',

@@ -1,5 +1,6 @@
 import { theme } from '@/src/lib/theme';
 import { BOLUMLER, aktifBolum, bolumYolu } from '@/src/components/yonetim/bolumler';
+import { tx } from '@/src/lib/metin';
 
 export type NavItem = { name: string; title: string; icon: string; color: string; path?: string };
 
@@ -9,7 +10,7 @@ export type NavItem = { name: string; title: string; icon: string; color: string
 // sync automatically.
 // `t`: i18n.tsx'teki useLanguage().t fonksiyonu -- verilmezse (LanguageProvider
 // disinda bir cagri) Turkce sabit basliklara geri duser, hicbir cagri yeri kirmaz.
-export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; isAdmin?: boolean; tasarim3d?: boolean; t?: (key: string) => string }): NavItem[] {
+export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; isAdmin?: boolean; tasarim3d?: boolean; yurtDisi?: boolean; t?: (key: string) => string }): NavItem[] {
   // Platform yöneticisi bu hesapla teklif hazırlamaz: sol menü doğrudan Yönetim Paneli'nin bölümleridir.
   // Gerçek engel backend'de (403).
   if (opts?.isAdmin) {
@@ -21,7 +22,7 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
   const m = theme.colors.modules;
   const tt = opts?.t || ((k: string) => {
     const fallback: Record<string, string> = {
-      'nav.panel': 'Panel', 'nav.teklif': 'Teklif', 'nav.katalog': 'Katalog', 'nav.gecmis': 'Gecmis',
+      'nav.panel': 'Panel', 'nav.teklif': tx('Teklif'), 'nav.katalog': 'Katalog', 'nav.gecmis': 'Gecmis',
       'nav.musteri': 'Musteri', 'nav.servis': 'Servis', 'nav.kampanya': 'Kampanya', 'nav.musteriAvcisi': 'Musteri Avcisi',
       'nav.hatirlatmalar': 'Hatirlatmalar', 'nav.takvim': 'Takvim', 'nav.kasa': 'Kasa & Cari', 'nav.tahsilat': 'Tahsilat',
       'nav.firma': 'Firma', 'nav.ekipSohbeti': 'Ekip Sohbeti', 'nav.personel': 'Personel', 'nav.hediyeKodu': 'Hediye Kodu',
@@ -32,7 +33,7 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
     };
     return fallback[k] || k;
   });
-  const items: NavItem[] = [
+  const hepsi: NavItem[] = [
     { name: 'index', title: tt('nav.panel'), icon: 'grid', color: theme.colors.primary },
     { name: 'teklif', title: tt('nav.teklif'), icon: 'create', color: m.teklif },
     // 3B Tasarım: ücretli ek; yalnız paketi açık firmada, Teklif'in hemen altında.
@@ -52,10 +53,12 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
     { name: 'contracts', title: tt('nav.sozlesmeler'), icon: 'document-lock', color: m.sozlesme },
     { name: 'reports', title: tt('nav.raporlar'), icon: 'bar-chart', color: m.raporlar },
   ];
+  // e-Fatura yalnız Türkiye'de geçerlidir.
+  const items = opts?.yurtDisi ? hepsi.filter((i) => i.name !== 'efatura') : hepsi;
   // Reklam İstihbaratı sadece yöneticilere (firma sahibi + admin rollü
   // personel) gösterilir; gerçek engel backend'de (403).
   if (!opts?.restricted) {
-    items.splice(items.findIndex((i) => i.name === 'efatura'), 0, { name: 'ads-intel', title: tt('nav.reklamIstihbarati'), icon: 'megaphone', color: m.reklam });
+    items.splice(items.findIndex((i) => i.name === 'reminders') - (opts?.yurtDisi ? 0 : 1), 0, { name: 'ads-intel', title: tt('nav.reklamIstihbarati'), icon: 'megaphone', color: m.reklam });
   }
   // Kasa & Cari (eski Kasa + Tahsilat) tek ekran, herkese açık: kısıtlı personel backend'den yalnız kendi
   // müşterilerinin hareketlerini ve kendi harcamalarını alır, silemez.

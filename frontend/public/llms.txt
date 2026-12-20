@@ -9,7 +9,7 @@
 - **Kasa, tahsilat ve cari hesap:** Gelir-gider kayıtlarını tutun; müşteri bazında alacak-borç durumunu ve cari hesapları anlık görün.
 - **Katalog ve ölçüye göre fiyat:** Ürün ve hizmetlerinizi katalogda saklayın; en-boy ve metraja göre fiyatı otomatik hesaplayan yapılandırıcıyı kullanın.
 - **Ekip yönetimi:** Personelinizi davet edin, yetkilerini belirleyin, ekip içi sohbetle iletişimi uygulamada tutun.
-- **Türkçe, İngilizce, İtalyanca:** Uygulamayı ve teklifleri kendi dilinizde ya da müşterinizin dilinde hazırlayın.
+- **Türkçe, İngilizce, Almanca, İtalyanca:** Uygulamayı ve teklifleri kendi dilinizde ya da müşterinizin dilinde hazırlayın.
 - **Web, iOS ve Android:** Sahada telefondan, ofiste bilgisayardan aynı hesapla çalışın; verileriniz bulutta.
 
 ## Fiyatlar (Türk lirası, 2026-10-16)

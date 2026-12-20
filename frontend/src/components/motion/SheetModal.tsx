@@ -27,6 +27,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { theme } from '@/src/lib/theme';
 import { alpha, themedStyles } from './paint';
+import { tx } from '@/src/lib/metin';
 
 // ============================================================================
 // Alt sayfa (bottom sheet) -- uygulamadaki tüm seçim pencerelerinin ortak
@@ -158,7 +159,7 @@ export function SheetModal({
           entering={reduced ? undefined : FadeIn.duration(180)}
           exiting={reduced ? undefined : FadeOut.duration(140)}
         >
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Kapat">
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={tx('Kapat')}>
             {Platform.OS === 'web' ? (
               <View style={[StyleSheet.absoluteFill, s.scrimWeb]} />
             ) : (

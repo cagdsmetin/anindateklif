@@ -8,6 +8,7 @@ import { useAuth } from '@/src/state/AuthContext';
 import { MotionInput, themedStyles } from '@/src/components/motion';
 import { fill, useLanguage } from '@/src/lib/i18n';
 import { yerelTarih } from '@/src/lib/quote-utils';
+import { tx } from '@/src/lib/metin';
 
 // Hatırlatmalar > Otomatik e-postalar: vadesi yaklaşan/geçen borçlar, yaklaşan
 // bakımlar ve cevapsız teklifler için müşteriye; firma sahibine de günlük
@@ -126,14 +127,14 @@ export default function AutoReminders() {
             keyboardType="email-address"
             autoCapitalize="none"
             value={st.ozetEmail}
-            placeholder={activeCompany.email || me?.email || 'ornek@firma.com'}
+            placeholder={activeCompany.email || me?.email || tx('ornek@firma.com')}
             placeholderTextColor="#94a3b8"
             onChangeText={(v) => setSt({ ...st, ozetEmail: v })}
             onBlur={() => persist({})}
           />
           <Text style={s.label}>{ta('lang')}</Text>
           <View style={{ flexDirection: 'row', gap: 6 }}>
-            {(['tr', 'en', 'it'] as const).map((l) => (
+            {(['tr', 'en', 'de', 'it'] as const).map((l) => (
               <TouchableOpacity key={l} style={[s.chip, st.dil === l && s.chipA]} onPress={() => persist({ dil: l })}>
                 <Text style={[s.chipT, st.dil === l && { color: '#fff' }]}>{l.toUpperCase()}</Text>
               </TouchableOpacity>

@@ -9,6 +9,8 @@ import type { McpInfoT } from '@/src/lib/api';
 import { useApp } from '@/src/state/AppContext';
 import { themedStyles } from '@/src/components/motion';
 import CopyButton from '@/src/components/CopyButton';
+import { LOCALES, getLang } from '@/src/lib/i18n';
+import { tx } from '@/src/lib/metin';
 
 // Müşterinin kendi yapay zekâ asistanını bağladığı yer. Claude tek düğme:
 // Claude'un resmî "ekle" linki adı ve adresi hazır doldurur. Diğerlerinde
@@ -98,7 +100,7 @@ export default function AiBaglantiScreen() {
   const load = useCallback(() => {
     if (!activeCompany?.id) return;
     setError('');
-    api.mcpInfo(activeCompany.id).then(setInfo).catch(() => setError('Bilgiler alınamadı, tekrar deneyin.'));
+    api.mcpInfo(activeCompany.id).then(setInfo).catch(() => setError(tx('Bilgiler alınamadı, tekrar deneyin.')));
   }, [activeCompany?.id]);
   useFocusEffect(load);
 
@@ -115,7 +117,7 @@ export default function AiBaglantiScreen() {
   const connectClaude = () => {
     if (!info) return;
     setWaiting(true);
-    Linking.openURL(claudeAddUrl(info.url)).catch(() => showToast('Claude açılamadı'));
+    Linking.openURL(claudeAddUrl(info.url)).catch(() => showToast(tx('Claude açılamadı')));
   };
 
   const copy = async () => {
@@ -123,12 +125,12 @@ export default function AiBaglantiScreen() {
     try {
       if (Platform.OS === 'web') {
         await navigator.clipboard.writeText(info.url);
-        showToast('Adres kopyalandı');
+        showToast(tx('Adres kopyalandı'));
       } else {
         await Share.share({ message: info.url });
       }
     } catch {
-      showToast('Kopyalanamadı, adresi elle seçip kopyalayın');
+      showToast(tx('Kopyalanamadı, adresi elle seçip kopyalayın'));
     }
   };
 
@@ -137,26 +139,26 @@ export default function AiBaglantiScreen() {
     setConfirmId('');
     try {
       await api.mcpDisconnect(activeCompany!.id, id);
-      showToast('Bağlantı kesildi');
+      showToast(tx('Bağlantı kesildi'));
       load();
     } catch {
-      showToast('Bağlantı kesilemedi');
+      showToast(tx('Bağlantı kesilemedi'));
     }
   };
 
   return (
     <SafeAreaView style={s.container} edges={['top']}>
       <View style={s.header}>
-        <TouchableOpacity onPress={() => router.back()} style={s.headerBtn} accessibilityLabel="Geri">
+        <TouchableOpacity onPress={() => router.back()} style={s.headerBtn} accessibilityLabel={tx('Geri')}>
           <Ionicons name="arrow-back" size={22} color={theme.colors.text} />
         </TouchableOpacity>
-        <Text style={s.headerTitle}>Yapay Zekâ Bağlantısı</Text>
+        <Text style={s.headerTitle}>{tx('Yapay Zekâ Bağlantısı')}</Text>
         <View style={s.headerBtn} />
       </View>
 
       <ScrollView contentContainerStyle={s.body}>
         <Text style={s.lead}>
-          {activeCompany?.tasarim3dPaketi ? 'Claude’a yazın; çizsin, teklifinizi hazırlasın.' : 'Claude’a yazın; teklifinizi hazırlasın.'}
+          {activeCompany?.tasarim3dPaketi ? tx('Claude’a yazın; çizsin, teklifinizi hazırlasın.') : tx('Claude’a yazın; teklifinizi hazırlasın.')}
         </Text>
 
         {error ? (
@@ -167,15 +169,15 @@ export default function AiBaglantiScreen() {
           <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 24 }} />
         ) : !info.enabled ? (
           <View style={s.card} testID="mcp-locked">
-            <Text style={s.cardTitle}>Bu firma için açık değil</Text>
-            {Platform.OS !== 'ios' && <Text style={s.muted}>Yapay zekâ bağlantısı “Asistanla Teklif” paketinin parçasıdır.</Text>}
+            <Text style={s.cardTitle}>{tx('Bu firma için açık değil')}</Text>
+            {Platform.OS !== 'ios' && <Text style={s.muted}>{tx('Yapay zekâ bağlantısı “Asistanla Teklif” paketinin parçasıdır.')}</Text>}
             {Platform.OS !== 'ios' ? (
               <TouchableOpacity
                 style={s.primaryBtn}
                 onPress={() => Linking.openURL('https://wa.me/905415858988?text=' + encodeURIComponent('Asistanla Teklif paketini açtırmak istiyorum.'))}
               >
                 <Ionicons name="logo-whatsapp" size={18} color="#fff" />
-                <Text style={s.primaryBtnText}>Paketi açtırmak için yazın</Text>
+                <Text style={s.primaryBtnText}>{tx('Paketi açtırmak için yazın')}</Text>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -185,21 +187,21 @@ export default function AiBaglantiScreen() {
               {connected ? (
                 <>
                   <View style={s.okIcon}><Ionicons name="checkmark" size={30} color="#fff" /></View>
-                  <Text style={s.heroTitle} testID="mcp-connected">Bağlandı</Text>
-                  <Text style={s.heroText}>Claude’da yeni sohbet açın, aşağıdaki örneklerden birini yapıştırın.</Text>
+                  <Text style={s.heroTitle} testID="mcp-connected">{tx('Bağlandı')}</Text>
+                  <Text style={s.heroText}>{tx('Claude’da yeni sohbet açın, aşağıdaki örneklerden birini yapıştırın.')}</Text>
                   <TouchableOpacity style={s.bigBtn} onPress={() => Linking.openURL('https://claude.ai/new')} testID="mcp-open-claude">
-                    <Text style={s.bigBtnText}>Claude’u aç</Text>
+                    <Text style={s.bigBtnText}>{tx('Claude’u aç')}</Text>
                   </TouchableOpacity>
                 </>
               ) : (
                 <>
                   <TouchableOpacity style={s.bigBtn} onPress={connectClaude} testID="mcp-connect-claude">
                     <Ionicons name="link" size={20} color="#fff" />
-                    <Text style={s.bigBtnText}>Claude’a bağla</Text>
+                    <Text style={s.bigBtnText}>{tx('Claude’a bağla')}</Text>
                   </TouchableOpacity>
-                  <Text style={s.heroText}>Claude açılır, bilgiler hazır dolu gelir. Sırayla:</Text>
+                  <Text style={s.heroText}>{tx('Claude açılır, bilgiler hazır dolu gelir. Sırayla:')}</Text>
                   <View style={s.pills}>
-                    {['Ekle', 'Bağlan', 'İzin ver'].map((x, i) => (
+                    {[tx('Ekle'), tx('Bağlan'), tx('İzin ver')].map((x, i) => (
                       <React.Fragment key={x}>
                         {i ? <Ionicons name="arrow-forward" size={15} color={theme.colors.textMuted} /> : null}
                         <Text style={s.pill}>{x}</Text>
@@ -207,15 +209,15 @@ export default function AiBaglantiScreen() {
                     ))}
                   </View>
                   {waiting ? (
-                    <View style={s.waitRow}><ActivityIndicator size="small" color={theme.colors.primary} /><Text style={s.muted}>Bağlantı bekleniyor…</Text></View>
+                    <View style={s.waitRow}><ActivityIndicator size="small" color={theme.colors.primary} /><Text style={s.muted}>{tx('Bağlantı bekleniyor…')}</Text></View>
                   ) : (
-                    <Text style={s.muted}>{Platform.OS === 'web' ? 'Bir kez yapılır. Ücretsiz Claude hesabı da olur.' : 'Bir kez yapılır. Bilgisayardan yapmanız daha kolaydır.'}</Text>
+                    <Text style={s.muted}>{Platform.OS === 'web' ? tx('Bir kez yapılır. Ücretsiz Claude hesabı da olur.') : tx('Bir kez yapılır. Bilgisayardan yapmanız daha kolaydır.')}</Text>
                   )}
                 </>
               )}
             </View>
 
-            <Text style={s.section}>Örnek istekler</Text>
+            <Text style={s.section}>{tx('Örnek istekler')}</Text>
             <View style={s.card}>
               {(activeCompany?.tasarim3dPaketi ? DRAW_EXAMPLES : EXAMPLES).map((e, i) => (
                 <View key={e} style={s.exampleRow}>
@@ -225,34 +227,34 @@ export default function AiBaglantiScreen() {
               ))}
             </View>
 
-            {connected ? <Text style={s.section}>Açık bağlantılar</Text> : null}
+            {connected ? <Text style={s.section}>{tx('Açık bağlantılar')}</Text> : null}
             {info.connections.map((c) => (
               <View key={c.id} style={[s.card, s.connRow]}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.cardTitle}>{c.client_name || 'Asistan'}</Text>
                   <Text style={s.muted}>
                     {c.account_email} · {new Date(c.createdAt).toLocaleDateString('tr-TR')}
-                    {c.lastUsedAt ? ` · son kullanım ${new Date(c.lastUsedAt).toLocaleDateString('tr-TR')}` : ''}
+                    {c.lastUsedAt ? tx(' · son kullanım {0}', new Date(c.lastUsedAt).toLocaleDateString(LOCALES[getLang()])) : ''}
                   </Text>
                 </View>
                 <TouchableOpacity onPress={() => disconnect(c.id)} testID={`mcp-disconnect-${c.id}`}>
-                  <Text style={s.danger}>{confirmId === c.id ? 'Emin misiniz?' : 'Bağlantıyı kes'}</Text>
+                  <Text style={s.danger}>{confirmId === c.id ? tx('Emin misiniz?') : tx('Bağlantıyı kes')}</Text>
                 </TouchableOpacity>
               </View>
             ))}
 
             <TouchableOpacity style={s.otherRow} onPress={() => setOther(!other)} testID="mcp-other" accessibilityRole="button">
-              <Text style={s.otherText}>Başka yapay zekâ kullanıyorum</Text>
+              <Text style={s.otherText}>{tx('Başka yapay zekâ kullanıyorum')}</Text>
               <Ionicons name={other ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textMuted} />
             </TouchableOpacity>
             {other ? (
               <>
                 <View style={s.card}>
-                  <Text style={s.cardTitle}>Bağlantı adresiniz</Text>
+                  <Text style={s.cardTitle}>{tx('Bağlantı adresiniz')}</Text>
                   <Text style={s.url} selectable testID="mcp-url">{info.url}</Text>
                   <TouchableOpacity style={s.primaryBtn} onPress={copy} testID="mcp-copy">
                     <Ionicons name={Platform.OS === 'web' ? 'copy-outline' : 'share-outline'} size={18} color="#fff" />
-                    <Text style={s.primaryBtnText}>{Platform.OS === 'web' ? 'Adresi kopyala' : 'Adresi paylaş'}</Text>
+                    <Text style={s.primaryBtnText}>{Platform.OS === 'web' ? tx('Adresi kopyala') : tx('Adresi paylaş')}</Text>
                   </TouchableOpacity>
                 </View>
                 {GUIDES.map((g) => (
@@ -263,11 +265,11 @@ export default function AiBaglantiScreen() {
                     </TouchableOpacity>
                     {open === g.key ? (
                       <View style={{ gap: 8, marginTop: 8 }}>
-                        <Text style={s.muted}>{g.note}</Text>
+                        <Text style={s.muted}>{tx(g.note)}</Text>
                         {g.steps.map((step, i) => (
                           <View key={step} style={s.stepRow}>
                             <Text style={s.stepNo}>{i + 1}</Text>
-                            <Text style={s.stepText}>{step}</Text>
+                            <Text style={s.stepText}>{tx(step)}</Text>
                           </View>
                         ))}
                       </View>
@@ -276,7 +278,7 @@ export default function AiBaglantiScreen() {
                 ))}
               </>
             ) : null}
-            <Text style={s.muted}>Asistan silme ve düzenleme yapamaz. Kullanım kendi asistan hesabınızın hakkından düşer.</Text>
+            <Text style={s.muted}>{tx('Asistan silme ve düzenleme yapamaz. Kullanım kendi asistan hesabınızın hakkından düşer.')}</Text>
           </>
         )}
       </ScrollView>

@@ -16,6 +16,7 @@ from ortak import (AD, ALT, APP_ID, DESTEK_EPOSTA, GUNCELLEME, ORG_ID, PLANLAR, 
 from yazilar import YAZILAR
 from sektorler import SEKTORLER
 from blog import BLOG
+import yabanci
 from deneme import DENEME_ACIKLAMA, DENEME_BASLIK, deneme_govde
 from ag import AG_ACIKLAMA, AG_BASLIK, AG_SLUG, AG_SSS, ag_govde
 from hukuk import KULLANIM_ACIKLAMA, KULLANIM_BASLIK, kullanim_govde
@@ -39,7 +40,7 @@ OZELLIKLER = [
     ("Kasa, tahsilat ve cari hesap", "Gelir-gider kayıtlarını tutun; müşteri bazında alacak-borç durumunu ve cari hesapları anlık görün."),
     ("Katalog ve ölçüye göre fiyat", "Ürün ve hizmetlerinizi katalogda saklayın; en-boy ve metraja göre fiyatı otomatik hesaplayan yapılandırıcıyı kullanın."),
     ("Ekip yönetimi", "Personelinizi davet edin, yetkilerini belirleyin, ekip içi sohbetle iletişimi uygulamada tutun."),
-    ("Türkçe, İngilizce, İtalyanca", "Uygulamayı ve teklifleri kendi dilinizde ya da müşterinizin dilinde hazırlayın."),
+    ("Türkçe, İngilizce, Almanca, İtalyanca", "Uygulamayı ve teklifleri kendi dilinizde ya da müşterinizin dilinde hazırlayın."),
     ("Web, iOS ve Android", "Sahada telefondan, ofiste bilgisayardan aynı hesapla çalışın; verileriniz bulutta."),
 ]
 
@@ -62,7 +63,7 @@ GENEL_SSS = [
     ("Ölçüye göre fiyat hesaplıyor mu?", "Evet. Katalogdaki ürünler için en-boy, metraj veya adede göre fiyatı otomatik hesaplayan yapılandırıcı vardır; perde, cam, doğrama, pergola gibi ölçülü işlerde zaman kazandırır."),
     ("Anında Teklif ile 3B pergola çizilir mi?", "Evet. 3B Tasarım ek paketiyle pergola, bioklimatik pergola, cam tavan, giyotin cam, zip perde ve kış bahçesi ölçüsüyle çizilir, müşterinin fotoğrafına yerleştirilir ve teklif PDF'ine eklenir. <a href=\"/3b-dene.html\">Tarayıcıda kayıtsız deneyebilirsiniz</a>."),
     ("Yapay zekâ ile teklif hazırlanabilir mi?", "Evet. Asistanla Teklif ek paketiyle Claude hesabınızı bağlar, müşteri ve kataloğunuzdan teklif taslağını yazışarak oluşturursunuz. Ayrıntılar <a href=\"/blog/yapay-zeka-ile-teklif-hazirlama.html\">yapay zekâ ile teklif hazırlama</a> yazısında."),
-    ("Teklifleri İngilizce hazırlayabilir miyim?", "Evet. Teklifler Türkçe, İngilizce veya İtalyanca hazırlanabilir."),
+    ("Teklifleri İngilizce hazırlayabilir miyim?", "Evet. Teklifler Türkçe, İngilizce, Almanca veya İtalyanca hazırlanabilir."),
     ("Verilerim güvende mi?", "Verileriniz bulutta saklanır ve her gece yedeklenir. Kişisel verilerin işlenmesi hakkında ayrıntılar <a href=\"/gizlilik.html\">gizlilik politikasında</a>."),
 ]
 
@@ -127,7 +128,7 @@ def ana_sayfa():
     <title>{e(baslik)}</title>
     <meta name="description" content="{e(aciklama)}" />
     <link rel="canonical" href="{SITE}/" />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    {yabanci.hreflang("/")}    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <meta name="theme-color" content="#0B1220" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="{AD}" />
@@ -496,9 +497,10 @@ def sitemap():
     tarih["/blog.html"] = max(y["tarih"] for y in BLOG)
     tarih["/3b-dene.html"] = tarih["/gizlilik.html"] = "2026-12-20"
     tarih["/kunye.html"] = tarih["/mesafeli-satis.html"] = "2026-12-19"
+    tarih.update({y: yabanci.TARIH for y in yabanci.yollar()})
     tarih["/albert-genau-bayileri.html"] = "2026-10-18"
     tarih["/"] = tarih["/nedir.html"] = tarih["/neden-anindateklif.html"] = tarih["/3b-tasarim.html"] = "2026-12-20"
-    url = "".join(f"<url><loc>{SITE}{y}</loc><lastmod>{tarih.get(y, GUNCELLEME)}</lastmod><priority>{oncelik.get(y, '0.7')}</priority></url>\n" for y in STATIK)
+    url = "".join(f"<url><loc>{SITE}{y}</loc><lastmod>{tarih.get(y, GUNCELLEME)}</lastmod><priority>{oncelik.get(y, '0.7')}</priority></url>\n" for y in STATIK + yabanci.yollar())
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{url}</urlset>\n'
 
 
@@ -769,6 +771,9 @@ def main():
         h = open(os.path.join(KOK, ad), encoding="utf-8").read()
         h = re.sub(r'<header class="ust">.*?</header>', lambda _: UST, h, flags=re.S)
         h = re.sub(r'<footer class="alt">.*?</footer>', lambda _: ALT, h, flags=re.S)
+        if ad == "gizlilik.html":
+            h = re.sub(r'<link rel="alternate" hreflang=[^>]*>\n', '', h)
+            h = re.sub(r'(<link rel="canonical"[^>]*>\n)', lambda m: m[1] + yabanci.hreflang("/gizlilik.html"), h, count=1)
         yaz(ad, h)
     yaz("kullanim-sartlari.html", sayfa("/kullanim-sartlari.html", KULLANIM_BASLIK, KULLANIM_ACIKLAMA, kullanim_govde(), []))
     yaz("seo.css", CSS + ARAC_CSS + LANDING_CSS + BLOG_CSS)
@@ -780,6 +785,8 @@ def main():
         {"source": "**/*.@(png|ico|css|xlsx|jpg)", "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]},
         {"source": "tasarim3d/*", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
     ]}, indent=2) + "\n")
+    for yol, icerik in yabanci.hepsi():
+        yaz(yol.lstrip("/"), icerik)
     yaz("robots.txt", robots())
     yaz("sitemap.xml", sitemap())
     yaz("llms.txt", llms())

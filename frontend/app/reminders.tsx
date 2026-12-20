@@ -20,6 +20,7 @@ import { useLanguage, upper } from '@/src/lib/i18n';
 import TopHeader from '@/src/components/TopHeader';
 import AutoReminders from '@/src/components/AutoReminders';
 import { BeamRow, IconBadge, MotionInput, MotionScrollView, Reveal, ScreenHero, SoftIcon, TracingBeam, themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 import { yerelTarih } from '@/src/lib/quote-utils';
 
 const HIDDEN_KEY = 'hiddenReminders';
@@ -42,10 +43,10 @@ function trDate(iso: string): string {
 }
 
 function urgency(t: (k: string) => string, days: number) {
-  if (days < 0) return { bg: theme.colors.redSoft, border: theme.colors.red, text: theme.colors.redText, label: `${Math.abs(days)} gün önce doldu` };
+  if (days < 0) return { bg: theme.colors.redSoft, border: theme.colors.red, text: theme.colors.redText, label: tx('{0} gün önce doldu', Math.abs(days)) };
   if (days === 0) return { bg: theme.colors.redSoft, border: theme.colors.red, text: theme.colors.redText, label: t('remindersPage.s001') };
-  if (days <= 7) return { bg: theme.colors.goldSoft, border: theme.colors.goldBorder, text: theme.colors.goldDark, label: `${days} gün kaldı` };
-  return { bg: theme.colors.primarySoft, border: theme.colors.primaryBorder, text: theme.colors.primaryDark, label: `${days} gün kaldı` };
+  if (days <= 7) return { bg: theme.colors.goldSoft, border: theme.colors.goldBorder, text: theme.colors.goldDark, label: tx('{0} gün kaldı', days) };
+  return { bg: theme.colors.primarySoft, border: theme.colors.primaryBorder, text: theme.colors.primaryDark, label: tx('{0} gün kaldı', days) };
 }
 
 export default function RemindersScreen() {
@@ -183,11 +184,11 @@ export default function RemindersScreen() {
       <View style={s.actionsRow}>
         <TouchableOpacity onPress={openAdd} style={s.actionBtn} testID="reminders-add-btn">
           <Ionicons name="add-circle-outline" size={18} color={theme.colors.primary} />
-          <Text style={s.actionBtnText}>Hatırlatıcı Ekle</Text>
+          <Text style={s.actionBtnText}>{tx('Hatırlatıcı Ekle')}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => router.push('/(tabs)/calendar' as any)} style={s.actionBtn} testID="reminders-open-calendar">
           <Ionicons name="calendar-outline" size={17} color={theme.colors.primary} />
-          <Text style={s.actionBtnText}>Takvim</Text>
+          <Text style={s.actionBtnText}>{tx('Takvim')}</Text>
         </TouchableOpacity>
       </View>
       <View style={s.divider} />
@@ -226,7 +227,7 @@ export default function RemindersScreen() {
             <ReminderRow
               key={r.id}
               icon="bookmark"
-              category="Not"
+              category={tx('Not')}
               categoryColor={theme.colors.gold}
               title={r.baslik}
               sub={`${trDate(r.tarih)}${r.notu ? ' · ' + r.notu : ''}`}
@@ -255,7 +256,7 @@ export default function RemindersScreen() {
               label={urgency(t, days).label}
               onPress={() => router.push({ pathname: '/service-add', params: { id: svc.id } } as any)}
               phone={svc.musTelefon}
-              waMessage={`Merhaba ${svc.musYetkili || svc.musFirma || ''},\n\n${svc.baslik} için garanti süreniz ${trDate(svc.garantiBitis)} tarihinde sona eriyor. Bilgi almak isterseniz bize ulaşabilirsiniz.\n\nİyi çalışmalar dileriz,\n${sirketAdi}`}
+              waMessage={tx('Merhaba {0},\n\n{1} için garanti süreniz {2} tarihinde sona eriyor. Bilgi almak isterseniz bize ulaşabilirsiniz.\n\nİyi çalışmalar dileriz,\n{3}', svc.musYetkili || svc.musFirma || '', svc.baslik, trDate(svc.garantiBitis), sirketAdi)}
               onHide={() => hide(`g-${svc.id}`)}
             />
           ))
@@ -278,7 +279,7 @@ export default function RemindersScreen() {
               label={urgency(t, days).label}
               onPress={() => router.push({ pathname: '/service-add', params: { id: svc.id } } as any)}
               phone={svc.musTelefon}
-              waMessage={`Merhaba ${svc.musYetkili || svc.musFirma || ''},\n\n${svc.baslik} için bakım tarihiniz ${trDate(svc.bakimTarihi)}. Randevu oluşturmak isterseniz bize ulaşabilirsiniz.\n\nİyi çalışmalar dileriz,\n${sirketAdi}`}
+              waMessage={tx('Merhaba {0},\n\n{1} için bakım tarihiniz {2}. Randevu oluşturmak isterseniz bize ulaşabilirsiniz.\n\nİyi çalışmalar dileriz,\n{3}', svc.musYetkili || svc.musFirma || '', svc.baslik, trDate(svc.bakimTarihi), sirketAdi)}
               onHide={() => hide(`b-${svc.id}`)}
             />
           ))
@@ -293,15 +294,15 @@ export default function RemindersScreen() {
             <ReminderRow
               key={q.id}
               icon="document-text"
-              category="Teklif"
+              category={tx('Teklif')}
               categoryColor={theme.colors.modules.teklif}
               title={`${q.teklifNo} · ${q.musFirma}`}
-              sub={`Geçerlilik: ${trDate(q.gecerlilik)}`}
+              sub={tx('Geçerlilik: {0}', trDate(q.gecerlilik))}
               badge={urgency(t, days)}
               label={urgency(t, days).label}
               onPress={() => router.push({ pathname: '/(tabs)/teklif', params: { quoteId: q.id } } as any)}
               phone={q.musTelefon}
-              waMessage={`Merhaba ${q.musYetkili || q.musFirma || ''},\n\n${q.teklifNo} numaralı teklifinizin geçerlilik süresi ${trDate(q.gecerlilik)} tarihinde sona eriyor. Teklifi onaylamak veya güncellemek isterseniz bize ulaşabilirsiniz.\n\nİyi çalışmalar dileriz,\n${sirketAdi}`}
+              waMessage={tx('Merhaba {0},\n\n{1} numaralı teklifinizin geçerlilik süresi {2} tarihinde sona eriyor. Teklifi onaylamak veya güncellemek isterseniz bize ulaşabilirsiniz.\n\nİyi çalışmalar dileriz,\n{3}', q.musYetkili || q.musFirma || '', q.teklifNo, trDate(q.gecerlilik), sirketAdi)}
               onHide={() => hide(`t-${q.id}`)}
             />
           ))
@@ -319,9 +320,9 @@ export default function RemindersScreen() {
               category="Kampanya"
               categoryColor={theme.colors.modules.kampanya}
               title={camp.baslik}
-              sub={`${sentCount}/${total} gönderildi`}
+              sub={tx('{0}/{1} gönderildi', sentCount, total)}
               badge={{ bg: theme.colors.goldSoft, border: theme.colors.goldBorder, text: theme.colors.goldDark }}
-              label={`${remaining} kaldı`}
+              label={tx('{0} kaldı', remaining)}
               onPress={() => router.push({ pathname: '/campaign-detail', params: { id: camp.id } } as any)}
               onHide={() => hide(`k-${camp.id}`)}
             />
@@ -350,7 +351,7 @@ export default function RemindersScreen() {
                 <Text style={s.modalCancelText}>{t('remindersPage.s024')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={s.modalSaveBtn} onPress={saveManualReminder} disabled={savingReminder} testID="manual-reminder-save">
-                <Text style={s.modalSaveText}>{savingReminder ? 'Kaydediliyor...' : 'Kaydet'}</Text>
+                <Text style={s.modalSaveText}>{savingReminder ? tx('Kaydediliyor...') : tx('Kaydet')}</Text>
               </TouchableOpacity>
             </View>
           </TouchableOpacity>

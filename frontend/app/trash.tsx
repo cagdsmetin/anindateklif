@@ -17,6 +17,7 @@ import { useApp } from '@/src/state/AppContext';
 import { QuoteT } from '@/src/lib/api';
 import { useLanguage } from '@/src/lib/i18n';
 import { IconBadge, MotionScrollView, Reveal, ScreenHero, themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 
 const RETENTION_DAYS = 30;
 
@@ -131,7 +132,7 @@ export default function TrashScreen() {
                       {t('trash.s009')}{q.teklifNo} · {fmt(q.genelToplam, q.paraBirimi)}
                     </Text>
                     <Text style={s.cardMeta}>
-                      {left > 0 ? `${left} gün sonra kalıcı olarak silinecek` : t('trash.s011')}
+                      {left > 0 ? tx('{0} gün sonra kalıcı olarak silinecek', left) : t('trash.s011')}
                     </Text>
                   </View>
                   <TouchableOpacity

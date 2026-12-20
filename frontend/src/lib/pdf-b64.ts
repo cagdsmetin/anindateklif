@@ -2,12 +2,13 @@ import { Platform } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import { downloadFileWeb } from '@/src/lib/web-download';
+import { tx } from '@/src/lib/metin';
 
 // Sunucudan base64 gelen bir PDF'i (e-Fatura/e-Arşiv) web'de indirir,
 // mobilde paylaşım menüsüyle açar.
 export async function saveBase64Pdf(b64: string, fileName: string) {
   const clean = (b64 || '').replace(/^data:application\/pdf;base64,/, '').replace(/\s/g, '');
-  if (!clean) throw new Error('PDF boş');
+  if (!clean) throw new Error(tx('PDF boş'));
   const safe = fileName.replace(/[^\p{L}\p{N}._-]+/gu, '_') || 'fatura.pdf';
   if (Platform.OS === 'web') {
     const bin = atob(clean);

@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { theme, statusColor } from '@/src/lib/theme';
 import { useApp } from '@/src/state/AppContext';
-import { useLanguage, statusLabel, upper } from '@/src/lib/i18n';
+import { useLanguage, statusLabel, upper, getLang, LOCALES } from '@/src/lib/i18n';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
@@ -22,6 +22,7 @@ import {
   TiltOnScroll,
   useRevealVisible,
 } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 
 const TR_MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const SERVICE_STATUSES = ['Açık', 'Devam ediyor', 'Tamamlandı', 'İptal'];
@@ -78,7 +79,7 @@ export default function ReportsScreen() {
     const now = new Date();
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      buckets.push({ key: monthKey(d), label: TR_MONTHS[d.getMonth()], count: 0, volumeUSD: 0 });
+      buckets.push({ key: monthKey(d), label: getLang() === 'tr' ? TR_MONTHS[d.getMonth()] : d.toLocaleDateString(LOCALES[getLang()], { month: 'short' }), count: 0, volumeUSD: 0 });
     }
     quotes.forEach((q) => {
       const d = parseTarih(q.tarih);
@@ -235,7 +236,7 @@ export default function ReportsScreen() {
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={s.rankFirma} numberOfLines={1}>{c.firma}</Text>
-                  <Text style={s.rankSub}>{c.count} teklif{c.volumeUSD > 0 ? ` · ${fmt(c.volumeUSD, 'USD')}` : ''}</Text>
+                  <Text style={s.rankSub}>{tx('{0} teklif', c.count)}{c.volumeUSD > 0 ? ` · ${fmt(c.volumeUSD, 'USD')}` : ''}</Text>
                   <GrowBar ratio={topCustomers[0].count > 0 ? c.count / topCustomers[0].count : 0} color={hashColor(c.firma)} delay={idx * 90} />
                 </View>
               </View>

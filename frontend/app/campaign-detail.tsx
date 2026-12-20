@@ -62,9 +62,9 @@ export default function CampaignDetailScreen() {
     return Array.from(set).sort();
   }, [customerSystemTypes]);
 
-  const AUDIENCE_FILTERS = useMemo(() => [t('campaignDetail.s002'), ...availableSegments], [availableSegments]);
+  const AUDIENCE_FILTERS = useMemo(() => ['', ...availableSegments], [availableSegments]);
 
-  const [audienceFilter, setAudienceFilter] = useState(t('campaignDetail.s002'));
+  const [audienceFilter, setAudienceFilter] = useState('');
   const [search, setSearch] = useState('');
 
   const allCustomersWithPhone = useMemo(
@@ -74,7 +74,7 @@ export default function CampaignDetailScreen() {
 
   const audienceCustomers = useMemo(() => {
     let list = allCustomersWithPhone;
-    if (audienceFilter !== t('campaignDetail.s002')) {
+    if (audienceFilter) {
       list = list.filter((c) => customerSystemTypes[phoneKey(c.telefon)]?.has(audienceFilter));
     }
     const q = search.trim().toLowerCase();
@@ -196,7 +196,7 @@ export default function CampaignDetailScreen() {
               onPress={() => setAudienceFilter(f)}
               testID={`campdetail-filter-${f}`}
             >
-              <Text style={[s.filterText, audienceFilter === f && s.filterTextActive]}>{f}</Text>
+              <Text style={[s.filterText, audienceFilter === f && s.filterTextActive]}>{f || t('campaignDetail.s002')}</Text>
             </TouchableOpacity>
           ))}
         </View>

@@ -34,6 +34,7 @@ import { IconBadge, MotionScrollView, Reveal, ScreenHero, compactNumber, themedS
 import InvoiceModal from '@/src/components/InvoiceModal';
 import TeklifPanosu from '@/src/components/TeklifPanosu';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { tx } from '@/src/lib/metin';
 
 function fmt(n: number, cur: string) {
   const s = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
@@ -55,6 +56,8 @@ const STATUSES = ['Beklemede', 'Görüldü', 'Onaylandı', 'Reddedildi'];
 // Panel'deki 'Yanıt Bekleyen' kartından gelen özel filtre — tek bir duruma değil,
 // iki duruma birden (Beklemede + Görüldü) karşılık geldiği için STATUSES listesinden ayrı tutuluyor.
 const PENDING_FILTER = '__bekleyen__';
+
+const TUMU = 'tumu';
 
 export default function HistoryScreen() {
   const { t, lang } = useLanguage();
@@ -93,12 +96,13 @@ export default function HistoryScreen() {
   const [q, setQ] = useState('');
   // Panel > Genel Bakis'taki bir dilime dokunularak gelindiginde o durum
   // dogrudan secili acilir (ornegin "Reddedildi").
+  // "Tümü" seçeneği dilden bağımsız anahtarla tutulur: dil ekran açıldıktan sonra yüklenebilir.
   const [filter, setFilter] = useState<string>(
     params.filter === 'bekleyen'
       ? PENDING_FILTER
       : params.filter && STATUSES.includes(params.filter)
         ? params.filter
-        : t('history.s003')
+        : TUMU
   );
   // Liste ya da pano (her durum bir sütun); seçim bu cihazda hatırlanır.
   const [pano, setPano] = useState(false);
@@ -133,7 +137,7 @@ export default function HistoryScreen() {
     let list = quotes;
     if (pano) { /* panoda bütün durumlar yan yana durur */ }
     else if (filter === PENDING_FILTER) list = list.filter((qq) => qq.durum === 'Beklemede' || qq.durum === 'Görüldü');
-    else if (filter !== t('history.s003')) list = list.filter((qq) => qq.durum === filter);
+    else if (filter !== TUMU) list = list.filter((qq) => qq.durum === filter);
     if (q.trim()) {
       list = list.filter((x) => matchesQuery(q, [
         x.musFirma, x.musYetkili, x.musTelefon, x.musEmail, x.musAdres, x.teklifNo, x.projeAdi,
@@ -297,7 +301,7 @@ export default function HistoryScreen() {
       // always go straight to a real download there.
       if (Platform.OS === 'web') {
         await downloadFileWeb(result.uri, result.fileName);
-        showToast('PDF indirildi');
+        showToast(tx('PDF indirildi'));
         return;
       }
       const avail = await Sharing.isAvailableAsync();
@@ -305,7 +309,7 @@ export default function HistoryScreen() {
         await Sharing.shareAsync(result.uri, { mimeType: 'application/pdf', dialogTitle: t('history.s007'), UTI: 'com.adobe.pdf' });
       } else {
         await downloadFileWeb(result.uri, result.fileName);
-        showToast('PDF indirildi');
+        showToast(tx('PDF indirildi'));
       }
     } catch (e: any) { showToast(t('history.s008') + (e?.message || '')); }
   };
@@ -324,20 +328,20 @@ export default function HistoryScreen() {
         const blob = new Blob([buf], { type: mime });
         const url = URL.createObjectURL(blob);
         await downloadFileWeb(url, fileName);
-        showToast('Excel indirildi');
+        showToast(tx('Excel indirildi'));
       } else {
         const b64 = bytesToBase64(new Uint8Array(buf));
         const uri = FileSystem.cacheDirectory + fileName;
         await FileSystem.writeAsStringAsync(uri, b64, { encoding: FileSystem.EncodingType.Base64 });
         const avail = await Sharing.isAvailableAsync();
         if (avail) {
-          await Sharing.shareAsync(uri, { mimeType: mime, dialogTitle: 'Teklif Excel', UTI: 'org.openxmlformats.spreadsheetml.sheet' });
+          await Sharing.shareAsync(uri, { mimeType: mime, dialogTitle: tx('Teklif Excel'), UTI: 'org.openxmlformats.spreadsheetml.sheet' });
         } else {
-          showToast('Excel dosyası oluşturuldu ama paylaşım kullanılamıyor');
+          showToast(tx('Excel dosyası oluşturuldu ama paylaşım kullanılamıyor'));
         }
       }
     } catch (e: any) {
-      showToast('Excel hatası: ' + (e?.message || ''));
+      showToast(tx('Excel hatası: ') + (e?.message || ''));
     }
   };
 
@@ -352,7 +356,7 @@ export default function HistoryScreen() {
   const doWhatsApp = async (quote: QuoteT, message?: string) => {
     if (!activeCompany || waSharingId) return;
     setWaSharingId(quote.id);
-    showToast('Hazırlanıyor...');
+    showToast(tx('Hazırlanıyor...'));
     // Open the tab synchronously, still inside this click's user-gesture
     // window — PDF generation below takes long enough that window.open()
     // after it gets silently blocked as a popup. See preview.tsx for the
@@ -492,9 +496,9 @@ export default function HistoryScreen() {
                 </TouchableOpacity>
               ))}
             </View>
-            {!pano && [t('history.s003'), ...STATUSES].map((st) => (
+            {!pano && [TUMU, ...STATUSES].map((st) => (
               <TouchableOpacity key={st} testID={`filter-${st}`} style={[s.filterChip, filter === st && s.filterChipActive]} onPress={() => setFilter(st)}>
-                <Text style={[s.filterText, filter === st && s.filterTextActive]} allowFontScaling={false} numberOfLines={1}>{statusLabel(lang, st)}</Text>
+                <Text style={[s.filterText, filter === st && s.filterTextActive]} allowFontScaling={false} numberOfLines={1}>{st === TUMU ? t('history.s003') : statusLabel(lang, st)}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -526,7 +530,7 @@ export default function HistoryScreen() {
                     <Text style={s.hDate} numberOfLines={1}>{quote.tarih}</Text>
                     <View style={s.metaDot} />
                     <Ionicons name="layers-outline" size={11} color={theme.colors.textMuted} />
-                    <Text style={s.hDate} numberOfLines={1}>{quote.items.length} kalem</Text>
+                    <Text style={s.hDate} numberOfLines={1}>{tx('{0} kalem', quote.items.length)}</Text>
                   </View>
                   {quote.kuponKodu ? (
                     <View style={s.kuponTag} testID={`history-kupon-${quote.id}`}>
@@ -632,7 +636,7 @@ export default function HistoryScreen() {
                     testID={`invoice-${quote.id}`}
                   >
                     <Ionicons name="receipt-outline" size={14} color={theme.colors.modules.efatura} />
-                    <Text style={[s.actText, { color: theme.colors.modules.efatura }]}>Fatura</Text>
+                    <Text style={[s.actText, { color: theme.colors.modules.efatura }]}>{tx('Fatura')}</Text>
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity
@@ -677,14 +681,14 @@ export default function HistoryScreen() {
                   if (deleteTarget) {
                     try {
                       await deleteQuote(deleteTarget);
-                      showToast('Teklif silindi');
+                      showToast(tx('Teklif silindi'));
                       setDeleteTarget(null);
                     } catch (e: any) {
                       // Backend blocks deletion when real Tahsilat payments are
                       // linked to this quote -- surface its detail message
                       // rather than a generic error, and keep the modal open
                       // so the person isn't left wondering what happened.
-                      let msg = e?.message || 'Teklif silinemedi';
+                      let msg = e?.message || tx('Teklif silinemedi');
                       try {
                         const parsed = e?.body ? JSON.parse(e.body) : null;
                         if (parsed?.detail) msg = parsed.detail;
@@ -916,7 +920,7 @@ export default function HistoryScreen() {
                       await updateQuoteStatus(rejectConfirmFor, 'Reddedildi');
                       showToast(t('history.s032'));
                     } catch (e: any) {
-                      showToast('Hata: ' + (e?.message || ''));
+                      showToast(tx('Hata: ') + (e?.message || ''));
                     }
                   }
                   setRejectConfirmFor(null);
@@ -955,7 +959,7 @@ export default function HistoryScreen() {
                       await updateQuoteStatus(approveConfirmFor, 'Onaylandı');
                       showToast(t('history.s029'));
                     } catch (e: any) {
-                      showToast('Hata: ' + (e?.message || ''));
+                      showToast(tx('Hata: ') + (e?.message || ''));
                     }
                   }
                   setApproveConfirmFor(null);
@@ -975,7 +979,7 @@ export default function HistoryScreen() {
             <Text style={s.menuTitle}>{t('history.s034')}</Text>
             <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
               {WHATSAPP_TEMPLATES.map((tpl) => {
-                const preview = waMenuQuote ? renderWhatsAppTemplate(tpl.body, waMenuQuote, activeCompany?.sirketAdi) : tpl.body;
+                const preview = waMenuQuote ? renderWhatsAppTemplate(tx(tpl.body), waMenuQuote, activeCompany?.sirketAdi) : tpl.body;
                 return (
                   <TouchableOpacity
                     key={tpl.id}
@@ -994,7 +998,7 @@ export default function HistoryScreen() {
                   >
                     <View style={s.waTemplateHead}>
                       <Ionicons name={tpl.icon as any} size={15} color="#16a34a" />
-                      <Text style={s.waTemplateLabel}>{tpl.label}</Text>
+                      <Text style={s.waTemplateLabel}>{tx(tpl.label)}</Text>
                     </View>
                     <Text style={s.waTemplatePreview} numberOfLines={3}>{preview}</Text>
                   </TouchableOpacity>

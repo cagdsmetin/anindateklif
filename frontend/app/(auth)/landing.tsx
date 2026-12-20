@@ -21,7 +21,7 @@ import { LanguageFlagSwitcher } from '@/src/components/LanguageFlagSwitcher';
 import BlackHoleBackground from '@/src/components/BlackHoleBackground';
 import LandingAsistan from '@/src/components/asistan-figur/LandingAsistan';
 import FigurArka from '@/src/components/asistan-figur/FigurArka';
-import { useLanguage } from '@/src/lib/i18n';
+import { useLanguage, type Lang } from '@/src/lib/i18n';
 import { BorderBeam, MotionScrollView, Reveal as TemelReveal, themedStyles } from '@/src/components/motion';
 import { theme } from '@/src/lib/theme';
 
@@ -36,7 +36,7 @@ import { theme } from '@/src/lib/theme';
 // ölçeği büyütüldü. Marka renkleri (lacivert/mavi/altın) bilinçli olarak
 // korundu -- bunlar zaten uygulamanın kendi kimliği (bkz. auth-theme.ts),
 // register/login/splash ile aynı kimlikte kalması gerekiyordu.
-const SEO_LINKS: [string, string][] = [
+const SEO_LINKS_TR: [string, string][] = [
   ['/nedir.html', 'landing.s072'],
   ['/neden-anindateklif.html', 'landing.s073'],
   ['/3b-tasarim.html', 'landing.s074'],
@@ -44,6 +44,24 @@ const SEO_LINKS: [string, string][] = [
   ['/rehber.html', 'landing.s050'],
   ['/sss.html', 'landing.s051'],
 ];
+// Yabancı dilde menü o dilin sayfalarına gider (İtalyanca site sayfası yok, İngilizcesi açılır).
+const SEO_LINKS_EN: [string, string][] = [
+  ['/en.html', 'landing.s072'],
+  ['/en/3d-designer.html', 'landing.s074'],
+  ['/en/pricing.html', 'landing.s049'],
+  ['/en/blog.html', 'landing.s050'],
+];
+const SEO_LINKS: Record<Lang, [string, string][]> = {
+  tr: SEO_LINKS_TR,
+  en: SEO_LINKS_EN,
+  it: SEO_LINKS_EN,
+  de: [
+    ['/de.html', 'landing.s072'],
+    ['/de/3d-planer.html', 'landing.s074'],
+    ['/de/preise.html', 'landing.s049'],
+    ['/de/blog.html', 'landing.s050'],
+  ],
+};
 
 // Üyeliksiz 3B deneme: yer → ölçü → sistem; ekleme yapmak isteyen üyeliğe geçer.
 const deneUrl = (lang: string) => `/tasarim3d/index.html?dene=1${lang === 'tr' ? '' : `&dil=${lang}`}`;
@@ -241,10 +259,10 @@ export default function LandingScreen() {
 
           {Platform.OS === 'web' && (
             <View style={s.quickLinks}>
-              {SEO_LINKS.slice(0, 3).map(([href, key]) => (
+              {SEO_LINKS[lang].slice(0, lang === 'tr' ? 3 : 2).map(([href, key]) => (
                 <Text key={href} style={s.quickLink} {...({ href } as any)}>{t(key)}</Text>
               ))}
-              <Text style={s.quickLink} {...({ href: '/fiyatlar.html' } as any)}>{t('landing.s049')}</Text>
+              <Text style={s.quickLink} {...({ href: SEO_LINKS[lang].find(([, k]) => k === 'landing.s049')![0] } as any)}>{t('landing.s049')}</Text>
             </View>
           )}
 
@@ -413,7 +431,7 @@ export default function LandingScreen() {
             <View style={s.footerLinks}>
               {/* Statik tanıtım/rehber sayfaları (public/*.html, scripts/seo/uret.py) --
                   gerçek <a> bağlantısı olsun ki arama motorları JS çizdikten sonra da bulsun. */}
-              {Platform.OS === 'web' && SEO_LINKS.map(([href, key]) => (
+              {Platform.OS === 'web' && SEO_LINKS[lang].map(([href, key]) => (
                 <Text key={href} style={s.footerLink} {...({ href } as any)}>{t(key)}</Text>
               ))}
               <TouchableOpacity onPress={() => router.push('/privacy')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>

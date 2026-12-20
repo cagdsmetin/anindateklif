@@ -13,7 +13,7 @@ const esc = (s: string) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-const LOCALE: Record<Lang, string> = { tr: 'tr-TR', en: 'en-GB', it: 'it-IT' };
+const LOCALE: Record<Lang, string> = { tr: 'tr-TR', en: 'en-GB', it: 'it-IT', de: 'de-DE' };
 
 export function fmtMoney(n: number, cur: string, lang: Lang = getLang()) {
   const s = new Intl.NumberFormat(LOCALE[lang] || 'tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
@@ -32,10 +32,10 @@ export function buildContractTemplate(company: CompanyT, quote: QuoteT | null, l
   const cur = quote?.paraBirimi || 'TRY';
   const m = (n: number) => fmtMoney(n, cur, lang);
   const B = BLANK;
-  const unitDefault = lang === 'tr' ? 'Adet' : lang === 'it' ? 'pz' : 'pcs';
+  const unitDefault = lang === 'tr' ? 'Adet' : lang === 'it' ? 'pz' : lang === 'de' ? 'Stk.' : 'pcs';
   const kalemler = (quote?.items || [])
     .map((it, i) => {
-      const ad = it.urunAdi || it.sistemTipi || (lang === 'tr' ? 'Kalem' : lang === 'it' ? 'Voce' : 'Item');
+      const ad = it.urunAdi || it.sistemTipi || (lang === 'tr' ? 'Kalem' : lang === 'it' ? 'Voce' : lang === 'de' ? 'Position' : 'Item');
       const alanlar = (it.sistemFields || []).filter((f) => f.value).map((f) => `${f.label}: ${f.value}`).join(', ');
       return `   ${i + 1}. ${ad} — ${it.adet} ${it.birim || unitDefault} x ${m(it.birimFiyat)}${alanlar ? ` (${alanlar})` : ''}`;
     })
@@ -92,6 +92,50 @@ The courts of ${B} shall have jurisdiction over any disputes arising from this a
 
 ARTICLE 11 - ENTRY INTO FORCE
 This agreement, consisting of 11 (eleven) articles, was drawn up in two copies on ${todayStr()} and signed by the parties after being read.` };
+  }
+
+  if (lang === 'de') {
+    const baslik = 'KAUF- UND MONTAGEVERTRAG';
+    return { baslik, icerik: `${baslik}
+
+ARTIKEL 1 - VERTRAGSPARTEIEN
+1.1 VERKÄUFER: ${c.ad}, Adresse: ${c.adres}, Tel.: ${c.tel}, Finanzamt/Steuernr.: ${c.vd} / ${c.vn} (nachfolgend „VERKÄUFER“).
+1.2 KÄUFER: ${q.firma}${q.yetkili ? ` (Ansprechpartner: ${q.yetkili})` : ''}, Adresse: ${q.adres}, Tel.: ${q.tel} (nachfolgend „KÄUFER“).
+
+ARTIKEL 2 - VERTRAGSGEGENSTAND
+Gegenstand dieses Vertrags sind Verkauf, Lieferung und Montage der ${quote ? `im Angebot Nr. ${q.no} vom ${q.tarih} aufgeführten` : 'nachstehend aufgeführten'} Produkte und Leistungen durch den VERKÄUFER an den KÄUFER sowie die gegenseitigen Rechte und Pflichten der Parteien.
+
+ARTIKEL 3 - PRODUKTE UND LEISTUNGEN
+${kalemler}
+${q.proje ? `Projekt: ${q.proje}\n` : ''}
+ARTIKEL 4 - PREIS UND ZAHLUNG
+4.1 Der Gesamtpreis beträgt ${toplam} inklusive Mehrwertsteuer.
+4.2 Zahlungsweise: ${q.odeme}.
+4.3 Bei Zahlungsverzug kann der VERKÄUFER Lieferung und Montage bis zum Zahlungseingang aussetzen.
+
+ARTIKEL 5 - LIEFERUNG UND MONTAGE
+5.1 Lieferung und Montage erfolgen ${q.gun ? `innerhalb von ${q.gun} Tagen nach Auftragsbestätigung und Eingang der Anzahlung` : `bis zum ${B}`}.
+5.2 Der KÄUFER stellt den Montageort arbeitsbereit zur Verfügung. Vom KÄUFER verursachte Verzögerungen verlängern die Lieferfrist.
+5.3 Die Leistung wird gemeinsam abgenommen; sichtbare Mängel werden im Abnahmeprotokoll festgehalten.
+
+ARTIKEL 6 - GEWÄHRLEISTUNG
+Es gelten die gesetzlichen Gewährleistungsrechte. Zusätzlich vereinbarte Garantie: ${B}. Schäden durch unsachgemäße Nutzung, Naturereignisse oder Eingriffe Dritter sind von einer zusätzlichen Garantie ausgenommen.
+
+ARTIKEL 7 - KÜNDIGUNG UND RÜCKTRITT
+7.1 Die Produkte werden nach Maß gefertigt. Wird der Vertrag nach Beginn der Fertigung durch den KÄUFER beendet, sind die bis dahin erbrachten Leistungen zu vergüten. Gesetzliche Rechte von Verbrauchern bleiben unberührt.
+7.2 Erfüllt eine Partei ihre Pflichten trotz schriftlicher Fristsetzung nicht, kann die andere Partei vom Vertrag zurücktreten.
+
+ARTIKEL 8 - HÖHERE GEWALT
+Für die Dauer von Ereignissen höherer Gewalt wie Naturkatastrophen, Epidemien, Krieg, Streik oder behördlichen Anordnungen ruhen die Leistungspflichten.
+
+ARTIKEL 9 - DATENSCHUTZ
+Die Parteien verarbeiten personenbezogene Daten aus diesem Vertrag gemäß den geltenden Datenschutzvorschriften (DSGVO) und ausschließlich zur Vertragserfüllung.
+
+ARTIKEL 10 - GERICHTSSTAND
+Gerichtsstand ist, soweit gesetzlich zulässig, ${B}.
+
+ARTIKEL 11 - INKRAFTTRETEN
+Dieser Vertrag mit 11 (elf) Artikeln wurde am ${todayStr()} in zwei Ausfertigungen erstellt und von den Parteien gelesen und unterzeichnet.` };
   }
 
   if (lang === 'it') {
@@ -185,7 +229,7 @@ MADDE 11 - YÜRÜRLÜK
 function isHeading(line: string, lang: Lang) {
   const t = line.trim();
   if (!t) return false;
-  if (/^(MADDE|ARTICLE|ARTICOLO)\s+\d+/i.test(t)) return true;
+  if (/^(MADDE|ARTICLE|ARTICOLO|ARTIKEL)\s+\d+/i.test(t)) return true;
   return t.length <= 70 && t === t.toLocaleUpperCase(lang === 'tr' ? 'tr-TR' : undefined) && /[A-ZÇĞİÖŞÜ]/.test(t);
 }
 

@@ -30,17 +30,21 @@ import {
   PASSWORD_RULE_LABELS,
   PasswordRuleKey,
 } from '@/src/utils/password-validation';
-import { useLanguage } from '@/src/lib/i18n';
+import { useLanguage, type Lang } from '@/src/lib/i18n';
 import { MotionInput, MotionScrollView, themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 
 // iOS: yeni firma kaydı uygulamada yapılmaz (App Store 3.1.1); giriş ekranına dön.
+// Gizlilik metni hesabın dilinde açılır (İtalyancada İngilizce sayfa).
+const gizlilikAdresi = (dil: Lang) => `https://www.anindateklif.co/${{ tr: 'gizlilik', de: 'de/datenschutz', en: 'en/privacy', it: 'en/privacy' }[dil]}.html`;
+
 export default function RegisterScreen() {
   if (IOS_STORE_MODE) return <Redirect href="/login" />;
   return <RegisterScreenInner />;
 }
 
 function RegisterScreenInner() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const router = useRouter();
   const { register } = useAuth();
   // Masaüstü web'de form artık tüm genişliğe yayılıp mobil oranlarda ortada
@@ -109,19 +113,19 @@ function RegisterScreenInner() {
           setError(bodyMsg409 || t('register.s007'));
         } else if (e.status === 400) {
           const bodyMsg400 = (e.body || '').match(/"detail":\s*"([^"]+)"/)?.[1];
-          setError(bodyMsg400 || 'Bilgileri kontrol edin');
+          setError(bodyMsg400 || tx('Bilgileri kontrol edin'));
         } else if (e.status === 422) {
           // Backend validation — try to surface the reason (password rules etc.)
           const bodyMsg = (e.body || '').match(/"detail":\s*"([^"]+)"/)?.[1];
-          setError(bodyMsg || 'Bilgileri kontrol edin');
+          setError(bodyMsg || tx('Bilgileri kontrol edin'));
         } else if (typeof e.status === 'number' && e.status >= 500) {
           setError(t('register.s008'));
         } else {
-          setError(`Kayıt başarısız (${e.status || '?'}). Tekrar deneyin.`);
+          setError(tx('Kayıt başarısız ({0}). Tekrar deneyin.', e.status || '?'));
         }
       } else {
         const msg = String(e?.message || '');
-        setError(msg ? `Kayıt başarısız: ${msg}` : t('register.s009'));
+        setError(msg ? tx('Kayıt başarısız: {0}', msg) : t('register.s009'));
       }
     } finally {
       setBusy(false);
@@ -158,7 +162,7 @@ function RegisterScreenInner() {
             {!!campaign && (
               <View style={s.giftBanner}>
                 <Ionicons name="gift" size={16} color="#fff" />
-                <Text style={s.giftText}>Üye olunca 1 ay Pro hediyeniz hesabınıza tanımlanacak</Text>
+                <Text style={s.giftText}>{tx('Üye olunca 1 ay Pro hediyeniz hesabınıza tanımlanacak')}</Text>
               </View>
             )}
 
@@ -215,7 +219,7 @@ function RegisterScreenInner() {
                 {acceptedTerms ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
               </View>
               <Text style={s.termsText}>
-                {t('register.s016')}<Text style={s.termsLink} accessibilityRole="link" onPress={() => Linking.openURL('https://www.anindateklif.co/gizlilik.html')}>{t('register.s017')}</Text> ve{' '}
+                {t('register.s016')}{' '}<Text style={s.termsLink} accessibilityRole="link" onPress={() => Linking.openURL(gizlilikAdresi(lang))}>{t('register.s017')}</Text>{' '}{tx('ve')}{' '}
                 <Text style={s.termsLink} accessibilityRole="link" onPress={() => Linking.openURL('https://www.anindateklif.co/kullanim-sartlari.html')}>{t('register.s018')}</Text> {t('register.s019')}</Text>
             </TouchableOpacity>
 
@@ -232,7 +236,7 @@ function RegisterScreenInner() {
             <GoogleSignInButton onError={setError} />
 
             <View style={s.footer}>
-              <Text style={s.footerText}>{t('register.s021')}</Text>
+              <Text style={s.footerText}>{t('register.s021')}{' '}</Text>
               <TouchableOpacity onPress={() => router.replace('/login')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                 <Text style={s.footerLink}>{t('register.s022')}</Text>
               </TouchableOpacity>
@@ -260,7 +264,7 @@ function PasswordChecklist({ status }: { status: Record<PasswordRuleKey, boolean
               style={{ marginRight: 6 }}
             />
             <Text style={[s.pwText, status[k] && { color: authTheme.textSoft }]}>
-              {PASSWORD_RULE_LABELS[k]}
+              {tx(PASSWORD_RULE_LABELS[k])}
             </Text>
           </View>
         ))}

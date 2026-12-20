@@ -8,6 +8,7 @@ import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import { downloadFileWeb } from './web-download';
 import { promptWhatsAppShareWeb } from './wa-share-prompt-web';
+import { tx } from '@/src/lib/metin';
 
 export type FileShareResult = {
   attached: boolean;
@@ -54,12 +55,12 @@ export async function shareFileViaWhatsApp(file: { name: string; mime: string; d
         fileName: file.name,
         fileUri: file.dataBase64,
         waUrl: 'https://web.whatsapp.com/',
-        title: 'Dosya hazır',
-        downloadLabel: 'Dosyayı İndir',
+        title: tx('Dosya hazır'),
+        downloadLabel: tx('Dosyayı İndir'),
       });
       if (r.action === 'shared') return { attached: true };
       if (r.action === 'downloaded') {
-        return { attached: false, toast: 'Dosya indirildi — WhatsApp’ta ataç ile ekleyebilirsiniz' };
+        return { attached: false, toast: tx('Dosya indirildi — WhatsApp’ta ataç ile ekleyebilirsiniz') };
       }
       return { attached: false };
     }
@@ -68,7 +69,7 @@ export async function shareFileViaWhatsApp(file: { name: string; mime: string; d
     // WhatsApp Web for the person to drag it into the chat they pick.
     await downloadFileWeb(file.dataBase64, file.name);
     try { window.open('https://web.whatsapp.com/', '_blank'); } catch {}
-    return { attached: false, toast: 'Dosya indirildi — WhatsApp Web açıldı, sohbeti seçip dosyayı sürükleyip bırakın' };
+    return { attached: false, toast: tx('Dosya indirildi — WhatsApp Web açıldı, sohbeti seçip dosyayı sürükleyip bırakın') };
   }
 
   // Native (iOS/Android)
@@ -78,7 +79,7 @@ export async function shareFileViaWhatsApp(file: { name: string; mime: string; d
   const base64Only = file.dataBase64.split(',')[1] || '';
   await FileSystem.writeAsStringAsync(targetUri, base64Only, { encoding: FileSystem.EncodingType.Base64 });
   const available = await Sharing.isAvailableAsync();
-  if (!available) throw new Error('Paylaşım bu cihazda desteklenmiyor');
+  if (!available) throw new Error(tx('Paylaşım bu cihazda desteklenmiyor'));
   await Sharing.shareAsync(targetUri, { mimeType: file.mime, dialogTitle: file.name });
   return { attached: true };
 }

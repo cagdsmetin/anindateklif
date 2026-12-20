@@ -24,7 +24,7 @@ import { buildContractPdfHtml, buildContractTemplate, fmtMoney } from '@/src/lib
 import { htmlToPdfObjectUrlWeb } from '@/src/lib/pdf-web';
 import { downloadFileWeb } from '@/src/lib/web-download';
 import { BubbleButton, MotionInput, MotionScrollView, Reveal, ScreenHero, themedStyles } from '@/src/components/motion';
-import { statusLabel, useLanguage } from '@/src/lib/i18n';
+import { LOCALES, statusLabel, useLanguage } from '@/src/lib/i18n';
 
 // Sozlesmeler: onaylanan tekliften tek dokunusla ya da sifirdan sozlesme.
 // Metin yapay zekayla yazilir/duzenlenir (backend /contracts/ai-draft) ya da
@@ -556,7 +556,7 @@ export default function ContractsScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={s.rowTitle} numberOfLines={1}>{c.musFirma || c.baslik}</Text>
                     <Text style={s.rowSub} numberOfLines={1}>
-                      {c.baslik}{c.teklifNo ? ` · ${c.teklifNo}` : ''} · {new Date(c.updatedAt).toLocaleDateString(lang === 'tr' ? 'tr-TR' : lang === 'it' ? 'it-IT' : 'en-GB')}
+                      {c.baslik}{c.teklifNo ? ` · ${c.teklifNo}` : ''} · {new Date(c.updatedAt).toLocaleDateString(LOCALES[lang])}
                     </Text>
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 4 }}>

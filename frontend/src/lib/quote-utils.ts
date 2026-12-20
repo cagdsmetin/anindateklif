@@ -13,12 +13,12 @@ const normalizeLabel = (s: string) =>
   s
     .toLowerCase()
     .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g')
-    .replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c')
+    .replace(/ü/g, 'u').replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ç/g, 'c')
     .replace(/[^a-z0-9]/g, '');
 
-const HEIGHT_LABELS = new Set(['yukseklik', 'h', 'height']);
-const WIDTH_LABELS = new Set(['genislik', 'cephe', 'en', 'width', 'w']);
-const DEPTH_LABELS = new Set(['derinlik', 'uzunluk', 'boy', 'depth', 'length', 'd', 'l']);
+const HEIGHT_LABELS = new Set(['yukseklik', 'h', 'height', 'hohe', 'hoehe', 'altezza']);
+const WIDTH_LABELS = new Set(['genislik', 'cephe', 'en', 'width', 'w', 'breite', 'larghezza']);
+const DEPTH_LABELS = new Set(['derinlik', 'uzunluk', 'boy', 'depth', 'length', 'd', 'l', 'tiefe', 'lange', 'laenge', 'profondita', 'lunghezza']);
 
 type DimRole = 'height' | 'width' | 'depth' | null;
 const dimRole = (label: string): DimRole => {

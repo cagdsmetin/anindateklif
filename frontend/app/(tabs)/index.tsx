@@ -44,8 +44,10 @@ import {
 } from '@/src/components/motion';
 import { api, QuoteT, RatesT, ServiceT, StaffMemberT } from '@/src/lib/api';
 import { sumToTRY, RatesLike, computeCustomerDebtSummaries } from '@/src/lib/tahsilat-utils';
-import { useLanguage, orderedAmounts, statusLabel, Lang, upper } from '@/src/lib/i18n';
+import { useLanguage, orderedAmounts, statusLabel, Lang, upper, getLang, LOCALES } from '@/src/lib/i18n';
 import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
+import { tx } from '@/src/lib/metin';
+import { ulkeVarsayilan, yurtDisi } from '@/src/lib/ulke';
 
 // ============================================================================
 // Panel -- 21st.dev'deki scroll animasyonlarından ilhamla yeniden tasarlandı:
@@ -88,6 +90,7 @@ const TR_MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temm
 
 function todayLabel() {
   const d = new Date();
+  if (getLang() !== 'tr') return d.toLocaleDateString(LOCALES[getLang()], { weekday: 'long', day: 'numeric', month: 'long' });
   return `${TR_DAYS[d.getDay()]}, ${d.getDate()} ${TR_MONTHS[d.getMonth()]}`;
 }
 
@@ -242,7 +245,7 @@ export default function PanelScreen() {
         items.push({
           key: `b-${svc.id}`,
           title: svc.baslik || 'Servis',
-          sub: `Bakım · ${svc.musFirma || svc.musYetkili || '-'}`,
+          sub: tx('Bakım · {0}', svc.musFirma || svc.musYetkili || '-'),
           days: bd,
           onPress: () => router.push({ pathname: '/service-add', params: { id: svc.id } } as any),
         });
@@ -508,8 +511,8 @@ export default function PanelScreen() {
     { key: 'servis', icon: 'construct', label: t('panel.s067'), color: theme.colors.modules.servis, onPress: () => router.push('/(tabs)/services') },
     { key: 'kampanya', icon: 'megaphone', label: t('panel.s006'), color: theme.colors.modules.kampanya, onPress: () => router.push('/(tabs)/campaigns') },
     { key: 'lead', icon: 'search', label: t('panel.s068'), color: theme.colors.modules.lead, onPress: () => router.push('/(tabs)/leads' as any) },
-    { key: 'reklam', icon: 'megaphone', label: 'Reklam Merkezi', color: theme.colors.modules.reklam, onPress: () => router.push('/(tabs)/ads-intel' as any) },
-    { key: 'efatura', icon: 'receipt', label: 'e-Fatura', color: theme.colors.modules.efatura, onPress: () => router.push('/(tabs)/efatura' as any) },
+    { key: 'reklam', icon: 'megaphone', label: t('nav.reklamIstihbarati'), color: theme.colors.modules.reklam, onPress: () => router.push('/(tabs)/ads-intel' as any) },
+    ...(yurtDisi(user) ? [] : [{ key: 'efatura', icon: 'receipt' as IconName, label: 'e-Fatura', color: theme.colors.modules.efatura, onPress: () => router.push('/(tabs)/efatura' as any) }]),
     { key: 'takvim', icon: 'calendar', label: t('panel.s069'), color: theme.colors.modules.hatirlatma, onPress: () => router.push('/(tabs)/calendar' as any) },
     { key: 'hatirlatma', icon: 'notifications', label: t('panel.s070'), color: theme.colors.modules.hatirlatma, onPress: () => router.push('/reminders' as any) },
     { key: 'rapor', icon: 'bar-chart', label: t('panel.s071'), color: theme.colors.modules.raporlar, onPress: () => router.push('/reports' as any) },
@@ -535,6 +538,11 @@ export default function PanelScreen() {
     modules.push({ key: 'zip', icon: 'grid', label: 'Zip Perde Fiyat', color: theme.colors.gold, onPress: () => router.push('/(tabs)/zip-perde-admin' as any) });
   }
 
+  // Toplamlar ₺ üzerinden birleştirilir; Türkiye dışındaki hesap kendi para biriminde görür.
+  const anaPara = ulkeVarsayilan(user, lang)?.paraBirimi;
+  const anaKur = anaPara === 'EUR' ? rates?.eur_try : anaPara === 'USD' ? rates?.usd_try : null;
+  const anaTutar = (n: number): string => (anaPara && anaKur ? fmt(n / anaKur, anaPara) : fmtTRY(n));
+
   // Genel Bakış panelleri -- pasta dilimleri ve açıklama satırları aynı
   // sıradan üretilir ki web'deki fare üstü vurgusu doğru dilimi bulsun.
   const cashPanel: PanelData = {
@@ -543,7 +551,7 @@ export default function PanelScreen() {
     legend: paymentBreakdown.map((d) => ({
       label: d.label,
       color: d.color,
-      value: fmtTRY(d.value),
+      value: anaTutar(d.value),
       pctLabel: paymentTotal > 0 ? `${Math.round((d.value / paymentTotal) * 100)}%` : undefined,
       onPress: () => {
         const k = (d as any).yontem as string | undefined;
@@ -553,7 +561,7 @@ export default function PanelScreen() {
       },
     })),
     centerLabel: t('panel.toplamLabel'),
-    centerValue: fmtCompactTRY(paymentTotal, t),
+    centerValue: yurtDisi(user) ? anaTutar(paymentTotal) : fmtCompactTRY(paymentTotal, t),
     emptyText: t('panel.s049'),
   };
 
@@ -581,7 +589,7 @@ export default function PanelScreen() {
       color: QUOTE_STATUS_COLORS[st],
       value: String(quoteStatusCounts[st] || 0),
       countLabel: String(quoteStatusCounts[st] || 0),
-      amountLabel: fmtTRY(quoteStatusValues[st] || 0),
+      amountLabel: anaTutar(quoteStatusValues[st] || 0),
       onPress: () => router.push({ pathname: '/(tabs)/history', params: { filter: st } } as any),
     })),
     centerLabel: t('panel.s051'),
@@ -634,7 +642,7 @@ export default function PanelScreen() {
             }
           />
 
-          {rates && (rates.usd_try || rates.btc_try) ? (
+          {!yurtDisi(user) && rates && (rates.usd_try || rates.btc_try) ? (
             <Reveal style={s.marketBlock}>
               <View style={s.marketHead}>
                 <LiveDot color={theme.colors.green} />
@@ -1638,7 +1646,7 @@ function UpcomingTimeline({ items, emptyText, todayText }: { items: UpcomingRow[
       <TracingBeam>
         {items.map((it) => {
           const u = urgency(it.days);
-          const label = it.days < 0 ? `${Math.abs(it.days)} gün önce doldu` : it.days === 0 ? todayText : `${it.days} gün`;
+          const label = it.days < 0 ? tx('{0} gün önce doldu', Math.abs(it.days)) : it.days === 0 ? todayText : tx('{0} gün', it.days);
           return (
             <BeamRow key={it.key} color={u.text} ringColor={theme.colors.surface}>
               <Reveal variant="right" distance={26}>

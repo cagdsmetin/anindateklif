@@ -1,17 +1,12 @@
 import type { CompanyT, QuoteT } from './api';
 import { buildItemDescription, parseNoteSegments } from './quote-utils';
+import { belgeCevir, belgeTarih, belgeTutar } from './belge-dili';
+import { tx } from './metin';
 import { CIZIM_CSS, buildCizimPagesHtml } from './cizim-html';
 
 export type PdfTemplateId = 'classic' | 'modern' | 'minimal' | 'kurumsal' | 'renkli';
 
-const fmt = (n: number, cur: string) => {
-  const parts = new Intl.NumberFormat('tr-TR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(n || 0);
-  const sym = cur === 'USD' ? '$' : cur === 'EUR' ? '€' : '₺';
-  return `${sym} ${parts}`;
-};
+const fmt = belgeTutar;
 
 const esc = (s: string) =>
   String(s ?? '')
@@ -63,12 +58,7 @@ const iskontoEtiket = (quote: QuoteT, upperCase = false) => {
   return label;
 };
 
-const trDate = (iso: string) => {
-  if (!iso) return '';
-  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
-  return iso;
-};
+const trDate = (iso: string) => belgeTarih(iso);
 
 // QR kod -- sadece qrcode paketinin saf-JS matris uretici cekirdegini
 // (qrcode/lib/core) kullanir; paketin ust seviye index'i (server.js) Node
@@ -120,13 +110,13 @@ function buildQuoteQrText(company: CompanyT, quote: QuoteT): string {
   const cur = quote.paraBirimi || 'USD';
   const lines: string[] = [];
   const tarihStr = quote.tarih ? `  ${trDate(quote.tarih)}` : '';
-  lines.push(`TEKLIF NO: ${quote.teklifNo || ''}${tarihStr}`);
+  lines.push(`${tx('TEKLIF NO')}: ${quote.teklifNo || ''}${tarihStr}`);
   if (company.sirketAdi) lines.push(company.sirketAdi);
   const firmaIletisim = [company.telefon, company.email].filter(Boolean).join('  ');
-  if (firmaIletisim) lines.push(`Tel/E-posta: ${firmaIletisim}`);
+  if (firmaIletisim) lines.push(`${tx('Tel/E-posta')}: ${firmaIletisim}`);
   const musteri = [...new Set([quote.musFirma, quote.musYetkili].filter(Boolean))].join(' - ');
-  if (musteri) lines.push(`Musteri: ${musteri}`);
-  lines.push(`Toplam: ${fmt(quote.genelToplam || 0, cur)}`);
+  if (musteri) lines.push(`${tx('Musteri')}: ${musteri}`);
+  lines.push(`${tx('Toplam')}: ${fmt(quote.genelToplam || 0, cur)}`);
   return lines.join('\n');
 }
 
@@ -141,7 +131,7 @@ export function buildQuotePdfHtml(company: CompanyT, quote: QuoteT, template: Pd
     : template === 'kurumsal' ? buildKurumsalHtml(company, quote)
     : template === 'renkli' ? buildRenkliHtml(company, quote)
     : buildClassicHtml(company, quote);
-  return withCizimPages(company, quote, withPrintBreaks(govde));
+  return belgeCevir(withCizimPages(company, quote, withPrintBreaks(govde)));
 }
 
 // Telefonda (expo-print, gerçek yazdırma motoru) tablo satırı/toplam satırı
@@ -191,7 +181,7 @@ function buildClassicHtml(company: CompanyT, quote: QuoteT): string {
 
   const logo = company.logoBase64
     ? `<img src="${esc(company.logoBase64)}" class="logo"/>`
-    : `<div class="logo-fallback">${esc((company.sirketAdi || 'FIRMA').substring(0, 24))}</div>`;
+    : `<div class="logo-fallback">${esc((company.sirketAdi || 'FIRMA').substring(0, 48))}</div>`;
 
   const bankRows = (company.banklar || [])
     .map(

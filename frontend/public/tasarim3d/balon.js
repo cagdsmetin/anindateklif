@@ -1,4 +1,5 @@
 // Rehber balonları: ilgili öğeyi gösteren, yaylanarak açılan konuşma balonları. Her ipucu bir kez gösterilir.
+import { cevir } from './dil.js';
 const ANAH = 'tasarim3d.balon';
 const goruldu = () => { try { return JSON.parse(localStorage.getItem(ANAH)) || {}; } catch { return {}; } };
 const kaydet = (o) => { try { localStorage.setItem(ANAH, JSON.stringify(o)); } catch { /* gizli mod */ } };
@@ -15,8 +16,8 @@ export function balon(id, hedef, metin, { yer = 'alt', zorla = false, sonra } = 
   balonKapat();
   const b = document.createElement('div');
   b.className = `balon b-${yer}`; b.setAttribute('role', 'status');
-  b.innerHTML = `<p></p><button type="button">Anladım</button>`;
-  b.querySelector('p').textContent = metin;
+  b.innerHTML = `<p></p><button type="button">${cevir('Anladım')}</button>`;
+  b.querySelector('p').textContent = cevir(metin); // boyutu hemen ölçülür, çeviri beklenmez
   document.body.append(b);
   const r = h.getBoundingClientRect(), bw = b.offsetWidth, bh = b.offsetHeight, m = 12;
   let x = r.left + r.width / 2 - bw / 2, y = r.bottom + m;

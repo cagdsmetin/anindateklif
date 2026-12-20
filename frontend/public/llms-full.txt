@@ -9,7 +9,7 @@
 - **Kasa, tahsilat ve cari hesap:** Gelir-gider kayıtlarını tutun; müşteri bazında alacak-borç durumunu ve cari hesapları anlık görün.
 - **Katalog ve ölçüye göre fiyat:** Ürün ve hizmetlerinizi katalogda saklayın; en-boy ve metraja göre fiyatı otomatik hesaplayan yapılandırıcıyı kullanın.
 - **Ekip yönetimi:** Personelinizi davet edin, yetkilerini belirleyin, ekip içi sohbetle iletişimi uygulamada tutun.
-- **Türkçe, İngilizce, İtalyanca:** Uygulamayı ve teklifleri kendi dilinizde ya da müşterinizin dilinde hazırlayın.
+- **Türkçe, İngilizce, Almanca, İtalyanca:** Uygulamayı ve teklifleri kendi dilinizde ya da müşterinizin dilinde hazırlayın.
 - **Web, iOS ve Android:** Sahada telefondan, ofiste bilgisayardan aynı hesapla çalışın; verileriniz bulutta.
 
 ## Fiyatlar (Türk lirası, 2026-10-16)
@@ -136,7 +136,7 @@ Evet. 3B Tasarım ek paketiyle pergola, bioklimatik pergola, cam tavan, giyotin 
 Evet. Asistanla Teklif ek paketiyle Claude hesabınızı bağlar, müşteri ve kataloğunuzdan teklif taslağını yazışarak oluşturursunuz. Ayrıntılar yapay zekâ ile teklif hazırlama yazısında.
 
 ## Teklifleri İngilizce hazırlayabilir miyim?
-Evet. Teklifler Türkçe, İngilizce veya İtalyanca hazırlanabilir.
+Evet. Teklifler Türkçe, İngilizce, Almanca veya İtalyanca hazırlanabilir.
 
 ## Verilerim güvende mi?
 Verileriniz bulutta saklanır ve her gece yedeklenir. Kişisel verilerin işlenmesi hakkında ayrıntılar gizlilik politikasında.
@@ -560,7 +560,7 @@ Yabancı müşteriye teklifte para birimini (USD, EUR) açıkça yazın; ihracat
 
 ## Teklifi müşterinin dilinde hazırlamak
 
-Anında Teklif'te teklif dili Türkçe, İngilizce veya İtalyanca seçilebilir; aynı kalemlerden müşterinin diline göre PDF oluşturulur.
+Anında Teklif'te teklif dili Türkçe, İngilizce, Almanca veya İtalyanca seçilebilir; aynı kalemlerden müşterinin diline göre PDF oluşturulur.
 
 **Fiyat teklifinin İngilizcesi nedir?** En yaygın karşılık "quotation"dır; "price quote", "quote" ve resmi tekliflerde "offer" da kullanılır. Bağlayıcı olmayan tahminler için "estimate" denir.
 

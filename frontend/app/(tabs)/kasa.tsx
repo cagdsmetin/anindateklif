@@ -23,6 +23,7 @@ import { komutCoz, Soru } from '@/src/lib/kasa/komut';
 import { openWhatsAppChat } from '@/src/lib/whatsapp';
 import { fill, statusLabel, useLanguage } from '@/src/lib/i18n';
 import { hashColor, MotionInput, MotionScrollView, readableOn, ScreenHero, themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 
 const GELIR_KATEGORILER = ['Satış', 'Hizmet', 'Servis Geliri'];
 const GIDER_KATEGORILER = ['Malzeme', 'Kira', 'Maaş', 'Fatura', 'Vergi', 'Ulaşım'];
@@ -368,7 +369,7 @@ export default function KasaScreen() {
             <Ionicons name="checkmark-circle" size={18} color={theme.colors.greenText} />
             <Text style={s.sonYazi} numberOfLines={2}>{t('kc.kaydedildi')}: {son.ozet}</Text>
             {!kisitli ? <TouchableOpacity style={s.geri} onPress={geriAl} accessibilityRole="button" testID="geri-al"><Text style={s.geriYazi}>{t('kc.geriAl')}</Text></TouchableOpacity> : null}
-            <TouchableOpacity style={s.kapat} onPress={() => setSon(null)} accessibilityRole="button" accessibilityLabel="Kapat"><Ionicons name="close" size={17} color={theme.colors.greenText} /></TouchableOpacity>
+            <TouchableOpacity style={s.kapat} onPress={() => setSon(null)} accessibilityRole="button" accessibilityLabel={tx('Kapat')}><Ionicons name="close" size={17} color={theme.colors.greenText} /></TouchableOpacity>
           </View>
         ) : null}
 

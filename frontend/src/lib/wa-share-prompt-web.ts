@@ -25,6 +25,7 @@
 // the same file-naming convention) as web-download.ts and pdf-web.ts.
 
 import { downloadFileWeb } from './web-download';
+import { tx } from '@/src/lib/metin';
 
 export type WaSharePromptResult = {
   action: 'shared' | 'downloaded' | 'chat-opened' | 'cancelled';
@@ -81,8 +82,8 @@ export function promptWhatsAppShareWeb(opts: {
 }): Promise<WaSharePromptResult> {
   const { file, fileName, fileUri, waUrl } = opts;
   const message = opts.message || '';
-  const headingText = opts.title || 'Teklif hazır';
-  const downloadLabel = opts.downloadLabel || "PDF'i İndir";
+  const headingText = opts.title || tx('Teklif hazır');
+  const downloadLabel = opts.downloadLabel || tx('PDF\'i İndir');
   const dark = prefersDark();
 
   return new Promise<WaSharePromptResult>((resolve) => {
@@ -115,7 +116,7 @@ export function promptWhatsAppShareWeb(opts: {
     Object.assign(title.style, { fontSize: '18px', fontWeight: '700', marginBottom: '6px' } as any);
 
     const sub = document.createElement('div');
-    sub.textContent = `${fileName} — WhatsApp'a göndermek için aşağıdaki düğmeye dokunun.`;
+    sub.textContent = tx('{0} — WhatsApp\'a göndermek için aşağıdaki düğmeye dokunun.', fileName);
     Object.assign(sub.style, {
       fontSize: '13.5px', color: dark ? COLORS.mutedDark : COLORS.muted,
       marginBottom: '18px', wordBreak: 'break-word',
@@ -152,16 +153,16 @@ export function promptWhatsAppShareWeb(opts: {
       return b;
     };
 
-    const sendBtn = mkBtn("WhatsApp'a Gönder", 'primary');
+    const sendBtn = mkBtn(tx('WhatsApp\'a Gönder'), 'primary');
     sendBtn.setAttribute('data-testid', 'wa-share-prompt-send');
 
     const row = document.createElement('div');
     Object.assign(row.style, { display: 'flex', gap: '10px', marginTop: '10px' } as any);
     const dlBtn = mkBtn(downloadLabel, 'ghost');
-    const chatBtn = mkBtn('Sohbeti Aç', 'ghost');
+    const chatBtn = mkBtn(tx('Sohbeti Aç'), 'ghost');
     row.append(dlBtn, chatBtn);
 
-    const cancelBtn = mkBtn('Vazgeç', 'link');
+    const cancelBtn = mkBtn(tx('Vazgeç'), 'link');
 
     card.append(title, sub, err, sendBtn, row, cancelBtn);
     overlay.append(card);
@@ -187,7 +188,7 @@ export function promptWhatsAppShareWeb(opts: {
         b.disabled = busy;
         b.style.opacity = busy ? '0.55' : '1';
       });
-      sendBtn.textContent = busy ? 'WhatsApp açılıyor...' : "WhatsApp'a Gönder";
+      sendBtn.textContent = busy ? tx('WhatsApp açılıyor...') : tx('WhatsApp\'a Gönder');
     };
 
     // THE critical handler: navigator.share() is called synchronously, as the
@@ -201,13 +202,13 @@ export function promptWhatsAppShareWeb(opts: {
           ? nav.share({ files: [file], text: message, title: fileName })
           : nav.share({ files: [file], title: fileName });
       } catch {
-        showError(`WhatsApp paylaşımı açılamadı. “${downloadLabel}” ile kaydedip sohbete ekleyebilirsiniz.`);
+        showError(tx('WhatsApp paylaşımı açılamadı. “{0}” ile kaydedip sohbete ekleyebilirsiniz.', downloadLabel));
         return;
       }
       setBusy(true);
       p.then(() => close('shared')).catch((e: any) => {
         if (isAbort(e)) { close('cancelled'); return; }
-        showError(`WhatsApp paylaşımı açılamadı. “${downloadLabel}” ile kaydedip sohbete ekleyebilirsiniz.`);
+        showError(tx('WhatsApp paylaşımı açılamadı. “{0}” ile kaydedip sohbete ekleyebilirsiniz.', downloadLabel));
       });
     });
 

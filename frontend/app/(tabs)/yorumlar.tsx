@@ -27,7 +27,7 @@ export default function ReviewReplyScreen() {
   const [ad, setAd] = useState('');
   const [ton, setTon] = useState<(typeof TONES)[number]>('profesyonel');
   const [talimat, setTalimat] = useState('');
-  const [dil, setDil] = useState<'auto' | 'tr' | 'en' | 'it'>('auto');
+  const [dil, setDil] = useState<'auto' | 'tr' | 'en' | 'de' | 'it'>('auto');
   const [yanit, setYanit] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -114,7 +114,7 @@ export default function ReviewReplyScreen() {
           </View>
           <Text style={s.label}>{ty('lang')}</Text>
           <View style={s.chips}>
-            {(['auto', 'tr', 'en', 'it'] as const).map((x) => (
+            {(['auto', 'tr', 'en', 'de', 'it'] as const).map((x) => (
               <TouchableOpacity key={x} style={[s.chip, dil === x && s.chipA]} onPress={() => setDil(x)}>
                 <Text style={[s.chipT, dil === x && { color: '#fff' }]}>{x === 'auto' ? ty('langAuto') : x.toUpperCase()}</Text>
               </TouchableOpacity>

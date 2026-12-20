@@ -1,5 +1,8 @@
 // "montaj 15 bin, imalat yirmi bin, kâr yüzde 25, müşteri Ahmet Yılmaz" → { gider, musteri, teklif, kalan }
 // Kural tabanlıdır, cihazda çalışır. kalan: para ve müşteri ifadeleri ayıklanmış metin (ölçü/renk çözümü karışmasın).
+import { giderDil } from './anlat-dil.js';
+import { DIL, girdiTr } from './dil.js';
+
 const BIR = { sıfır: 0, bir: 1, iki: 2, üç: 3, dört: 4, beş: 5, altı: 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10, yirmi: 20, otuz: 30, kırk: 40, elli: 50, altmış: 60, yetmiş: 70, seksen: 80, doksan: 90 };
 const H = 'a-zçğıöşüâîû', SON = `(?![${H}])`;
 const KEL = `(?:${[...Object.keys(BIR), 'yüz', 'bin', 'milyon', 'buçuk'].sort((a, b) => b.length - a.length).join('|')})${SON}`;
@@ -29,6 +32,8 @@ const ANAHTAR = [
 const ADLAR = 'montaj|imalat|üretim|işçilik|malzeme|maliyet|k[aâ]r|iskonto|indirim|yüzde|teklif|fiyat|bioklimatik|biyoklimatik|pergola|cam|zip|renk|ral|önü|eni|derinlik|yükseklik|olsun|için|ve|hazırla|yap|çiz|kaydet|adı|ismi';
 
 export function giderCoz(metin) {
+  if (DIL.soz) { const x = giderDil(metin, DIL.kod); if (x.musteri || Object.keys(x.gider).length) return x; }
+  metin = girdiTr(metin);
   const ham = String(metin || '').replace(/[’`´]/g, "'").replace(/\s+/g, ' ').trim();
   let t = ' ' + ham.toLocaleLowerCase('tr') + ' ';
   const g = {}, r = { gider: g, musteri: '', teklif: false };
@@ -74,7 +79,11 @@ export function giderCoz(metin) {
   return r;
 }
 const p = (v) => `${v.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}`;
-export const giderOzet = ({ gider: g, musteri }) => [
+export const giderOzet = ({ gider: g, musteri, yabanci }) => (!DIL.tr ? [
+  ...[['maliyet', 'Malzeme'], ['montaj', 'Montaj'], ['imalat', 'İmalat'], ['karTl', 'Kâr']].filter(([k]) => g[k] != null).map(([k, ad]) => `${ad}: ${DIL.para(p(g[k]))}`),
+  ...(g.kar != null ? [`Kâr %${p(g.kar)}`] : []), ...(g.iskonto != null ? [`Alış iskontosu %${p(g.iskonto)}`] : []), ...(musteri ? [`Müşteri: ${musteri}`] : []), ...(yabanci ? [yabanciNot(yabanci)] : []),
+] : [
   ...(g.maliyet != null ? [`Malzeme ${p(g.maliyet)} ₺`] : []), ...(g.montaj != null ? [`Montaj ${p(g.montaj)} ₺`] : []), ...(g.imalat != null ? [`İmalat ${p(g.imalat)} ₺`] : []),
   ...(g.kar != null ? [`Kâr %${p(g.kar)}`] : g.karTl != null ? [`Kâr ${p(g.karTl)} ₺`] : []), ...(g.iskonto != null ? [`Alış iskontosu %${p(g.iskonto)}`] : []), ...(musteri ? [`Müşteri: ${musteri}`] : []),
-];
+]);
+export const yabanciNot = (k) => `${k} tutarlar çevrilmez; ${DIL.pb} olarak alındı.`;

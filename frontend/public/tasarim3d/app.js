@@ -1172,18 +1172,26 @@ function boslukAlan(h, { d, secim, sayac }) {
   c.push(secim(bas('dolgu'), `${i + 1}. boşluğa ne konsun?`, BOSLUK_DOLGU.map((k) => [k, k === 'bos' ? 'Boş bırak' : DOLGULAR[k]]), b.dolgu, (v) => { h.al()[i].dolgu = v; }),
     et('div', 'ikili', sayac(bas('en'), 'Genişlik', b.en, (v) => { const o = h.al()[i]; if (!h.solda0) o.u += o.en - v; o.en = v; }), sayac(bas('sol'), 'Soldan uzaklık', solU, (v) => { const o = h.al()[i]; o.u = h.solda0 ? v : h.boy - v - o.en; })),
     et('div', 'ikili', ...(egik ? [] : [sayac(bas('h'), 'Yükseklik', b.h, (v) => { h.al()[i].h = v; })]), sayac(bas('alt'), 'Yerden yükseklik', b.alt, (v) => { h.al()[i].alt = v; })),
-    secim(bas('ust'), 'Üst kenar', [['duz', 'Düz'], ['egik', 'Eğimli'], ['ucgen', 'Üçgen']], !egik ? 'duz' : Math.min(b.h, b.h2) < 0.01 ? 'ucgen' : 'egik', (v) => {
-      const o = h.al()[i], t = ust();
-      if (v === 'duz') { o.h = t; delete o.h2; } else { o[solH] = v === 'ucgen' ? 0 : Math.max(0.4, Math.round(t * 60) / 100); o[sagH] = t; if (v === 'ucgen' && !['bos', 'sabit'].includes(o.dolgu)) o.dolgu = 'sabit'; }
+    secim(bas('ust'), 'Üst kenar', [['duz', 'Düz'], ['egik', 'Eğimli'], ['ucgen', 'Üçgen'], ['kemer', 'Kemerli']], b.kemer ? 'kemer' : !egik ? 'duz' : Math.min(b.h, b.h2) < 0.01 ? 'ucgen' : 'egik', (v) => {
+      const o = h.al()[i], t = ust(); delete o.kemer;
+      if (v === 'kemer') { o.h = t; delete o.h2; o.kemer = Math.min(o.en / 2, Math.round(o.en * 25) / 100, t - 0.4); if (o.dolgu === 'kavis') o.dolgu = 'sabit'; }
+      else if (v === 'duz') { o.h = t; delete o.h2; } else { o[solH] = v === 'ucgen' ? 0 : Math.max(0.4, Math.round(t * 60) / 100); o[sagH] = t; if (v === 'ucgen' && !['bos', 'sabit'].includes(o.dolgu)) o.dolgu = 'sabit'; }
     }));
   if (egik) c.push(et('div', 'ikili', sayac(bas('hs'), 'Sol yükseklik', b[solH], (v) => { h.al()[i][solH] = v; }), sayac(bas('hg'), 'Sağ yükseklik', b[sagH], (v) => { h.al()[i][sagH] = v; })),
     et('p', 'kucuk', b.dolgu === 'sabit' ? 'Cam eğimi izler. Bir ucu 0 yaparsanız üçgen olur.' : b.dolgu === 'bos' ? '' : 'Ürün düz kısma oturur, üstteki eğimli kısım sabit cam olur.'));
+  if (b.kemer) c.push(sayac(bas('kem'), 'Kemer yüksekliği', b.kemer, (v) => { h.al()[i].kemer = v; }), et('p', 'kucuk', b.dolgu === 'sabit' ? 'Cam kemeri izler. Genişliğin yarısı tam yarım daire olur.' : b.dolgu === 'bos' ? 'Genişliğin yarısı tam yarım daire olur.' : 'Ürün düz kısma oturur, üstteki kemer sabit cam olur.'));
+  if (b.dolgu === 'kavis') c.push(...kavisAlan(secim));
   if (cakisma(L)) c.push(et('p', 'uyari', 'İki boşluk üst üste geliyor. Birini kaydırın.'));
   const cog = d(bas('cog'), 'Yanına çoğalt', false, () => { const u = yerBul(L, h.boy, b.en, b.alt, ust()); if (u == null) { bildir('Bu duvarda aynı boşluk için yer kalmadı.'); return; } degisti(() => { h.koy([...h.al(), { ...structuredClone(b), u }]); bosSec[h.k] = L.length; }); });
   const sil = d(bas('sil'), 'Boşluğu sil', false, () => degisti(() => { h.koy(h.al().filter((_, j) => j !== i)); bosSec[h.k] = 0; })); sil.className = 'sil';
   c.push(et('div', 'ikili', cog, sil));
   return et('div', 'alan boslukAlan', ...c);
 }
+// kavisli cam ayarı bütün tasarımda ortaktır
+const kavisAlan = (secim) => { const v = spec.kavis || { oran: 0.2 }; return [
+  secim('kvOran', 'Kavis derinliği', [[0.1, 'Hafif'], [0.2, 'Orta'], [0.35, 'Derin'], [0.5, 'Yarım daire']], v.oran, (o) => { spec.kavis = { ...v, oran: o }; }),
+  secim('kvYon', 'Kavis yönü', [['dis', 'Dışa'], ['ic', 'İçe']], v.ic ? 'ic' : 'dis', (y) => { spec.kavis = { oran: v.oran, ...(y === 'ic' ? { ic: true } : {}) }; }),
+  et('p', 'kucuk', 'Kavis bütün kavisli camlarda aynıdır. Bükme cam ölçüsü listede yay boyu ve yarıçapla yazılır; fiyatı teklifte elle girilir.')]; };
 const yuzBosluk = (al, k) => ({ al: () => al().bosluk?.[k], koy: (L) => { const o = al(); o.bosluk = { ...(o.bosluk || {}), [k]: L }; } });
 function cizimKur() {
   const odak = document.activeElement?.dataset?.k;
@@ -1332,8 +1340,8 @@ function cizimKur() {
   const egimVar = (yuz === 'sol' || yuz === 'sag') && md.cati !== 'duz' && md.h2 - md.h1 > 0.04;
   const tekler = Object.entries(DOLGULAR).filter(([k]) => !k.includes('+') && k !== 'duvar' && !DOGRAMALAR.includes(k) && (!EGIMLI.includes(k) || egimVar)), dograma = Object.entries(DOLGULAR).filter(([k]) => DOGRAMALAR.includes(k)), ciftler = Object.entries(DOLGULAR).filter(([k]) => k.includes('+'));
   const cephe = [modSec(), plan,
-    et('div', 'alan', et('span', 'etiket', `${YUZ[yuz]} cephe`), gruplu(tekler)),
-    et('div', 'alan', et('span', 'etiket', 'Kapı, pencere ve doğrama'), gruplu(dograma), et('p', 'kucuk', 'Doğrama profilleri temsilidir; fiyatı teklifte elle yazılır.')),
+    et('div', 'alan', et('span', 'etiket', `${YUZ[yuz]} cephe`), gruplu(tekler), ...(md.cephe[yuz] === 'kavis' ? kavisAlan(secim) : [])),
+    et('div', 'alan', et('span', 'etiket', 'Kapı, pencere ve doğrama'), gruplu(dograma), et('p', 'kucuk', 'C60 ve Aldox ölçüleri üretici kataloglarından. Fiyatı teklifte elle yazılır.')),
     et('div', 'alan', et('span', 'etiket', 'Cam + önünde zip perde'), gruplu(ciftler)),
     et('div', 'alan', gruplu([['duvar', 'Mevcut duvar']])),
     ...(md.cephe[yuz] === 'duvar' ? [boslukAlan({ k: `m${mi}${yuz}`, ...yuzBosluk(modul, yuz), boy: yuz === 'on' || yuz === 'arka' ? md.en : md.derinlik, H: (yuz === 'arka' && md.cati === 'tek' ? md.h2 : md.h1) - 0.25, solda0: true }, { d, secim, sayac })] : []), ...citaAlan, hepsi];
@@ -2392,18 +2400,18 @@ function camListesi() {
   (bilgi?.bosluklar || []).filter((x) => !['bos', 'zip'].includes(x.dolgu)).forEach((x) => {
     const yer = `${x.ad} · ${x.no}. boşluk`;
     if (x.parca.length) parcaliCam(L, yer, DOLGULAR[x.dolgu], x.parca); else L.push({ yer, tur: DOLGULAR[x.dolgu], adet: x.kanat, w: x.L / (x.dolgu === 'giyotin' ? x.aks : x.kanat), h: x.dolgu === 'giyotin' ? x.H / (x.kanat / x.aks) : x.H });
-    parcaliCam(L, yer, 'üst eğimli cam', x.ust || []);
+    parcaliCam(L, yer, x.b.kemer ? 'üst kemerli cam' : 'üst eğimli cam', x.ust || []);
   });
   return L;
 }
 /** Aynı ölçüdeki camları toplar; h2 trapez camın kısa kenarı (üçgende 0). */
 function parcaliCam(L, yer, tur, P, cita) {
   const g = new Map();
-  for (const c of P) { const tr = c.h2 != null && c.h - c.h2 > 0.004, k = `${Math.round(c.w * 1000)}x${Math.round(c.h * 1000)}x${tr ? Math.round(c.h2 * 1000) : ''}`; const v = g.get(k); if (v) v.adet++; else g.set(k, { yer, tur, adet: 1, w: c.w, h: c.h, ...(tr ? { h2: c.h2 } : {}), ...(cita ? { cita } : {}) }); }
+  for (const c of P) { const tr = c.h2 != null && c.h - c.h2 > 0.004, k = `${Math.round(c.w * 1000)}x${Math.round(c.h * 1000)}x${tr ? Math.round(c.h2 * 1000) : ''}`; const v = g.get(k); if (v) v.adet++; else g.set(k, { yer, tur: c.R ? `${c.bombe || /kemer/.test(tur) ? tur : 'Kemerli sabit cam'} · R ${Math.round(c.R * 1000)} mm` : tur, adet: 1, w: c.w, h: c.h, ...(c.a ? { a: c.a } : {}), ...(tr ? { h2: c.h2 } : {}), ...(cita ? { cita } : {}) }); }
   L.push(...g.values());
 }
 const kgYazi = (v) => (v == null ? '–' : `${v.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} kg`);
-const camKg = (c) => Math.round(((c.w * (c.h + (c.h2 ?? c.h))) / 2) * camKgM2(spec) * 10) / 10; // bir kanat / cam
+const camKg = (c) => Math.round((c.a ?? (c.w * (c.h + (c.h2 ?? c.h))) / 2) * camKgM2(spec) * 10) / 10; // bir kanat / cam
 const dosyaAdi = (son) => `${(spec.ad || T(baslikYazi())).replace(/[^\wğüşıöçĞÜŞİÖÇäßÄ -]/g, '').trim() || 'tasarim'}${son}`;
 function dosyaVer(metin, ad, mime) {
   if (RN) { gonder({ type: 'dosya', ad, mime, b64: btoa(unescape(encodeURIComponent(metin))) }); return; }
@@ -2481,7 +2489,7 @@ function fiyatCiz() {
     const b = et('tbody', '');
     for (const c of cam) b.append(et('tr', '', et('td', '', `${c.yer} · ${c.tur}`), et('td', 'sag', `${c.adet} ad`), et('td', 'sag', `${Math.round(c.w * 1000)} × ${Math.round(c.h * 1000)}${c.h2 != null ? `/${Math.round(c.h2 * 1000)}` : ''}`), et('td', 'sag', `${kgYazi(camKg(c))}/ad`)));
     k.append(et('details', '', et('summary', '', `Cam listesi (${cam.reduce((t, c) => t + c.adet, 0)} adet · ≈ ${Math.round(cam.reduce((t, c) => t + camKg(c) * c.adet, 0)).toLocaleString('tr-TR')} kg)`),
-      et('p', 'not', 'Açıklık ÷ kanat ölçüsüdür; siparişten önce sistemin cam düşümünü uygulayın.'), et('table', '', b)));
+      et('p', 'not', 'Açıklık ÷ kanat ölçüsüdür; siparişten önce sistemin cam düşümünü uygulayın. C60, Aldox, alüminyum ve kavisli camda her yandan 5 mm düşülmüştür.'), et('table', '', b)));
   }
   const ind = dugme('⬇ Sipariş listesi (Excel/CSV)', false, siparisCsv); k.append(ind);
 }

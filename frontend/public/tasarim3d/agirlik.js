@@ -54,7 +54,7 @@ export function agirlikHesap(s, b) {
     }
     for (const k of ['on', 'arka', 'sol', 'sag', 'pah']) {
       const cb = mb?.cepheBilgi?.[k], [ana, ek] = String(md.cephe?.[k] || 'bos').split('+');
-      if (cb?.parca) { alu += cb.alu; cam += cb.parca.reduce((t, c) => t + (c.w * (c.h + (c.h2 ?? c.h))) / 2, 0) * kgC; }
+      if (cb?.parca) { alu += cb.alu; cam += cb.parca.reduce((t, c) => t + (c.a ?? (c.w * (c.h + (c.h2 ?? c.h))) / 2), 0) * kgC; }
       else if (!cb || !CEPHE[ana]) continue;
       if (!cb.parca) for (let i = 0; i < cb.aks; i++) {
         ekle(CEPHE[ana](cb.L / cb.aks, cb.H, cb.kanat / cb.aks), kgC);
@@ -66,9 +66,9 @@ export function agirlikHesap(s, b) {
   });
   for (const x of b?.bosluklar || []) { // duvar boşluklarındaki ürünler
     if (x.dolgu === 'bos') continue;
-    if (x.parca.length) { alu += x.alu - (x.ustAlu || 0); cam += x.parca.reduce((t, c) => t + (c.w * (c.h + (c.h2 ?? c.h))) / 2, 0) * kgC; }
+    if (x.parca.length) { alu += x.alu - (x.ustAlu || 0); cam += x.parca.reduce((t, c) => t + (c.a ?? (c.w * (c.h + (c.h2 ?? c.h))) / 2), 0) * kgC; }
     else for (let i = 0; i < x.aks; i++) ekle(CEPHE[x.dolgu](x.L / x.aks, x.H, x.kanat / x.aks), kgC);
-    if (x.ust) { alu += x.ustAlu; cam += x.ust.reduce((t, c) => t + (c.w * (c.h + c.h2)) / 2, 0) * kgC; }
+    if (x.ust) { alu += x.ustAlu; cam += x.ust.reduce((t, c) => t + (c.a ?? (c.w * (c.h + c.h2)) / 2), 0) * kgC; }
   }
   for (const [x, z] of b?.dikmeler || []) { // dikmeler modüller arasında ortak: modeldeki gerçek adet
     const md = mods.find((v) => x >= v.x - 0.2 && x <= v.x + v.en + 0.2 && z >= v.z - 0.2 && z <= v.z + v.derinlik + 0.2) || mods[0];

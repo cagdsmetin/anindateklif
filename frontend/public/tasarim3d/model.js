@@ -10,7 +10,7 @@ import { camKenar } from './profil.js';
 import { bioflexYapi, bioflexDikme, agModul } from './sistem-bioflex.js';
 import { dolguGiyotin } from './sistem-giyotin.js';
 import { dolguSurme, dolguSabit } from './sistem-surme.js';
-import { dolguEgik, dolguDograma, DOGRAMA, alan as cokgenAlan } from './sistem-dograma.js';
+import { dolguEgik, dolguKemer, dolguKavis, dolguDograma, DOGRAMA, alan as cokgenAlan } from './sistem-dograma.js';
 import { boslukNorm, yuzluNorm, delikliDuvar, ustYuk } from './bosluk.js';
 import { agirlikYazi } from './agirlik.js';
 import { RAL_POPULER, CAMLAR, DOKULAR, ZIP_RENK, ZIP_SERI } from './renkler.js';
@@ -26,6 +26,7 @@ export const DOLGULAR = {
   'surme+zip': 'Sürme + zip perde',
   'katlanir+zip': 'Katlanır + zip perde',
   'sabit+zip': 'Sabit cam + zip perde',
+  kavis: 'Kavisli (bombeli) cam',
   egik: 'Eğimli sabit cam (tek parça)',
   ucgen: 'Üçgen sabit doğrama (altı açık)',
   c60sabit: 'C60 sabit cam',
@@ -122,6 +123,7 @@ export function normalize(s) {
   // ana modülde arka duvar = duvara bağlı montaj
   if (s.cephe.arka === 'duvar') s.montaj = 'duvar'; else if (s.montaj === 'duvar') s.cephe.arka = 'duvar';
   if (s.montaj !== 'duvar') s.montaj = 'serbest';
+  if (s.kavis && typeof s.kavis === 'object') s.kavis = { oran: sayi(s.kavis.oran, 0.05, 0.5, 0.2), ...(s.kavis.ic ? { ic: true } : {}) }; else delete s.kavis;
   if (!CAMLAR[s.camTip]) s.camTip = 'seffaf';
   if (!CAMLAR[s.tavanCam]) s.tavanCam = 'seffaf';
   if (!DOKULAR[s.doku]) s.doku = 'ince';
@@ -327,6 +329,12 @@ export function aksSayisi(s, yuz, L) {
   return Math.max(1, Math.ceil(L / lim - 1e-6));
 }
 
+/** Kavisli camın plandaki izi: [p, q] kenarında n eşit yay; dış = kenarın dışa bakan birim yönü. Nokta dizileri döner. */
+export function kavisIz(p, q, dis, n, kavis) {
+  const { oran = 0.2, ic = false } = kavis || {}, L = Math.hypot(q[0] - p[0], q[1] - p[1]) / n, s = oran * L, R = (L * L / 4 + s * s) / (2 * s), ux = (q[0] - p[0]) / (L * n), uz = (q[1] - p[1]) / (L * n);
+  return Array.from({ length: n }, (_, i) => Array.from({ length: 13 }, (_, k) => { const x = (L * k) / 12, y = (s - R + Math.sqrt(Math.max(0, R * R - (x - L / 2) ** 2))) * (ic ? -1 : 1), t = i * L + x; return [p[0] + ux * t + dis[0] * y, p[1] + uz * t + dis[1] * y]; }));
+}
+
 export function yuzler(s) {
   const W = s.en, D = s.derinlik;
   // Yan adları ön cepheye DIŞARIDAN bakana göredir: x = W solda kalır.
@@ -444,7 +452,7 @@ function dolguZip(Lb, H, M) {
   return { g, k: 1, upd };
 }
 const citaVar = (ana, c) => (c && !['bos', 'duvar', 'zip'].includes(ana) ? c : null); // çıta yalnız camlı dolguda
-const DOLGU_FN = { sabit: dolguSabit, surme: dolguSurme, giyotin: dolguGiyotin, katlanir: dolguKatlanir, zip: dolguZip,
+const DOLGU_FN = { sabit: dolguSabit, kavis: dolguKavis, surme: dolguSurme, giyotin: dolguGiyotin, katlanir: dolguKatlanir, zip: dolguZip,
   ...Object.fromEntries(Object.keys(DOGRAMA).map((k) => [k, (L, H, M) => dolguDograma(k, L, H, M)])) };
 const ANIM_AD = { surme: 'surme', giyotin: 'giyotin', katlanir: 'katlanir', zip: 'zip', c60kapi: 'kapi', c60dograma: 'kapi', aldox: 'kapi', alukapi: 'kapi', alupencere: 'kapi' };
 
@@ -534,9 +542,10 @@ export function olustur(s, M) {
   const bilgiler = [], boslukBilgi = [];
   // ---------- duvar boşluklarına ürün: her ev sahibi duvarın yerel ekseninde ----------
   const logoVar = (k) => !!s.zipLogo && (s.zipLogo.yuz === 'hepsi' || k === 'on');
+  M.kavis = s.kavis;
   const boslukKur = (grup, liste, zc, ad, boy, duv, solda0, on) => {
     liste.forEach((b, j) => {
-      const W = b.en - 0.01, hMin = Math.min(b.h, b.h2 ?? b.h), hMax = Math.max(b.h, b.h2 ?? b.h), H = hMin - 0.005, egimli = b.h2 != null;
+      const W = b.en - 0.01, hMin = Math.min(b.h, b.h2 ?? b.h), hMax = Math.max(b.h, b.h2 ?? b.h), H = hMin - (b.kemer && b.dolgu !== 'sabit' ? b.kemer : 0) - 0.005, egimli = b.h2 != null;
       const kayit = { ad, no: j + 1, boy, duv, solda0, b, dolgu: b.dolgu, aks: 1, kanat: 0, L: W, H, parca: [], alu: 0 };
       boslukBilgi.push(kayit);
       if (b.dolgu === 'bos') return;
@@ -545,9 +554,11 @@ export function olustur(s, M) {
       const ust = (x) => ustYuk(b, x) - b.alt - 0.005;
       const koy = (d, x0) => { d.g.position.set(x0, 0, !d.orta && b.dolgu === 'giyotin' ? -d.derinlik / 2 : 0); g.add(d.g); kayit.kanat += d.k; kayit.alu += d.alu || 0; if (d.upd) anim[ANIM_AD[b.dolgu]].push(d.upd); for (const p of d.parca || []) kayit.parca.push({ ...p, p: p.p.map(([x, y]) => [x + x0, y]) }); };
       if (egimli && b.dolgu === 'sabit') koy(dolguEgik(W, ust, M), 0);
+      else if (b.kemer && b.dolgu === 'sabit') koy(dolguKemer(W, b.h - 0.005, b.kemer, M), 0);
       else {
         const na = kayit.aks = Math.max(1, Math.ceil(W / (DOGRAMA[b.dolgu] ? 99 : b.dolgu === 'zip' ? 6 : s.maxAks) - 1e-6));
         for (let i = 0; i < na; i++) koy(DOLGU_FN[b.dolgu](W / na, H, M), (i * W) / na);
+        if (b.kemer) { const d = dolguKemer(W, b.h - 0.005, b.kemer, M, H); g.add(d.g); kayit.ust = d.parca; kayit.alu += d.alu; kayit.ustAlu = d.alu; }
         if (hMax - hMin > 0.1) { const d = dolguEgik(W, ust, M, { taban: H }); g.add(d.g); kayit.ust = d.parca; kayit.alu += d.alu; kayit.ustAlu = d.alu; }
       }
       M.cita = null; M.logoBu = false; M.logoTers = false;
@@ -976,7 +987,7 @@ export function olustur(s, M) {
 const f2 = (v) => v.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
 const KANAT = { sabit: 'cam sabit', surme: 'kanat sürme', giyotin: 'panel giyotin (aşağı toplanır)', katlanir: 'kanat katlanır', zip: 'zip perde' };
 /** Cam alanı (m²): parçalı dolguda gerçek çokgenlerden, diğerinde açıklık ölçüsünden. */
-export const parcaAlan = (L) => L.reduce((t, c) => t + cokgenAlan(c.p), 0);
+export const parcaAlan = (L) => L.reduce((t, c) => t + (c.bombe ? c.a : cokgenAlan(c.p)), 0);
 function catiHesap(s, ms, mb) {
   const W = ms.en, D = ms.derinlik;
   let egim = 0, dilim = 1, slopeLen = D;
@@ -1058,7 +1069,7 @@ export function hesapla(s, bilgi) {
   const bsl = (bilgi?.bosluklar || []).filter((x) => x.dolgu !== 'bos');
   bsl.forEach((x, i) => {
     const b = x.b, kk = x.parca.length ? x.parca.filter((c) => c.tip !== 'sabit').length : x.kanat;
-    satir.push([`Duvar boşluğu ${i + 1}`, `${x.ad} · ${DOLGULAR[x.dolgu]} · ${f2(b.en)} × ${b.h2 != null ? `${f2(x.solda0 ? b.h : b.h2)} / ${f2(x.solda0 ? b.h2 : b.h)}` : f2(b.h)} m${b.alt ? ` · yerden ${f2(b.alt)} m` : ''}${kk && x.dolgu !== 'sabit' && x.dolgu !== 'zip' ? ` · ${kk} kanatlı` : ''}`]);
+    satir.push([`Duvar boşluğu ${i + 1}`, `${x.ad} · ${DOLGULAR[x.dolgu]} · ${f2(b.en)} × ${b.h2 != null ? `${f2(x.solda0 ? b.h : b.h2)} / ${f2(x.solda0 ? b.h2 : b.h)}` : f2(b.h)} m${b.kemer ? ' · kemerli' : ''}${b.alt ? ` · yerden ${f2(b.alt)} m` : ''}${kk && x.dolgu !== 'sabit' && x.dolgu !== 'zip' ? ` · ${kk} kanatlı` : ''}`]);
     if (x.dolgu !== 'zip') camM2 += x.parca.length ? parcaAlan(x.parca) : x.L * x.H;
     if (x.ust) camM2 += parcaAlan(x.ust);
   });

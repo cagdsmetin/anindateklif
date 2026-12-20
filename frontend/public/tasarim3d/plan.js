@@ -1,6 +1,6 @@
 // Üstten plan editörü: modül, bina, duvar ve obje çizme / taşıma / boyutlandırma, açılı köşe, yakalama.
 // Dünya: x sağdan sola (sol cephe x = en tarafı), z önden arkaya. Ekranda ön altta, dıştan bakış gibi aynalı.
-import { moduller, modulPoligon, acikAraliklar, yuzNokta, pahNoktalar, ORTULER, doluTavan } from './model.js';
+import { moduller, modulPoligon, acikAraliklar, yuzNokta, pahNoktalar, ORTULER, doluTavan, aksSayisi, kavisIz } from './model.js';
 import { OBJELER, objeBilgi } from './objeler.js';
 
 const ARAC = [['sec', 'Seç'], ['modul', 'Modül'], ['bina', 'Bina'], ['duvar', 'Duvar'], ['obje', 'Obje']];
@@ -233,6 +233,11 @@ export function planKur(kap, api) {
       for (const y of ['on', 'arka', 'sol', 'sag', ...(m.pah ? ['pah'] : [])]) {
         const tip = m.cephe[y]; if (!tip || tip === 'bos') continue;
         const ara = y === 'pah' ? [[pahNoktalar(m).p1, pahNoktalar(m).p2]] : acikAraliklar(s, mods, m, y).map(([a, b]) => [yuzNokta(m, y, a), yuzNokta(m, y, b)]);
+        if (tip === 'kavis') {
+          const mr = [m.x + m.en / 2, m.z + m.derinlik / 2];
+          for (const [p, q] of ara) { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); let d = [(q[1] - p[1]) / L, -(q[0] - p[0]) / L]; if (d[0] * (p[0] - mr[0]) + d[1] * (p[1] - mr[1]) < 0) d = [-d[0], -d[1]]; for (const y_ of kavisIz(p, q, d, aksSayisi({ ...m, maxAks: s.maxAks }, y, L), s.kavis)) g += `<path d="M${y_.map(([a, b]) => `${X(a)} ${Y(b)}`).join('L')}" fill="none" stroke="#7cc3d6" stroke-width="4.5"/>`; }
+          continue;
+        }
         for (const [p, q] of ara) g += `<path d="M${X(p[0])} ${Y(p[1])}L${X(q[0])} ${Y(q[1])}" stroke="${tip === 'duvar' ? '#a8957f' : tip.includes('zip') && !tip.includes('+') ? '#8d7c69' : '#7cc3d6'}" stroke-width="${tip === 'duvar' ? 7 : 4.5}" stroke-linecap="butt"${tip.includes('+') ? ' stroke-dasharray="7 3"' : ''}/>`;
       }
       g += `<polygon points="${pts(poly)}" fill="none" stroke="${sel ? '#ffedd7' : '#c9b49b'}" stroke-width="${sel ? 2.6 : 1.4}"/>`;

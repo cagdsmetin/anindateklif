@@ -1,5 +1,6 @@
 // Ölçülü teknik çizimler (SVG) ve A4 teknik föy. Sayılar modelle aynı kaynaktan (bilgi) gelir.
-import { catiH, moduller, kapsam, ortaklar, serbestler, yuzNokta, doluTavan } from './model.js';
+import { ustYuk } from './bosluk.js';
+import { catiH, moduller, kapsam, ortaklar, serbestler, yuzNokta, doluTavan, aksSayisi, kavisIz } from './model.js';
 
 const K = '#172f42', G = '#5b7280', T = '#14808a', C = '#e0f0f3';
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -20,15 +21,16 @@ const olcuY = (x1, x2, y, t) => grup('OLCU', ok((x1 + x2) / 2, y, x1, y, G) + ok
 const olcuD = (x, y1, y2, t, yan = -1) => grup('OLCU', ok(x, (y1 + y2) / 2, x, y1, G) + ok(x, (y1 + y2) / 2, x, y2, G) + yz(x + yan * 7, (y1 + y2) / 2, t, { b: 1, c: G, r: -90 }));
 const svg = (w, h, g, o, x, y) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${Math.round(h)}" width="${w}" height="${Math.round(h)}" data-o="${o}" data-x="${x}" data-y="${y}"><rect width="${w}" height="${Math.round(h)}" fill="#fff"/>${g}</svg>`;
 
-const TUR_ = { bos: 'AÇIK', sabit: 'SABİT CAM', surme: 'SÜRME', giyotin: 'GİYOTİN', katlanir: 'KATLANIR', zip: 'ZİP PERDE', egik: 'EĞİMLİ SABİT CAM', ucgen: 'ÜÇGEN SABİT', c60sabit: 'C60 SABİT', c60kapi: 'C60 KAPI', c60dograma: 'C60 DOĞRAMA', aldox: 'ALDOX DOĞRAMA', alukapi: 'ALÜMİNYUM KAPI', alupencere: 'ALÜMİNYUM PENCERE', duvar: 'MEVCUT DUVAR' };
+const TUR_ = { bos: 'AÇIK', sabit: 'SABİT CAM', surme: 'SÜRME', giyotin: 'GİYOTİN', katlanir: 'KATLANIR', zip: 'ZİP PERDE', kavis: 'KAVİSLİ CAM', egik: 'EĞİMLİ SABİT CAM', ucgen: 'ÜÇGEN SABİT', c60sabit: 'C60 SABİT', c60kapi: 'C60 KAPI', c60dograma: 'C60 DOĞRAMA', aldox: 'ALDOX DOĞRAMA', alukapi: 'ALÜMİNYUM KAPI', alupencere: 'ALÜMİNYUM PENCERE', duvar: 'MEVCUT DUVAR' };
 const TUR = new Proxy(TUR_, { get: (o, k) => String(k).split('+').map((t) => o[t] || t).join(' + ') });
 const yanYazi = (s, k) => (k === 'arka' && s.montaj === 'duvar' ? 'MEVCUT DUVAR' : TUR[s.cephe[k]]);
 const KOYU = '#4d5862'; // dolu (sandviç / kompozit) tavan
 
 function plan(s, b) {
   const mods = moduller(s), k = kapsam(s), cok = mods.length > 1;
-  const W = 560, sol = 70, ust = 44, o = Math.min((W - 140) / k.W, 300 / k.D);
-  const w = k.W * o, d = k.D * o, x = sol + (W - 140 - w) / 2, y = ust;
+  const bom = (f) => (s.kavis?.ic ? 0 : Math.max(0, ...mods.filter((m) => m.cephe[f] === 'kavis').map((m) => { const L = f === 'on' || f === 'arka' ? m.en : m.derinlik; return ((s.kavis?.oran ?? 0.2) * L) / aksSayisi({ ...m, maxAks: s.maxAks }, f, L); }))), [bO, bA, bL, bR] = ['on', 'arka', 'sol', 'sag'].map(bom); // kavisli camın dışa taşması
+  const W = 560, sol = 70, ust = 44, o = Math.min((W - 140) / (k.W + bL + bR), 300 / (k.D + bO + bA));
+  const w = k.W * o, d = k.D * o, x = sol + (W - 140 - w - (bL + bR) * o) / 2 + bL * o, y = ust + bA * o;
   const X = (wx) => x + (k.x1 - wx) * o, Y = (wz) => y + (k.z1 - wz) * o; // dıştan bakışa göre aynalı, ön altta
   let g = '';
   for (const md of mods) {
@@ -56,6 +58,8 @@ function plan(s, b) {
           g += `<rect x="${n(bx0)}" y="${n(by0)}" width="${n(bw)}" height="${n(bh)}" fill="#d5d0c6" stroke="${K}" stroke-width="1"/>`;
           if (yatay) for (let i = bx0 + 6; i < bx0 + bw - 4; i += 12) g += ln(i, by0 + t, i + 8, by0, G, 0.6);
           else for (let i = by0 + 6; i < by0 + bh - 4; i += 12) g += ln(bx0, i + 8, bx0 + t, i, G, 0.6);
+        } else if (tip === 'kavis') {
+          for (const Y_ of kavisIz([ax, az], [bx, bz], [dis[0], -dis[1]], aksSayisi({ ...md, maxAks: s.maxAks }, f, c - a), s.kavis)) for (let i = 1; i < Y_.length; i++) for (const w of [5, 2.4]) g += ln(X(Y_[i - 1][0]), Y(Y_[i - 1][1]), X(Y_[i][0]), Y(Y_[i][1]), w === 5 ? K : C, w);
         } else if (tip !== 'bos') {
           const t = 5, bx0 = yatay ? x0 : dis[0] < 0 ? x0 : x0 - t, by0 = yatay ? (dis[1] > 0 ? y0 - t : y0) : y0;
           g += `<rect x="${n(bx0)}" y="${n(by0)}" width="${n(yatay ? x1 - x0 : t)}" height="${n(yatay ? t : y1 - y0)}" fill="${tip.includes('zip') ? '#9aa6ad' : C}" stroke="${K}" stroke-width="1"/>`;
@@ -67,13 +71,13 @@ function plan(s, b) {
   const q = enAz(5, b.P * o);
   for (const [px, pz] of b.dikmeler) g += `<rect x="${n(X(px) - q / 2)}" y="${n(Y(pz) - q / 2)}" width="${n(q)}" height="${n(q)}" fill="${K}"/>`;
   if (!cok) {
-    g += yz(x + w / 2, y - 18, 'ARKA • ' + yanYazi(s, 'arka'), { b: 1, c: T, s: 10 });
-    g += yz(x + w / 2, y + d + 46, 'ÖN • ' + yanYazi(s, 'on'), { b: 1, c: T, s: 10 });
-    g += yz(x + w + 18, y + d / 2, 'SAĞ • ' + yanYazi(s, 'sag'), { b: 1, c: T, s: 10, r: 90 });
-    g += yz(x - 12, y + d / 2, 'SOL • ' + yanYazi(s, 'sol'), { b: 1, c: T, s: 10, r: -90 });
-  } else g += yz(x + w / 2, y + d + 46, 'ÖN', { b: 1, c: T, s: 10 });
-  g += olcuY(x, x + w, y + d + 28, mm(k.W) + ' mm') + olcuD(x - 34, y, y + d, mm(k.D) + ' mm');
-  return svg(W, y + d + 60, g, o, x, y + d);
+    g += yz(x + w / 2, y - 18 - bA * o, 'ARKA • ' + yanYazi(s, 'arka'), { b: 1, c: T, s: 10 });
+    g += yz(x + w / 2, y + d + 46 + bO * o, 'ÖN • ' + yanYazi(s, 'on'), { b: 1, c: T, s: 10 });
+    g += yz(x + w + 18 + bR * o, y + d / 2, 'SAĞ • ' + yanYazi(s, 'sag'), { b: 1, c: T, s: 10, r: 90 });
+    g += yz(x - 12 - bL * o, y + d / 2, 'SOL • ' + yanYazi(s, 'sol'), { b: 1, c: T, s: 10, r: -90 });
+  } else g += yz(x + w / 2, y + d + 46 + bO * o, 'ÖN', { b: 1, c: T, s: 10 });
+  g += olcuY(x, x + w, y + d + 28 + bO * o, mm(k.W) + ' mm') + olcuD(x - 34 - bL * o, y, y + d, mm(k.D) + ' mm');
+  return svg(W, y + d + 60 + bO * o, g, o, x, y + d);
 }
 
 // parçalı dolgu (doğrama, kapı, eğimli cam): gerçek cam ve kanat çokgenleri; kesik çizgi menteşe tarafını gösterir
@@ -183,14 +187,15 @@ function duvarGorunus(b) {
     const uc = new Set([0, boy]);
     for (const x of L) {
       const { u, en, alt, h, h2 = h } = x.b; uc.add(u); uc.add(u + en);
-      g += pg([[X(u), Y(alt)], [X(u + en), Y(alt)], [X(u + en), Y(alt + h2)], [X(u), Y(alt + h)]], '#fff');
+      const yay = x.b.kemer ? Array.from({ length: 25 }, (_, i) => { const a = (en / 2) * (1 + Math.cos((Math.PI * i) / 24)); return [X(u + a), Y(ustYuk(x.b, a))]; }) : [[X(u + en), Y(alt + h2)], [X(u), Y(alt + h)]];
+      g += pg([[X(u), Y(alt)], [X(u + en), Y(alt)], ...yay], '#fff');
       if (x.parca.length) g += parcaCiz(x.parca, (a) => X(u + 0.005 + a), (v) => Y(alt + v));
       else if (x.dolgu !== 'bos') g += dolgu(x.dolgu, Math.min(X(u), X(u + en)), Y(alt + x.H), en * o, x.H * o, x);
       if (x.ust) g += parcaCiz(x.ust, (a) => X(u + 0.005 + a), (v) => Y(alt + v));
       const orta = X(u + en / 2); no++;
       const oy = Y(alt + Math.max(0.3, Math.min(h, h2)) / 2), sl = solda0 ? u : boy - u - en;
       g += `<rect x="${n(orta - 8)}" y="${n(oy - 8)}" width="16" height="16" rx="8" fill="#fff" stroke="${K}" stroke-width="1"/>` + yz(orta, oy + 3.4, String(no), { s: 10, b: 1 });
-      liste.push([`${no} • ${ad} • ${TUR_[x.dolgu]}`, `${mm(en)} × ${h2 !== h ? `${mm(solda0 ? h : h2)} / ${mm(solda0 ? h2 : h)}` : mm(h)} • soldan ${mm(sl)}${alt > 0.02 ? ` • yerden ${mm(alt)}` : ''}`]);
+      liste.push([`${no} • ${ad} • ${TUR_[x.dolgu]}`, `${mm(en)} × ${h2 !== h ? `${mm(solda0 ? h : h2)} / ${mm(solda0 ? h2 : h)}` : mm(h)}${x.b.kemer ? ` • kemer ${mm(x.b.kemer)}` : ''} • soldan ${mm(sl)}${alt > 0.02 ? ` • yerden ${mm(alt)}` : ''}`]);
     }
     const us = [...uc].sort((p, q) => p - q);
     for (let i = 1; i < us.length; i++) if (us[i] - us[i - 1] > 0.02) { const a = X(us[i - 1]), c = X(us[i]), p = Math.min(a, c), q = Math.max(a, c); g += grup('OLCU', ln(p, y0 + 8, p, y0 + 18, G, 0.8) + ln(q, y0 + 8, q, y0 + 18, G, 0.8) + ln(p, y0 + 13, q, y0 + 13, G, 0.8) + (q - p > 22 ? yz((p + q) / 2, y0 + 27, mm(us[i] - us[i - 1]), { s: 8.5, c: G }) : '')); }

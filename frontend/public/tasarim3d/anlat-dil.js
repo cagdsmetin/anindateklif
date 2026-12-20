@@ -60,7 +60,7 @@ const ZAYIF = [ // yalnız yön söylenmeyen cümlecikte sistemdir
 ];
 const DOG = [
   ['c60sabit', /c ?-?60 ?-?(?:fest|fixed)/], ['c60kapi', /c ?-?60 ?-?(?:tür|door)/], ['c60dograma', /c ?-?60/], ['aldox', /aldox/],
-  ['ucgen', /dreieck|triang/], ['egik', /(?:schräge?s?|geneigte?s?) ?(?:fest|glas|verglas)|schrägverglas|(?:sloped|slanted|raked) (?:fixed |glass)|trapez/],
+  ['kavis', /curved|bent glass|gebogen|rundglas|curv[oaie]/], ['ucgen', /dreieck|triang/], ['egik', /(?:schräge?s?|geneigte?s?) ?(?:fest|glas|verglas)|schrägverglas|(?:sloped|slanted|raked) (?:fixed |glass)|trapez/],
 ];
 const DOG_GENEL = [['alukapi', /(?<!schiebe|falt)tür(?!kis)|\bdoors?\b/], ['alupencere', /fenster|\bwindows?\b/]];
 const CAM = [...DOG, ...ZAYIF.slice(0, 3), ...DOG_GENEL, ['sabit', /fest(?:e|es|er)? ?(?:glas|verglas|scheibe)|festverglas|fixed|verglas|\bglas\b|glasscheib|glasfront|glas(?:wand|wände)|\bglass\b|glazed|glazing|\bverglast\b/]];

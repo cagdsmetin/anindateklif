@@ -31,6 +31,7 @@ const DOLGU_KELIME = [
   ['aldox', /aldo(?:x|ks)/],
   ['alukapi', /al[üu]minyum kap[ıi](?!l[ıi])|(?<![a-zçğıöşü])kap[ıi](?!l[ıi])/],
   ['alupencere', /pencere/],
+  ['kavis', /kavisli|bombeli|b[üu]kme cam|yuvarlak cam|oval cam/],
   ['ucgen', /[üu][çc]gen/],
   ['egik', /e[ğg]imli (?:sabit|cam)|e[ğg]ik cam|trapez/],
   ['zip', /zip|perde|stor/],
@@ -109,7 +110,7 @@ export function anlat(metin) {
     const var_ = (k) => DOLGU_KELIME.find(([d]) => d === k)[1].test(p);
     const camli = ['giyotin', 'surme', 'katlanir', 'sabit'].find((k) => k !== 'sabit' ? var_(k) : /sabit/.test(p) || (/cam/.test(p) && !/zip|perde/.test(p)));
     const zip = var_('zip');
-    const dog = [...DOGRAMALAR, 'ucgen', 'egik'].filter(var_).sort((a, b) => DOLGU_KELIME.findIndex(([d]) => d === a) - DOLGU_KELIME.findIndex(([d]) => d === b))[0];
+    const dog = [...DOGRAMALAR, 'kavis', 'ucgen', 'egik'].filter(var_).sort((a, b) => DOLGU_KELIME.findIndex(([d]) => d === a) - DOLGU_KELIME.findIndex(([d]) => d === b))[0];
     const hareketli = ['giyotin', 'surme', 'katlanir'].includes(camli); // "sürme kapı" sürmedir
     if (dog && !zip && !(hareketli && ['alukapi', 'alupencere'].includes(dog))) return dog;
     if (camli && zip && DOLGULAR[`${camli}+zip`]) return `${camli}+zip`;

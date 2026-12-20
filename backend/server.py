@@ -473,15 +473,17 @@ def _rate_limit(key: str, max_requests: int, window_seconds: int) -> None:
 
 
 def _client_ip(request: Request) -> str:
-    # X-Forwarded-For is a comma-separated hop chain; the client can put
-    # anything it wants at the front of it. Only the LAST entry is the one
-    # appended by our own trusted edge proxy (Railway), so that's the only
-    # part of this header safe to use for rate-limiting/abuse tracking.
-    fwd = request.headers.get("x-forwarded-for")
-    if fwd:
-        parts = [p.strip() for p in fwd.split(",") if p.strip()]
-        if parts:
-            return parts[-1]
+    # Railway ziyaretçinin adresini X-Real-IP ile bildirir. X-Forwarded-For'un son
+    # halkası artık Railway'in kendi ara sunucusu: ona bakılınca herkes aynı birkaç
+    # adresten geliyor sayılıyor (yanlış dil, ortak deneme sınırı).
+    real = (request.headers.get("x-real-ip") or "").strip()
+    if real:
+        return real
+    # Başlık yoksa (yerel çalışma, testler) zincirin yalnız son halkasına güvenilir;
+    # baştakileri istemci istediği gibi yazabilir.
+    parts = [p.strip() for p in (request.headers.get("x-forwarded-for") or "").split(",") if p.strip()]
+    if parts:
+        return parts[-1]
     return request.client.host if request.client else "unknown"
 
 

@@ -713,3 +713,8 @@ body.canliIzle #canliBar{top:62px}
 .modelKart > button:first-child { display: grid; gap: 2px; text-align: left; justify-items: start; overflow-wrap: anywhere; }
 .modelKart small { opacity: .7; }
 .modelSil { min-width: 44px; }
+/* Paket 12: zemin ve duvar dokuları */
+button.kumas.dokuK { width: 92px; }
+button.kumas.dokuK canvas { width: 84px; height: 48px; border-radius: 7px; display: block; }
+button.kumas.dokuK[aria-pressed=true] canvas { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ana); }
+button.kumas.dokuK span { max-width: 86px; white-space: normal; line-height: 1.2; }

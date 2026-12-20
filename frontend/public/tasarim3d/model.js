@@ -3,6 +3,7 @@
 // Yapı bir ya da daha çok dikdörtgen modülden oluşur (yan yana, L, U). Modül 0 ana modüldür; ek modüller
 // bir modülün kenarına bağlanır. Bitişik kenarlarda cephe ve dikme üretilmez, köşe dikmeleri ortaklaşır.
 import * as THREE from 'three';
+import { DOSEMELER, DUVARLAR, YERLER } from './dokular.js';
 import { MODEL_KIMLIK } from './kendimodel.js';
 import { OBJELER, objeYap } from './objeler.js';
 import { camKenar } from './profil.js';
@@ -122,6 +123,7 @@ export function normalize(s) {
   s.duvarlar = dizi(s.duvarlar, 40).map((d) => ({ x1: sayi(d.x1, -300, 300, 0), z1: sayi(d.z1, -300, 300, 0), x2: sayi(d.x2, -300, 300, 1), z2: sayi(d.z2, -300, 300, 0), h: sayi(d.h, 0.3, 15, 2.5), k: sayi(d.k, 0.08, 1, 0.2) })).filter((d) => Math.hypot(d.x2 - d.x1, d.z2 - d.z1) > 0.15);
   s.objeler = dizi(s.objeler, 60).filter((o) => OBJELER[o.tip] || (o.tip === 'model' && MODEL_KIMLIK.test(o.m))).map((o) => ({ tip: o.tip, x: sayi(o.x, -300, 300, 0), z: sayi(o.z, -300, 300, 0), aci: sayi(o.aci, -720, 720, 0),
     ...(o.tip === 'model' ? { m: o.m, ad: String(o.ad || '').slice(0, 60), en: sayi(o.en, 0.01, 60, 1), derinlik: sayi(o.derinlik, 0.01, 60, 1), h: sayi(o.h, 0.01, 60, 1) } : {}) }));
+  for (const [k, L] of [['zeminD', DOSEMELER], ['duvarD', DUVARLAR], ['yerD', YERLER]]) if (s[k] === 'duz' || !Object.hasOwn(L, s[k] ?? '')) delete s[k];
   const nokta = (p) => (Array.isArray(p) ? [sayi(p[0], -300, 300, 0), sayi(p[1], -5, 60, 0), sayi(p[2], -300, 300, 0)] : [0, 0, 0]);
   s.olcumler = dizi(s.olcumler, 30).map((o) => ({ a: nokta(o?.a), b: nokta(o?.b) }));
   s.notlar = dizi(s.notlar, 30).map((n) => ({ p: nokta(n?.p), yazi: String(n?.yazi ?? '').slice(0, 80) })).filter((n) => n.yazi.trim());
@@ -505,7 +507,7 @@ export function olustur(s, M) {
     tasarim.add(g);
 
     // zemin döşemesi
-    const pad = kutu(W + 0.8, 0.04, D + 0.8, M.pad, W / 2, 0.02 + md.i * 0.0007, D / 2, false);
+    const pad = kutu(W + 0.8, 0.04, D + 0.8, M.doseme || M.pad, W / 2, 0.02 + md.i * 0.0007, D / 2, false);
     pad.receiveShadow = true; pad.name = 'cevre'; g.add(pad);
 
     const YZ = yuzler(ms);
@@ -846,7 +848,7 @@ export function olustur(s, M) {
   }
   // tasarım yükseltilmişse ve altında bina çatısı yoksa balkon döşemesi
   if (Y0 > 0 && !(s.binalar || []).some((b) => Math.abs(b.h - Y0) < 0.25 && b.x <= K.x0 + 0.05 && b.x + b.en >= K.x1 - 0.05 && b.z <= K.z0 + 0.05 && b.z + b.derinlik >= K.z1 - 0.05)) {
-    cevre.add(kutu(K.W + 0.3, 0.22, K.D + 0.15, M.pad, (K.x0 + K.x1) / 2, Y0 - 0.11, (K.z0 + K.z1) / 2 - 0.075));
+    cevre.add(kutu(K.W + 0.3, 0.22, K.D + 0.15, M.doseme || M.pad, (K.x0 + K.x1) / 2, Y0 - 0.11, (K.z0 + K.z1) / 2 - 0.075));
   }
   for (const d of s.duvarlar || []) {
     const L = Math.hypot(d.x2 - d.x1, d.z2 - d.z1), a = -Math.atan2(d.z2 - d.z1, d.x2 - d.x1);

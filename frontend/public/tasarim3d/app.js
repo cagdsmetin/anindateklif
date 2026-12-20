@@ -12,6 +12,7 @@ import { planKur } from './plan.js';
 import { balon, balonKapat } from './balon.js';
 import './hareket.js';
 import { OBJELER } from './objeler.js';
+import { DOSEMELER, DUVARLAR, YERLER, dokuluYap, dokuSec, yerDokusu, ornek } from './dokular.js';
 import { modelAyar, modelBekle, dosyaHazirla, bellegeKoy } from './kendimodel.js';
 import { fotoAnaliz, ortamYap, malzemeIsle, golgeMalzeme, hatKur, firca } from './foto.js';
 
@@ -90,6 +91,8 @@ const M = {
   camKenar: new THREE.MeshStandardMaterial({ color: '#5f8c7d', roughness: 0.12, metalness: 0, transparent: true, opacity: 0.78 }), // camın kesit kenarı: yandan yeşilimsi görünür
 };
 M.tavanCam = M.glass.clone();
+M.doseme = M.pad.clone(); // yapının kendi zemini: dokusu seçilebilir
+for (const m of [M.doseme, M.wall, M.bina]) dokuluYap(m);
 malzemeIsle(M);
 function camUygula(mt, c) { mt.color.set(c.hex); mt.opacity = c.a; mt.roughness = c.r ?? 0.03; mt.metalness = c.p ?? 0; mt.needsUpdate = true; }
 
@@ -106,6 +109,13 @@ let tween = null;
 
 try { const k = JSON.parse(localStorage.getItem('tasarim3d_son')); if (k?.sistem) spec = hazirSpec(k.sistem, k); } catch {}
 
+const YER_TON = new THREE.Color(0.5, 0.48, 0.44); // seçilen çevre zemini koyu sergide de okunur
+const yerTon = () => (spec.yerD ? YER_TON : ZEMIN_TON);
+const dokulariKur = () => { const v = maket ? {} : spec; dokuSec(M.doseme, 'doseme', DOSEMELER, v.zeminD); dokuSec(M.wall, 'duvar', DUVARLAR, v.duvarD); dokuSec(M.bina, 'duvar', DUVARLAR, v.duvarD); }; // beyaz makette dokusuz
+function yerKur() {
+  if (maket || zemin.material.userData.yer === (spec.yerD || '')) return;
+  zemin.material.userData.yer = spec.yerD || ''; zemin.material.map = yerDokusu(spec.yerD, 360) || zeminDokusu; zemin.material.color.copy(yerTon()); zemin.material.needsUpdate = true;
+}
 let filmCizT = 0, surumCizT = 0;
 function kur() {
   if (model) {
@@ -117,6 +127,7 @@ function kur() {
   M.lamel.color.set(spec.renk).lerp(new THREE.Color('#fff'), 0.12); M.lamel.roughness = dk.r + 0.05; M.lamel.metalness = dk.m;
   M.kompozit.color.set(spec.renk).lerp(new THREE.Color('#fff'), 0.05);
   camUygula(M.glass, CAMLAR[spec.camTip] || CAMLAR.seffaf); camUygula(M.tavanCam, CAMLAR[spec.tavanCam] || CAMLAR.seffaf);
+  dokulariKur(); yerKur();
   M.camKenar.color.set((CAMLAR[spec.camTip] || CAMLAR.seffaf).hex).lerp(new THREE.Color('#3f7a68'), 0.55);
   M.zip.color.set((ZIP_RENK[spec.zipRenk] || ZIP_RENK.antrasit).hex);
   for (const mt of [M.ledSerit, M.ledSpot, M.led]) mt.emissive.set(ISIK_RENK[spec.isikRenk].hex);
@@ -152,7 +163,7 @@ function isikUygula() {
   model?.root.traverse((o) => { const k = o.material?.userData?.kaynak; if (k?.emissive) { o.material.emissive.copy(k.emissive); o.material.emissiveIntensity = k.emissiveIntensity; } });
   const gece = on && !foto;
   sis.color.copy(sisRenk).multiplyScalar(gece ? 0.4 : 1); if (sahne.background?.isColor) sahne.background.copy(sis.color);
-  zemin.material.color.copy(ZEMIN_TON).multiplyScalar(gece ? 0.55 : 1);
+  if (!maket) zemin.material.color.copy(yerTon()).multiplyScalar(gece ? 0.55 : 1);
   gunesKur(); kirli = true;
 }
 function gunesKur() {
@@ -600,6 +611,7 @@ const MAKET_CAM = new THREE.MeshStandardMaterial({ color: '#dfe7ea', roughness: 
 const MAKET_CIZGI = new THREE.LineBasicMaterial({ color: '#3a3530' });
 function maketUygula() {
   if (!model) return;
+  dokulariKur();
   const L = [];
   model.root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.name !== 'cevre' && !o.userData.maketCizgi) L.push(o); });
   for (const o of L) {
@@ -621,7 +633,7 @@ function maketUygula() {
   }
   model.root.traverse((o) => { if (o.isInstancedMesh) { if (maket) { o.userData.asil ??= o.material; o.material = MAKET_MALZ; } else if (o.userData.asil) o.material = o.userData.asil; } });
   sahne.background = maket ? new THREE.Color('#e9e6e0') : foto ? sahne.background : KARANLIK.clone();
-  if (!foto) { sis.color.copy(maket ? new THREE.Color('#e9e6e0') : KARANLIK); zemin.material.color.copy(maket ? new THREE.Color('#d9d5cd') : ZEMIN_TON); zemin.material.map = maket ? null : zeminDokusu; zemin.material.needsUpdate = true; }
+  if (!foto) { sis.color.copy(maket ? new THREE.Color('#e9e6e0') : KARANLIK); zemin.material.color.copy(maket ? new THREE.Color('#d9d5cd') : yerTon()); zemin.material.map = maket ? null : yerDokusu(spec.yerD, 360) || zeminDokusu; zemin.material.needsUpdate = true; }
   kirli = true;
 }
 function maketDegis() { maket = !maket; maketUygula(); if (kesit) kesitUygula(); arayuz(); }
@@ -757,7 +769,8 @@ function onizle() {
 }
 
 // ---------- çizim paneli ----------
-const BOLUM = [['sistem', 'Sistem'], ['yerlesim', 'Plan'], ['olcu', 'Ölçü'], ['cephe', 'Cephe'], ['renk', 'Renk']];
+const BOLUM = [['sistem', 'Sistem'], ['yerlesim', 'Plan'], ['olcu', 'Ölçü'], ['cephe', 'Cephe'], ['renk', 'Renk'], ['doku', 'Doku']];
+const dokuOrnek = {}; // küçük örnekler bir kez çizilir
 const YUZ = { on: 'Ön', sol: 'Sol', sag: 'Sağ', arka: 'Arka' };
 let mi = 0; // seçili modül (0 = ana)
 const modul = () => (mi === 0 ? spec : spec.ekler[mi - 1]);
@@ -1062,8 +1075,8 @@ function cizimKur() {
 
   $('#bolumSec').replaceChildren(...BOLUM.map(([k, y]) => dugme(y, bolum === k, () => { bolum = k; cizimKur(); $('#dock').scrollTop = 0; if (k === 'cephe') vurgula(yuz); if (k === 'yerlesim' || k === 'olcu') vurgula(null, true); })));
   const sistemler = et('div', 'kartlar', ...Object.entries(SISTEMLER).map(([k, v]) => d('s' + k, simge(v.p) + `<span>${v.ad}</span>`, spec.sistem === k, () => { if (k !== spec.sistem) surumAl('Sistem değişmeden önce'); degisti(() => {
-    const { renk, renkAd, cam, ad, musteri, doku, camTip, tavanCam, zipRenk } = spec;
-    spec = hazirSpec(k, { renk, renkAd, cam, ad, musteri, doku, camTip, tavanCam, zipRenk }); mi = 0; for (const j in acik) acik[j] = hedef[j] = 0;
+    const { renk, renkAd, cam, ad, musteri, doku, camTip, tavanCam, zipRenk, zeminD, duvarD, yerD } = spec;
+    spec = hazirSpec(k, { renk, renkAd, cam, ad, musteri, doku, camTip, tavanCam, zipRenk, zeminD, duvarD, yerD }); mi = 0; for (const j in acik) acik[j] = hedef[j] = 0;
   }); })));
 
   // şablonlarım
@@ -1205,6 +1218,14 @@ function cizimKur() {
     secim('doku', 'Boya dokusu', Object.entries(DOKULAR).map(([k, v]) => [k, v.ad]), spec.doku, (v) => { spec.doku = v; }),
     secim('camTip', 'Cephe camı', Object.entries(CAMLAR).map(([k, v]) => [k, `<i class="cam" style="background:${v.hex};opacity:${0.35 + v.a * 0.65}"></i>${v.ad}`]), spec.camTip, (v) => { spec.camTip = v; }),
   ];
+  const dokuKart = (alan, t, L, duz) => et('div', 'sar kumaslar', ...Object.entries(L).map(([k, v]) => {
+    const b = d(alan + k, '', (spec[alan] || 'duz') === k, () => degisti(() => { if (k === 'duz') delete spec[alan]; else spec[alan] = k; }), v.ad); b.className = 'kumas dokuK';
+    b.append(dokuOrnek[t + k] ||= ornek(t, k, v, duz), et('span', '', v.ad)); return b;
+  }));
+  const dokular = [et('div', 'alan', et('span', 'etiket', 'Yapının zemini'), dokuKart('zeminD', 'doseme', DOSEMELER, '#d3cfc5')),
+    et('div', 'alan', et('span', 'etiket', 'Duvar ve bina'), dokuKart('duvarD', 'duvar', DUVARLAR, '#e6dfd1')),
+    et('div', 'alan', et('span', 'etiket', 'Çevre zemini'), dokuKart('yerD', 'yer', YERLER, '#3a3129')),
+    et('p', 'kucuk', 'Dokular görsel içindir; fiyata ve malzeme listesine girmez.')];
   if (camli) renk.push(secim('tavanCam', 'Tavan camı', Object.entries(CAMLAR).map(([k, v]) => [k, `<i class="cam" style="background:${v.hex};opacity:${0.35 + v.a * 0.65}"></i>${v.ad}`]), spec.tavanCam, (v) => { spec.tavanCam = v; }));
   if (zipli) {
     const zr = ZIP_RENK[spec.zipRenk], kart = (k, v) => { const b = d('z' + k, '', spec.zipRenk === k, () => degisti(() => { spec.zipRenk = k; })); b.className = 'kumas'; b.title = v.ad; b.setAttribute('aria-label', `Kumaş ${v.ad}`); b.style.setProperty('--k', v.hex); b.innerHTML = `<i></i><span>${v.ad}</span>`; return b; };
@@ -1219,7 +1240,7 @@ function cizimKur() {
   const acikTum = document.querySelector('.ralTum')?.open;
   $('#bolumler').replaceChildren(
     bol('sistem', 'Sistem', sistemler, sablonAlan), bol('yerlesim', 'Plan ve yerleşim', ...yerlesim), bol('olcu', 'Ölçü', ...olcu),
-    bol('cephe', 'Cepheler', ...cephe), bol('renk', 'Renk, cam ve ışık', ...renk));
+    bol('cephe', 'Cepheler', ...cephe), bol('renk', 'Renk, cam ve ışık', ...renk), bol('doku', 'Zemin ve duvar', ...dokular));
   if (acikTum || ralAra) document.querySelector('.ralTum').open = true;
   $('#btnGeri').disabled = !gecmis.length; $('#btnIleri').disabled = !ileri.length;
   if (odak) document.querySelector(`#bolumler [data-k="${CSS.escape(odak)}"]`)?.focus({ preventScroll: true });
@@ -2432,7 +2453,7 @@ async function gercekciRender(o) {
   if (!ro.gece) {
     cimen = cimen || cimenDoku();
     sahne.background = gokArka; sahne.backgroundIntensity = o.ortam === 'aksam' ? 0.75 : 1; sahne.fog = new THREE.Fog(new THREE.Color(0.66, 0.76, 0.84), 40, 170);
-    zemin.material.map = cimen; zemin.material.color.setRGB(1, 1, 1); zemin.material.needsUpdate = true;
+    zemin.material.map = yerDokusu(spec.yerD, 360) || cimen; zemin.material.color.setRGB(1, 1, 1); zemin.material.needsUpdate = true;
   }
   let tv;
   try {

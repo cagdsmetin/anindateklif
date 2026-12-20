@@ -102,4 +102,3 @@ button.dugme{border:0;cursor:pointer;font:inherit;font-weight:700}
 .b-kapak{margin:20px 0}.b-kapak img{border-radius:16px;border:1px solid var(--cizgi)}.b-kapak figcaption{font-size:13px;color:var(--soluk);margin-top:8px}
 blockquote{margin:14px 0;padding:12px 18px;border-left:4px solid var(--mavi);background:var(--kart);border-radius:10px}blockquote p{margin:0}
 article table{display:block;overflow-x:auto}
-@media(max-width:420px){.l-tablo{font-size:13px;table-layout:fixed}.l-tablo th,.l-tablo td{padding:8px 7px;overflow-wrap:break-word;hyphens:auto}}

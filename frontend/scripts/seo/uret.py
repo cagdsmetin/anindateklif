@@ -90,7 +90,7 @@ def ana_icerik():
 <section class="kap" id="ozellikler"><h2>Tek uygulamada hepsi bir arada</h2><ul class="izgara">{oz}</ul><p><a href="/ozellikler.html">Tüm özellikler →</a></p></section>
 <section class="kap"><aside class="cta" style="text-align:left"><p class="rozet">Albert Genau bayileri için</p><h2>Albert Genau sistemlerinde ölçüyü girin, teklif hazır</h2><p>BIOFLEX bioklimatik pergola, VERTIFLEX, AIRFLEX ve BC sistemlerinde malzeme listesi, fiyat ve teknik çizim otomatik hesaplanır; kârınızı ekleyip PDF teklifi gönderirsiniz.</p><a class="dugme buyuk" href="/albert-genau-bayileri.html">Albert Genau modülünü inceleyin</a></aside></section>
 <section class="kap"><h2>Sektörünüze göre teklif örnekleri</h2><ul class="etiketler">{sk}</ul><p><a href="/sektorler.html">Tüm sektörler →</a></p></section>
-<section class="kap"><h2>Blogdan</h2><ul class="liste">{blog_liste([y["slug"] for y in BLOG[:6]])}</ul><p><a href="/blog.html">Tüm blog yazıları</a></p></section>
+<section class="kap"><h2>Blogdan</h2><ul class="liste">{blog_liste([y["slug"] for y in BLOG[-4:] + BLOG[:4]])}</ul><p><a href="/blog.html">Tüm blog yazıları</a></p></section>
 <section class="kap"><h2>Ücretsiz araçlar</h2><ul class="liste"><li><a href="/teklif-olustur.html">Online fiyat teklifi oluşturucu</a> — kayıt olmadan PDF teklif hazırlayın</li><li><a href="/kdv-hesaplama.html">KDV hesaplama</a> — KDV dahil ve hariç tutar</li><li><a href="/rehber/fiyat-teklifi-ornegi.html">Fiyat teklifi şablonu (Excel)</a></li></ul></section>
 <section class="kap"><h2>Fiyatlar</h2><p>Ücretsiz planda ayda {UCRETSIZ_TEKLIF} teklif. Sınırsız teklif için {k0} ekiplerde <strong>haftalık {tl(h0)}</strong> veya <strong>yıllık {tl(y0)}</strong> (liste fiyatı {tl(l0)}). <a href="/fiyatlar.html">Tüm planlar →</a></p></section>
 <section class="kap">{sss_html(GENEL_SSS)}</section>
@@ -283,10 +283,10 @@ def yazi_sayfasi(y):
 BLOG_YOLU = {y["slug"]: f"/blog/{y['slug']}.html" for y in BLOG}
 # Sektör sayfası → ilgili blog yazıları (iç bağlantı)
 SEKTOR_BLOG = {
-    "pergola-golgelendirme-teklifi": ["pergola-cizim-programi", "bioklimatik-pergola-m2-fiyati-neye-gore-degisir", "pergola-icin-izin-gerekir-mi"],
-    "cam-balkon-teklifi": ["cam-balkon-cizim-programi", "teras-kapatma-musteriye-nasil-gosterilir"],
+    "pergola-golgelendirme-teklifi": ["pergola-cizim-programi", "bioklimatik-pergola-m2-fiyati-neye-gore-degisir", "pergola-icin-izin-gerekir-mi", "antrasit-ral-kodu-profil-renkleri", "kis-bahcesi-olculeri"],
+    "cam-balkon-teklifi": ["cam-balkon-olcusu-nasil-alinir", "giyotin-cam-mi-katlanir-cam-mi", "cam-balkon-cizim-programi", "teras-kapatma-musteriye-nasil-gosterilir"],
     "perde-teklif-formu": ["zip-perde-olcusu-nasil-alinir"],
-    "aluminyum-pvc-dograma-teklifi": ["cam-balkon-cizim-programi", "teras-kapatma-musteriye-nasil-gosterilir"],
+    "aluminyum-pvc-dograma-teklifi": ["antrasit-ral-kodu-profil-renkleri", "cam-balkon-olcusu-nasil-alinir", "teras-kapatma-musteriye-nasil-gosterilir"],
 }
 
 

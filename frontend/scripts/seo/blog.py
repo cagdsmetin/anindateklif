@@ -272,4 +272,167 @@ BLOG = [
             ("Teras kapatma için belediyeden izin almak gerekir mi?", "Etrafı açık pergola ile kapalı alan oluşturan kış bahçesi farklı değerlendirilir. Ayrıntılar <a href=\"/blog/pergola-icin-izin-gerekir-mi.html\">izin yazımızda</a>."),
         ],
     },
+    {
+        "slug": "cam-balkon-olcusu-nasil-alinir",
+        "tarih": "2026-12-20",
+        "etiket": "Ölçü alma",
+        "gorsel": ("blog-cam-olcu.jpg", "Ölçüleri üzerinde yazan cam tavanın 3B çizimi"),
+        "baslik": "Cam Balkon Ölçüsü Nasıl Alınır? Keşif Kontrol Listesiyle",
+        "h1": "Cam balkon ölçüsü nasıl alınır?",
+        "aciklama": "Cam balkon ölçüsü alma rehberi: her cephede en ve yükseklik için üç nokta, köşe açısı, terazi ve şakül kontrolü, korkuluk, engeller ve m² hesabı. Hazır keşif listesi.",
+        "kisa": "Her cepheyi ayrı ölçün. Yüksekliği korkuluk ya da parapet üstünden tavana kadar sol, orta ve sağdan; eni üst ve alt hizadan alın. En küçük değeri not edin, köşe açısını ve zeminin terazisini kontrol edin. Üretim payını kendiniz düşmeyin; profil sisteminin ölçü formundaki değeri kullanın.",
+        "govde": """
+<h2>Yanınızda ne olmalı?</h2>
+<ul><li>Lazer metre ve çelik şerit metre (ikisi birbirini doğrular)</li><li>Uzun su terazisi ya da çizgi lazer</li><li>Açıölçer (L ve U balkonlarda)</li><li>Telefon: cephe, köşe ve tavan fotoğrafı için</li></ul>
+<h2>1. Cepheleri adlandırın</h2>
+<p>L ya da U balkonda "sağ" ve "sol" herkes için aynı değildir. Balkona <strong>içeriden mi dışarıdan mı</strong> baktığınızı yazın ve her cepheye harf verin: A, B, C. Ölçü, fotoğraf ve çizim aynı harfi taşısın.</p>
+<h2>2. Yüksekliği en az üç yerden ölçün</h2>
+<p>Camın oturacağı yüzeyden (korkuluk üstü, parapet ya da zemin) tavana kadar sol, orta ve sağdan ölçün. Uzun cephede her 1–1,5 metrede bir ölçü ekleyin; tavan ortada sarkmış olabilir. Örnek: 1.612, 1.604 ve 1.609 mm çıktıysa belirleyici olan 1.604 mm'dir.</p>
+<h2>3. Eni üst ve alt hizadan ölçün</h2>
+<p>İki değer farklıysa yan duvar şakülünde değildir. Farkı tek sayıya yuvarlamadan iki ölçüyü de yazın; yan profilin nasıl dengeleneceğine üretici bu bilgiyle karar verir.</p>
+<h2>4. Köşe açısını ölçün</h2>
+<p>"Köşe 90 derecedir" varsayımı L balkonda en pahalı hatadır. Açıölçeriniz yoksa köşeden bir duvarda 60 cm, diğerinde 80 cm işaretleyin; iki işaretin arası tam 100 cm ise köşe 90 derecedir.</p>
+<h2>5. Engelleri yazın</h2>
+<ul><li>Klima borusu, yağmur iniş borusu, kombi bacası</li><li>İçeri açılan kapı ya da pencere kanadı</li><li>Tavandaki avize, spot ve çamaşır askısı</li><li>Kanatların toplanacağı köşede dolap veya priz</li></ul>
+<p>Balkonda <strong>kombi ya da baca</strong> varsa kapatma kararını tek başınıza vermeyin. Havalandırma ve baca uygunluğu için gaz dağıtım şirketinin ve yetkili servisin görüşü alınmalıdır.</p>
+<h2>Cam balkon m² nasıl hesaplanır?</h2>
+<p>Her cephenin enini yüksekliğiyle çarpıp toplayın. Örnek: A cephesi 4,20 × 1,60 m = 6,72 m²; B cephesi 1,50 × 1,60 m = 2,40 m². Toplam <strong>9,12 m²</strong>. Bu hesap ön fiyat içindir. Köşe profili, açılı birleşim, korkuluk ve söküm ayrı kalem olabilir; asgari m² uyguluyorsanız bunu teklifte belirtin.</p>
+<h2>Keşif kontrol listesi</h2>
+<table><thead><tr><th>Bilgi</th><th>Nasıl yazılır?</th></tr></thead><tbody>
+<tr><td>Cephe</td><td>A / B / C ve bakış yönü</td></tr>
+<tr><td>Yükseklik</td><td>Sol / orta / sağ, mm</td></tr>
+<tr><td>En</td><td>Üst / alt, mm</td></tr>
+<tr><td>Köşe açısı</td><td>Derece ya da 60-80-100 sonucu</td></tr>
+<tr><td>Alt yüzey</td><td>Korkuluk, parapet, mermer, zemin</td></tr>
+<tr><td>Sistem</td><td>Katlanır, sürme, giyotin, sabit</td></tr>
+<tr><td>Toplanma yönü</td><td>Sağ / sol ve kapladığı köşe</td></tr>
+<tr><td>Kat ve erişim</td><td>Kat, asansör, vinç gerekir mi?</td></tr>
+<tr><td>Fotoğraf</td><td>Her cephe, köşeler, tavan birleşimi</td></tr>
+</tbody></table>
+<h2>Ölçüden aynı gün teklife</h2>
+<p>Ölçüyü aldığınız yerde <a href="/3b-tasarim.html">3B çizimi</a> gösterip teklifi hazırlayabilirsiniz. <a href="/sektor/cam-balkon-teklifi.html">Cam balkon teklif örneğimizdeki</a> kalem listesi unutulanları azaltır. Hangi program ne işe yarar sorusu için <a href="/blog/cam-balkon-cizim-programi.html">cam balkon çizim programı</a> yazımıza bakın.</p>
+""",
+        "sss": [
+            ("Cam balkon ölçüsünde kaç santim pay bırakılır?", "Tek bir doğru pay yoktur; profil sistemine göre değişir. Net açıklığı yazın, payı üreticinin ölçü formuna göre düşün. Ölçü kâğıdına \"net açıklık\" ya da \"bitmiş ölçü\" notunu ekleyin."),
+            ("Cam balkon metrekaresi nasıl hesaplanır?", "Her cephede en ile yüksekliği metre olarak çarpın, sonuçları toplayın. 4,20 m × 1,60 m bir cephe 6,72 m² eder."),
+            ("Ölçüyü müşteri kendisi alabilir mi?", "Yaklaşık fiyat için evet. Üretim ölçüsünü montajı yapacak firma yerinde almalıdır."),
+        ],
+    },
+    {
+        "slug": "giyotin-cam-mi-katlanir-cam-mi",
+        "tarih": "2026-12-20",
+        "etiket": "Karşılaştırma",
+        "gorsel": ("blog-giyotin.jpg", "Giyotin cam cepheli kapalı terasın 3B çizimi"),
+        "baslik": "Giyotin Cam mı, Katlanır Cam mı? Karşılaştırma ve Seçim Rehberi",
+        "h1": "Giyotin cam mı, katlanır cam mı?",
+        "aciklama": "Giyotin cam ile katlanır cam balkonun farkı: açılma biçimi, temizlik, yalıtım, motor, bakım ve maliyet. Ev balkonu, kafe terası ve pergola için hangisi uygun?",
+        "kisa": "Cepheyi boydan boya açmak ve daha düşük bütçe önemliyse katlanır cam; yana toplanan kanat istemiyorsanız, motorlu kullanım ve açıkken korkuluk gibi duran alt panel arıyorsanız giyotin cam daha uygundur. Kafe ve restoran teraslarında giyotin, L ve U biçimli ev balkonlarında katlanır sistem sık tercih edilir.",
+        "govde": """
+<h2>Yan yana karşılaştırma</h2>
+<table><thead><tr><th>Konu</th><th>Giyotin cam</th><th>Katlanır cam</th></tr></thead><tbody>
+<tr><td>Hareket</td><td>Paneller yukarı-aşağı</td><td>Kanatlar yana kayıp toplanır</td></tr>
+<tr><td>Açıkken</td><td>Altta en az bir panel boyu cam kalır</td><td>Cephe neredeyse tamamen açılır</td></tr>
+<tr><td>Yer kaplama</td><td>Yanda yer istemez</td><td>Kanatlar bir köşede toplanır</td></tr>
+<tr><td>Kullanım</td><td>Çoğunlukla motorlu, kumandalı</td><td>Çoğunlukla elle</td></tr>
+<tr><td>Cam</td><td>Isıcamlı seçenek yaygındır</td><td>Tek cam yaygın, ısıcamlı modeller de var</td></tr>
+<tr><td>Geçiş</td><td>Alt panel geçişi kapatır, ayrı kapı düşünülmeli</td><td>Zemine kadar inen modelde geçilebilir</td></tr>
+<tr><td>Elektrik</td><td>Motor için hat gerekir</td><td>Gerekmez</td></tr>
+<tr><td>Bakım</td><td>Motor, kayış ya da zincir, conta</td><td>Teker, ray, menteşe, conta</td></tr>
+<tr><td>Maliyet</td><td>Genellikle daha yüksek</td><td>Genellikle daha düşük</td></tr>
+</tbody></table>
+<p>Tablo genel eğilimi gösterir; panel sayısı, cam ve profil markadan markaya değişir. Kesin özelliği seçtiğiniz sistemin teknik föyünden doğrulayın.</p>
+<h2>Hangi mekâna hangisi?</h2>
+<ul><li><strong>Kafe ve restoran terası:</strong> yanda kanat yığını olmadığı için masa düzeni bozulmaz. Giyotin öne çıkar; servis geçişi için sürme ya da kapılı bir cephe ekleyin.</li><li><strong>L ve U ev balkonu:</strong> köşe dönüşü ve bütçe nedeniyle katlanır sistem uygundur.</li><li><strong>Bioklimatik pergola altı:</strong> iki dikme arası düz cephelerde giyotin de sürme cam da kullanılabilir.</li><li><strong>Bahçeye çıkış:</strong> zeminden açılan sürme ya da katlanır cephe gerekir.</li></ul>
+<h2>Giyotin cam nasıl temizlenir?</h2>
+<p>Asıl soru dış yüzeye nasıl ulaşacağınızdır. Bazı modellerde paneller içeri devrilir ve iki yüz de içeriden silinir; bazılarında dışarıdan erişim gerekir. Zemin katta önemsizdir, üst katta karar değiştirir. Teklifte "içeriden temizlenebilir" ifadesi varsa hangi panellerin devrildiğini yazın.</p>
+<h2>Giyotin cam güvenli mi?</h2>
+<p>Açık durumdaki alt panel düşmeye karşı tek başına yeterli sayılmamalıdır. Cam türü (temperli, lamine), panel yüksekliği ve mevcut korkuluk yerinde değerlendirilir. Mevcut korkuluğu sökmeden önce proje sorumlusuna danışın. Motorlu sistemde sıkışma önleme, elektrik kesintisinde kullanım ve servis süresi de sorulmalıdır.</p>
+<h2>Satın almadan önce 8 soru</h2>
+<ol><li>Açıkken altta kaç santim cam kalıyor?</li><li>Dış yüz nereden temizleniyor?</li><li>Cam tek mi, ısıcam mı; kalınlığı ne?</li><li>İzin verilen en büyük en ve yükseklik nedir?</li><li>Elektrik kesilince ne oluyor?</li><li>Motor ve cam garantisi ayrı ayrı kaç yıl?</li><li>Yedek parça kimden, kaç günde geliyor?</li><li>Fiyata elektrik hattı, söküm ve nakliye dahil mi?</li></ol>
+<h2>Müşteriye ikisini de gösterin</h2>
+<p>Bu fark sözle zor anlatılır. <a href="/3b-dene.html">Kayıtsız 3B denemede</a> giyotin cam seçip açma kapama düğmesine basın, ardından aynı ölçüyü sürme ya da katlanır camla kurun. Ölçü alma adımları için <a href="/blog/cam-balkon-olcusu-nasil-alinir.html">cam balkon ölçüsü</a> yazımıza bakın.</p>
+""",
+        "sss": [
+            ("Giyotin cam balkon kullanışlı mı?", "Yanda toplanan kanat istemeyen ve motorlu kullanım arayanlar için kullanışlıdır. Cepheden geçmek gerekiyorsa ayrı bir kapı planlanmalıdır; açıkken alt panel yerinde kalır."),
+            ("Giyotin cam daha mı pahalı?", "Motor, çoklu panel ve çoğunlukla ısıcam nedeniyle genellikle katlanır sistemden pahalıdır. Fark ölçüye ve markaya göre değiştiği için aynı ölçüyle iki ayrı teklif istemek en doğrusudur."),
+            ("Cam balkon için izin gerekir mi?", "Bina projesi, kat maliklerinin kararı ve belediye uygulaması belirleyicidir. Başlamadan önce site yönetimine ve belediyeye sorun; pergola ve kış bahçesi için <a href=\"/blog/pergola-icin-izin-gerekir-mi.html\">izin yazımızı</a> okuyabilirsiniz."),
+        ],
+    },
+    {
+        "slug": "antrasit-ral-kodu-profil-renkleri",
+        "tarih": "2026-12-20",
+        "etiket": "Renk",
+        "gorsel": ("blog-renk.jpg", "Aynı pergolanın beyaz ve antrasit renkte 3B çizimi"),
+        "baslik": "Antrasit RAL Kodu Kaç? Pergola ve Cam Balkonda Profil Renkleri",
+        "h1": "Antrasit RAL kodu kaçtır, profil rengi nasıl seçilir?",
+        "aciklama": "Antrasit gri RAL 7016'dır. 7015, 7021 ve 7024 ile farkı, beyaz, siyah ve kahve profil kodları, mat ve dokulu yüzey, pergola ve cam balkonda renk seçimi.",
+        "kisa": "Antrasit gri denince genellikle RAL 7016 kastedilir. Ona yakın RAL 7015, 7021 ve 7024 farklı renklerdir; bu yüzden siparişte \"antrasit\" yazmak yetmez. Kodun yanına yüzeyi de ekleyin: RAL 7016 mat, RAL 7016 ince dokulu gibi. Son kararı ekrandan değil, gerçek renk numunesinden verin.",
+        "govde": """
+<h2>Antrasite yakın RAL kodları</h2>
+<table><thead><tr><th>Kod</th><th>Adı</th><th>Nasıl görünür?</th></tr></thead><tbody>
+<tr><td>RAL 7016</td><td>Antrasit gri</td><td>Hafif mavi alt tonlu koyu gri; doğramada en yaygını</td></tr>
+<tr><td>RAL 7015</td><td>Arduvaz gri</td><td>7016'dan biraz açık</td></tr>
+<tr><td>RAL 7021</td><td>Siyah gri</td><td>Siyaha daha yakın</td></tr>
+<tr><td>RAL 7024</td><td>Grafit gri</td><td>7016'dan açık, mavi-gri</td></tr>
+</tbody></table>
+<h2>Pergola ve cam balkonda sık kullanılan diğer renkler</h2>
+<table><thead><tr><th>Kod</th><th>Renk</th><th>Not</th></tr></thead><tbody>
+<tr><td>RAL 9016</td><td>Trafik beyazı</td><td>Temiz, parlak beyaz</td></tr>
+<tr><td>RAL 9010</td><td>Saf beyaz</td><td>9016'ya göre biraz daha sıcak</td></tr>
+<tr><td>RAL 9005</td><td>Siyah</td><td>Tozu ve su lekesini daha çok belli eder</td></tr>
+<tr><td>RAL 8017</td><td>Çikolata kahve</td><td>Ahşap ve toprak tonlu cepheler</td></tr>
+<tr><td>RAL 9006 / 9007</td><td>Açık / koyu metalik gri</td><td>Parti farkına dikkat isteyen metalik tonlar</td></tr>
+</tbody></table>
+<h2>Aynı kod neden farklı görünür?</h2>
+<ul><li><strong>Yüzey:</strong> mat, yarı mat, parlak ve dokulu boya aynı kodda farklı ton verir.</li><li><strong>Işık:</strong> gölgedeki terasta 7016 siyaha, öğle güneşinde griye yaklaşır.</li><li><strong>Malzeme:</strong> alüminyum toz boya, PVC kaplama ve kumaş birebir aynı durmaz.</li><li><strong>Parti:</strong> sonradan eklenen parçada küçük ton farkı olabilir; işi tek partide boyatın.</li><li><strong>Ekran:</strong> telefondaki renk yalnız fikir verir.</li></ul>
+<h2>Renk seçerken 5 adım</h2>
+<ol><li>Binanın mevcut pencere ve korkuluk rengine bakın.</li><li>Site ya da apartmanın cephe kuralını sorun.</li><li>İki seçeneğe inin; daha fazlası kararı uzatır.</li><li>İki rengi de aynı açıdan 3B çizimde karşılaştırın.</li><li>Seçileni gerçek numuneyle, gün ışığında onaylatın.</li></ol>
+<h2>Müşteri rengi sonradan değiştirirse</h2>
+<p>Teklife rengi kodu ve yüzeyiyle yazın, siparişten sonraki değişikliğin fiyat ve teslim süresini etkileyebileceğini not edin. Anında Teklif'in <a href="/3b-tasarim.html">3B Tasarım</a> ekinde renk tek dokunuşla değişir; baştan çizmeniz gerekmez. <a href="/3b-dene.html">Kayıtsız denemede</a> antrasit ile beyazı sırayla deneyebilirsiniz.</p>
+<p>Teklifteki örnek satır: "Bioklimatik pergola, 6,00 × 4,00 m, profil RAL 7016 mat, lamel RAL 9016 mat." Kalem listesinin tamamı <a href="/sektor/pergola-golgelendirme-teklifi.html">pergola teklif örneğinde</a>.</p>
+""",
+        "sss": [
+            ("Antrasit gri RAL kodu nedir?", "RAL 7016'dır. 7015, 7021 ve 7024 benzer ama farklı tonlardır."),
+            ("RAL 7016 mat mı parlak mı?", "RAL kodu yalnız rengi belirtir, parlaklığı belirtmez. Mat, yarı mat ya da dokulu yüzeyi ayrıca yazmanız gerekir."),
+            ("Antrasit profil sıcak olur mu?", "Koyu renkler doğrudan güneşte açık renklere göre daha çok ısınır. Güneye ve batıya bakan cephelerde dokunulan yüzeyler için bunu müşteriye söyleyin."),
+        ],
+    },
+    {
+        "slug": "kis-bahcesi-olculeri",
+        "tarih": "2026-12-20",
+        "etiket": "Planlama",
+        "gorsel": ("blog-kis.jpg", "Bahçe duvarına bağlı kış bahçesinin 3B çizimi"),
+        "baslik": "Kış Bahçesi Ölçüleri: Kaç Metrekare Yeter, Yükseklik Ne Olmalı?",
+        "h1": "Kış bahçesi ölçüleri nasıl belirlenir?",
+        "aciklama": "Kış bahçesi ölçüleri rehberi: yemek masası ve oturma grubu için gereken alan, yükseklik ve tavan eğimi, kapı geçişi, ısıtma ve teklif öncesi sorulacaklar.",
+        "kisa": "Ölçüyü metrekareden değil, içine konacak eşyadan başlatın. 4 kişilik masa için yaklaşık 3 × 2,6 metre, köşe takımı ve sehpa için yaklaşık 4 × 3,5 metre net alan rahat çalışır. Tavan eğimli olduğu için yüksekliği ön ve duvar tarafında ayrı planlayın; alçak kenarda kapı geçişini kontrol edin.",
+        "govde": """
+<h2>Önce eşyayı yerleştirin</h2>
+<p>Aşağıdaki alanlar, sandalye çekmek ve arkasından geçmek için her yanda yaklaşık 90 cm boşluk bırakılarak hesaplanmış başlangıç değerleridir. Standart değil, planlama içindir.</p>
+<table><thead><tr><th>Kullanım</th><th>Eşya</th><th>Net iç alan</th></tr></thead><tbody>
+<tr><td>2 kişilik kahve köşesi</td><td>2 koltuk, küçük sehpa</td><td>yaklaşık 2,5 × 2 m</td></tr>
+<tr><td>4 kişilik yemek</td><td>120 × 80 cm masa</td><td>yaklaşık 3 × 2,6 m</td></tr>
+<tr><td>6–8 kişilik yemek</td><td>200 × 90 cm masa</td><td>yaklaşık 3,8 × 2,7 m</td></tr>
+<tr><td>Oturma odası</td><td>Köşe takımı, sehpa</td><td>yaklaşık 4 × 3,5 m</td></tr>
+</tbody></table>
+<p>Net iç alanla dış ölçü aynı değildir. Dikme ve profil kalınlığını ekleyin; açılan kapının içeride kaplayacağı yeri düşün.</p>
+<h2>Yükseklik: iki ayrı sayı yazın</h2>
+<p>Çoğu kış bahçesinde tavan, suyu akıtmak için öne doğru eğimlidir. Duvar tarafı yüksek, ön taraf alçaktır. Örnek: derinlik 3 m ve eğim 10 derece ise iki uç arasında yaklaşık <strong>53 cm</strong> fark oluşur (3 m × tan 10° = 0,53 m). Önde 2,30 m istiyorsanız duvarda yaklaşık 2,83 m gerekir. Gerekli en düşük eğimi cam ve sistem üreticisi belirler.</p>
+<p>Duvarda üst kat penceresi, balkon çıkması ya da saçak varsa derinliği bunlar sınırlar. Keşifte önce bu yüksekliği ölçün.</p>
+<h2>Derinliği ne sınırlar?</h2>
+<ul><li>Taşıyıcının ve tavan camının geçebileceği açıklık</li><li>Bölgenin kar ve rüzgâr yükü</li><li>Su oluğunun ve iniş borusunun yeri</li><li>Arsa çekme mesafeleri ve izin durumu</li></ul>
+<p>Taşıyıcı boyutu tahminle verilmez; yük hesabını yetkili mühendis ya da sistem üreticisi yapar. İzin tarafı için <a href="/blog/pergola-icin-izin-gerekir-mi.html">pergola ve kış bahçesi izni</a> yazımızı okuyun.</p>
+<h2>Kış bahçesi nasıl ısıtılır, yazın nasıl serin kalır?</h2>
+<ul><li><strong>Kış:</strong> ısıcam, ısı yalıtımlı profil ve zemin yalıtımı birlikte düşünülür. Yalnız ısıtıcı eklemek yoğuşmayı çözmez.</li><li><strong>Yaz:</strong> karşılıklı açılan iki cephe ya da açılır tavan havayı dolaştırır; dıştan gölgeleme içten perdeye göre daha etkilidir.</li><li><strong>Yön:</strong> batı cephesi yazın akşamüstü en çok zorlayan yöndür.</li></ul>
+<h2>Teklif vermeden önce 8 soru</h2>
+<ol><li>Dört mevsim mi, yalnız bahar ve güz mü kullanılacak?</li><li>İçine hangi eşya girecek?</li><li>Duvara mı bağlanacak, serbest mi duracak?</li><li>Hangi cephe açılacak: sürme, katlanır, giyotin?</li><li>Zemin hazır mı, eğimi ne kadar?</li><li>Elektrik, aydınlatma ve ısıtma isteniyor mu?</li><li>Yağmur suyu nereye inecek?</li><li>İzin süreci kimde?</li></ol>
+<h2>Ölçüyü yerinde gösterin</h2>
+<p>"4'e 3 metre" müşterinin gözünde canlanmaz. <a href="/3b-tasarim.html">3B Tasarım</a> aracında ölçüyü girip masayı ve insan figürünü ekleyin, dar geldiyse yerinde büyütün. Önce <a href="/3b-dene.html">kayıtsız denemeyle</a> bahçe duvarlı sahnede bakabilirsiniz.</p>
+""",
+        "sss": [
+            ("İdeal kış bahçesi kaç metrekare olmalı?", "Tek bir ideal yoktur. 4 kişilik yemek masası için yaklaşık 8 m², rahat bir oturma grubu için yaklaşık 14 m² net alan iyi bir başlangıçtır."),
+            ("Kış bahçesi yüksekliği kaç metre olmalı?", "Kapı geçişi için alçak kenarda genellikle 2,20–2,40 m aranır; duvar tarafı eğim kadar daha yüksek olur. Kesin değer kapı, eğim ve sisteme göre belirlenir."),
+            ("Kış bahçesi fiyatı nasıl hesaplanır?", "Taban alanı tek başına yetmez. Tavan camı, yan cepheler, açılır sistemler, ısıcam, zemin, elektrik ve izin ayrı kalemlerdir. İki teklifi kalem kalem karşılaştırın."),
+        ],
+    },
 ]

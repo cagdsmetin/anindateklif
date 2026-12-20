@@ -1,7 +1,7 @@
 // "Anlat, biz çizelim": Türkçe cümleyi (sesli ya da yazılı) tasarım değişikliğine çevirir.
 // Kural tabanlıdır, internet ve yapay zekâ gerektirmez; ücretsizdir ve cihazda çalışır.
 // Örnek: "6'ya 4 bioklimatik pergola, önü zip perde, yanları sabit cam, antrasit, LED olsun"
-import { SISTEMLER, DOLGULAR } from './model.js';
+import { SISTEMLER, DOLGULAR, DOGRAMALAR } from './model.js';
 import { RAL } from './renkler.js';
 import { giderCoz, giderOzet } from './gider.js';
 import { anlatDil, ORNEK_DIL } from './anlat-dil.js';
@@ -24,6 +24,15 @@ const SISTEM_KELIME = [
   ['surme', /s[üu]rme/],
 ];
 const DOLGU_KELIME = [
+  // doğrama ailesi önce bakılır: "C60 sabit cam" düz sabit cam sayılmaz
+  ['c60sabit', /c ?-?60 sabit/],
+  ['c60kapi', /c ?-?60 kap[ıi]/],
+  ['c60dograma', /c ?-?60/],
+  ['aldox', /aldo(?:x|ks)/],
+  ['alukapi', /al[üu]minyum kap[ıi](?!l[ıi])|(?<![a-zçğıöşü])kap[ıi](?!l[ıi])/],
+  ['alupencere', /pencere/],
+  ['ucgen', /[üu][çc]gen/],
+  ['egik', /e[ğg]imli (?:sabit|cam)|e[ğg]ik cam|trapez/],
   ['zip', /zip|perde|stor/],
   ['surme', /s[üu]rme|kayar/],
   ['katlanir', /katlan[ıi]r|katlanan|akordeon/],
@@ -100,6 +109,9 @@ export function anlat(metin) {
     const var_ = (k) => DOLGU_KELIME.find(([d]) => d === k)[1].test(p);
     const camli = ['giyotin', 'surme', 'katlanir', 'sabit'].find((k) => k !== 'sabit' ? var_(k) : /sabit/.test(p) || (/cam/.test(p) && !/zip|perde/.test(p)));
     const zip = var_('zip');
+    const dog = [...DOGRAMALAR, 'ucgen', 'egik'].filter(var_).sort((a, b) => DOLGU_KELIME.findIndex(([d]) => d === a) - DOLGU_KELIME.findIndex(([d]) => d === b))[0];
+    const hareketli = ['giyotin', 'surme', 'katlanir'].includes(camli); // "sürme kapı" sürmedir
+    if (dog && !zip && !(hareketli && ['alukapi', 'alupencere'].includes(dog))) return dog;
     if (camli && zip && DOLGULAR[`${camli}+zip`]) return `${camli}+zip`;
     if (zip) return 'zip';
     if (camli) return camli;

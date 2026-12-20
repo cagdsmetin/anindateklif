@@ -4,7 +4,7 @@ export type Tasarim3dModeli = {
   kind: '3d';
   spec: Record<string, unknown>;
   satirlar: [string, string][];
-  svg: { plan: string; on: string; yan: string };
+  svg: { plan: string; on: string; yan: string; duvar?: string };
   gorsel: string;
   /** Müşterinin fotoğrafına yerleştirilmiş görüntü (alındıysa). */
   render?: string | null;

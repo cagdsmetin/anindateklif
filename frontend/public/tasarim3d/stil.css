@@ -728,3 +728,18 @@ html:not([lang=tr]) #cizimPanel .alt button { padding: 0 9px; font-size: 12.5px;
 html:not([lang=tr]) #filmPanel button { white-space: normal; line-height: 1.2; }
 html:not([lang=tr]) .hubCevreB { font-size: 12px; }
 @media (min-width:601px){ html:not([lang=tr]) .deneEkle button { padding: 0 8px; font-size: 12px; } }
+
+/* duvar boşluğu ve zip logosu */
+.boslukAlan { border: 1px dashed var(--cizgi, #a8957f55); border-radius: var(--r, 10px); padding: 12px; display: grid; gap: 10px; }
+.boslukAlan p { margin: 0; }
+.boslukAlan .uyari { color: #ff9b73; font-size: 13px; margin: 0; }
+.boslukAlan .sil { color: #ff9b73; }
+.logoAlan .logoOrnek { max-width: 140px; max-height: 64px; object-fit: contain; padding: 8px; border-radius: 8px; background: repeating-conic-gradient(#b9b3a9 0 25%, #d8d3ca 0 50%) 0 0/14px 14px; justify-self: start; }
+.logoAlan input[type=range] { width: 100%; }
+.boslukAlan .ikili { grid-template-columns: 1fr; }
+.boslukAlan .ikili:last-child { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.boslukAlan .ikili > button { white-space: normal; padding: 0 8px; }
+.boslukAlan .ikili .alan { display: grid; grid-template-columns: minmax(0, 1fr) 170px; align-items: center; gap: 8px; }
+.boslukAlan .ikili .etiket { white-space: normal; }
+.boslukAlan { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.boslukAlan .sayac input { min-width: 0; padding-right: 26px; }

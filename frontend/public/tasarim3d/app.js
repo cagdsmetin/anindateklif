@@ -1,7 +1,8 @@
 import { cevir, cevir as T, cevirHtml, dil, YEREL, DIL } from './dil.js'; // ilk sırada: dil, sayfa kurulmadan hazır olsun
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { DOLGULAR, ORTULER, SISTEMLER, ISIKLAR, ISIK_RENK, PAH_KOSE, hazirSpec, normalize, olustur, hesapla, citaYazi, FILM_KAM, moduller, kapsam, ortaklar, yuzNokta } from './model.js';
+import { DOLGULAR, ORTULER, SISTEMLER, ISIKLAR, ISIK_RENK, PAH_KOSE, hazirSpec, normalize, olustur, hesapla, citaYazi, FILM_KAM, moduller, kapsam, ortaklar, yuzNokta, duvarSolda0, EGIMLI, DOGRAMALAR, LOGO_RENK } from './model.js';
+import { BOSLUK_DOLGU, cakisma, yerBul } from './bosluk.js';
 import { RAL, RAL_POPULER, CAMLAR, DOKULAR, ZIP_RENK, ZIP_SERI } from './renkler.js';
 import { teknikCizimler, teknikFoy } from './cizim.js';
 import { dxfUret } from './dxf.js';
@@ -104,7 +105,7 @@ function camUygula(mt, c) { mt.color.set(c.hex); mt.opacity = c.a; mt.roughness 
 let spec = hazirSpec('camTavan');
 let model = null, firma = '', logo = '';
 let olcuAcik = true, gorunum = '3d', kirli = true, kayitta = false, isikAcik = false, hiz = 1, planAcik = true, planSec = null, editor = null;
-const acik = { tavan: 0, surme: 0, giyotin: 0, katlanir: 0, zip: 0, tavanZip: 0 };
+const acik = { tavan: 0, surme: 0, giyotin: 0, katlanir: 0, kapi: 0, zip: 0, tavanZip: 0 };
 const hedef = { ...acik };
 let foto = null; // { c, oran, kose:[[x,y]*4], kam, an: çözümleme, tex, firca }
 let sonRender = null; // { once, sonra, kucuk, imza }; tekliften gelende yalnız kucuk + imza
@@ -127,6 +128,62 @@ function paraKur() {
   if (!['EUR', 'USD'].includes(spec.paraBirimi)) spec.paraBirimi = DIL.pb;
   if (DIL.pb !== spec.paraBirimi) { DIL.pb = spec.paraBirimi; fiyatAyar = ayarOku(); fiyat = null; }
 }
+// ---------- zip perde kumaşında müşteri logosu ----------
+let logoAnahtar = '', logoMat = null, logoYol = '';
+function logoHazirla() {
+  const z = spec.zipLogo; M.zipLogo = null; if (!z) return;
+  const k = z.renk + z.img;
+  if (k === logoAnahtar) { M.zipLogo = { ...z, mat: logoMat }; return; }
+  if (k === logoYol) return; logoYol = k;
+  const i = new Image();
+  i.onload = () => {
+    if (logoYol !== k) return;
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = i.naturalWidth; c.height = i.naturalHeight; x.drawImage(i, 0, 0);
+    if (z.renk !== 'renkli') { x.globalCompositeOperation = 'source-in'; x.fillStyle = z.renk === 'beyaz' ? '#f4f4f2' : '#141414'; x.fillRect(0, 0, c.width, c.height); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    logoMat?.map?.dispose(); logoMat?.dispose();
+    logoMat = new THREE.MeshStandardMaterial({ map: t, transparent: true, opacity: 0.96, roughness: 0.95, side: THREE.DoubleSide, depthWrite: false }); logoAnahtar = k; logoYol = ''; kur();
+  };
+  i.onerror = () => { logoYol = ''; };
+  i.src = z.img;
+}
+/** Seçilen logoyu küçültür: beyaz zemini siler, boş kenarları kırpar, linke sığacak boyuta indirir. */
+function logoOku(dosya) {
+  return new Promise((coz, red) => {
+    const u = URL.createObjectURL(dosya), i = new Image();
+    i.onerror = () => { URL.revokeObjectURL(u); red(new Error('Bu resim açılamadı. PNG ya da JPG logo seçin.')); };
+    i.onload = () => {
+      URL.revokeObjectURL(u);
+      const W = i.naturalWidth || 600, H = i.naturalHeight || 300, o = Math.min(1, 900 / Math.max(W, H)), w = Math.max(1, Math.round(W * o)), h = Math.max(1, Math.round(H * o));
+      const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = w; c.height = h; x.drawImage(i, 0, 0, w, h);
+      const im = x.getImageData(0, 0, w, h), D = im.data, kose = [0, w - 1, (h - 1) * w, h * w - 1].map((q) => q * 4), beyaz = kose.every((q) => D[q + 3] > 250 && Math.min(D[q], D[q + 1], D[q + 2]) > 238);
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let q = 0; q < D.length; q += 4) {
+        if (beyaz) { const a = Math.min(D[q], D[q + 1], D[q + 2]); if (a > 205) D[q + 3] = Math.round((D[q + 3] * Math.max(0, 245 - a)) / 40); }
+        if (D[q + 3] > 12) { const n = q / 4, px = n % w, py = (n / w) | 0; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
+      }
+      if (x1 < 0) { red(new Error('Logoda görünen bir şey bulunamadı.')); return; }
+      x.putImageData(im, 0, 0);
+      const kw = x1 - x0 + 1, kh = y1 - y0 + 1;
+      for (let en = 420; en >= 90; en *= 0.8) {
+        const s = Math.min(1, en / Math.max(kw, kh)), k = document.createElement('canvas'); k.width = Math.max(1, Math.round(kw * s)); k.height = Math.max(1, Math.round(kh * s));
+        k.getContext('2d').drawImage(c, x0, y0, kw, kh, 0, 0, k.width, k.height);
+        const webp = k.toDataURL('image/webp', 0.85), png = k.toDataURL('image/png'), img = webp.startsWith('data:image/webp') && webp.length < png.length ? webp : png;
+        if (img.length < 42000) { coz({ img, oran: Math.round((kh / kw) * 1000) / 1000 }); return; }
+      }
+      red(new Error('Logo çok ayrıntılı, daha sade bir dosya seçin.'));
+    };
+    i.src = u;
+  });
+}
+function logoSec() {
+  const g = document.createElement('input'); g.type = 'file'; g.accept = 'image/png,image/jpeg,image/webp,image/svg+xml';
+  g.onchange = async () => { const f = g.files?.[0]; if (!f) return;
+    try { const l = await logoOku(f); degisti(() => { spec.zipLogo = { en: 0.5, y: 0.5, yuz: 'on', renk: 'renkli', ...(spec.zipLogo || {}), ...l }; }); hedef.zip = 0; bildir('Logo zip perdeye basıldı. Perdeyi indirip kaldırarak bakın.'); }
+    catch (e) { bildir(e.message, 5000); } };
+  g.click();
+}
+
 function kur() {
   paraKur();
   if (model) {
@@ -142,6 +199,7 @@ function kur() {
   M.camKenar.color.set((CAMLAR[spec.camTip] || CAMLAR.seffaf).hex).lerp(new THREE.Color('#3f7a68'), 0.55);
   M.zip.color.set((ZIP_RENK[spec.zipRenk] || ZIP_RENK.antrasit).hex);
   for (const mt of [M.ledSerit, M.ledSpot, M.led]) mt.emissive.set(ISIK_RENK[spec.isikRenk].hex);
+  logoHazirla();
   model = olustur(spec, M);
   spec = model.spec;
   sahne.add(model.root);
@@ -711,7 +769,7 @@ tuval.addEventListener('dblclick', (e) => {
 });
 
 // ---------- arayüz ----------
-const AC = { tavan: ['Tavanı aç', 'Tavanı kapat'], surme: ['Sürmeleri aç', 'Sürmeleri kapat'], giyotin: ['Giyotinleri aç', 'Giyotinleri kapat'], katlanir: ['Katlanırları aç', 'Katlanırları kapat'], zip: ['Zip perdeleri topla', 'Zip perdeleri indir'], tavanZip: ['Tavan zipi topla', 'Tavan zipi kapat'] };
+const AC = { kapi: ['Kapıları aç', 'Kapıları kapat'], tavan: ['Tavanı aç', 'Tavanı kapat'], surme: ['Sürmeleri aç', 'Sürmeleri kapat'], giyotin: ['Giyotinleri aç', 'Giyotinleri kapat'], katlanir: ['Katlanırları aç', 'Katlanırları kapat'], zip: ['Zip perdeleri topla', 'Zip perdeleri indir'], tavanZip: ['Tavan zipi topla', 'Tavan zipi kapat'] };
 const GOR = [['3d', '3D'], ['on', 'Ön'], ['arka', 'Arka'], ['yan', 'Yan'], ['ust', 'Üst'], ['ic', 'İçeri']];
 const dugme = (yazi, basili, fn, ad) => {
   const b = document.createElement('button');
@@ -733,7 +791,7 @@ function hizDenetim() {
 }
 // ara konum: son kullanılan hareketi (tavan, sürme, zip…) yüzde olarak ayarlar
 let konumAnim = null;
-const KONUM_AD = { tavan: 'Tavan', surme: 'Sürme', giyotin: 'Giyotin', katlanir: 'Katlanır', zip: 'Zip', tavanZip: 'Tavan zip' };
+const KONUM_AD = { tavan: 'Tavan', surme: 'Sürme', giyotin: 'Giyotin', katlanir: 'Katlanır', kapi: 'Kapı', zip: 'Zip', tavanZip: 'Tavan zip' };
 function konumDenetim() {
   const var_ = Object.keys(AC).filter((k) => model.anim[k].length);
   if (!var_.includes(konumAnim)) konumAnim = var_[0];
@@ -895,13 +953,13 @@ function surumAl(neden, ad = '') { // aynı hal ikinci kez saklanmaz
   const im = surumImza(spec), son = surumler[surumler.length - 1];
   if (son && surumImza(son.spec) === im) { if (ad || son.neden === 'Otomatik') surumYaz([...surumler.slice(0, -1), { ...son, neden, ad: ad || son.ad }]); return !!ad; }
   let img = ''; if (!foto) try { img = modelGorseli(220, 144, 0.6); } catch {}
-  const L = [...surumler, { t: Date.now(), neden, ad, spec: { ...structuredClone(spec), musteri: '' }, satir: sec().satir, img }];
+  const L = [...surumler, { t: Date.now(), neden, ad, spec: { ...structuredClone(spec), musteri: '', zipLogo: undefined }, satir: sec().satir, img }];
   while (L.length > SURUM_EN) { const i = L.findIndex((x) => x.neden === 'Otomatik' && !x.ad); L.splice(i < 0 ? 0 : i, 1); }
   surumYaz(L); return true;
 }
 function surumDon(x) {
   surumAl('Geri dönmeden önce');
-  degisti(() => { const { musteri } = spec; spec = hazirSpec(x.spec.sistem, { ...structuredClone(x.spec), musteri }); if (!x.spec.film) delete spec.film; mi = 0; planSec = null; for (const k in acik) acik[k] = hedef[k] = 0; });
+  degisti(() => { const { musteri, zipLogo } = spec; spec = hazirSpec(x.spec.sistem, { ...structuredClone(x.spec), musteri, zipLogo }); if (!x.spec.film) delete spec.film; mi = 0; planSec = null; for (const k in acik) acik[k] = hedef[k] = 0; });
   editor?.sigdir(); git('3d'); bildir('Tasarım o haline döndü. Önceki hali de geçmişte duruyor.'); surumCiz();
 }
 function surumFark(x) { // o halden bugüne değişen satırlar
@@ -942,14 +1000,21 @@ function aynala() {
   const W0 = spec.en, L = moduller(spec), ters = { sol: 'sag', sag: 'sol' };
   const cepheCevir = (c) => ({ ...c, sol: c.sag, sag: c.sol });
   const pahCevir = (p) => p && { ...p, kose: p.kose.replace(/Sol$|Sag$/, (k) => (k === 'Sol' ? 'Sag' : 'Sol')) };
+  const boslukCevir = (o, en, der) => { // her cephede yerel yön tersine döner
+    if (!o) return undefined;
+    const c = (k, hedefK) => { const bo = k === 'on' || k === 'arka' ? en : der, A = o[k]; return A ? { [hedefK]: A.map((b) => ({ ...b, u: bo - b.u - b.en, ...(b.h2 != null ? { h: b.h2, h2: b.h } : {}) })) } : {}; };
+    return { ...c('on', 'on'), ...c('arka', 'arka'), ...c('sol', 'sag'), ...c('sag', 'sol') };
+  };
+  if (spec.bosluk) spec.bosluk = boslukCevir(spec.bosluk, spec.en, spec.derinlik);
   spec.cephe = cepheCevir(spec.cephe); if (spec.pah) spec.pah = pahCevir(spec.pah);
   spec.ekler = spec.ekler.map((e, j) => {
     const m = L[j + 1], y = { ...e, x: W0 - m.x - m.en, z: m.z, cephe: cepheCevir(e.cephe) };
     if (ters[e.bag]) y.bag = ters[e.bag];
     if (y.pah) y.pah = pahCevir(y.pah);
+    if (y.bosluk) y.bosluk = boslukCevir(y.bosluk, m.en, m.derinlik);
     return y;
   });
-  spec.binalar = spec.binalar.map((b) => ({ ...b, x: W0 - b.x - b.en }));
+  spec.binalar = spec.binalar.map((b) => ({ ...b, x: W0 - b.x - b.en, bosluk: boslukCevir(b.bosluk, b.en, b.derinlik) }));
   spec.duvarlar = spec.duvarlar.map((d) => ({ ...d, x1: W0 - d.x1, x2: W0 - d.x2 }));
   spec.objeler = spec.objeler.map((o) => ({ ...o, x: W0 - o.x, aci: -o.aci }));
   spec.olcumler = (spec.olcumler || []).map((o) => ({ a: [W0 - o.a[0], o.a[1], o.a[2]], b: [W0 - o.b[0], o.b[1], o.b[2]] }));
@@ -1068,7 +1133,7 @@ window.tasarimSablonlar = (v) => {
 };
 function sablonKaydet() {
   const ad = sablonAd.trim() || `${spec.ad || baslikYazi()} ${olcuYazi()}`;
-  const veri = { ad: ad.slice(0, 80), spec: { ...spec, musteri: '' }, gorsel: modelGorseli(320, 210, 0.7) };
+  const veri = { ad: ad.slice(0, 80), spec: { ...spec, musteri: '', zipLogo: undefined }, gorsel: modelGorseli(320, 210, 0.7) };
   if (sunucuSablon()) { sablonBekle = true; bildir('Kaydediliyor…', 6000); gonder({ type: 'sablonKaydet', ...veri }); return; }
   const L = yerelSablonlar(); if (L.length >= 30) { bildir('Bu cihazda en çok 30 şablon saklanır. Önce eskileri silin.'); return; }
   L.unshift({ id: String(Date.now()), createdAt: new Date().toISOString(), ...veri });
@@ -1087,6 +1152,39 @@ function sablonAc(x) {
 
 const citaYaz = (k, c) => { const o = modul(); o.cita = { ...(o.cita || {}) }; if (c && (c.y || c.d)) o.cita[k] = { ...c }; else delete o.cita[k]; };
 let ralAra = '';
+let bosSec = {}, bosYuz = 'on'; // duvar başına seçili boşluk, binada seçili cephe
+const BOS_HAZIR = [['kapi', '+ Kapı', 1, 2.2, 0, 'c60kapi'], ['pencere', '+ Pencere', 1.5, 1.3, 0.9, 'alupencere'], ['genis', '+ Geniş açıklık', 3, 2.2, 0, 'surme']];
+/** h: { k, al() → liste, koy(liste), boy, H, solda0, yukselt?(H) } */
+function boslukAlan(h, { d, secim, sayac }) {
+  const L = h.al() || [], i = Math.min(bosSec[h.k] ?? 0, L.length - 1), b = L[i], yaz_ = (fn) => degisti(() => fn(h.al()[i]));
+  const ekle_ = ([, , en, yuk, alt, dolgu]) => {
+    if (!h.yukselt && h.H < 0.6) return;
+    const e = Math.min(en, h.boy - 0.1), u = e < 0.4 ? null : yerBul(L, h.boy, e, alt, yuk);
+    if (u == null) { bildir('Bu duvarda o genişlikte boş yer yok. Duvarı uzatın ya da bir boşluğu daraltın.', 4500); return; }
+    const gerek = alt + yuk + 0.2;
+    degisti(() => { if (h.H < gerek && h.yukselt) h.yukselt(gerek); h.koy([...(h.al() || []), { u, en: e, alt: Math.min(alt, Math.max(0, (h.yukselt ? Math.max(h.H, gerek) : h.H) - 0.6)), h: yuk, dolgu }]); bosSec[h.k] = L.length; });
+    if (h.H < gerek && h.yukselt) bildir('Boşluk sığsın diye duvar yükseltildi.');
+  };
+  const c = [et('span', 'etiket kalin', 'Duvar boşluğu: kapı, pencere, açıklık'), et('div', 'sar', ...BOS_HAZIR.map((x) => d('bo' + h.k + x[0], x[1], false, () => ekle_(x))))];
+  if (!b) return et('div', 'alan boslukAlan', ...c, et('p', 'kucuk', 'Duvarda boşluk açılır, içine seçtiğiniz kapı, pencere ya da cam sistemi oturur.'));
+  if (L.length > 1) c.push(et('div', 'sar', ...L.map((x, j) => d('bs' + h.k + j, `${j + 1}. boşluk`, j === i, () => { bosSec[h.k] = j; cizimKur(); }))));
+  const egik = b.h2 != null, solH = h.solda0 ? 'h' : 'h2', sagH = h.solda0 ? 'h2' : 'h', bas = (k) => h.k + k, ust = () => Math.max(b.h, b.h2 ?? b.h), solU = h.solda0 ? b.u : h.boy - b.u - b.en;
+  c.push(secim(bas('dolgu'), `${i + 1}. boşluğa ne konsun?`, BOSLUK_DOLGU.map((k) => [k, k === 'bos' ? 'Boş bırak' : DOLGULAR[k]]), b.dolgu, (v) => { h.al()[i].dolgu = v; }),
+    et('div', 'ikili', sayac(bas('en'), 'Genişlik', b.en, (v) => { const o = h.al()[i]; if (!h.solda0) o.u += o.en - v; o.en = v; }), sayac(bas('sol'), 'Soldan uzaklık', solU, (v) => { const o = h.al()[i]; o.u = h.solda0 ? v : h.boy - v - o.en; })),
+    et('div', 'ikili', ...(egik ? [] : [sayac(bas('h'), 'Yükseklik', b.h, (v) => { h.al()[i].h = v; })]), sayac(bas('alt'), 'Yerden yükseklik', b.alt, (v) => { h.al()[i].alt = v; })),
+    secim(bas('ust'), 'Üst kenar', [['duz', 'Düz'], ['egik', 'Eğimli'], ['ucgen', 'Üçgen']], !egik ? 'duz' : Math.min(b.h, b.h2) < 0.01 ? 'ucgen' : 'egik', (v) => {
+      const o = h.al()[i], t = ust();
+      if (v === 'duz') { o.h = t; delete o.h2; } else { o[solH] = v === 'ucgen' ? 0 : Math.max(0.4, Math.round(t * 60) / 100); o[sagH] = t; if (v === 'ucgen' && !['bos', 'sabit'].includes(o.dolgu)) o.dolgu = 'sabit'; }
+    }));
+  if (egik) c.push(et('div', 'ikili', sayac(bas('hs'), 'Sol yükseklik', b[solH], (v) => { h.al()[i][solH] = v; }), sayac(bas('hg'), 'Sağ yükseklik', b[sagH], (v) => { h.al()[i][sagH] = v; })),
+    et('p', 'kucuk', b.dolgu === 'sabit' ? 'Cam eğimi izler. Bir ucu 0 yaparsanız üçgen olur.' : b.dolgu === 'bos' ? '' : 'Ürün düz kısma oturur, üstteki eğimli kısım sabit cam olur.'));
+  if (cakisma(L)) c.push(et('p', 'uyari', 'İki boşluk üst üste geliyor. Birini kaydırın.'));
+  const cog = d(bas('cog'), 'Yanına çoğalt', false, () => { const u = yerBul(L, h.boy, b.en, b.alt, ust()); if (u == null) { bildir('Bu duvarda aynı boşluk için yer kalmadı.'); return; } degisti(() => { h.koy([...h.al(), { ...structuredClone(b), u }]); bosSec[h.k] = L.length; }); });
+  const sil = d(bas('sil'), 'Boşluğu sil', false, () => degisti(() => { h.koy(h.al().filter((_, j) => j !== i)); bosSec[h.k] = 0; })); sil.className = 'sil';
+  c.push(et('div', 'ikili', cog, sil));
+  return et('div', 'alan boslukAlan', ...c);
+}
+const yuzBosluk = (al, k) => ({ al: () => al().bosluk?.[k], koy: (L) => { const o = al(); o.bosluk = { ...(o.bosluk || {}), [k]: L }; } });
 function cizimKur() {
   const odak = document.activeElement?.dataset?.k;
   const bol = (k, baslik, ...c) => { const s = et('section', 'bolum' + (bolum === k ? ' acik' : ''), et('h3', '', baslik), ...c); s.dataset.bolum = k; return s; };
@@ -1105,8 +1203,8 @@ function cizimKur() {
 
   $('#bolumSec').replaceChildren(...BOLUM.map(([k, y]) => dugme(y, bolum === k, () => { bolum = k; cizimKur(); $('#dock').scrollTop = 0; if (k === 'cephe') vurgula(yuz); if (k === 'yerlesim' || k === 'olcu') vurgula(null, true); })));
   const sistemler = et('div', 'kartlar', ...Object.entries(SISTEMLER).map(([k, v]) => d('s' + k, simge(v.p) + `<span>${v.ad}</span>`, spec.sistem === k, () => { if (k !== spec.sistem) surumAl('Sistem değişmeden önce'); degisti(() => {
-    const { renk, renkAd, cam, ad, musteri, doku, camTip, tavanCam, zipRenk, zeminD, duvarD, yerD } = spec;
-    spec = hazirSpec(k, { renk, renkAd, cam, ad, musteri, doku, camTip, tavanCam, zipRenk, zeminD, duvarD, yerD }); mi = 0; for (const j in acik) acik[j] = hedef[j] = 0;
+    const { renk, renkAd, cam, ad, musteri, doku, camTip, tavanCam, zipRenk, zipLogo, zeminD, duvarD, yerD } = spec;
+    spec = hazirSpec(k, { renk, renkAd, cam, ad, musteri, doku, camTip, tavanCam, zipRenk, zipLogo, zeminD, duvarD, yerD }); mi = 0; for (const j in acik) acik[j] = hedef[j] = 0;
   }); })));
 
   // şablonlarım
@@ -1148,12 +1246,15 @@ function cizimKur() {
     secim('bBalkon', 'Balkon', [['yok', 'Yok'], ['on', 'Ön cephede'], ['cevre', 'Dört cephede']], bina.balkon || 'yok', (v) => { const b = spec.binalar[ps.i]; if (v === 'yok') delete b.balkon; else b.balkon = v; }),
     secim('bZemin', 'Zemin kat', [['konut', 'Konut'], ['dukkan', 'Dükkân vitrini']], bina.zemin || 'konut', (v) => { const b = spec.binalar[ps.i]; if (v === 'konut') delete b.zemin; else b.zemin = v; }),
     secim('bTeras', 'Çatı', [['yok', 'Düz çatı'], ['var', 'Teras korkuluklu']], bina.teras ? 'var' : 'yok', (v) => { const b = spec.binalar[ps.i]; if (v === 'var') b.teras = true; else delete b.teras; }),
-    sayac('bH', 'Toplam yükseklik', bina.h, (v) => { spec.binalar[ps.i].h = v; }, 50), silD('Binayı sil', () => spec.binalar.splice(ps.i, 1)));
+    sayac('bH', 'Toplam yükseklik', bina.h, (v) => { spec.binalar[ps.i].h = v; }, 50), secim('bYuz', 'Boşluk açılacak cephe', [['on', 'Ön'], ['sol', 'Sol'], ['sag', 'Sağ'], ['arka', 'Arka']], bosYuz, (v) => { bosYuz = v; }),
+    boslukAlan({ k: `b${ps.i}${bosYuz}`, ...yuzBosluk(() => spec.binalar[ps.i], bosYuz), boy: bosYuz === 'on' || bosYuz === 'arka' ? bina.en : bina.derinlik, H: bina.h, solda0: false }, { d, secim, sayac }),
+    silD('Binayı sil', () => spec.binalar.splice(ps.i, 1)));
   if (duvar) {
     const L = Math.hypot(duvar.x2 - duvar.x1, duvar.z2 - duvar.z1);
     yerlesim.push(et('div', 'alan', et('span', 'etiket kalin', 'Seçili: Duvar')),
       sayac('dL', 'Uzunluk', L, (v) => { const w = spec.duvarlar[ps.i]; w.x2 = w.x1 + ((w.x2 - w.x1) * v) / L; w.z2 = w.z1 + ((w.z2 - w.z1) * v) / L; }),
-      sayac('dH', 'Yükseklik', duvar.h, (v) => { spec.duvarlar[ps.i].h = v; }), sayac('dK', 'Kalınlık', duvar.k, (v) => { spec.duvarlar[ps.i].k = v; }, 5), silD('Duvarı sil', () => spec.duvarlar.splice(ps.i, 1)));
+      sayac('dH', 'Yükseklik', duvar.h, (v) => { spec.duvarlar[ps.i].h = v; }), sayac('dK', 'Kalınlık', duvar.k, (v) => { spec.duvarlar[ps.i].k = v; }, 5), boslukAlan({ k: `d${ps.i}`, al: () => spec.duvarlar[ps.i].bosluk, koy: (L_) => { spec.duvarlar[ps.i].bosluk = L_; }, boy: L, H: duvar.h, solda0: duvarSolda0(spec, duvar), yukselt: (v) => { spec.duvarlar[ps.i].h = v; } }, { d, secim, sayac }),
+      silD('Duvarı sil', () => spec.duvarlar.splice(ps.i, 1)));
   }
   if (obje?.tip === 'model') {
     const olc = (k, ad) => sayac('mo' + k, ad, obje[k], (v) => { const o = spec.objeler[ps.i], r = v / o[k]; for (const j of ['en', 'derinlik', 'h']) o[j] = Math.max(0.01, Math.round(o[j] * r * 1000) / 1000); }, 5);
@@ -1228,11 +1329,14 @@ function cizimKur() {
     ...(ctV.y || ctV.d ? [et('div', 'sar', ...[[0.02, '20 mm'], [0.03, '30 mm'], [0.05, '50 mm']].map(([v, y]) => d('citaEn' + v, y, Math.abs(ctV.en - v) < 0.001, () => degisti(() => citaYaz(yuz, { ...ctV, en: v })))))] : []),
     et('p', 'kucuk', 'Camı görsel olarak böler. Fiyata kendiliğinden eklenmez.'))];
   const gruplu = (ops) => et('div', 'sar', ...ops.map(([o, y]) => d('dl' + o, y, o === md.cephe[yuz], () => degisti(() => dolguSec(o)))));
-  const tekler = Object.entries(DOLGULAR).filter(([k]) => !k.includes('+') && k !== 'duvar'), ciftler = Object.entries(DOLGULAR).filter(([k]) => k.includes('+'));
+  const egimVar = (yuz === 'sol' || yuz === 'sag') && md.cati !== 'duz' && md.h2 - md.h1 > 0.04;
+  const tekler = Object.entries(DOLGULAR).filter(([k]) => !k.includes('+') && k !== 'duvar' && !DOGRAMALAR.includes(k) && (!EGIMLI.includes(k) || egimVar)), dograma = Object.entries(DOLGULAR).filter(([k]) => DOGRAMALAR.includes(k)), ciftler = Object.entries(DOLGULAR).filter(([k]) => k.includes('+'));
   const cephe = [modSec(), plan,
     et('div', 'alan', et('span', 'etiket', `${YUZ[yuz]} cephe`), gruplu(tekler)),
+    et('div', 'alan', et('span', 'etiket', 'Kapı, pencere ve doğrama'), gruplu(dograma), et('p', 'kucuk', 'Doğrama profilleri temsilidir; fiyatı teklifte elle yazılır.')),
     et('div', 'alan', et('span', 'etiket', 'Cam + önünde zip perde'), gruplu(ciftler)),
-    et('div', 'alan', gruplu([['duvar', 'Mevcut duvar']])), ...citaAlan, hepsi];
+    et('div', 'alan', gruplu([['duvar', 'Mevcut duvar']])),
+    ...(md.cephe[yuz] === 'duvar' ? [boslukAlan({ k: `m${mi}${yuz}`, ...yuzBosluk(modul, yuz), boy: yuz === 'on' || yuz === 'arka' ? md.en : md.derinlik, H: (yuz === 'arka' && md.cati === 'tek' ? md.h2 : md.h1) - 0.25, solda0: true }, { d, secim, sayac })] : []), ...citaAlan, hepsi];
 
   // renk ve cam
   const renkD = (r, k) => d(k + r.kod, `<i style="background:${r.hex}"></i><span>${r.kod}</span>`, spec.renk === r.hex, () => degisti(() => { spec.renk = r.hex; spec.renkAd = r.ad; }), r.ad);
@@ -1241,7 +1345,7 @@ function cizimKur() {
   const suz = () => { const q = ara.value.trim().toLocaleLowerCase('tr'); ralAra = ara.value; for (const b of tum.children) b.hidden = !!q && !b.dataset.ara.includes(q); };
   ara.oninput = suz; suz();
   const camli = mods.some((x) => x.ortu === 'camSabit' || x.ortu === 'camSurme');
-  const zipli = mods.some((x) => x.tavanZip || Object.values(x.cephe).some((t) => t.includes('zip')));
+  const zipCephe = mods.some((x) => Object.values(x.cephe).some((t) => t.includes('zip'))) || (model?.bilgi.bosluklar || []).some((x) => x.dolgu === 'zip'), zipli = zipCephe || mods.some((x) => x.tavanZip);
   const renk = [
     et('div', 'alan', et('span', 'etiket', `Profil rengi · ${spec.renkAd}`), et('div', 'sar renkler', ...RAL_POPULER.map((r) => renkD(r, 'p')))),
     et('details', 'ralTum', et('summary', '', 'Tüm RAL renkleri'), ara, tum),
@@ -1262,6 +1366,17 @@ function cizimKur() {
     renk.push(et('div', 'alan', et('span', 'etiket', `Zip perde kumaşı · ${zr.marka ? `${zr.marka} ${zr.ad}` : zr.ad}`),
       ...Object.entries(ZIP_SERI).map(([sk, sa]) => et('div', 'kumasSeri', et('span', 'kucuk', sa), et('div', 'sar kumaslar', ...Object.entries(ZIP_RENK).filter(([, v]) => v.seri === sk).map(([k, v]) => kart(k, v))))),
       et('details', 'ralTum', et('summary', '', 'Düz renkler'), et('div', 'sar kumaslar', ...Object.entries(ZIP_RENK).filter(([, v]) => !v.seri).map(([k, v]) => kart(k, v))))));
+  }
+  if (zipCephe) {
+    const z = spec.zipLogo, yuzde = (k, ad, v, ata) => { const i = et('input'); i.type = 'range'; i.min = 0; i.max = 100; i.value = Math.round(v * 100); i.dataset.k = k; i.setAttribute('aria-label', ad); i.onchange = () => degisti(() => ata(+i.value / 100)); return et('label', 'alan', et('span', 'kucuk', ad), i); };
+    const sec_ = d('zlSec', z ? 'Logoyu değiştir' : '+ Müşteri logosu ekle', false, logoSec);
+    renk.push(et('div', 'alan logoAlan', et('span', 'etiket', 'Zip perdede müşteri logosu'),
+      ...(z ? [Object.assign(et('img', 'logoOrnek'), { src: z.img, alt: 'Yüklenen logo' })] : []), sec_,
+      ...(z ? [secim('zlYuz', 'Hangi perdelerde?', [['on', 'Yalnız ön cephe'], ['hepsi', 'Tüm zip perdeler']], z.yuz, (v) => { spec.zipLogo.yuz = v; }),
+        secim('zlRenk', 'Baskı rengi', Object.entries(LOGO_RENK), z.renk, (v) => { spec.zipLogo.renk = v; }),
+        yuzde('zlEn', 'Logo büyüklüğü', z.en, (v) => { spec.zipLogo.en = v; }), yuzde('zlY', 'Yükseklik (aşağı – yukarı)', z.y, (v) => { spec.zipLogo.y = v; }),
+        Object.assign(d('zlSil', 'Logoyu kaldır', false, () => degisti(() => { delete spec.zipLogo; })), { className: 'ince sil' })] : []),
+      et('p', 'kucuk', z ? 'Baskı fiyatı kendiliğinden eklenmez; teklifte ayrıca yazın.' : 'PNG ya da JPG. Beyaz zemin kendiliğinden silinir.')));
   }
   renk.push(secim('isik', 'Aydınlatma', Object.entries(ISIKLAR), spec.isik, (v) => { spec.isik = v; if (v !== 'yok') isikAcik = true; }));
   if (spec.isik !== 'yok') renk.push(secim('isikRenk', 'Işık rengi', Object.entries(ISIK_RENK).map(([k, v]) => [k, `<i class="cam" style="background:${v.hex}"></i>${v.ad}`]), spec.isikRenk, (v) => { spec.isikRenk = v; }));
@@ -1571,9 +1686,10 @@ const URUN_YAZI = {
   giyotin: () => ['Giyotin cam', 'Cam paneller dikey olarak açılıp kapanır'],
   surme: () => ['Sürme cam', 'Kanatlar raylar üzerinde yana kayar'],
   katlanir: () => ['Katlanır cam', 'Kanatlar katlanarak bir yana toplanır'],
+  kapi: () => ['Kapı ve pencere', 'Kanatlar içeri doğru açılır'],
   zip: () => ['Zip perde', 'Perde yanlardan kilitli olarak iner ve toplanır'],
 };
-const URUN_SIRA = ['tavan', 'tavanZip', 'giyotin', 'surme', 'katlanir', 'zip'];
+const URUN_SIRA = ['tavan', 'tavanZip', 'giyotin', 'surme', 'katlanir', 'kapi', 'zip'];
 function videoSenaryo(canli = false) {
   const L = [], ekle = (ad, sure, ek = {}) => L.push({ ad, sure, ...ek });
   ekle('acilis', 3);
@@ -1792,7 +1908,7 @@ async function videoCek(dikey, film = IZLE && !!spec.film) {
 }
 
 // ---------- kendi filmim: kaydedilen bakışlar sıralanır, her birine hareket verilir ----------
-const FILM_HRK = { tavan: 'Tavan', tavanZip: 'Tavan zipi', giyotin: 'Giyotin', surme: 'Sürme', katlanir: 'Katlanır', zip: 'Zip perde' };
+const FILM_HRK = { tavan: 'Tavan', tavanZip: 'Tavan zipi', giyotin: 'Giyotin', surme: 'Sürme', katlanir: 'Katlanır', kapi: 'Kapı', zip: 'Zip perde' };
 const filmKucukler = new Map();
 let filmT = 0;
 function filmKaydet(ciz = true) {
@@ -2260,10 +2376,12 @@ function camListesi() {
   const L = [], bilgi = model?.bilgi, mods = moduller(spec);
   mods.forEach((md, j) => {
     const mb = bilgi?.moduller?.[j] || (j === 0 ? bilgi : null), on = mods.length > 1 ? `M${j + 1} ` : '';
-    for (const k of ['on', 'arka', 'sol', 'sag']) {
+    for (const k of ['on', 'arka', 'sol', 'sag', 'pah']) {
       const tip = md.cephe?.[k] || 'bos', cb = mb?.cepheBilgi?.[k], ana = tip.split('+')[0];
       if (!cb || ['bos', 'duvar', 'zip'].includes(ana)) continue;
-      L.push({ yer: on + { on: 'Ön', arka: 'Arka', sol: 'Sol', sag: 'Sağ' }[k], tur: ana, adet: cb.kanat, w: cb.L / cb.kanat, h: cb.H, cita: cb.cita });
+      const yer = on + { on: 'Ön', arka: 'Arka', sol: 'Sol', sag: 'Sağ', pah: 'Açılı köşe' }[k];
+      if (cb.parca) parcaliCam(L, yer, DOLGULAR[ana], cb.parca, cb.cita); else L.push({ yer, tur: DOLGULAR[ana], adet: cb.kanat, ...(ana === 'giyotin' ? { w: cb.L / cb.aks, h: cb.H / (cb.kanat / cb.aks) } : { w: cb.L / cb.kanat, h: cb.H }), cita: cb.cita }); // giyotinde paneller üst üstedir;
+      parcaliCam(L, yer, 'üst eğimli cam', cb.ustCam || []);
     }
     if (md.ortu === 'camSabit' || md.ortu === 'camSurme') {
       const nr = Math.max(2, Math.ceil(md.en / 0.75)), dilim = md.cati === 'besik' ? 2 : 1, parca = md.ortu === 'camSurme' ? 3 : 1;
@@ -2271,10 +2389,21 @@ function camListesi() {
       L.push({ yer: on + 'Tavan', tur: 'tavan', adet: nr * dilim * parca, w: md.en / nr, h: eg / parca });
     }
   });
+  (bilgi?.bosluklar || []).filter((x) => !['bos', 'zip'].includes(x.dolgu)).forEach((x) => {
+    const yer = `${x.ad} · ${x.no}. boşluk`;
+    if (x.parca.length) parcaliCam(L, yer, DOLGULAR[x.dolgu], x.parca); else L.push({ yer, tur: DOLGULAR[x.dolgu], adet: x.kanat, w: x.L / (x.dolgu === 'giyotin' ? x.aks : x.kanat), h: x.dolgu === 'giyotin' ? x.H / (x.kanat / x.aks) : x.H });
+    parcaliCam(L, yer, 'üst eğimli cam', x.ust || []);
+  });
   return L;
 }
+/** Aynı ölçüdeki camları toplar; h2 trapez camın kısa kenarı (üçgende 0). */
+function parcaliCam(L, yer, tur, P, cita) {
+  const g = new Map();
+  for (const c of P) { const tr = c.h2 != null && c.h - c.h2 > 0.004, k = `${Math.round(c.w * 1000)}x${Math.round(c.h * 1000)}x${tr ? Math.round(c.h2 * 1000) : ''}`; const v = g.get(k); if (v) v.adet++; else g.set(k, { yer, tur, adet: 1, w: c.w, h: c.h, ...(tr ? { h2: c.h2 } : {}), ...(cita ? { cita } : {}) }); }
+  L.push(...g.values());
+}
 const kgYazi = (v) => (v == null ? '–' : `${v.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} kg`);
-const camKg = (c) => Math.round(c.w * c.h * camKgM2(spec) * 10) / 10; // bir kanat / cam
+const camKg = (c) => Math.round(((c.w * (c.h + (c.h2 ?? c.h))) / 2) * camKgM2(spec) * 10) / 10; // bir kanat / cam
 const dosyaAdi = (son) => `${(spec.ad || T(baslikYazi())).replace(/[^\wğüşıöçĞÜŞİÖÇäßÄ -]/g, '').trim() || 'tasarim'}${son}`;
 function dosyaVer(metin, ad, mime) {
   if (RN) { gonder({ type: 'dosya', ad, mime, b64: btoa(unescape(encodeURIComponent(metin))) }); return; }
@@ -2286,8 +2415,8 @@ function siparisCsv() {
   const vir = (v) => (v == null ? '' : String(v).replace('.', DIL.kod === 'en' ? '.' : ',')); // Türkçe ve Almanca Excel ondalığı virgülle okur
   const f = fiyatGecerli(), sat = [['Bölüm', 'Kod', 'Malzeme', 'Miktar', 'Birim fiyat (TL)', 'Toplam (TL)', 'Ağırlık (kg)']];
   (f?.sonuc || []).forEach((r) => (r.ok?.kalemler || []).forEach((k) => sat.push([`M${r.j + 1} ${r.ok.tipAdi}`, k.sku, k.label, vir(k.miktar), vir(k.birimFiyat), vir(k.toplam), vir(k.agirlikKg)])));
-  sat.push([]); sat.push(['Cam', 'Yer', 'Tür', 'Adet', 'En (mm)', 'Boy (mm)', 'Toplam ağırlık (kg)', 'Çıta (cam başına)']);
-  camListesi().forEach((c) => sat.push(['Cam', c.yer, c.tur, c.adet, Math.round(c.w * 1000), Math.round(c.h * 1000), String(Math.round(camKg(c) * c.adet)).replace('.', ','), c.cita ? citaYazi(c.cita) : '']));
+  sat.push([]); sat.push(['Cam', 'Yer', 'Tür', 'Adet', 'En (mm)', 'Boy (mm)', 'Kısa boy (mm, eğimli cam)', 'Toplam ağırlık (kg)', 'Çıta (cam başına)']);
+  camListesi().forEach((c) => sat.push(['Cam', c.yer, c.tur, c.adet, Math.round(c.w * 1000), Math.round(c.h * 1000), c.h2 != null ? Math.round(c.h2 * 1000) : '', String(Math.round(camKg(c) * c.adet)).replace('.', ','), c.cita ? citaYazi(c.cita) : '']));
   sat.push([]); sat.push(['Ağırlık', '', sec().satir.find(([k]) => k === 'Ağırlık')?.[1] || '']);
   const csv = '﻿' + sat.map((r) => r.map((h) => `"${cevir(String(h ?? '')).replace(/"/g, '""')}"`).join(DIL.kod === 'en' ? ',' : ';')).join('\r\n');
   dosyaVer(csv, dosyaAdi(` - ${T('siparis')}.csv`), 'text/csv');
@@ -2318,7 +2447,7 @@ function fiyatCiz() {
     k.append(ay);
     const f = fiyatGecerli(), L = agModuller();
     if (L.some((m) => !m.ag)) k.append(et('p', 'not', `${L.filter((m) => !m.ag).map((m) => `M${m.j + 1}`).join(', ')}: lamelli tavan değil, Albert Genau hesabına girmez; fiyatı teklifte elle yazın.`));
-    if (spec && moduller(spec).some((md) => Object.values(md.cephe || {}).some((t) => String(t).includes('zip')))) k.append(et('p', 'not', 'Zip perdeler ve cam cepheler bu fiyata dahil değil.'));
+    if (model?.bilgi.bosluklar?.some((x) => x.dolgu !== 'bos') || moduller(spec).some((md) => Object.values(md.cephe || {}).some((t) => !['bos', 'duvar'].includes(t)))) k.append(et('p', 'not', 'Zip perdeler ve cam cepheler bu fiyata dahil değil.'));
     let toplam = 0, tam = true;
     for (const r of f?.sonuc || []) {
       const kart = et('div', 'fiyatKart');
@@ -2350,7 +2479,7 @@ function fiyatCiz() {
   const cam = camListesi();
   if (cam.length) {
     const b = et('tbody', '');
-    for (const c of cam) b.append(et('tr', '', et('td', '', `${c.yer} · ${c.tur}`), et('td', 'sag', `${c.adet} ad`), et('td', 'sag', `${Math.round(c.w * 1000)} × ${Math.round(c.h * 1000)}`), et('td', 'sag', `${kgYazi(camKg(c))}/ad`)));
+    for (const c of cam) b.append(et('tr', '', et('td', '', `${c.yer} · ${c.tur}`), et('td', 'sag', `${c.adet} ad`), et('td', 'sag', `${Math.round(c.w * 1000)} × ${Math.round(c.h * 1000)}${c.h2 != null ? `/${Math.round(c.h2 * 1000)}` : ''}`), et('td', 'sag', `${kgYazi(camKg(c))}/ad`)));
     k.append(et('details', '', et('summary', '', `Cam listesi (${cam.reduce((t, c) => t + c.adet, 0)} adet · ≈ ${Math.round(cam.reduce((t, c) => t + camKg(c) * c.adet, 0)).toLocaleString('tr-TR')} kg)`),
       et('p', 'not', 'Açıklık ÷ kanat ölçüsüdür; siparişten önce sistemin cam düşümünü uygulayın.'), et('table', '', b)));
   }

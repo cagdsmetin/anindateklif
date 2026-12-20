@@ -163,6 +163,7 @@ export function planKur(kap, api) {
 
   // ---------- çizim ----------
   function sigdir() {
+    if (!W() || !H()) { ilk = true; return; } // plan gizliyken ölçü yok: ilk açılışta sığdırılır
     const s = api.spec(), L = moduller(s);
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     const at = (x, z) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); };
@@ -214,8 +215,10 @@ export function planKur(kap, api) {
     });
     // duvarlar
     s.duvarlar.forEach((d, i) => {
-      g += `<g data-t="duvar" data-i="${i}"><path d="M${X(d.x1)} ${Y(d.z1)}L${X(d.x2)} ${Y(d.z2)}" stroke="transparent" stroke-width="${Math.max(18, d.k * sc)}"/><path d="M${X(d.x1)} ${Y(d.z1)}L${X(d.x2)} ${Y(d.z2)}" stroke="${sec('duvar', i) ? '#ffedd7' : '#5d6166'}" stroke-width="${Math.max(3, d.k * sc)}" stroke-linecap="square"/></g>`;
+      g += `<g data-t="duvar" data-i="${i}"><path d="M${X(d.x1)} ${Y(d.z1)}L${X(d.x2)} ${Y(d.z2)}" stroke="transparent" stroke-width="${Math.max(18, d.k * sc)}"/><path d="M${X(d.x1)} ${Y(d.z1)}L${X(d.x2)} ${Y(d.z2)}" stroke="${sec('duvar', i) ? '#ffedd7' : '#5d6166'}" stroke-width="${Math.max(3, d.k * sc)}" stroke-linecap="square"/>${bosluklar(d.bosluk, [d.x1, d.z1], [d.x2, d.z2], d.k)}</g>`;
     });
+    // bina cephelerindeki ve modül duvarlarındaki boşluklar
+    s.binalar.forEach((b) => { for (const k in b.bosluk || {}) g += yuzBosluk(b, k, b.bosluk[k]); });
     // modüller
     mods.forEach((m) => {
       const poly = modulPoligon(m), o = m.ortu, dolu = doluTavan(o), sel = sec('modul', m.i);
@@ -241,6 +244,7 @@ export function planKur(kap, api) {
       }
       g += '</g>';
     });
+    mods.forEach((m) => { for (const k in m.bosluk || {}) if (m.cephe[k] === 'duvar') g += yuzBosluk(m, k, m.bosluk[k]); });
     // dikmeler (modelden; sürüklerken gizli)
     if (!taslak) { const q = Math.max(4, 0.15 * sc); for (const [px, pz] of api.dikmeler()) g += `<rect x="${X(px) - q / 2}" y="${Y(pz) - q / 2}" width="${q}" height="${q}" fill="#ffedd7" pointer-events="none"/>`; }
     // objeler
@@ -271,6 +275,13 @@ export function planKur(kap, api) {
     g += yz(W() / 2, H() - 76, '▼ ÖN', { s: 11, c: '#6c5f51', b: 1, d: 'pointer-events="none"' });
     svg.innerHTML = g;
   }
+
+  // boşluk: duvar üzerinde açık renkli kesik
+  function bosluklar(L, a, b, k = 0.3) {
+    const bo = Math.hypot(b[0] - a[0], b[1] - a[1]), N = (u) => [a[0] + ((b[0] - a[0]) * u) / bo, a[1] + ((b[1] - a[1]) * u) / bo];
+    return (L || []).map((o) => { const p = N(o.u), q = N(o.u + o.en), d = `M${X(p[0])} ${Y(p[1])}L${X(q[0])} ${Y(q[1])}`; return `<path d="${d}" stroke="#100904" stroke-width="${Math.max(5, k * gor.sc + 2)}" pointer-events="none"/><path d="${d}" stroke="${o.dolgu === 'bos' ? '#6c5f51' : '#7cc3d6'}" stroke-width="3" pointer-events="none"/>`; }).join('');
+  }
+  const yuzBosluk = (m, k, L) => bosluklar(L, yuzNokta(m, k, 0), yuzNokta(m, k, k === 'on' || k === 'arka' ? m.en : m.derinlik));
 
   function tutamaklar(s, mods) {
     const sc = gor.sc; let g = '';

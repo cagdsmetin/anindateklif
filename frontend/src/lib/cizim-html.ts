@@ -422,7 +422,9 @@ function tasarim3dSayfalari(model: Tasarim3dModeli, ust: string, ant: (p: string
   const hucre = (ad: string, src: string | null, sinif: string) => `<td>${src ? `<div class="cz-bas">${ad}</div>${img(src, sinif)}` : ''}</td>`;
   const svg = (x: unknown) => svgResim(x);
   const satirlar = (model.satirlar || []).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
+  const duvar = model.svg?.duvar ? svg(model.svg.duvar) : null; // boşluklu duvarların görünüşü (varsa 2. sayfada)
   const gorseller = [
+    ...(duvar ? [{ ad: 'DUVAR BOŞLUKLARI', src: duvar }] : []),
     ...(guvenliJpeg(model.render) ? [{ ad: 'YERİNDE GÖRÜNÜM', src: guvenliJpeg(model.render) as string }] : []),
     ...(Array.isArray(model.acilar) ? model.acilar : [])
       .map((a) => ({ ad: String(a?.ad || tx('Görünüm')).slice(0, 60).toLocaleUpperCase('tr'), src: guvenliJpeg(a?.src) }))

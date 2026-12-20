@@ -101,6 +101,9 @@ DOLGULAR = {
     "bos": "Boş (açık)", "sabit": "Sabit cam", "surme": "Sürme cam", "giyotin": "Giyotin cam",
     "katlanir": "Katlanır cam", "zip": "Zip perde", "giyotin+zip": "Giyotin + zip perde",
     "surme+zip": "Sürme + zip perde", "katlanir+zip": "Katlanır + zip perde", "sabit+zip": "Sabit cam + zip perde",
+    "egik": "Eğimli sabit cam (tek parça)", "ucgen": "Üçgen sabit doğrama (altı açık)",
+    "c60sabit": "C60 sabit cam", "c60kapi": "C60 kapı", "c60dograma": "C60 doğrama", "aldox": "Aldox doğrama",
+    "alukapi": "Alüminyum kapı", "alupencere": "Alüminyum pencere",
 }
 ISIKLAR = {"yok": "Aydınlatma yok", "serit": "LED şerit", "spot": "Gömme spot", "serit+spot": "LED şerit + spot"}
 CATILAR = {"tek": "Tek eğim", "besik": "Beşik çatı", "duz": "Düz çatı"}

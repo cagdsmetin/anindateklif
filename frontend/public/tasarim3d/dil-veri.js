@@ -1041,6 +1041,95 @@ fotograf-uzerinde|on-photo|su-foto|im-foto
 aci|view|vista|ansicht
 bilgi|info|info|info
 gorseller|images|immagini|bilder
-siparis|order|ordine|bestellung`;
+siparis|order|ordine|bestellung
+Eğimli sabit cam (tek parça)|Sloped fixed glass (one piece)|Vetro fisso inclinato (pezzo unico)|Schräge Festverglasung (einteilig)
+Üçgen sabit doğrama (altı açık)|Triangular fixed frame (open below)|Serramento fisso triangolare (aperto sotto)|Dreieckige Festverglasung (unten offen)
+C60 sabit cam|C60 fixed glass|Vetro fisso C60|C60 Festverglasung
+C60 kapı|C60 door|Porta C60|C60 Tür
+C60 doğrama|C60 window frame|Serramento C60|C60 Fensterelement
+Aldox doğrama|Aldox window frame|Serramento Aldox|Aldox Fensterelement
+Alüminyum kapı|Aluminium door|Porta in alluminio|Aluminiumtür
+Alüminyum pencere|Aluminium window|Finestra in alluminio|Aluminiumfenster
+EĞİMLİ SABİT CAM|SLOPED FIXED GLASS|VETRO FISSO INCLINATO|SCHRÄGE FESTVERGLASUNG
+ÜÇGEN SABİT|TRIANGULAR FIXED|FISSO TRIANGOLARE|DREIECK FEST
+C60 SABİT|C60 FIXED|C60 FISSO|C60 FEST
+C60 KAPI|C60 DOOR|PORTA C60|C60 TÜR
+C60 DOĞRAMA|C60 FRAME|SERRAMENTO C60|C60 ELEMENT
+ALDOX DOĞRAMA|ALDOX FRAME|SERRAMENTO ALDOX|ALDOX ELEMENT
+ALÜMİNYUM KAPI|ALUMINIUM DOOR|PORTA ALLUMINIO|ALUMINIUMTÜR
+ALÜMİNYUM PENCERE|ALUMINIUM WINDOW|FINESTRA ALLUMINIO|ALUMINIUMFENSTER
+DUVAR BOŞLUKLARI|WALL OPENINGS|APERTURE NEL MURO|WANDÖFFNUNGEN
+Kapı ve pencere|Doors and windows|Porte e finestre|Türen und Fenster
+Kanatlar içeri doğru açılır|The leaves open inwards|Le ante si aprono verso l'interno|Die Flügel öffnen nach innen
+Kapıları aç|Open doors|Apri porte|Türen öffnen
+Kapıları kapat|Close doors|Chiudi porte|Türen schließen
+Kapı|Door|Porta|Tür
++ Kapı|+ Door|+ Porta|+ Tür
++ Pencere|+ Window|+ Finestra|+ Fenster
++ Geniş açıklık|+ Wide opening|+ Apertura ampia|+ Breite Öffnung
+Duvar boşluğu: kapı, pencere, açıklık|Wall opening: door, window, gap|Apertura nel muro: porta, finestra, varco|Wandöffnung: Tür, Fenster, Durchgang
+Duvarda boşluk açılır, içine seçtiğiniz kapı, pencere ya da cam sistemi oturur.|An opening is cut in the wall and the door, window or glass system you choose is fitted into it.|Nel muro si apre un varco e vi si inserisce la porta, la finestra o il sistema in vetro scelto.|In der Wand entsteht eine Öffnung, in die Tür, Fenster oder Glassystem Ihrer Wahl eingesetzt wird.
+Bu duvarda o genişlikte boş yer yok. Duvarı uzatın ya da bir boşluğu daraltın.|No free space of that width in this wall. Lengthen the wall or narrow an opening.|In questo muro non c'è spazio per quella larghezza. Allungate il muro o restringete un'apertura.|In dieser Wand ist kein Platz in dieser Breite. Verlängern Sie die Wand oder verkleinern Sie eine Öffnung.
+Boşluk sığsın diye duvar yükseltildi.|The wall was raised so the opening fits.|Il muro è stato alzato per far entrare l'apertura.|Die Wand wurde erhöht, damit die Öffnung passt.
+{0}. boşluk|Opening {0}|Apertura {0}|Öffnung {0}
+{0}. boşluğa ne konsun?|What goes in opening {0}?|Cosa inserire nell'apertura {0}?|Was kommt in Öffnung {0}?
+Boş bırak|Leave empty|Lascia vuoto|Leer lassen
+Soldan uzaklık|Distance from left|Distanza da sinistra|Abstand von links
+Yerden yükseklik|Height above floor|Altezza da terra|Höhe über Boden
+Üst kenar|Top edge|Bordo superiore|Oberkante
+Eğimli|Sloped|Inclinato|Schräg
+Üçgen|Triangle|Triangolo|Dreieck
+Sol yükseklik|Left height|Altezza sinistra|Höhe links
+Sağ yükseklik|Right height|Altezza destra|Höhe rechts
+Cam eğimi izler. Bir ucu 0 yaparsanız üçgen olur.|The glass follows the slope. Set one end to 0 to get a triangle.|Il vetro segue la pendenza. Con un lato a 0 diventa un triangolo.|Das Glas folgt der Schräge. Mit einer Seite auf 0 wird es ein Dreieck.
+Ürün düz kısma oturur, üstteki eğimli kısım sabit cam olur.|The product sits in the straight part; the sloped part above becomes fixed glass.|Il prodotto occupa la parte dritta; quella inclinata sopra diventa vetro fisso.|Das Produkt sitzt im geraden Teil, der schräge Teil darüber wird Festglas.
+İki boşluk üst üste geliyor. Birini kaydırın.|Two openings overlap. Move one of them.|Due aperture si sovrappongono. Spostatene una.|Zwei Öffnungen überlappen sich. Verschieben Sie eine.
+Yanına çoğalt|Duplicate beside|Duplica accanto|Daneben duplizieren
+Bu duvarda aynı boşluk için yer kalmadı.|No room left in this wall for the same opening.|In questo muro non c'è più posto per la stessa apertura.|In dieser Wand ist kein Platz mehr für dieselbe Öffnung.
+Boşluğu sil|Delete opening|Elimina apertura|Öffnung löschen
+Boşluk açılacak cephe|Side for the opening|Lato dell'apertura|Seite für die Öffnung
+Kapı, pencere ve doğrama|Door, window and frames|Porta, finestra e serramenti|Tür, Fenster und Elemente
+Doğrama profilleri temsilidir; fiyatı teklifte elle yazılır.|Frame profiles are indicative; enter their price by hand in the quote.|I profili dei serramenti sono indicativi; il prezzo si inserisce a mano nel preventivo.|Die Profile sind Richtdarstellungen; der Preis wird im Angebot von Hand eingetragen.
+Zip perdede müşteri logosu|Customer logo on zip screen|Logo del cliente sulla tenda zip|Kundenlogo auf dem Zip-Screen
++ Müşteri logosu ekle|+ Add customer logo|+ Aggiungi logo cliente|+ Kundenlogo hinzufügen
+Logoyu değiştir|Change logo|Cambia logo|Logo ändern
+Yüklenen logo|Uploaded logo|Logo caricato|Hochgeladenes Logo
+Hangi perdelerde?|On which screens?|Su quali tende?|Auf welchen Screens?
+Yalnız ön cephe|Front only|Solo fronte|Nur vorne
+Tüm zip perdeler|All zip screens|Tutte le tende zip|Alle Zip-Screens
+tüm zip perdeler|all zip screens|tutte le tende zip|alle Zip-Screens
+Baskı rengi|Print colour|Colore di stampa|Druckfarbe
+Renkli|Full colour|A colori|Farbig
+renkli|full colour|a colori|farbiger
+beyaz|white|bianca|weißer
+siyah|black|nera|schwarzer
+Logo büyüklüğü|Logo size|Dimensione logo|Logogröße
+Yükseklik (aşağı – yukarı)|Height (down – up)|Altezza (giù – su)|Höhe (unten – oben)
+Logoyu kaldır|Remove logo|Rimuovi logo|Logo entfernen
+Baskı fiyatı kendiliğinden eklenmez; teklifte ayrıca yazın.|The print price is not added automatically; enter it separately in the quote.|Il prezzo della stampa non viene aggiunto da solo; inseritelo a parte nel preventivo.|Der Druckpreis wird nicht automatisch ergänzt; bitte im Angebot extra eintragen.
+PNG ya da JPG. Beyaz zemin kendiliğinden silinir.|PNG or JPG. A white background is removed automatically.|PNG o JPG. Lo sfondo bianco viene rimosso da solo.|PNG oder JPG. Weißer Hintergrund wird automatisch entfernt.
+Logo zip perdeye basıldı. Perdeyi indirip kaldırarak bakın.|The logo is on the zip screen. Lower and raise the screen to see it.|Il logo è sulla tenda zip. Abbassatela e alzatela per vederlo.|Das Logo ist auf dem Zip-Screen. Fahren Sie ihn zum Ansehen ab und auf.
+Bu resim açılamadı. PNG ya da JPG logo seçin.|This picture could not be opened. Choose a PNG or JPG logo.|Impossibile aprire l'immagine. Scegliete un logo PNG o JPG.|Dieses Bild konnte nicht geöffnet werden. Wählen Sie ein PNG- oder JPG-Logo.
+Logoda görünen bir şey bulunamadı.|Nothing visible was found in the logo.|Nel logo non è visibile nulla.|Im Logo ist nichts zu sehen.
+Logo çok ayrıntılı, daha sade bir dosya seçin.|The logo is too detailed; choose a simpler file.|Il logo è troppo dettagliato; scegliete un file più semplice.|Das Logo ist zu detailliert; wählen Sie eine einfachere Datei.
+Kısa boy (mm, eğimli cam)|Short side (mm, sloped glass)|Lato corto (mm, vetro inclinato)|Kurze Seite (mm, Schrägglas)
+Zip perde logosu|Zip screen logo|Logo tenda zip|Zip-Screen-Logo
+Duvar boşluğu {0}|Wall opening {0}|Apertura nel muro {0}|Wandöffnung {0}
+üst eğimli cam|upper sloped glass|vetro inclinato superiore|oberes Schrägglas
+Duvar {0}|Wall {0}|Muro {0}|Wand {0}
+Bina {0} ön cephe|Building {0} front|Edificio {0} fronte|Gebäude {0} vorne
+Bina {0} arka cephe|Building {0} back|Edificio {0} retro|Gebäude {0} hinten
+Bina {0} sol yan|Building {0} left side|Edificio {0} lato sinistro|Gebäude {0} linke Seite
+Bina {0} sağ yan|Building {0} right side|Edificio {0} lato destro|Gebäude {0} rechte Seite
+logo eni kumaş eninin %{0}|logo width {0}% of fabric width|larghezza logo {0}% del tessuto|Logobreite {0} % der Stoffbreite
+{0} baskı|{0} print|stampa {0}|{0} Druck
+yerden {0} m|{0} m above floor|{0} m da terra|{0} m über Boden
+{0} adet cam|{0} glass panes|{0} vetri|{0} Scheiben
+{0} kanatlı|{0} leaves|{0} ante|{0} Flügel
+{0} açılır kanat|{0} opening leaves|{0} ante apribili|{0} Öffnungsflügel
+cam yüksekliği {0}–{1} m|glass height {0}–{1} m|altezza vetro {0}–{1} m|Glashöhe {0}–{1} m
+üstte sabit cam|fixed glass above|vetro fisso sopra|oben Festglas
+soldan {0}|{0} from left|{0} da sinistra|{0} von links
+yerden {0}|{0} above floor|{0} da terra|{0} über Boden`;
 // RAL adları: kod English|Italiano
 export const RAL_AD = `1000 Green beige|Beige verdastro|Grünbeige;1001 Beige|Beige|Beige;1002 Sand yellow|Giallo sabbia|Sandgelb;1003 Signal yellow|Giallo segnale|Signalgelb;1004 Golden yellow|Giallo oro|Goldgelb;1005 Honey yellow|Giallo miele|Honiggelb;1006 Maize yellow|Giallo polenta|Maisgelb;1007 Daffodil yellow|Giallo narciso|Narzissengelb;1011 Brown beige|Beige marrone|Braunbeige;1012 Lemon yellow|Giallo limone|Zitronengelb;1013 Oyster white|Bianco perla|Perlweiß;1014 Ivory|Avorio|Elfenbein;1015 Light ivory|Avorio chiaro|Hellelfenbein;1016 Sulfur yellow|Giallo zolfo|Schwefelgelb;1017 Saffron yellow|Giallo zafferano|Safrangelb;1018 Zinc yellow|Giallo zinco|Zinkgelb;1019 Grey beige|Beige grigiastro|Graubeige;1020 Olive yellow|Giallo olivastro|Olivgelb;1021 Rape yellow|Giallo colza|Rapsgelb;1023 Traffic yellow|Giallo traffico|Verkehrsgelb;1024 Ochre yellow|Giallo ocra|Ockergelb;1026 Luminous yellow|Giallo brillante|Leuchtgelb;1027 Curry|Giallo curry|Currygelb;1028 Melon yellow|Giallo melone|Melonengelb;1032 Broom yellow|Giallo scopa|Ginstergelb;1033 Dahlia yellow|Giallo dalia|Dahliengelb;1034 Pastel yellow|Giallo pastello|Pastellgelb;1035 Pearl beige|Beige perlato|Perlbeige;1036 Pearl gold|Oro perlato|Perlgold;1037 Sun yellow|Giallo sole|Sonnengelb;2000 Yellow orange|Arancio giallastro|Gelborange;2001 Red orange|Arancio rossastro|Rotorange;2002 Vermilion|Arancio sanguigno|Blutorange;2003 Pastel orange|Arancio pastello|Pastellorange;2004 Pure orange|Arancio puro|Reinorange;2005 Luminous orange|Arancio brillante|Leuchtorange;2007 Luminous bright orange|Arancio chiaro brillante|Leuchthellorange;2008 Bright red orange|Arancio rosso chiaro|Hellrotorange;2009 Traffic orange|Arancio traffico|Verkehrsorange;2010 Signal orange|Arancio segnale|Signalorange;2011 Deep orange|Arancio profondo|Tieforange;2012 Salmon orange|Arancio salmone|Lachsorange;2013 Pearl orange|Arancio perlato|Perlorange;3000 Flame red|Rosso fuoco|Feuerrot;3001 Signal red|Rosso segnale|Signalrot;3002 Carmine red|Rosso carminio|Karminrot;3003 Ruby red|Rosso rubino|Rubinrot;3004 Purple red|Rosso porpora|Purpurrot;3005 Wine red|Rosso vino|Weinrot;3007 Black red|Rosso nerastro|Schwarzrot;3009 Oxide red|Rosso ossido|Oxidrot;3011 Brown red|Rosso marrone|Braunrot;3012 Beige red|Rosso beige|Beigerot;3013 Tomato red|Rosso pomodoro|Tomatenrot;3014 Antique pink|Rosa antico|Altrosa;3015 Light pink|Rosa chiaro|Hellrosa;3016 Coral red|Rosso corallo|Korallenrot;3017 Rose|Rosato|Rosé;3018 Strawberry red|Rosso fragola|Erdbeerrot;3020 Traffic red|Rosso traffico|Verkehrsrot;3022 Salmon pink|Rosso salmone|Lachsrot;3024 Luminous red|Rosso brillante|Leuchtrot;3026 Luminous bright red|Rosso chiaro brillante|Leuchthellrot;3027 Raspberry red|Rosso lampone|Himbeerrot;3028 Pure red|Rosso puro|Reinrot;3031 Orient red|Rosso oriente|Orientrot;3032 Pearl ruby red|Rosso rubino perlato|Perlrubinrot;3033 Pearl pink|Rosa perlato|Perlrosa;4001 Red lilac|Lilla rossastro|Rotlila;4002 Red violet|Viola rossastro|Rotviolett;4003 Heather violet|Viola erica|Erikaviolett;4004 Claret violet|Viola bordeaux|Bordeauxviolett;4005 Blue lilac|Lilla bluastro|Blaulila;4006 Traffic purple|Porpora traffico|Verkehrspurpur;4007 Purple violet|Porpora violetto|Purpurviolett;4008 Signal violet|Violetto segnale|Signalviolett;4009 Pastel violet|Violetto pastello|Pastellviolett;4010 Telemagenta|Tele magenta|Telemagenta;4011 Pearl violet|Violetto perlato|Perlviolett;4012 Pearl blackberry|Mora perlato|Perlbrombeer;5000 Violet blue|Blu violaceo|Violettblau;5001 Green blue|Blu verdastro|Grünblau;5002 Ultramarine blue|Blu oltremare|Ultramarinblau;5003 Sapphire blue|Blu zaffiro|Saphirblau;5004 Black blue|Blu nerastro|Schwarzblau;5005 Signal blue|Blu segnale|Signalblau;5007 Brilliant blue|Blu brillante|Brillantblau;5008 Grey blue|Blu grigiastro|Graublau;5009 Azure blue|Blu azzurro|Azurblau;5010 Gentian blue|Blu genziana|Enzianblau;5011 Steel blue|Blu acciaio|Stahlblau;5012 Light blue|Blu luce|Lichtblau;5013 Cobalt blue|Blu cobalto|Kobaltblau;5014 Pigeon blue|Blu colomba|Taubenblau;5015 Sky blue|Blu cielo|Himmelblau;5017 Traffic blue|Blu traffico|Verkehrsblau;5018 Turquoise blue|Blu turchese|Türkisblau;5019 Capri blue|Blu Capri|Capriblau;5020 Ocean blue|Blu oceano|Ozeanblau;5021 Water blue|Blu acqua|Wasserblau;5022 Night blue|Blu notte|Nachtblau;5023 Distant blue|Blu distante|Fernblau;5024 Pastel blue|Blu pastello|Pastellblau;5025 Pearl gentian blue|Blu genziana perlato|Perlenzian;5026 Pearl night blue|Blu notte perlato|Perlnachtblau;6000 Patina green|Verde patina|Patinagrün;6001 Emerald green|Verde smeraldo|Smaragdgrün;6002 Leaf green|Verde foglia|Laubgrün;6003 Olive green|Verde oliva|Olivgrün;6004 Blue green|Verde bluastro|Blaugrün;6005 Moss green|Verde muschio|Moosgrün;6006 Grey olive|Oliva grigiastro|Grauoliv;6007 Bottle green|Verde bottiglia|Flaschengrün;6008 Brown green|Verde brunastro|Braungrün;6009 Fir green|Verde abete|Tannengrün;6010 Grass green|Verde erba|Grasgrün;6011 Reseda green|Verde reseda|Resedagrün;6012 Black green|Verde nerastro|Schwarzgrün;6013 Reed green|Verde canna|Schilfgrün;6014 Yellow olive|Oliva giallastro|Gelboliv;6015 Black olive|Oliva nerastro|Schwarzoliv;6016 Turquoise green|Verde turchese|Türkisgrün;6017 May green|Verde maggio|Maigrün;6018 Yellow green|Verde giallastro|Gelbgrün;6019 Pastel green|Verde biancastro|Weißgrün;6020 Chrome green|Verde cromo|Chromoxidgrün;6021 Pale green|Verde pallido|Blassgrün;6022 Olive drab|Oliva brunastro|Braunoliv;6024 Traffic green|Verde traffico|Verkehrsgrün;6025 Fern green|Verde felce|Farngrün;6026 Opal green|Verde opale|Opalgrün;6027 Light green|Verde chiaro|Lichtgrün;6028 Pine green|Verde pino|Kieferngrün;6029 Mint green|Verde menta|Minzgrün;6032 Signal green|Verde segnale|Signalgrün;6033 Mint turquoise|Turchese menta|Minttürkis;6034 Pastel turquoise|Turchese pastello|Pastelltürkis;6035 Pearl green|Verde perlato|Perlgrün;6036 Pearl opal green|Verde opale perlato|Perlopalgrün;6037 Pure green|Verde puro|Reingrün;6038 Luminous green|Verde brillante|Leuchtgrün;7000 Squirrel grey|Grigio vaio|Fehgrau;7001 Silver grey|Grigio argento|Silbergrau;7002 Olive grey|Grigio olivastro|Olivgrau;7003 Moss grey|Grigio muschio|Moosgrau;7004 Signal grey|Grigio segnale|Signalgrau;7005 Mouse grey|Grigio topo|Mausgrau;7006 Beige grey|Grigio beige|Beigegrau;7008 Khaki grey|Grigio kaki|Khakigrau;7009 Green grey|Grigio verdastro|Grüngrau;7010 Tarpaulin grey|Grigio tenda|Zeltgrau;7011 Iron grey|Grigio ferro|Eisengrau;7012 Basalt grey|Grigio basalto|Basaltgrau;7013 Brown grey|Grigio brunastro|Braungrau;7015 Slate grey|Grigio ardesia|Schiefergrau;7016 Anthracite grey|Grigio antracite|Anthrazitgrau;7021 Black grey|Grigio nerastro|Schwarzgrau;7022 Umbra grey|Grigio ombra|Umbragrau;7023 Concrete grey|Grigio calcestruzzo|Betongrau;7024 Graphite grey|Grigio grafite|Graphitgrau;7026 Granite grey|Grigio granito|Granitgrau;7030 Stone grey|Grigio pietra|Steingrau;7031 Blue grey|Grigio bluastro|Blaugrau;7032 Pebble grey|Grigio ghiaia|Kieselgrau;7033 Cement grey|Grigio cemento|Zementgrau;7034 Yellow grey|Grigio giallastro|Gelbgrau;7035 Light grey|Grigio luce|Lichtgrau;7036 Platinum grey|Grigio platino|Platingrau;7037 Dusty grey|Grigio polvere|Staubgrau;7038 Agate grey|Grigio agata|Achatgrau;7039 Quartz grey|Grigio quarzo|Quarzgrau;7040 Window grey|Grigio finestra|Fenstergrau;7042 Traffic grey A|Grigio traffico A|Verkehrsgrau A;7043 Traffic grey B|Grigio traffico B|Verkehrsgrau B;7044 Silk grey|Grigio seta|Seidengrau;7045 Telegrey 1|Tele grigio 1|Telegrau 1;7046 Telegrey 2|Tele grigio 2|Telegrau 2;7047 Telegrey 4|Tele grigio 4|Telegrau 4;7048 Pearl mouse grey|Grigio topo perlato|Perlmausgrau;8000 Green brown|Marrone verdastro|Grünbraun;8001 Ochre brown|Marrone ocra|Ockerbraun;8002 Signal brown|Marrone segnale|Signalbraun;8003 Clay brown|Marrone fango|Lehmbraun;8004 Copper brown|Marrone rame|Kupferbraun;8007 Fawn brown|Marrone capriolo|Rehbraun;8008 Olive brown|Marrone oliva|Olivbraun;8011 Nut brown|Marrone noce|Nussbraun;8012 Red brown|Marrone rossiccio|Rotbraun;8014 Sepia brown|Marrone seppia|Sepiabraun;8015 Chestnut brown|Marrone castagna|Kastanienbraun;8016 Mahogany brown|Marrone mogano|Mahagonibraun;8017 Chocolate brown|Marrone cioccolata|Schokoladenbraun;8019 Grey brown|Marrone grigiastro|Graubraun;8022 Black brown|Marrone nerastro|Schwarzbraun;8023 Orange brown|Marrone arancio|Orangebraun;8024 Beige brown|Marrone beige|Beigebraun;8025 Pale brown|Marrone pallido|Blassbraun;8028 Terra brown|Marrone terra|Terrabraun;8029 Pearl copper|Rame perlato|Perlkupfer;9001 Cream|Bianco crema|Cremeweiß;9002 Grey white|Bianco grigiastro|Grauweiß;9003 Signal white|Bianco segnale|Signalweiß;9004 Signal black|Nero segnale|Signalschwarz;9005 Jet black|Nero intenso|Tiefschwarz;9006 White aluminium|Alluminio brillante|Weißaluminium;9007 Grey aluminium|Alluminio grigiastro|Graualuminium;9010 Pure white|Bianco puro|Reinweiß;9011 Graphite black|Nero grafite|Graphitschwarz;9012 Cleanroom white|Bianco camera bianca|Reinraumweiß;9016 Traffic white|Bianco traffico|Verkehrsweiß;9017 Traffic black|Nero traffico|Verkehrsschwarz;9018 Papyrus white|Bianco papiro|Papyrusweiß;9022 Pearl light grey|Grigio chiaro perlato|Perlhellgrau;9023 Pearl dark grey|Grigio scuro perlato|Perldunkelgrau`;

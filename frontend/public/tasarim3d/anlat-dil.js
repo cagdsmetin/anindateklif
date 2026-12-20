@@ -58,7 +58,12 @@ const ZAYIF = [ // yalnız yön söylenmeyen cümlecikte sistemdir
   ['surme', /schiebe(?:wand|wände|anlage|tür|türen|elemente?|verglasung|system|glas)|glasschiebe|sliding/],
   ['zip', /zip|senkrechtmarkise|screen|roller blind|blind/],
 ];
-const CAM = [...ZAYIF.slice(0, 3), ['sabit', /fest(?:e|es|er)? ?(?:glas|verglas|scheibe)|festverglas|fixed|verglas|\bglas\b|glasscheib|glasfront|glas(?:wand|wände)|\bglass\b|glazed|glazing|\bverglast\b/]];
+const DOG = [
+  ['c60sabit', /c ?-?60 ?-?(?:fest|fixed)/], ['c60kapi', /c ?-?60 ?-?(?:tür|door)/], ['c60dograma', /c ?-?60/], ['aldox', /aldox/],
+  ['ucgen', /dreieck|triang/], ['egik', /(?:schräge?s?|geneigte?s?) ?(?:fest|glas|verglas)|schrägverglas|(?:sloped|slanted|raked) (?:fixed |glass)|trapez/],
+];
+const DOG_GENEL = [['alukapi', /(?<!schiebe|falt)tür(?!kis)|\bdoors?\b/], ['alupencere', /fenster|\bwindows?\b/]];
+const CAM = [...DOG, ...ZAYIF.slice(0, 3), ...DOG_GENEL, ['sabit', /fest(?:e|es|er)? ?(?:glas|verglas|scheibe)|festverglas|fixed|verglas|\bglas\b|glasscheib|glasfront|glas(?:wand|wände)|\bglass\b|glazed|glazing|\bverglast\b/]];
 const YAN = {
   de: [
     [['on', 'sol', 'sag', 'arka'], /(?:alle|allen|aller|vier|4|sämtliche[nr]?) (?:vier |4 )?seiten|rundum|ringsum|rundherum|überall/],

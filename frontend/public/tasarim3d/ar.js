@@ -11,6 +11,7 @@ export function arSahne(root, olcu) {
   const grup = new THREE.Group(), malz = new Map();
   const kopya = (m) => {
     if (malz.has(m.uuid)) return malz.get(m.uuid);
+    if (m.userData?.kendi && m.isMeshStandardMaterial) { const k = m.clone(); malz.set(m.uuid, k); return k; } // yüklenen model dokusuyla aktarılır
     const yeni = new THREE.MeshStandardMaterial({
       color: m.color ? m.color.clone() : new THREE.Color('#888'),
       roughness: m.roughness ?? 0.6, metalness: m.metalness ?? 0,

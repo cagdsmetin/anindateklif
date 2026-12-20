@@ -25,6 +25,9 @@ type Mesaj =
   | { type: 'sablonlar' }
   | { type: 'sablonKaydet'; ad: string; spec: Record<string, unknown>; gorsel?: string | null }
   | { type: 'sablonSil'; id: string }
+  | { type: 'modeller' }
+  | { type: 'modelYukle'; ad: string; en: number; derinlik: number; h: number; glb: string }
+  | { type: 'modelSil'; id: string }
   | { type: 'fiyat'; istekler: Partial<AlbertGenauCalculateInputT>[] }
   | { type: 'ar'; glb: string; usdz?: string | null; ad?: string }
   | { type: 'paylas'; veri: Parameters<typeof api.tasarim3dPaylas>[0] }
@@ -54,7 +57,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
   const webRef = useRef<WebView>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   // ozellik: sayfa, bu uygulama sürümünün desteklediği işleri buradan öğrenir (eski sürümde düğme gizlenir)
-  const basla = { spec: spec ?? null, render: render ?? null, acilar: acilar ?? [], firma: firma || '', logo: logo || '', musteri: musteri || '', otomatik: !!otomatik, ozellik: ['paylas', 'acilar', 'sablon', 'ar', ...(hizliTeklif ? ['hizliTeklif'] : []), ...(agAcik ? ['fiyat'] : [])] };
+  const basla = { spec: spec ?? null, render: render ?? null, acilar: acilar ?? [], firma: firma || '', logo: logo || '', musteri: musteri || '', otomatik: !!otomatik, ozellik: ['paylas', 'acilar', 'sablon', 'ar', 'model', ...(hizliTeklif ? ['hizliTeklif'] : []), ...(agAcik ? ['fiyat'] : [])] };
   const baslaRef = useRef(basla);
   baslaRef.current = basla;
 
@@ -97,6 +100,13 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
           const r = await api.tasarim3dSablonlar();
           geri('tasarimSablonlar', { liste: r.sablonlar, kaydedildi: m.type === 'sablonKaydet' });
         } catch (e: any) { geri('tasarimSablonlar', { hata: e?.message || 'Şablonlar alınamadı' }); }
+      } else if (m.type === 'modeller' || m.type === 'modelYukle' || m.type === 'modelSil') {
+        try {
+          const yeni = m.type === 'modelYukle' ? await api.tasarim3dModelYukle({ ad: m.ad, en: m.en, derinlik: m.derinlik, h: m.h, glb: m.glb }) : null;
+          if (m.type === 'modelSil') await api.tasarim3dModelSil(m.id);
+          const r = await api.tasarim3dModeller();
+          geri('tasarimModeller', { liste: r.modeller, yuklendi: yeni?.id ?? null });
+        } catch (e: any) { geri('tasarimModeller', { hata: e?.message || 'Model işlemi yapılamadı' }); }
       } else if (m.type === 'fiyat') {
         const sayi = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
         const sonuc = [];

@@ -1,7 +1,7 @@
 // Üstten plan editörü: modül, bina, duvar ve obje çizme / taşıma / boyutlandırma, açılı köşe, yakalama.
 // Dünya: x sağdan sola (sol cephe x = en tarafı), z önden arkaya. Ekranda ön altta, dıştan bakış gibi aynalı.
 import { moduller, modulPoligon, acikAraliklar, yuzNokta, pahNoktalar, ORTULER, doluTavan } from './model.js';
-import { OBJELER } from './objeler.js';
+import { OBJELER, objeBilgi } from './objeler.js';
 
 const ARAC = [['sec', 'Seç'], ['modul', 'Modül'], ['bina', 'Bina'], ['duvar', 'Duvar'], ['obje', 'Obje']];
 const SIMGE = {
@@ -29,6 +29,7 @@ const IPUCU = {
 };
 const ORTU_RENK = { lamel: '#3a2c20', camSabit: '#1f2d2c', camSurme: '#1f2d2c', panel: '#6c5f51', kompozit: '#6c5f51', kumas: '#4a3a2a' };
 const KISA = { lamel: 'Bioklimatik', camSabit: 'Sabit cam', camSurme: 'Açılır cam', panel: 'Sandviç', kompozit: 'Kompozit', kumas: 'Tente' };
+const kacis = (m) => m.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const OBJ_RENK = { agac: '#3d4a2c', saksi: '#3d4a2c', araba: '#3b3632', insan: '#4a423a', jakuzi: '#23383d' };
 
 const yuvar = (v, a = 0.05) => Math.round(v / a) * a;
@@ -244,12 +245,12 @@ export function planKur(kap, api) {
     if (!taslak) { const q = Math.max(4, 0.15 * sc); for (const [px, pz] of api.dikmeler()) g += `<rect x="${X(px) - q / 2}" y="${Y(pz) - q / 2}" width="${q}" height="${q}" fill="#ffedd7" pointer-events="none"/>`; }
     // objeler
     s.objeler.forEach((o, i) => {
-      const t = OBJELER[o.tip], w = t.en * sc, h = t.derinlik * sc, x = X(o.x), y = Y(o.z), sel = sec('obje', i);
+      const t = objeBilgi(o), w = t.en * sc, h = t.derinlik * sc, x = X(o.x), y = Y(o.z), sel = sec('obje', i);
       const st = `fill="${OBJ_RENK[o.tip] || '#3a2c20'}" stroke="${sel ? '#ffedd7' : '#a8957f'}" stroke-width="${sel ? 2.4 : 1.1}"`;
       g += `<g data-t="obje" data-i="${i}" transform="translate(${x} ${y}) rotate(${-o.aci})">`;
       g += t.sekil === 'daire' ? `<ellipse rx="${w / 2}" ry="${h / 2}" ${st}/>` : `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${Math.min(w, h) * 0.15}" ${st}/>`;
       g += `<path d="M0 ${h / 2 + 1}l-4 -6h8z" fill="#a8957f"/>`; // ön yüz
-      if (Math.max(w, h) > 34) g += yz(0, 4, t.ad, { s: 10, c: '#e6d3bc' });
+      if (Math.max(w, h) > 34) g += yz(0, 4, kacis(t.ad), { s: 10, c: '#e6d3bc' });
       g += '</g>';
     });
     // rehber çizgileri
@@ -294,7 +295,7 @@ export function planKur(kap, api) {
       g += nokta(X(d.x1), Y(d.z1), 'u1') + nokta(X(d.x2), Y(d.z2), 'u2');
     } else if (secim.tur === 'obje') {
       const o = s.objeler[secim.i]; if (!o) return '';
-      const t = OBJELER[o.tip], r = (Math.max(t.en, t.derinlik) / 2) * sc + 18, a = (o.aci * Math.PI) / 180;
+      const t = objeBilgi(o), r = (Math.max(t.en, t.derinlik) / 2) * sc + 18, a = (o.aci * Math.PI) / 180;
       const hx = X(o.x) - Math.sin(a) * r, hy = Y(o.z) - Math.cos(a) * r; // arka yönde
       g += `<path d="M${X(o.x)} ${Y(o.z)}L${hx} ${hy}" stroke="#ffedd7" stroke-dasharray="3 3"/>` + nokta(hx, hy, 'don');
     }

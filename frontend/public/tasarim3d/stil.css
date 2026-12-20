@@ -707,3 +707,9 @@ body.canliIzle #canliBar{top:62px}
 .surumKart .filmOrta button { min-height: 34px; justify-self: start; }
 .surumSil { width: 30px; min-height: 30px; padding: 0; border-radius: 8px; }
 @media (max-width:600px){ .surumKart { grid-template-columns: 84px 1fr 34px; } .surumYeni input { font-size: 16px; } }
+/* Paket 11: kendi 3B modelleri */
+.modeller { display: grid; gap: 8px; margin-bottom: 8px; }
+.modelKart { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.modelKart > button:first-child { display: grid; gap: 2px; text-align: left; justify-items: start; overflow-wrap: anywhere; }
+.modelKart small { opacity: .7; }
+.modelSil { min-width: 44px; }

@@ -1341,6 +1341,8 @@ async def delete_account(user=Depends(get_current_user)):
     # Firma sahibi hesabı: tüm firma verilerini ve bağlı personel girişlerini sil.
     uid = self_id
     await db.mcp_grants.delete_many({"owner_id": uid})
+    for koleksiyon in ("tasarim_model", "tasarim_sablon"):
+        await db[koleksiyon].delete_many({"userId": uid})
     for koleksiyon in reklam.KOLEKSIYONLAR:
         await db[koleksiyon].delete_many({"userId": uid})
     await db.companies.delete_many({"userId": uid})
@@ -7064,6 +7066,76 @@ async def tasarim3d_ar_dosya(ar_id: str, uzanti: str, request: Request):
     })
 
 
+# ============ 3B TASARIM: FİRMANIN KENDİ MODELLERİ ============
+# Firma elindeki GLB modelini bir kez yükler; tasarımda yalnız kimliği durur.
+# Dosya herkese açık okunur çünkü müşteri linki üyeliksiz açılır; kimlik tahmin edilemez.
+_MODEL_MAX = 8 * 1024 * 1024
+_MODEL_KIMLIK = re.compile(r"[A-Za-z0-9_-]{6,32}")
+
+
+class Tasarim3dModelIn(BaseModel):
+    ad: str = Field(..., min_length=1, max_length=60)
+    en: float = Field(..., gt=0, le=60)
+    derinlik: float = Field(..., gt=0, le=60)
+    h: float = Field(..., gt=0, le=60)
+    glb: str = Field(..., max_length=12_000_000)
+
+
+def _model_cozumle(veri: str) -> bytes:
+    try:
+        glb = base64.b64decode(veri, validate=True)
+        if glb[:4] != b"glTF":
+            raise ValueError
+        uz = int.from_bytes(glb[12:16], "little")
+        j = json.loads(glb[20:20 + uz])
+        kaynak = [*(j.get("buffers") or []), *(j.get("images") or [])]
+        # Dışarıdan dosya çağıran model kabul edilmez (müşterinin tarayıcısı başka siteye gitmesin).
+        dis = any(k.get("uri") and not str(k["uri"]).startswith("data:") for k in kaynak)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Model okunamadı. GLB dosyası yükleyin.")
+    if dis:
+        raise HTTPException(status_code=400, detail="Model başka dosyalara bağlı. Dokuları içine gömerek GLB alın.")
+    if len(glb) > _MODEL_MAX:
+        raise HTTPException(status_code=413, detail="Model 8 MB'tan büyük")
+    return glb
+
+
+@api_router.get("/tasarim3d/modeller")
+async def tasarim3d_model_liste(user=Depends(get_current_user)):
+    docs = await db.tasarim_model.find({"userId": user["user_id"]}, {"_id": 0, "userId": 0, "glb": 0}).sort("createdAt", -1).to_list(20)
+    return {"modeller": docs}
+
+
+@api_router.post("/tasarim3d/modeller")
+async def tasarim3d_model_yukle(payload: Tasarim3dModelIn, user=Depends(get_current_user)):
+    _rate_limit(f"t3d-model:user:{user['user_id']}", 30, 3600)
+    glb = _model_cozumle(payload.glb)
+    if await db.tasarim_model.count_documents({"userId": user["user_id"]}) >= 20:
+        raise HTTPException(status_code=400, detail="En çok 20 model saklanır. Önce kullanmadığınızı silin.")
+    doc = {"id": py_secrets.token_urlsafe(12), "userId": user["user_id"], "ad": payload.ad.strip() or "Modelim", "en": payload.en,
+           "derinlik": payload.derinlik, "h": payload.h, "glb": glb, "createdAt": utc_now_iso()}
+    await db.tasarim_model.insert_one(dict(doc))
+    return {"id": doc["id"]}
+
+
+@api_router.delete("/tasarim3d/modeller/{model_id}")
+async def tasarim3d_model_sil(model_id: str, user=Depends(get_current_user)):
+    r = await db.tasarim_model.delete_one({"id": model_id, "userId": user["user_id"]})
+    if not r.deleted_count:
+        raise HTTPException(status_code=404, detail="Model bulunamadı")
+    return {"ok": True}
+
+
+@api_router.get("/tasarim3d/model/{model_id}.glb")
+async def tasarim3d_model_dosya(model_id: str, request: Request):
+    _rate_limit(f"t3d-model-al:ip:{_client_ip(request)}", 600, 3600)
+    doc = await db.tasarim_model.find_one({"id": model_id}, {"_id": 0, "glb": 1}) if _MODEL_KIMLIK.fullmatch(model_id) else None
+    if not doc:
+        raise HTTPException(status_code=404, detail="Model bulunamadı")
+    return StreamingResponse(io.BytesIO(bytes(doc["glb"])), media_type="model/gltf-binary", headers={
+        "Cache-Control": "public, max-age=604800", "Access-Control-Allow-Origin": "*", "X-Content-Type-Options": "nosniff"})
+
+
 # ============ 3B TASARIM ŞABLONLARIM ============
 # Firma sık kullandığı tasarımı adla kaydeder, sonra tek dokunuşla açar.
 # user_id personelde firma sahibine çözülür; ekip aynı şablonları görür.
@@ -8655,6 +8727,8 @@ async def _hard_delete_user_data(uid: str) -> None:
     kalici olarak siler. (Kullanicinin kendi hesabini silmesiyle ayni kapsam
     -- bkz. DELETE /auth/account.)"""
     await db.mcp_grants.delete_many({"owner_id": uid})
+    for koleksiyon in ("tasarim_model", "tasarim_sablon"):
+        await db[koleksiyon].delete_many({"userId": uid})
     await db.companies.delete_many({"userId": uid})
     await db.catalog.delete_many({"userId": uid})
     await db.customers.delete_many({"userId": uid})
@@ -12895,6 +12969,8 @@ async def on_startup():
         await db.tasarim_ar.create_index("id", unique=True)
         await db.tasarim_deneme.create_index("expiresAt", expireAfterSeconds=0)  # üyeliksiz denemeler: 7 gün
         await db.tasarim_deneme.create_index("id", unique=True)
+        await db.tasarim_model.create_index("id", unique=True)
+        await db.tasarim_model.create_index("userId")
         # Veri büyüdükçe (yüzlerce/binlerce teklif, tahsilat vb. biriktikçe)
         # her firma sorgusunun tüm koleksiyonu taramaması için: bu dört
         # koleksiyon userId+companyId ile filtreleniyor, listelerde de

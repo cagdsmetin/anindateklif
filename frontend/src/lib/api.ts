@@ -540,6 +540,13 @@ export const api = {
     req('/tasarim3d/sablonlar', { method: 'POST', body: JSON.stringify(data) }),
   tasarim3dAr: (data: { glb: string; usdz?: string | null; ad?: string }): Promise<{ id: string; url: string }> =>
     req('/tasarim3d/ar', { method: 'POST', body: JSON.stringify(data) }, 90000),
+  // firmanın kendi 3B modelleri (GLB): bir kez yüklenir, tasarımlarda obje olarak kullanılır
+  tasarim3dModeller: (): Promise<{ modeller: { id: string; ad: string; en: number; derinlik: number; h: number; createdAt: string }[] }> =>
+    req('/tasarim3d/modeller'),
+  tasarim3dModelYukle: (data: { ad: string; en: number; derinlik: number; h: number; glb: string }): Promise<{ id: string }> =>
+    req('/tasarim3d/modeller', { method: 'POST', body: JSON.stringify(data) }, 90000),
+  tasarim3dModelSil: (id: string) =>
+    req(`/tasarim3d/modeller/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   tasarim3dSablonSil: (id: string) =>
     req(`/tasarim3d/sablonlar/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 

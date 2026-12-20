@@ -1,6 +1,7 @@
 // Plana eklenen çevre objeleri: sade, az çokgenli, ölçek hissi veren mobilya, bitki, insan ve araç.
 // Yerel koordinat: zemin y = 0, merkez (0,0), ön yüz -z yönüne bakar. en × derinlik plan izi (metre).
 import * as THREE from 'three';
+import { kendiYap } from './kendimodel.js';
 
 export const OBJELER = {
   masa: { ad: 'Yemek masası', en: 1.9, derinlik: 1.9, sekil: 'daire' },
@@ -14,6 +15,9 @@ export const OBJELER = {
   jakuzi: { ad: 'Jakuzi', en: 2.2, derinlik: 2.2, sekil: 'kutu' },
   havuz: { ad: 'Havuz', en: 4, derinlik: 8, sekil: 'kutu' },
 };
+
+/** Objenin adı, plan ölçüsü ve biçimi (yüklenen modelde objenin kendi ölçüsü). */
+export const objeBilgi = (o) => (o.tip === 'model' ? { ad: o.ad || 'Kendi modelim', en: o.en, derinlik: o.derinlik, sekil: 'kutu' } : OBJELER[o.tip]);
 
 const mt = (renk, r = 0.7, m = 0, ek = {}) => new THREE.MeshStandardMaterial({ color: renk, roughness: r, metalness: m, ...ek });
 const MT = {
@@ -102,8 +106,9 @@ const YAP = {
 };
 
 /** Obje modeli (her çağrıda yeni geometri: model yenilenince geometriler serbest bırakılır). */
-export function objeYap(tip) {
-  const g = new THREE.Group();
+export function objeYap(o) {
+  if (o.tip === 'model') return kendiYap(o);
+  const tip = o.tip, g = new THREE.Group();
   (YAP[tip] || YAP.saksi)(g);
   return g;
 }

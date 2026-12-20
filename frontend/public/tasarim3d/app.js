@@ -12,6 +12,7 @@ import { planKur } from './plan.js';
 import { balon, balonKapat } from './balon.js';
 import './hareket.js';
 import { OBJELER } from './objeler.js';
+import { modelAyar, modelBekle, dosyaHazirla, bellegeKoy } from './kendimodel.js';
 import { fotoAnaliz, ortamYap, malzemeIsle, golgeMalzeme, hatKur, firca } from './foto.js';
 
 const $ = (q) => document.querySelector(q);
@@ -966,6 +967,49 @@ function cevreKur(ad) {
   }
 }
 
+// ---------- kendi 3B modelleri: firma GLB yükler, plana obje olarak koyar ----------
+let modeller = null, modelBekler = null; // modelBekler: yanıtı beklenen yükleme
+modelAyar((id) => `${API_KOK}/tasarim3d/model/${id}.glb`, (id) => { if (spec.objeler.some((o) => o.m === id)) kur(); });
+const modelVar = () => gomulu && ozellik.includes('model');
+function modelleriAl() { if (modelVar() && !modelBekler) gonder({ type: 'modeller' }); }
+window.tasarimModeller = (v) => {
+  const y = modelBekler; modelBekler = null;
+  if (v?.hata) { modeller = modeller || []; bildir(v.hata, 6000); cizimKur(); return; }
+  modeller = v?.liste || [];
+  if (v?.yuklendi && y) { bellegeKoy(v.yuklendi, y.nesne); modelKoy({ id: v.yuklendi, ad: y.ad, en: y.en, derinlik: y.derinlik, h: y.h }); bildir('Model plana kondu. Yerini planda sürükleyin, ölçüsünü soldan değiştirin.'); return; }
+  cizimKur();
+};
+function modelKoy(x) {
+  degisti(() => { const k = kapsam(spec); spec.objeler.push({ tip: 'model', m: x.id, ad: x.ad, en: x.en, derinlik: x.derinlik, h: x.h, x: (k.x0 + k.x1) / 2, z: k.z0 - x.derinlik / 2 - 0.6, aci: 0 }); planSec = { tur: 'obje', i: spec.objeler.length - 1 }; });
+  editor?.sec(planSec); editor?.sigdir(); cizimKur();
+}
+function modelSecDosya() {
+  const g = document.createElement('input'); g.type = 'file';
+  if (!/Android/i.test(navigator.userAgent)) g.accept = '.glb,model/gltf-binary'; // Android .glb türünü tanımayıp dosyayı soluk gösteriyor
+  g.onchange = async () => {
+    const f = g.files?.[0]; if (!f) return;
+    bildir('Model okunuyor…', 20000);
+    try {
+      const d = await dosyaHazirla(f), { b64 } = await import('./ar.js');
+      modelBekler = { ...d, ad: f.name.replace(/\.glb$/i, '').slice(0, 60) || 'Modelim' };
+      bildir('Model yükleniyor…', 60000);
+      gonder({ type: 'modelYukle', ad: modelBekler.ad, en: d.en, derinlik: d.derinlik, h: d.h, glb: b64(d.u8) });
+    } catch (h) { modelBekler = null; bildir(h?.message || 'Model okunamadı', 7000); }
+  };
+  g.click();
+}
+function modelAlan() {
+  if (!modelVar()) return null;
+  if (modeller === null) { modeller = []; modelleriAl(); }
+  const kart = (x) => {
+    const b = dugme('', false, () => modelKoy(x), `${x.ad} modelini ekle`); b.append(et('span', '', x.ad), et('small', '', [x.en, x.derinlik, x.h].map((n) => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 })).join(' × ') + ' m'));
+    const s = dugme('✕', false, () => { if (s.dataset.emin) { gonder({ type: 'modelSil', id: x.id }); return; } s.dataset.emin = '1'; s.textContent = 'Sil?'; bildir('Silerseniz bu modeli kullanan tasarımlarda yerinde boş kutu görünür. Emin değilseniz bırakın.', 6000); }, 'Modeli sil'); s.className = 'modelSil';
+    return et('div', 'modelKart', b, s);
+  };
+  const yuk = dugme('+ Kendi 3B modelini yükle (GLB)', false, modelSecDosya); yuk.className = 'ince';
+  return et('div', 'alan', et('span', 'etiket', 'Kendi modellerim'), ...(modeller.length ? [et('div', 'modeller', ...modeller.map(kart))] : []), yuk, et('p', 'kucuk', 'Masa, lamba, heykel… elinizdeki GLB dosyası tasarıma gerçek ölçüsünde konur.'));
+}
+
 // ---------- şablonlarım: firmanın kayıtlı tasarımları (uygulamada sunucuda, yoksa bu cihazda) ----------
 let sablonlar = null, sablonAd = '', sablonBekle = false;
 const sunucuSablon = () => gomulu && ozellik.includes('sablon');
@@ -1068,8 +1112,11 @@ function cizimKur() {
       sayac('dL', 'Uzunluk', L, (v) => { const w = spec.duvarlar[ps.i]; w.x2 = w.x1 + ((w.x2 - w.x1) * v) / L; w.z2 = w.z1 + ((w.z2 - w.z1) * v) / L; }),
       sayac('dH', 'Yükseklik', duvar.h, (v) => { spec.duvarlar[ps.i].h = v; }), sayac('dK', 'Kalınlık', duvar.k, (v) => { spec.duvarlar[ps.i].k = v; }, 5), silD('Duvarı sil', () => spec.duvarlar.splice(ps.i, 1)));
   }
-  if (obje) yerlesim.push(secim('oTip', `Seçili: ${OBJELER[obje.tip].ad}`, Object.entries(OBJELER).map(([k, v]) => [k, v.ad]), obje.tip, (v) => { spec.objeler[ps.i].tip = v; }),
-    et('div', 'sar', d('oSol', '↺ 45°', false, () => degisti(() => { spec.objeler[ps.i].aci += 45; })), d('oSag', '↻ 45°', false, () => degisti(() => { spec.objeler[ps.i].aci -= 45; }))), silD('Objeyi sil', () => spec.objeler.splice(ps.i, 1)));
+  if (obje?.tip === 'model') {
+    const olc = (k, ad) => sayac('mo' + k, ad, obje[k], (v) => { const o = spec.objeler[ps.i], r = v / o[k]; for (const j of ['en', 'derinlik', 'h']) o[j] = Math.max(0.01, Math.round(o[j] * r * 1000) / 1000); }, 5);
+    yerlesim.push(et('div', 'alan', et('span', 'etiket kalin', `Seçili: ${obje.ad || 'Kendi modelim'}`)), olc('en', 'Genişlik'), olc('h', 'Yükseklik'), et('p', 'kucuk', 'Bir ölçüyü değiştirince model oranı bozulmadan büyür ya da küçülür.'));
+  } else if (obje) yerlesim.push(secim('oTip', `Seçili: ${OBJELER[obje.tip].ad}`, Object.entries(OBJELER).map(([k, v]) => [k, v.ad]), obje.tip, (v) => { spec.objeler[ps.i].tip = v; }));
+  if (obje) yerlesim.push(et('div', 'sar', d('oSol', '↺ 45°', false, () => degisti(() => { spec.objeler[ps.i].aci += 45; })), d('oSag', '↻ 45°', false, () => degisti(() => { spec.objeler[ps.i].aci -= 45; }))), silD('Objeyi sil', () => spec.objeler.splice(ps.i, 1)));
   if (!bina && !duvar && !obje) {
     yerlesim.push(et('div', 'alan', et('span', 'etiket', 'Ekle'), et('div', 'sar',
       d('yBina', '+ Bina', false, planYeni(() => { const k = kapsam(spec); spec.binalar.push({ x: k.x0, z: k.z1, en: Math.max(6, k.W), derinlik: 8, h: 6 }); planSec = { tur: 'bina', i: spec.binalar.length - 1 }; })),
@@ -1078,6 +1125,7 @@ function cizimKur() {
       et('p', 'kucuk', 'Planda araç çubuğundan sürükleyerek de çizebilirsiniz. Binaya ya da duvara dayanan modül kenarına dikme ve cam konmaz.'));
     yerlesim.push(et('div', 'alan', et('span', 'etiket', 'Hazır yerleşim'), yerSablon), modSec());
     yerlesim.push(et('div', 'alan', et('span', 'etiket', 'Hazır çevre'), et('div', 'kartlar yer', ...CEVRELER.map(([k, y]) => d('c' + k, `<svg viewBox="0 0 56 38" aria-hidden="true">${CEVRE_SIMGE[k]}</svg><span>${y}</span>`, false, planYeni(() => { cevreKur(k); planSec = null; if (k !== 'temiz') bildir('Çevre eklendi. Planda sürükleyip yerini değiştirebilirsiniz.'); }))))));
+    { const ma = modelAlan(); if (ma) yerlesim.push(ma); }
     { const B = spec.binalar, kh = B[0]?.katH || 3, nmax = B.length ? Math.max(...B.map((b) => Math.round(b.h / (b.katH || 3)))) : 0, Y = spec.zeminY || 0;
       const ops = [['0', 'Zemin'], ...Array.from({ length: Math.min(nmax, 10) }, (_, f) => f + 1).filter((f) => f < nmax).map((f) => [String(f * kh), `${f}. kat balkonu`]), ...(nmax ? [[String(Math.max(...B.map((b) => b.h))), 'Çatı terası']] : [])];
       if (!ops.some(([v]) => Math.abs(+v - Y) < 0.01)) ops.push([String(Y), `${Y.toLocaleString('tr-TR')} m kotu`]);
@@ -2591,7 +2639,7 @@ window.tasarimBasla = (v) => {
   adimGit(1); sonFoto = null; sonRender = null; gecmis.length = 0; ileri.length = 0; mi = 0;
   firma = v.firma || ''; logo = v.logo || '';
   ozellik = Array.isArray(v.ozellik) ? v.ozellik : [];
-  sablonlar = null; sablonBekle = false; fiyat = null; fiyatBekle = false; // uygulama sunucu şablonlarını destekliyorsa oradan yeniden alınır
+  modeller = null; modelBekler = null; sablonlar = null; sablonBekle = false; fiyat = null; fiyatBekle = false; // uygulama sunucu şablonlarını destekliyorsa oradan yeniden alınır
   acilar = (Array.isArray(v.acilar) ? v.acilar : []).filter((a) => a && /^data:image\/jpeg;base64,/.test(a.src)).slice(0, 8).map((a) => ({ ad: String(a.ad || 'Görünüm').slice(0, 60), src: a.src }));
   if (v.spec?.sistem) { const { surumler: S, ...sp } = v.spec; spec = hazirSpec(sp.sistem, sp); surumYaz(surumOku(S)); surumSon = Date.now(); }
   if (v.musteri && !spec.musteri) spec.musteri = v.musteri;
@@ -2600,12 +2648,12 @@ window.tasarimBasla = (v) => {
   if (v.spec && v.render) sonRender = { kucuk: v.render, imza: imza() };
   if (!v.spec?.sistem) hubAc(); else hubKapat();
   // Claude bağlantısıyla gelen kalem: tasarım hazır, görseli ve çizimleri burada üretilip kendiliğinden geri gönderilir.
-  if (v.otomatik && v.spec?.sistem) setTimeout(() => ekle(), 600);
+  if (v.otomatik && v.spec?.sistem) setTimeout(async () => { await modelBekle(spec); ekle(); }, 600);
 };
 window.addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.data?.kaynak !== 'anindateklif') return;
   if (e.data.type === 'basla') window.tasarimBasla(e.data);
-  if (e.data.type === 'cagri' && ['tasarimLink', 'tasarimSablonlar', 'tasarimFiyat', 'tasarimAr'].includes(e.data.fn)) window[e.data.fn](e.data.v);
+  if (e.data.type === 'cagri' && ['tasarimLink', 'tasarimSablonlar', 'tasarimFiyat', 'tasarimAr', 'tasarimModeller'].includes(e.data.fn)) window[e.data.fn](e.data.v);
 });
 
 editor = planKur($('#plan'), {

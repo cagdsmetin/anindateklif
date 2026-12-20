@@ -325,3 +325,12 @@ def test_google_baglanma(c, monkeypatch):
     assert don(state=google_durum(c), code="x").endswith("reklam_hata=baglanti")
     kimlik["aud"], govde["scope"] = "g", "openid"
     assert don(state=google_durum(c), code="x").endswith("reklam_hata=izin")
+
+
+def test_google_aciklamasi_yarim_cumle_birakmaz():
+    uzun = "Antalya'da bioklimatik pergola çözümleri. Ürünlerimizi incelemek için web sitemizi ziyaret edebilirsiniz."
+    r = reklam.plan_temizle({"googleAciklamalar": [uzun, "Keşif ücretsiz. Hemen arayın."]})
+    assert r["googleAciklamalar"] == ["Antalya'da bioklimatik pergola çözümleri.", "Keşif ücretsiz. Hemen arayın."]
+    tek = "a" * 20 + " " + "kelime " * 20
+    r = reklam.plan_temizle({"googleAciklamalar": [tek, "Kısa."]})["googleAciklamalar"]
+    assert len(r) == 2 and all(0 < len(x) <= 90 for x in r)

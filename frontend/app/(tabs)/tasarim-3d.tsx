@@ -85,11 +85,11 @@ export default function Tasarim3dScreen() {
       {!activeCompany?.tasarim3dPaketi ? (
         <View style={s.center}>
           <Ionicons name="lock-closed-outline" size={28} color={theme.colors.textMuted} />
-          <Text style={s.muted}>{denemeBitti ? y.bitti : y.kapali}</Text>
+          <Text style={s.muted}>{denemeBitti && !IOS_STORE_MODE ? y.bitti : y.kapali}</Text>
         </View>
       ) : odakta ? (
         <>
-          {denemeGun > 0 && <Text style={s.deneme} testID="tasarim3d-deneme">{y.gun(denemeGun)}</Text>}
+          {denemeGun > 0 && !IOS_STORE_MODE && <Text style={s.deneme} testID="tasarim3d-deneme">{y.gun(denemeGun)}</Text>}
           <Tasarim3D spec={deneme} firma={activeCompany.sirketAdi} logo={activeCompany.logoBase64} hizliTeklif onEkle={onEkle} onHata={showToast} />
         </>
       ) : null}

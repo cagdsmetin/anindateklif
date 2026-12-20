@@ -82,6 +82,7 @@ Gerçek güneş ve gölge|Real sun and shadow|Sole e ombre reali
 Anlatmadan önce|Before describing|Prima della descrizione
 🎤 Konuş|🎤 Speak|🎤 Parla
 Mikrofon izni verilmedi. Tarayıcı ayarından izin verin ya da yazın.|Microphone permission denied. Allow it in your browser settings or type instead.|Permesso microfono negato. Consentilo nelle impostazioni del browser oppure scrivi.
+Mikrofon izni kapalı. Telefon ayarlarından Anında Teklif için açın ya da yazın.|Microphone access is off. Turn it on for Anında Teklif in your phone settings, or type instead.|Il microfono è disattivato. Attivalo per Anında Teklif nelle impostazioni del telefono oppure scrivi.
 Ses anlaşılamadı, tekrar deneyin ya da yazın.|Could not understand, try again or type.|Audio non compreso, riprova o scrivi.
 Dinliyorum…|Listening…|Ti ascolto…
 Tasarımı anlatın|Describe the design|Descrivi il progetto

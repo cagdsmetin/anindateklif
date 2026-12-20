@@ -418,7 +418,7 @@ body.izle #adimlar,body.izle #dock{display:none!important}
 .fiyatToplam b { font-size: 18px; }
 
 /* AR bağlantı penceresi */
-.arDialog { border: 0; border-radius: 16px; background: #1f1a16; color: #f5efe6; padding: 20px; max-width: 340px; display: grid; gap: 10px; }
+.arDialog { grid-template-columns: minmax(0, 1fr); border: 0; border-radius: 16px; background: #1f1a16; color: #f5efe6; padding: 20px; max-width: 340px; display: grid; gap: 10px; }
 .arDialog::backdrop { background: rgba(0,0,0,.55); }
 .arDialog a.ana { display: block; text-align: center; padding: 12px; border-radius: 12px; background: #f3e3c7; color: #1a1512; font-weight: 700; text-decoration: none; }
 .renderDialog { min-width: 300px; }
@@ -607,7 +607,7 @@ body.izle .hizliBar { display: none; }
 .anlatDialog, .kolayDialog { max-width: 520px; width: calc(100vw - 24px); }
 .anlFigur { display: block; width: 100%; height: 190px; border-radius: 12px; background: #14100d; }
 @media (max-height: 620px) { .anlFigur { height: 120px; } }
-.anlSatir { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; }
+.anlSatir { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch; }
 .anlatDialog textarea { font-size: 16px !important; min-height: 84px; }
 .linkDialog button.mikDugme { padding: 0 16px; border-color: #e8792b; font-weight: 700; }
 .mikDugme.dinliyor { background: #e8792b !important; color: #1a1512 !important; animation: dinle 1.2s ease-in-out infinite; }
@@ -615,8 +615,8 @@ body.izle .hizliBar { display: none; }
 .anladim { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 10px; font-size: 13px; }
 .anlCip { padding: 5px 10px; border-radius: 999px; background: rgba(243,227,199,.12); border: 1px solid rgba(243,227,199,.25); }
 .anlBos { opacity: .75; }
-.anlOrnek { display: grid; gap: 6px; }
-.linkDialog button.anlOrn { text-align: left; padding: 8px 10px; font-size: 12.5px; opacity: .85; }
+.anlOrnek { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.linkDialog button.anlOrn { text-align: left; white-space: normal; line-height: 1.35; padding: 8px 10px; font-size: 12.5px; opacity: .85; }
 .linkDialog button:disabled { opacity: .4; }
 .kUst { display: flex; align-items: center; gap: 10px; } .kUst .not { flex: none; } .kUst button { margin-left: auto; padding: 4px 10px !important; }
 .kNokta { display: flex; gap: 6px; } .kNokta i { width: 26px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.15); } .kNokta i.dolu { background: #e8792b; }

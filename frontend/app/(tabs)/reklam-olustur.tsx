@@ -27,6 +27,13 @@ const SORU = ['Müşteri ne yapsın?', 'Neyin reklamını yapıyoruz?', 'Kimler 
 const sayiya = (x: string) => Number(x.replace(/\./g, '').replace(',', '.')) || 0;
 const yasAdi = (a: number, b: number) => (a <= 18 && b >= 65 ? 'Her yaş' : `${a}-${b >= 65 ? '65+' : b} yaş`);
 const kucukTr = (x: string) => x.toLocaleLowerCase('tr-TR');
+// Firma adresindeki il; "Yalova Yolu, Bursa" gibi adreslerde son geçen ildir.
+const adrestenIl = (adres?: string) => {
+  const kelimeler = kucukTr(adres || '').split(/[^a-zçğıöşü]+/);
+  let il = '', yer = -1;
+  ILLER.forEach((i) => { const k = kelimeler.lastIndexOf(kucukTr(i)); if (k > yer) { yer = k; il = i; } });
+  return il;
+};
 
 async function fotografSec(): Promise<string> {
   if (Platform.OS !== 'web') {
@@ -99,7 +106,10 @@ function Sorular({ taslakId }: { taslakId?: string }) {
   const router = useRouter();
   const { activeCompany, catalog, showToast } = useApp();
   const cid: string = activeCompany?.id || '';
+  const adres: string = activeCompany?.adres || '';
   const [adim, setAdim] = useState(0);
+  // Hızlı: bütün temel sorular tek ekranda, dokunarak. Ayrıntılı: anlatarak ya da adım adım.
+  const [hizli, setHizli] = useState(!taslakId);
   const [durum, setDurum] = useState<ReklamDurum | null>(null);
   const [f, setF] = useState<Form>({ amac: '', konu: '', kampanya: '', iller: [], ilceler: [], ilgiler: [], kelimeler: [], yasMin: 18, yasMax: 65, kanallar: ['facebook', 'instagram'], telefon: '', site: '', gunlukButce: '', gun: 7 });
   const [foto, setFoto] = useState('');
@@ -131,10 +141,16 @@ function Sorular({ taslakId }: { taslakId?: string }) {
         setEskiFoto(t.gorsel);
         setF({ amac: t.amac, konu: t.konu, kampanya: t.kampanya, iller: t.iller, ilceler: t.ilceler || [], ilgiler: t.ilgiler || [], kelimeler: t.kelimeler || [], yasMin: t.yasMin, yasMax: t.yasMax,
           kanallar: t.kanallar, telefon: t.telefon, site: t.site, gunlukButce: String(t.gunlukButce).replace('.', ','), gun: t.gun });
-      } else if (d) setF((o) => ({ ...o, telefon: o.telefon || d.firma.telefon || '', site: o.site || d.firma.site || '' }));
+      } else if (d) {
+        const telefon = d.firma.telefon || '', site = d.firma.site || '';
+        const meta = d.meta.bagli && !!d.meta.hesapId, google = d.google.bagli && !!d.google.hesapId;
+        const kanallar: Kanal[] = google && !meta ? ['google'] : google && site ? ['facebook', 'instagram', 'google'] : ['facebook', 'instagram'];
+        const il = adrestenIl(adres);
+        setF((o) => ({ ...o, telefon: o.telefon || telefon, site: o.site || site, kanallar, amac: o.amac || (google && !meta ? 'site' : 'whatsapp'), iller: o.iller.length || !il ? o.iller : [il] }));
+      }
     })();
     return () => { iptal = true; };
-  }, [cid, taslakId]);
+  }, [cid, taslakId, adres]);
 
   const birim = (f.kanallar.some((k) => k !== 'google') ? durum?.meta.paraBirimi : durum?.google.paraBirimi) || durum?.meta.paraBirimi || durum?.google.paraBirimi || 'TRY';
   const hazirButce = birim === 'TRY' ? [250, 500, 1000] : [10, 20, 40];
@@ -145,8 +161,9 @@ function Sorular({ taslakId }: { taslakId?: string }) {
 
   const tamamlar = [!!f.amac, f.konu.trim().length >= 3, true,
     f.kanallar.length > 0 && (f.amac !== 'arama' || !!f.telefon.trim()) && (!(f.kanallar.includes('google') || f.amac === 'site') || !!f.site.trim()), gunluk > 0, true];
-  const tamam = ozet || tamamlar[adim];
-  const yon = ozet ? '' : yonlendir(adim, f, gunluk, birim);
+  const tek = hizli && !ozet;
+  const tamam = ozet || (tek ? tamamlar.every(Boolean) : tamamlar[adim]);
+  const yon = ozet ? '' : tek ? [2, 3, 4].map((i) => yonlendir(i, f, gunluk, birim)).filter(Boolean).pop() || '' : yonlendir(adim, f, gunluk, birim);
 
   const anlat = async () => {
     setAnliyor(true); setHata('');
@@ -193,25 +210,96 @@ function Sorular({ taslakId }: { taslakId?: string }) {
     } catch (e: any) { setHata(e?.message || 'Reklam hazırlanamadı, tekrar deneyin.'); } finally { setHazirliyor(false); }
   };
   const ileri = () => {
+    if (tek) { hazirla(); return; }
     if (ozet) { const eksik = tamamlar.indexOf(false); git(eksik >= 0 ? eksik : SORU.length - 1); return; }
     if (adim === SORU.length - 1) { hazirla(); return; }
     // Anlatarak kurduysa dolu sorular tekrar sorulmaz.
     const eksik = tamamlar.indexOf(false);
     if (!anlasilan) git(adim + 1); else if (eksik >= 0) git(eksik); else { setHata(''); setOzet(true); }
   };
-  const geri = () => (ozet ? setOzet(false) : anlasilan && !hazirliyor && adim > 0 ? (setHata(''), setOzet(true)) : adim > 0 && !hazirliyor ? (setHata(''), setAdim(adim - 1)) : router.replace('/(tabs)/ads-intel' as any));
+  const geri = () => (tek && !hazirliyor ? router.replace('/(tabs)/ads-intel' as any) : ozet ? setOzet(false) : anlasilan && !hazirliyor && adim > 0 ? (setHata(''), setOzet(true)) : adim > 0 && !hazirliyor ? (setHata(''), setAdim(adim - 1)) : router.replace('/(tabs)/ads-intel' as any));
   const sec = async () => { try { const x = await fotografSec(); if (x) { setFoto(x); setVideo(''); } } catch (e: any) { showToast(e?.message || 'Fotoğraf seçilemedi'); } };
 
   const secVideo = async () => { try { const x = await videoSec(); if (x) { setVideo(x); setFoto(''); } } catch (e: any) { showToast(e?.message || 'Video seçilemedi'); } };
 
+  const kanalSec = (k: Kanal) => yaz({ kanallar: f.kanallar.includes(k) ? f.kanallar.filter((x) => x !== k) : [...f.kanallar, k] });
+  // Hızlı ekranda ve adım adım kurulumda aynı alanlar kullanılır.
+  const bolgeAra = (
+    <>
+            <MotionInput style={s.girdi} value={ilAra} onChangeText={setIlAra} placeholder="Örnek: Yalova ya da Bodrum, Muğla" placeholderTextColor={theme.colors.textMuted} testID="reklam-il" />
+            {iller.length ? <View style={s.cipler}>{iller.map((i) => <Cip key={i} ad={i} bas={() => { if (f.iller.length < 20) { yaz({ iller: [...f.iller, i] }); setIlAra(''); } }} id={`il-${i}`} />)}</View> : null}
+            {ilceYaz && f.ilceler.length < 20 ? <View style={s.cipler}><Cip ad={`“${ilceYaz}” ilçesini ekle`} bas={() => { yaz({ ilceler: Array.from(new Set([...f.ilceler, ilceYaz])) }); setIlAra(''); }} id="ilce-ekle" /></View> : null}
+    </>
+  );
+  const iletisim = (
+    <>
+          {f.amac === 'arama' || f.kanallar.includes('google') ? (
+            <Alan ad="Telefon" ek={f.amac === 'arama' ? undefined : 'İsteğe bağlı'}><MotionInput style={s.girdi} value={f.telefon} onChangeText={(v) => yaz({ telefon: v })} keyboardType="phone-pad" placeholder="0532 123 45 67" placeholderTextColor={theme.colors.textMuted} testID="reklam-telefon" /></Alan>
+          ) : null}
+          {f.amac === 'site' || f.kanallar.includes('google') ? (
+            <Alan ad="Web siteniz"><MotionInput style={s.girdi} value={f.site} onChangeText={(v) => yaz({ site: v })} autoCapitalize="none" keyboardType="url" placeholder="www.firmaniz.com" placeholderTextColor={theme.colors.textMuted} testID="reklam-site" /></Alan>
+          ) : null}
+    </>
+  );
+  const butce = (
+        <>
+          <Alan ad="Günlük bütçe">
+            <View style={s.cipler}>{hazirButce.map((b) => <Cip key={b} ad={para(b, birim)} secili={gunluk === b} bas={() => yaz({ gunlukButce: String(b) })} id={`butce-${b}`} />)}</View>
+            <MotionInput style={s.girdi} value={f.gunlukButce} onChangeText={(v) => yaz({ gunlukButce: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" placeholder="Başka tutar" placeholderTextColor={theme.colors.textMuted} testID="reklam-butce" />
+          </Alan>
+          <Alan ad="Kaç gün sürsün?"><View style={s.cipler}>{[3, 7, 14, 30].map((g) => <Cip key={g} ad={`${g} gün`} secili={f.gun === g} bas={() => yaz({ gun: g })} />)}</View></Alan>
+          {gunluk > 0 ? (
+            <View style={s.toplam} testID="reklam-toplam">
+              <Text style={s.metin}>Toplam</Text>
+              <Text style={s.toplamSayi}>{para(gunluk * f.gun, birim)}</Text>
+              <Text style={s.kucuk}>Reklam süresi bitince kendiliğinden durur. Dilediğiniz gün kapatabilirsiniz.</Text>
+            </View>
+          ) : null}
+        </>
+  );
+
   if (hazirliyor) return <Hazirliyor asama={asama} />;
   return (
-    <Cerceve key={ozet ? 'ozet' : adim} geri={geri} sag={ozet ? undefined : `${adim + 1}/${SORU.length}`} ilerleme={ozet ? 0.8 : (adim + 1) / SORU.length} alt={
+    <Cerceve key={ozet ? 'ozet' : tek ? 'hizli' : adim} geri={geri} sag={ozet || tek ? undefined : `${adim + 1}/${SORU.length}`} ilerleme={tek ? tamamlar.filter(Boolean).length / tamamlar.length : ozet ? 0.8 : (adim + 1) / SORU.length} alt={
       <TouchableOpacity style={[s.ana, !tamam && { opacity: 0.4 }]} onPress={ileri} disabled={!tamam} testID="reklam-ileri" accessibilityRole="button">
-        <Text style={s.anaYazi}>{ozet ? 'Doğru, devam et' : adim < SORU.length - 1 ? 'Devam' : 'Reklamımı hazırla'}</Text>
+        <Text style={s.anaYazi}>{ozet ? 'Doğru, devam et' : !tek && adim < SORU.length - 1 ? 'Devam' : 'Reklamımı hazırla'}</Text>
       </TouchableOpacity>}>
-      <Text style={s.soru} accessibilityRole="header">{ozet ? 'Şöyle anladım' : adim === 0 && durum?.yapayZeka !== false ? 'Nasıl bir reklam istiyorsunuz?' : SORU[adim]}</Text>
+      <Text style={s.soru} accessibilityRole="header">{ozet ? 'Şöyle anladım' : tek ? 'Reklamınızı kuralım' : adim === 0 && durum?.yapayZeka !== false ? 'Nasıl bir reklam istiyorsunuz?' : SORU[adim]}</Text>
       {hata ? <Text style={s.hata}>{hata}</Text> : null}
+
+      {!ozet && adim === 0 ? (
+        <View style={s.cipler}>
+          <Cip ad="Hızlı sorular" secili={hizli} bas={() => { setHata(''); setHizli(true); }} id="mod-hizli" />
+          <Cip ad={durum?.yapayZeka === false ? 'Adım adım' : 'Anlatarak'} secili={!hizli} bas={() => { setHata(''); setHizli(false); }} id="mod-anlat" />
+        </View>
+      ) : null}
+
+      {tek ? (
+        <>
+          <Alan ad="Ne satıyorsunuz?">
+            <MotionInput style={s.girdi} value={f.konu} onChangeText={(v) => yaz({ konu: v })} maxLength={1500} placeholder="Örnek: Bioklimatik pergola" placeholderTextColor={theme.colors.textMuted} accessibilityLabel="Ürün veya hizmet" testID="hizli-konu" />
+            {urunler.length ? <View style={s.cipler}>{urunler.map((u) => <Cip key={u} ad={u} secili={f.konu === u} bas={() => yaz({ konu: u })} />)}</View> : null}
+          </Alan>
+          <Alan ad="Hangi bölgede?" ek={f.iller.length || f.ilceler.length ? undefined : 'Seçmezseniz tüm Türkiye'}>
+            {f.iller.length || f.ilceler.length ? (
+              <View style={s.cipler}>
+                {f.iller.map((i) => <Cip key={i} ad={i} secili kaldir bas={() => yaz({ iller: f.iller.filter((x) => x !== i) })} />)}
+                {f.ilceler.map((i) => <Cip key={i} ad={i} secili kaldir bas={() => yaz({ ilceler: f.ilceler.filter((x) => x !== i) })} />)}
+              </View>
+            ) : null}
+            {bolgeAra}
+          </Alan>
+          <Alan ad="Nerede yayınlansın?">
+            <View style={s.cipler}>{(Object.keys(KANAL) as Kanal[]).map((k) => <Cip key={k} ad={KANAL[k].ad} secili={f.kanallar.includes(k)} bas={() => kanalSec(k)} id={`hizli-${k}`} />)}</View>
+          </Alan>
+          <Alan ad="Müşteri ne yapsın?">
+            <View style={s.cipler}>{(Object.keys(AMAC) as Amac[]).map((a) => <Cip key={a} ad={AMAC[a].ad} secili={f.amac === a} bas={() => yaz({ amac: a })} id={`hizli-${a}`} />)}</View>
+          </Alan>
+          {iletisim}
+          {butce}
+          <TouchableOpacity style={s.metinDugme} onPress={() => { setHizli(false); git(1); }} testID="hizli-ayrinti" accessibilityRole="button"><Text style={s.link}>Kampanya, yaş, ilgi alanı ve fotoğraf da ekle</Text></TouchableOpacity>
+        </>
+      ) : null}
 
       {ozet ? (
         <>
@@ -244,7 +332,7 @@ function Sorular({ taslakId }: { taslakId?: string }) {
         </>
       ) : null}
 
-      {!ozet && adim === 0 && durum?.yapayZeka !== false ? (
+      {!ozet && !hizli && adim === 0 && durum?.yapayZeka !== false ? (
         <View style={[s.kutu, { gap: 12 }]}>
           <Text style={s.alanAd}>Anlatın, gerisini ben doldurayım</Text>
           <MotionInput style={[s.girdi, s.uzun]} multiline value={anlatim} onChangeText={setAnlatim} maxLength={3000} placeholder="Örnek: Bodrum ve Çeşme’de villası, oteli olanlara pergola reklamı vereceğim. Golf oynayanlar, BMW’si olanlar görsün. Günlük bütçem 100 TL." placeholderTextColor={theme.colors.textMuted} accessibilityLabel="Reklamınızı anlatın" testID="reklam-anlatim" />
@@ -256,12 +344,12 @@ function Sorular({ taslakId }: { taslakId?: string }) {
           ) : null}
         </View>
       ) : null}
-      {!ozet && adim === 0 && durum?.yapayZeka !== false ? <Text style={s.alanAd}>Ya da sırayla seçin: müşteri ne yapsın?</Text> : null}
-      {!ozet && adim === 0 ? (Object.keys(AMAC) as Amac[]).map((a) => (
+      {!ozet && !hizli && adim === 0 && durum?.yapayZeka !== false ? <Text style={s.alanAd}>Ya da sırayla seçin: müşteri ne yapsın?</Text> : null}
+      {!ozet && !hizli && adim === 0 ? (Object.keys(AMAC) as Amac[]).map((a) => (
         <Secenek key={a} ikon={AMAC[a].ikon} ad={AMAC[a].ad} alt={AMAC[a].alt} secili={f.amac === a} bas={() => yaz({ amac: a })} id={`amac-${a}`} />
       )) : null}
 
-      {!ozet && adim === 1 ? (
+      {!ozet && !hizli && adim === 1 ? (
         <>
           <MotionInput style={[s.girdi, s.uzun]} multiline value={f.konu} onChangeText={(v) => yaz({ konu: v })} maxLength={1500} placeholder="Örnek: Balkonlar için katlanır cam. Ücretsiz keşif yapıyoruz, 2 yıl garanti veriyoruz." placeholderTextColor={theme.colors.textMuted} accessibilityLabel="Ürün veya hizmet" testID="reklam-konu" />
           <TouchableOpacity style={s.ikincil} onPress={fikirAl} disabled={fikirBekle} testID="reklam-fikir" accessibilityRole="button">
@@ -298,14 +386,12 @@ function Sorular({ taslakId }: { taslakId?: string }) {
         </>
       ) : null}
 
-      {!ozet && adim === 2 ? (
+      {!ozet && !hizli && adim === 2 ? (
         <>
           <Alan ad="Hangi il ya da ilçeler?" ek={f.iller.length || f.ilceler.length ? undefined : 'Seçmezseniz tüm Türkiye'}>
             {f.ilceler.length ? <View style={s.cipler}>{f.ilceler.map((i) => <Cip key={i} ad={i} secili kaldir bas={() => yaz({ ilceler: f.ilceler.filter((x) => x !== i) })} />)}</View> : null}
             {f.iller.length ? <View style={s.cipler}>{f.iller.map((i) => <Cip key={i} ad={i} secili kaldir bas={() => yaz({ iller: f.iller.filter((x) => x !== i) })} />)}</View> : null}
-            <MotionInput style={s.girdi} value={ilAra} onChangeText={setIlAra} placeholder="Örnek: Yalova ya da Bodrum, Muğla" placeholderTextColor={theme.colors.textMuted} testID="reklam-il" />
-            {iller.length ? <View style={s.cipler}>{iller.map((i) => <Cip key={i} ad={i} bas={() => { if (f.iller.length < 20) { yaz({ iller: [...f.iller, i] }); setIlAra(''); } }} id={`il-${i}`} />)}</View> : null}
-            {ilceYaz && f.ilceler.length < 20 ? <View style={s.cipler}><Cip ad={`“${ilceYaz}” ilçesini ekle`} bas={() => { yaz({ ilceler: Array.from(new Set([...f.ilceler, ilceYaz])) }); setIlAra(''); }} id="ilce-ekle" /></View> : null}
+            {bolgeAra}
           </Alan>
           <Alan ad="Yaş"><View style={s.cipler}>{YASLAR.map((y, i) => <Cip key={y.ad} ad={y.ad} secili={f.yasMin === y.min && f.yasMax === y.max} bas={() => yaz({ yasMin: y.min, yasMax: y.max })} id={`yas-${i}`} />)}{YASLAR.some((y) => f.yasMin === y.min && f.yasMax === y.max) ? null : <Cip ad={yasAdi(f.yasMin, f.yasMax)} secili bas={() => {}} />}</View></Alan>
           <Alan ad="Neyle ilgilensinler?" ek="Boşsa platformlar kendisi bulur">
@@ -316,40 +402,22 @@ function Sorular({ taslakId }: { taslakId?: string }) {
         </>
       ) : null}
 
-      {!ozet && adim === 3 ? (
+      {!ozet && !hizli && adim === 3 ? (
         <>
           {(Object.keys(KANAL) as Kanal[]).map((k) => (
             <Secenek key={k} ikon={KANAL[k].ikon} renk={KANAL[k].renk} ad={KANAL[k].ad} coklu id={`kanal-${k}`}
               alt={k === 'google' ? 'Google’da sizi arayanlara çıkar. Web siteniz olmalı.' : k === 'facebook' ? 'Ana sayfada gezinenlere çıkar' : 'Akışta ve hikâyelerde çıkar'}
-              secili={f.kanallar.includes(k)} bas={() => yaz({ kanallar: f.kanallar.includes(k) ? f.kanallar.filter((x) => x !== k) : [...f.kanallar, k] })} />
+              secili={f.kanallar.includes(k)} bas={() => kanalSec(k)} />
           ))}
-          {f.amac === 'arama' || f.kanallar.includes('google') ? (
-            <Alan ad="Telefon" ek={f.amac === 'arama' ? undefined : 'İsteğe bağlı'}><MotionInput style={s.girdi} value={f.telefon} onChangeText={(v) => yaz({ telefon: v })} keyboardType="phone-pad" placeholder="0532 123 45 67" placeholderTextColor={theme.colors.textMuted} testID="reklam-telefon" /></Alan>
-          ) : null}
-          {f.amac === 'site' || f.kanallar.includes('google') ? (
-            <Alan ad="Web siteniz"><MotionInput style={s.girdi} value={f.site} onChangeText={(v) => yaz({ site: v })} autoCapitalize="none" keyboardType="url" placeholder="www.firmaniz.com" placeholderTextColor={theme.colors.textMuted} testID="reklam-site" /></Alan>
-          ) : null}
+          {iletisim}
         </>
       ) : null}
 
-      {!ozet && adim === 4 ? (
-        <>
-          <Alan ad="Günlük bütçe">
-            <View style={s.cipler}>{hazirButce.map((b) => <Cip key={b} ad={para(b, birim)} secili={gunluk === b} bas={() => yaz({ gunlukButce: String(b) })} id={`butce-${b}`} />)}</View>
-            <MotionInput style={s.girdi} value={f.gunlukButce} onChangeText={(v) => yaz({ gunlukButce: v.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" placeholder="Başka tutar" placeholderTextColor={theme.colors.textMuted} testID="reklam-butce" />
-          </Alan>
-          <Alan ad="Kaç gün sürsün?"><View style={s.cipler}>{[3, 7, 14, 30].map((g) => <Cip key={g} ad={`${g} gün`} secili={f.gun === g} bas={() => yaz({ gun: g })} />)}</View></Alan>
-          {gunluk > 0 ? (
-            <View style={s.toplam} testID="reklam-toplam">
-              <Text style={s.metin}>Toplam</Text>
-              <Text style={s.toplamSayi}>{para(gunluk * f.gun, birim)}</Text>
-              <Text style={s.kucuk}>Reklam süresi bitince kendiliğinden durur. Dilediğiniz gün kapatabilirsiniz.</Text>
-            </View>
-          ) : null}
-        </>
+      {!ozet && !hizli && adim === 4 ? (
+        butce
       ) : null}
 
-      {!ozet && adim === 5 ? (
+      {!ozet && !hizli && adim === 5 ? (
         <>
           <Text style={s.metin}>{f.kanallar.some((k) => k !== 'google') ? 'Kendi işinizden gerçek bir fotoğraf en iyi sonucu verir. Şimdi yoksa sonra da ekleyebilirsiniz.' : 'Google arama reklamında fotoğraf gerekmez, geçebilirsiniz.'}</Text>
           <TouchableOpacity style={s.foto} onPress={sec} testID="reklam-foto" accessibilityRole="button" accessibilityLabel="Fotoğraf seç">

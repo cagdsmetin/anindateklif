@@ -230,6 +230,23 @@ def kisalt(v: str, n: int) -> str:
     return kesik[:n].rstrip(" ,.;:-")
 
 
+def tam_cumle(v: str, n: int) -> str:
+    """n karaktere sigan tam cumleleri birakir; hicbiri sigmiyorsa bos doner."""
+    v = re.sub(r"\s+", " ", str(v or "")).strip()
+    if len(v) <= n:
+        return v
+    sonlar = [m.end() for m in re.finditer(r"[.!?](?=\s|$)", v) if m.end() <= n]
+    return v[:sonlar[-1]] if sonlar else ""
+
+
+def aciklamalar(liste: Any) -> List[str]:
+    """Google aciklamalari: yarim cumle yayinlanmasin. Google en az 2 ister;
+    tam cumle yetmezse kelime sinirindan kesilmis olanla tamamlanir."""
+    ham = liste if isinstance(liste, list) else []
+    tam = tekil([tam_cumle(x, ACIKLAMA_MAX) for x in ham], ACIKLAMA_MAX, 4)
+    return tam if len(tam) >= 2 else tekil(tam + ham, ACIKLAMA_MAX, 2)
+
+
 def tekil(liste: Any, n: int, adet: int) -> List[str]:
     out, gorulen = [], set()
     for x in liste if isinstance(liste, list) else []:
@@ -310,7 +327,7 @@ def plan_temizle(p: Dict[str, Any]) -> Dict[str, Any]:
         "ad": kisalt(p.get("ad"), 60) or "Reklamım",
         "metinler": metinler,
         "googleBasliklar": tekil(p.get("googleBasliklar"), BASLIK_MAX, 15),
-        "googleAciklamalar": tekil(p.get("googleAciklamalar"), ACIKLAMA_MAX, 4),
+        "googleAciklamalar": aciklamalar(p.get("googleAciklamalar")),
         "anahtarKelimeler": [k for k in (" ".join(x.split()[:10]) for x in kelimeler) if k],
         "haricKelimeler": [k for k in (" ".join(x.split()[:10]) for x in haric) if k],
         "metaPayi": min(80, max(20, pay)),

@@ -57,7 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (me) {
           setUser(me);
         } else if (lastErr?.kind === 'http' && lastErr?.status === 401) {
-          await setSessionToken(null);
+          // Geçersiz token'ı api katmanı (dropSessionToken) zaten bıraktı.
           setUser(null);
         }
         // else: agsal/gecici bir sorun -- token'i SAKLA (user null kalir,

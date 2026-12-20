@@ -8,6 +8,31 @@ Numaralandırma (her güncellemede uygulanır):
 - Düzeltme → son rakam: 1.0.1
 Aynı numara iki kez kullanılmaz; build numarasını EAS kendisi artırır.
 
+## 1.2.0 — 20 Aralık 2026
+
+### Türkçe
+Yeni: Sesle kasa kaydı
+• Mikrofona basıp "Ahmet'ten 5 bin aldım" deyin, kayıt hazırlansın; siz onaylayın.
+• "Kasada ne kadar var" ya da "Ahmet ne kadar borçlu" diye sorun.
+Yeni: Kasa & Cari tek ekranda
+• Aldım, Verdim, Alacak, Verecek: dört düğmeyle hızlı kayıt.
+• Kişi hesabı, vade takibi, WhatsApp hatırlatma ve makbuz bir arada.
+• Teklif panosu: teklifleri aşamalarına göre görün.
+
+### English
+New: Cash & Accounts on one screen
+• Money in, money out, receivable, payable: quick entry with four buttons.
+• Balance, due dates, WhatsApp reminders and receipts for each contact.
+• Add entries and ask questions by voice (Turkish only for now).
+• Quote board: see your quotes by stage.
+
+### Italiano
+Novità: Cassa e conti in un'unica schermata
+• Incassato, pagato, da incassare, da pagare: registrazione rapida con quattro pulsanti.
+• Saldo, scadenze, promemoria WhatsApp e ricevute per ogni contatto.
+• Registrazione a voce (per ora solo in turco).
+• Bacheca preventivi: i preventivi divisi per fase.
+
 ## 1.1.0 — 16 Aralık 2026
 
 ### Türkçe

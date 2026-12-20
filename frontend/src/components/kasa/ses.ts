@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import { SES_HATA, Tanima } from '@/src/components/reklam/Mikrofon';
+import { SES_HATA, sesVar, Tanima } from '@/src/lib/tanima';
 
-// Tek cümlelik ses dinleme: konuşma bitince sonucu bir kez verir. Telefon
-// uygulamasında tarayıcı ses tanıması yok; orada klavyenin mikrofonu kullanılır.
-export const sesVar = !!Tanima;
+// Tek cümlelik ses dinleme: konuşma bitince sonucu bir kez verir.
+export { sesVar };
 
 export function useSes(onSonuc: (metin: string) => void, onHata: (m: string) => void) {
   const [acik, setAcik] = useState(false);
@@ -12,7 +11,8 @@ export function useSes(onSonuc: (metin: string) => void, onHata: (m: string) => 
   const r = useRef<any>(null);
   const cb = useRef({ onSonuc, onHata });
   cb.current = { onSonuc, onHata };
-  useEffect(() => () => { r.current?.abort?.(); }, []);
+  // Ekran kapanınca yarım kalan söz kayda dönüşmesin.
+  useEffect(() => () => { const x = r.current; if (x) { x.onresult = null; x.onend = null; x.abort(); } }, []);
 
   const bas = useCallback(() => {
     if (!Tanima) return;

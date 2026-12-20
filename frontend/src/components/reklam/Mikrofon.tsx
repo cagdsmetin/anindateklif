@@ -1,23 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '@/src/lib/theme';
 import { themedStyles } from '@/src/components/motion';
+import { SES_HATA, sesVar, Tanima } from '@/src/lib/tanima';
 
-// Türkçe konuşmayı yazıya çevirir (tarayıcının kendi ses tanıması). Telefon
-// uygulamasında ve desteklemeyen tarayıcıda görünmez; orada klavyenin
-// mikrofonu aynı işi görür.
-export const Tanima: any = Platform.OS === 'web' && typeof window !== 'undefined' ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition : null;
-export const sesVar = !!Tanima;
-
-export const SES_HATA: Record<string, string> = {
-  'not-allowed': 'Mikrofon izni kapalı. Tarayıcı ayarından açıp tekrar deneyin.',
-  'service-not-allowed': 'Mikrofon izni kapalı. Tarayıcı ayarından açıp tekrar deneyin.',
-  'no-speech': 'Ses duyamadım, tekrar basıp konuşun.',
-  'audio-capture': 'Mikrofon bulunamadı.',
-  network: 'Ses tanıma için internet gerekiyor.',
-};
-
+// Konuşarak anlatma düğmesi. Ses tanıma olmayan cihazda görünmez; orada
+// klavyenin mikrofonu aynı işi görür.
 export default function Mikrofon({ deger, yaz, hata }: { deger: string; yaz: (v: string) => void; hata: (m: string) => void }) {
   const [acik, setAcik] = useState(false);
   const t = useRef<any>(null);

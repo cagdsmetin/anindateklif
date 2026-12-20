@@ -3,7 +3,7 @@
     "name": "Anında Teklif",
     "slug": "aninda-teklif",
     "owner": "cagdsmetin",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "anindateklif",
@@ -57,7 +57,14 @@
           "color": "#2563EB"
         }
       ],
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Kasa kaydı gibi bilgileri konuşarak girmek ve sesle soru sormak için mikrofon erişimi",
+          "speechRecognitionPermission": "Söylediklerinizi yazıya çevirmek için ses tanıma"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -32,6 +32,8 @@ import { htmlToPdfObjectUrlWeb } from '@/src/lib/pdf-web';
 import { useLanguage, orderedAmounts, statusLabel, upper } from '@/src/lib/i18n';
 import { IconBadge, MotionScrollView, Reveal, ScreenHero, compactNumber, themedStyles } from '@/src/components/motion';
 import InvoiceModal from '@/src/components/InvoiceModal';
+import TeklifPanosu from '@/src/components/TeklifPanosu';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 function fmt(n: number, cur: string) {
   const s = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
@@ -98,6 +100,10 @@ export default function HistoryScreen() {
         ? params.filter
         : t('history.s003')
   );
+  // Liste ya da pano (her durum bir sütun); seçim bu cihazda hatırlanır.
+  const [pano, setPano] = useState(false);
+  useEffect(() => { AsyncStorage.getItem('teklif_gorunum_v1').then((v) => { if (v === 'pano' && !params.filter) setPano(true); }).catch(() => {}); }, [params.filter]);
+  const gorunumSec = (v: boolean) => { setPano(v); AsyncStorage.setItem('teklif_gorunum_v1', v ? 'pano' : 'liste').catch(() => {}); };
   const [statusMenuFor, setStatusMenuFor] = useState<string | null>(null);
   const [maliyetFor, setMaliyetFor] = useState<string | null>(null);
   // Kalem bazında maliyet girişi -- teklif kalemi id'sine göre metin kutusu
@@ -125,8 +131,9 @@ export default function HistoryScreen() {
 
   const filtered = useMemo(() => {
     let list = quotes;
-    if (filter === PENDING_FILTER) list = list.filter((qq) => qq.durum === 'Beklemede' || qq.durum === 'Görüldü');
-    else if (filter !== 'Tümü') list = list.filter((qq) => qq.durum === filter);
+    if (pano) { /* panoda bütün durumlar yan yana durur */ }
+    else if (filter === PENDING_FILTER) list = list.filter((qq) => qq.durum === 'Beklemede' || qq.durum === 'Görüldü');
+    else if (filter !== t('history.s003')) list = list.filter((qq) => qq.durum === filter);
     if (q.trim()) {
       list = list.filter((x) => matchesQuery(q, [
         x.musFirma, x.musYetkili, x.musTelefon, x.musEmail, x.musAdres, x.teklifNo, x.projeAdi,
@@ -136,7 +143,7 @@ export default function HistoryScreen() {
       ]));
     }
     return list;
-  }, [quotes, filter, q, lang]);
+  }, [quotes, filter, q, lang, pano, t]);
 
   // Müşteriler USD, EUR ya da TL üzerinden teklif veriyor olabilir — bunları
   // olduğu gibi toplamak yanlış bir rakam üretir. Canlı kurla hepsini TRY'ye
@@ -213,6 +220,39 @@ export default function HistoryScreen() {
   const monthVolumeUSD = monthTotalsByCurrency['USD'] || 0;
   const monthVolumeTRY = useMemo(() => toTRY(thisMonthQuotes), [thisMonthQuotes, rates]);
   const monthVolumeEquiv = equivFromTRY(monthVolumeTRY);
+
+  // Pano sütunları: adet ve toplam. Kur varsa hepsi tek para biriminde, yoksa birim birim.
+  const sutunlar = pano ? STATUSES.map((durum) => {
+    const liste = filtered.filter((x) => x.durum === durum), tl = toTRY(liste), eq = equivFromTRY(tl);
+    const [ilk, ...diger] = orderedAmounts(lang, tl, eq.usd, eq.eur);
+    const kisa = (n: number, cur: string) => fmt(Math.round(n), cur).replace(/,00$/, '');
+    if (ilk.val != null) return { durum, liste, toplam: kisa(ilk.val, ilk.cur), ek: liste.length ? diger.filter((x) => x.val != null).map((x) => `≈ ${kisa(x.val as number, x.cur)}`).join('  ') : '' };
+    const birim: Record<string, number> = {};
+    for (const x of liste) { const c = (x.paraBirimi || 'USD').toUpperCase().replace(/^TL$/, 'TRY'); birim[c] = (birim[c] || 0) + (x.genelToplam || 0); }
+    const L = Object.entries(birim).sort((a, b) => b[1] - a[1]).map(([c, n]) => kisa(n, c));
+    return { durum, liste, toplam: L[0] || '—', ek: L.slice(1).join(' + ') };
+  }) : [];
+  const onayli = sutunlar.find((x) => x.durum === 'Onaylandı')?.liste.length || 0, ret = sutunlar.find((x) => x.durum === 'Reddedildi')?.liste.length || 0;
+  const kazanma = onayli + ret ? Math.round((onayli / (onayli + ret)) * 100) : null;
+
+  // Durum değişikliğinin tek kapısı: menüden de panodan sürükleyerek de buradan geçer.
+  const durumIste = async (id: string, st: string) => {
+    const durum = quotes.find((x) => x.id === id)?.durum;
+    if (!durum || durum === st) return;
+    if (durum === 'Onaylandı' && st === 'Reddedildi') {
+      // Geri alınamaz + Tahsilat borcunu iptal eden bir işlem: önce uyarı ekranı.
+      if (isStaffUser) showToast(t('history.s028')); else setRejectConfirmFor(id);
+      return;
+    }
+    // Onaylamak Tahsilat'a otomatik borç kaydı düşürüyor: yanlışlıkla olmasın diye önce uyarı.
+    if (st === 'Onaylandı') { setApproveConfirmFor(id); return; }
+    try { await updateQuoteStatus(id, st); showToast(t('history.s029')); }
+    catch (e: any) {
+      let msg = e?.message || '';
+      try { const d = e?.body ? JSON.parse(e.body)?.detail : null; if (typeof d === 'string') msg = d; } catch {}
+      showToast(msg, 'error');
+    }
+  };
 
   const openEdit = (id: string) => router.push({ pathname: '/(tabs)/teklif', params: { quoteId: id } });
   // "Kopyala" -- Teklif ekranını bu teklifin bilgileriyle dolu ama YENİ bir
@@ -393,6 +433,7 @@ export default function HistoryScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
         showsVerticalScrollIndicator={false}
         stickyHeaderIndices={[1]}
+        {...(pano ? { contentMaxWidth: 1240 } : null)}
         progressColors={[theme.colors.modules.gecmis, theme.colors.primary, '#A855F7']}
       >
         <View style={s.headBlock}>
@@ -443,9 +484,17 @@ export default function HistoryScreen() {
         {/* Durum filtreleri: liste kayarken üstte yapışık kalır */}
         <View style={s.stickyBar}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.filterRowOuter} contentContainerStyle={s.filterRow}>
-            {[t('history.s003'), ...STATUSES].map((st) => (
+            <View style={s.gorunum} accessibilityRole="tablist">
+              {([[false, 'list', 'history.p01'], [true, 'albums-outline', 'history.p02']] as const).map(([v, ikon, ad]) => (
+                <TouchableOpacity key={ad} testID={v ? 'gorunum-pano' : 'gorunum-liste'} onPress={() => gorunumSec(v)} style={[s.gorunumBtn, pano === v && s.filterChipActive]} accessibilityRole="tab" accessibilityState={{ selected: pano === v }}>
+                  <Ionicons name={ikon} size={15} color={pano === v ? '#fff' : theme.colors.textMuted} />
+                  <Text style={[s.filterText, pano === v && s.filterTextActive]} allowFontScaling={false}>{t(ad)}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            {!pano && [t('history.s003'), ...STATUSES].map((st) => (
               <TouchableOpacity key={st} testID={`filter-${st}`} style={[s.filterChip, filter === st && s.filterChipActive]} onPress={() => setFilter(st)}>
-                <Text style={[s.filterText, filter === st && s.filterTextActive]} allowFontScaling={false} numberOfLines={1}>{st}</Text>
+                <Text style={[s.filterText, filter === st && s.filterTextActive]} allowFontScaling={false} numberOfLines={1}>{statusLabel(lang, st)}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -457,6 +506,8 @@ export default function HistoryScreen() {
             <Ionicons name="document-outline" size={30} color={theme.colors.textMuted} />
             <Text style={s.emptyTextBox}>{q.trim() ? t('quickSearch.none') : t('history.s019')}</Text>
           </View>
+        ) : pano ? (
+          <TeklifPanosu sutunlar={sutunlar} kazanma={kazanma} onAc={openEdit} onMenu={setStatusMenuFor} onTasi={durumIste} tutar={(x) => fmt(x.genelToplam, x.paraBirimi)} />
         ) : filtered.map((quote, idx) => {
           const c = statusColor(quote.durum);
           return (
@@ -661,7 +712,6 @@ export default function HistoryScreen() {
               const cc = statusColor(st);
               const targetQuote = quotes.find((q) => q.id === statusMenuFor);
               const isRejectingApproved = targetQuote?.durum === 'Onaylandı' && st === 'Reddedildi';
-              const isApprovingQuote = st === 'Onaylandı' && targetQuote?.durum !== 'Onaylandı';
               if (isRejectingApproved && isStaffUser) {
                 return (
                   <TouchableOpacity
@@ -675,27 +725,12 @@ export default function HistoryScreen() {
                 );
               }
               return (
-                <TouchableOpacity key={st} testID={`set-status-${st}`} style={[s.menuItem, { backgroundColor: cc.bg, borderColor: cc.border }]} onPress={async () => {
-                  if (!statusMenuFor) { setStatusMenuFor(null); return; }
-                  if (isRejectingApproved) {
-                    // Geri alınamaz + Tahsilat borcunu iptal eden bir işlem --
-                    // doğrudan uygulamak yerine önce uyarı ekranı gösteriyoruz.
-                    setRejectConfirmFor(statusMenuFor);
-                    setStatusMenuFor(null);
-                    return;
-                  }
-                  if (isApprovingQuote) {
-                    // Onaylamak Tahsilat'a otomatik borç kaydı düşürüyor --
-                    // yanlışlıkla onaylamayı önlemek için önce uyarı gösteriyoruz.
-                    setApproveConfirmFor(statusMenuFor);
-                    setStatusMenuFor(null);
-                    return;
-                  }
-                  await updateQuoteStatus(statusMenuFor, st);
-                  showToast(t('history.s029'));
+                <TouchableOpacity key={st} testID={`set-status-${st}`} style={[s.menuItem, { backgroundColor: cc.bg, borderColor: cc.border }]} onPress={() => {
+                  const id = statusMenuFor;
                   setStatusMenuFor(null);
+                  if (id) durumIste(id, st);
                 }}>
-                  <Text style={[s.menuItemText, { color: cc.text }]}>{st}</Text>
+                  <Text style={[s.menuItemText, { color: cc.text }]}>{statusLabel(lang, st)}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -999,6 +1034,8 @@ const s = themedStyles(() => StyleSheet.create({
   // hem kırpılmayı önlüyoruz hem de chip boyu değişse bile taşmıyor.
   filterRowOuter: { flexGrow: 0, minHeight: 62 },
   filterRow: { flexDirection: 'row', flexWrap: 'nowrap', paddingVertical: 12, alignItems: 'center' },
+  gorunum: { flexDirection: 'row', backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.lineDark, borderRadius: 18, padding: 2, marginRight: 12 },
+  gorunumBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 36, paddingHorizontal: 12, borderRadius: 16 },
   filterChip: { minHeight: 36, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.lineDark, alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginRight: 10 },
   filterChipActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
   filterText: { fontSize: 12, fontWeight: '800', color: theme.colors.textMuted },

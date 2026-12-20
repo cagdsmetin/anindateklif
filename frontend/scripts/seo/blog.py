@@ -435,4 +435,162 @@ BLOG = [
             ("Kış bahçesi fiyatı nasıl hesaplanır?", "Taban alanı tek başına yetmez. Tavan camı, yan cepheler, açılır sistemler, ısıcam, zemin, elektrik ve izin ayrı kalemlerdir. İki teklifi kalem kalem karşılaştırın."),
         ],
     },
+    {
+        "slug": "giyotin-cam-olcusu-nasil-alinir",
+        "tarih": "2026-12-20",
+        "etiket": "Ölçü alma",
+        "gorsel": ("blog-giyotin-olcu.jpg", "Giyotin cam cepheli terasın 3B çizimi"),
+        "baslik": "Giyotin Cam Ölçüsü Nasıl Alınır? Keşif Listesi ve Örnek",
+        "h1": "Giyotin cam ölçüsü nasıl alınır?",
+        "aciklama": "Giyotin cam ölçüsü alma rehberi: en ve yükseklikte üç nokta, çapraz kontrol, kasa için üst boşluk, motor ve elektrik yönü, zemin eğimi ve hazır keşif listesi.",
+        "kisa": "İki dikme ya da duvar arasını üst, orta ve alttan; yüksekliği sol, orta ve sağdan ölçün, her iki yönde en küçük değeri esas alın. Çaprazları karşılaştırıp açıklığın dik olup olmadığına bakın. Motorun kablo çıkış yönünü ve zemin eğimini de yazın. Üretim payını kendiniz düşmeyin; seçilen sistemin ölçü formunu kullanın.",
+        "govde": """
+<h2>Giyotin camı diğer sistemlerden ayıran ne?</h2>
+<p>Paneller düşey raylarda yukarı aşağı kayar. Yan rayların birbirine paralel olması bu yüzden katlanır sisteme göre daha önemlidir: üstte 4.000 mm, altta 3.985 mm olan bir açıklıkta paneller bir noktada sıkışabilir. Ölçünün amacı yalnız boyu bulmak değil, açıklığın ne kadar <strong>düzgün</strong> olduğunu görmektir.</p>
+<h2>1. Eni üç yükseklikten ölçün</h2>
+<p>Üst, orta ve alt. Örnek: 4.002, 3.998 ve 3.994 mm çıktıysa belirleyici olan 3.994 mm'dir. Üç değeri de yazın; yalnız en küçüğü yazarsanız üretici duvarın eğik olduğunu göremez.</p>
+<h2>2. Yüksekliği üç yerden ölçün</h2>
+<p>Bitmiş zeminden kirişin ya da tavanın altına kadar sol, orta ve sağ. Zemin kaplaması henüz yapılmadıysa kaplama kalınlığını sorun ve "kaplama sonrası" diye not edin. Seramik ve yapıştırıcı birkaç santim yükseltir; bu fark sonradan düzeltilemez.</p>
+<h2>3. Çaprazları karşılaştırın</h2>
+<p>Sol üst köşeden sağ alta, sağ üstten sol alta ölçün. İki çapraz eşitse açıklık diktir. 4.000 × 2.500 mm düzgün bir açıklıkta çapraz yaklaşık 4.717 mm olur. Fark varsa ölçüyü yazın ve kabul edilen sınırı üreticiye sorun.</p>
+<h2>4. Açıkken altta ne kalacağını gösterin</h2>
+<p>Üç panelli bir sistemde açık durumda genellikle bir panel boyu cam altta kalır. 2.400 mm yükseklikte bu, kabaca 800 mm demektir. Müşteri "tamamen açılıyor" sanıyorsa sorun montaj günü çıkar; bunu keşifte söyleyin ve mümkünse çizimde gösterin.</p>
+<h2>5. Motor, elektrik ve zemin</h2>
+<ul><li>Motor kablosu sağdan mı soldan mı çıkacak? Bakış yönünü yazın.</li><li>En yakın elektrik hattı nerede, hat çekmek kimin işi?</li><li>Kumanda, duvar anahtarı ya da ikisi birden mi isteniyor?</li><li>Zemin eğimi ne yöne? Alt profilin önünde su birikecek mi?</li><li>Üstte taşıyıcı ne: çelik kiriş, beton, pergola kirişi?</li></ul>
+<p>Elektrik bağlantısını yetkili elektrikçi yapmalıdır. Üst kirişin motor ve cam ağırlığını taşıyıp taşımayacağına üretici ya da mühendis karar verir.</p>
+<h2>Keşif listesi</h2>
+<table><thead><tr><th>Bilgi</th><th>Nasıl yazılır?</th></tr></thead><tbody>
+<tr><td>Cephe adı</td><td>A / B / C, içeriden ya da dışarıdan bakış</td></tr>
+<tr><td>En</td><td>Üst / orta / alt, mm</td></tr>
+<tr><td>Yükseklik</td><td>Sol / orta / sağ, mm; zemin bitmiş mi?</td></tr>
+<tr><td>Çapraz</td><td>İki değer, mm</td></tr>
+<tr><td>Panel sayısı</td><td>Sistemin izin verdiği seçenek</td></tr>
+<tr><td>Cam</td><td>Tek cam ya da ısıcam, kalınlık, renk</td></tr>
+<tr><td>Motor yönü</td><td>Sağ / sol ve kumanda türü</td></tr>
+<tr><td>Profil rengi</td><td>RAL kodu ve yüzey</td></tr>
+<tr><td>Erişim</td><td>Kat, asansör, cam taşıma yolu</td></tr>
+</tbody></table>
+<h2>Uzun cephede tek parça mı, iki parça mı?</h2>
+<p>Her sistemin izin verdiği en büyük en ve yükseklik farklıdır. Cephe sınırı aşıyorsa araya dikme konur ve iki ayrı giyotin yapılır. Bunu teklifte iki satır yazın; motor da iki adettir. Dikmenin manzarayı nerede böleceğini müşteri sipariş öncesi görmelidir.</p>
+<p>Aynı ölçüyü <a href="/3b-dene.html">kayıtsız 3B denemede</a> girip camın açılıp kapanışını müşteriye gösterebilirsiniz. Sistem seçimi henüz net değilse <a href="/blog/giyotin-cam-mi-katlanir-cam-mi.html">giyotin ve katlanır cam karşılaştırmasına</a>, kalem listesi için <a href="/sektor/cam-balkon-teklifi.html">cam balkon teklif örneğine</a> bakın.</p>
+""",
+        "sss": [
+            ("Giyotin camda kaç santim pay bırakılır?", "Pay sisteme göre değişir. Net açıklığı üç noktadan yazın, düşülecek payı üreticinin ölçü formundan alın. Ölçü kâğıdında değerin net açıklık mı bitmiş ölçü mü olduğunu mutlaka belirtin."),
+            ("Giyotin cam en fazla kaç metre olur?", "Tek bir sınır yoktur; profil, cam ağırlığı ve motora göre markadan markaya değişir. Seçtiğiniz sistemin teknik föyündeki en büyük en, yükseklik ve alan değerlerine birlikte bakın."),
+            ("Pergolanın altına giyotin cam yapılır mı?", "İki dikme arası düzse ve üst kiriş yükü taşıyorsa yapılabilir. Pergola yeni kurulacaksa cam ağırlığını baştan söyleyin; sonradan eklemek kirişi yetersiz bırakabilir."),
+        ],
+    },
+    {
+        "slug": "bioklimatik-pergola-mi-rolling-roof-mu",
+        "tarih": "2026-12-20",
+        "etiket": "Karşılaştırma",
+        "gorsel": ("blog-bio-rolling.jpg", "Lamelleri görünen bioklimatik pergolanın 3B çizimi"),
+        "baslik": "Bioklimatik Pergola mı, Rolling Roof mu? Farkları ve Seçim",
+        "h1": "Bioklimatik pergola mı, rolling roof mu?",
+        "aciklama": "Bioklimatik pergola ile rolling roof (açılır kapanır tente tavan) farkı: gölge, yağmur, kar, ses, bakım, ömür ve maliyet. Ev terası ve kafe için hangisi uygun?",
+        "kisa": "Işığı ve havayı gün içinde ayarlamak, sert ve uzun ömürlü bir tavan istiyorsanız bioklimatik pergola; tavanı tamamen açıp gökyüzünü görmek ve geniş alanı daha düşük bütçeyle örtmek istiyorsanız rolling roof uygundur. İkisi de yağmurda kullanılabilir, ama su tahliyesi ve kar yükü baştan hesaplanmalıdır.",
+        "govde": """
+<h2>Önce adları netleştirelim</h2>
+<p><strong>Bioklimatik pergola</strong>, tavanı dönen alüminyum lamellerden oluşan sistemdir. Lameller açılınca ışık ve hava girer, kapanınca su kenardaki oluklara akar. <strong>Rolling roof</strong> Türkiye'de çoğunlukla motorla katlanarak toplanan, PVC kaplı kumaş tavan için kullanılır; "açılır kapanır tente" ya da "tenteli pergola" da denir. Bazı firmalar aynı adı kayar cam tavan için de kullanır. Teklif isterken tavan malzemesini mutlaka sorun.</p>
+<h2>Yan yana karşılaştırma</h2>
+<table><thead><tr><th>Konu</th><th>Bioklimatik pergola</th><th>Rolling roof (kumaş)</th></tr></thead><tbody>
+<tr><td>Tavan</td><td>Alüminyum lamel</td><td>PVC kaplı kumaş</td></tr>
+<tr><td>Işık ayarı</td><td>Lamel açısıyla kademeli</td><td>Açık, kapalı ya da kısmen toplanmış</td></tr>
+<tr><td>Tam açılma</td><td>Standart modelde lameller yerinde kalır; toplananları da var</td><td>Kumaş bir uca toplanır, gökyüzü açılır</td></tr>
+<tr><td>Yağmur</td><td>Kapalıyken oluk ve dikmeden tahliye</td><td>Eğimle öne akar, oluktan iner</td></tr>
+<tr><td>Kar</td><td>Sistemin taşıma değerine bağlı</td><td>Kar birikmeden toplanması ya da temizlenmesi istenir</td></tr>
+<tr><td>Yağmur sesi</td><td>Metal yüzeyde duyulur</td><td>Gergin kumaşta duyulur</td></tr>
+<tr><td>Bakım</td><td>Lamel ve oluk temizliği, motor</td><td>Kumaş temizliği, gergi ve motor; kumaş zamanla yenilenir</td></tr>
+<tr><td>Görünüm</td><td>Düz, kutu gibi</td><td>Eğimli, dalgalı tavan</td></tr>
+<tr><td>Maliyet</td><td>Genellikle daha yüksek</td><td>Genellikle daha düşük</td></tr>
+</tbody></table>
+<p>Tablo genel eğilimdir. Rüzgâr sınıfı, kar yükü ve en büyük ölçü için ürünün teknik föyü esas alınır.</p>
+<h2>Hangi işte hangisi?</h2>
+<ul><li><strong>Ev terası, gün boyu kullanım:</strong> ışığı azar azar ayarlamak istendiği için bioklimatik öne çıkar.</li><li><strong>Geniş kafe ve restoran alanı:</strong> metrekare büyüdükçe bütçe farkı da büyür; rolling roof sık değerlendirilir.</li><li><strong>Modern, düz hatlı cephe:</strong> bioklimatiğin düz tavanı mimariyle daha kolay uyuşur.</li><li><strong>Yıldızları görmek isteyen müşteri:</strong> kumaşı toplanan ya da lamelleri toplanan model gösterin; standart bioklimatikte lameller yukarıda kalır.</li><li><strong>Çok kar alan bölge:</strong> karar ürün adına göre değil, hesaplanmış yüke göre verilir.</li></ul>
+<h2>Teklifleri karşılaştırırken 7 satır</h2>
+<ol><li>Tavan malzemesi ve markası</li><li>Motor sayısı, markası ve kumanda</li><li>Oluk, iniş borusu ve suyun nereye verileceği</li><li>LED ve elektrik hattı dahil mi?</li><li>Yan kapama: zip perde, giyotin ya da sürme cam</li><li>Kumaş, motor ve boya garantisi ayrı ayrı kaç yıl?</li><li>Nakliye, vinç, montaj ve KDV</li></ol>
+<p>Metrekare fiyatı bu yedi satır eşitlenmeden anlam taşımaz. Ayrıntısı <a href="/blog/bioklimatik-pergola-m2-fiyati-neye-gore-degisir.html">bioklimatik pergola m² fiyatı</a> yazımızda.</p>
+<h2>Müşteriye nasıl anlatılır?</h2>
+<p>"Lameller 45 derece açıkken masaya ne kadar güneş düşer?" sorusunun en kısa cevabı göstermektir. <a href="/3b-dene.html">Kayıtsız 3B denemede</a> bioklimatik pergolayı ölçüsüyle kurun, lamelleri açıp kapatın. Rolling roof satıyorsanız tamamlanmış bir işinizin açık ve kapalı fotoğrafını yanına koyun. İzin tarafı için <a href="/blog/pergola-icin-izin-gerekir-mi.html">pergola izni</a> yazımıza bakın.</p>
+""",
+        "sss": [
+            ("Bioklimatik pergola yağmurda su geçirir mi?", "Lameller kapalıyken su oluklara yönlenir ve dikmelerden tahliye edilir. Şiddetli yağmurda, rüzgârla yandan giren suda ya da tıkalı olukta damlama olabilir. Ürünün su tahliye değerini sorun, olukları düzenli temizletin."),
+            ("Rolling roof kışın kullanılır mı?", "Yağmurda kullanılabilir. Kar için üreticinin talimatı geçerlidir; kumaş üzerinde kar biriktirmemek genel kuraldır. Dört mevsim kullanım için yan kapama ve ısıtma da gerekir."),
+            ("Hangisi daha uzun ömürlü?", "Alüminyum lamel kumaştan daha uzun dayanır; kumaş tavanda kumaş zamanla yenilenen bir parçadır. Her ikisinde de motor, conta ve hareketli parçalar bakım ister."),
+        ],
+    },
+    {
+        "slug": "2027-teklif-fiyati-guncelleme-listesi",
+        "tarih": "2026-12-20",
+        "etiket": "Fiyatlandırma",
+        "gorsel": ("blog-fiyat-2027.jpg", "Anında Teklif 3B Tasarım ekranında ölçülü pergola ve seçenekler"),
+        "baslik": "2027 Teklif Fiyatlarını Güncelleme: 10 Maddelik Yılbaşı Listesi",
+        "h1": "2027'ye girerken teklif fiyatları nasıl güncellenir?",
+        "aciklama": "Yılbaşında fiyat listesi güncelleme rehberi: malzeme, işçilik ve nakliye artışını fiyata yansıtma, kâr oranını koruma hesabı, eski teklifler ve müşteriye mesaj örneği.",
+        "kisa": "Önce maliyeti kalem kalem yenileyin, sonra satış fiyatını kâr oranınızı koruyacak şekilde yeniden hesaplayın. Maliyet artışını lira olarak eklemek oranınızı düşürür. Bekleyen eski tekliflerin geçerlilik tarihine bakın, süresi dolanı yeni fiyatla yeniden gönderin ve bundan sonraki her teklife son geçerlilik tarihi yazın.",
+        "govde": """
+<h2>En sık yapılan hata: artışı lira olarak eklemek</h2>
+<p>Maliyeti 1.000 TL olan işi 1.300 TL'ye satıyorsunuz. Kâr 300 TL, satışın yaklaşık %23'ü. Maliyet %20 artıp 1.200 TL oldu. Üç seçenek:</p>
+<table><thead><tr><th>Ne yaptınız?</th><th>Yeni satış</th><th>Kâr</th><th>Satışa oranı</th></tr></thead><tbody>
+<tr><td>Fiyatı değiştirmediniz</td><td>1.300 TL</td><td>100 TL</td><td>%7,7</td></tr>
+<tr><td>Yalnız 200 TL eklediniz</td><td>1.500 TL</td><td>300 TL</td><td>%20</td></tr>
+<tr><td>Satışı da %20 artırdınız</td><td>1.560 TL</td><td>360 TL</td><td>%23,1</td></tr>
+</tbody></table>
+<p>Kendi işçiliğiniz, kira ve yakıt da arttığı için ikinci satırdaki 300 TL geçen yılki 300 TL değildir. Oranı koruyan üçüncü satırdır. Tutarlar örnektir ve KDV hariçtir.</p>
+<h2>10 maddelik güncelleme listesi</h2>
+<ol><li><strong>Tedarikçi listeleri:</strong> profil, cam, motor, kumaş ve aksesuar için tarihli yeni liste isteyin.</li><li><strong>Döviz kalemleri:</strong> dövizle aldığınız ürünleri ayırın; hangi kurla çevirdiğinizi yazın.</li><li><strong>İşçilik:</strong> yeni ücretleri ve bir montajın gerçekte kaç saat sürdüğünü esas alın.</li><li><strong>Nakliye ve yakıt:</strong> şehir içi ve dışı için ayrı tutar belirleyin.</li><li><strong>Fire:</strong> geçen yılın gerçek firesine bakın, tahmini oranı düzeltin.</li><li><strong>Küçük iş:</strong> asgari m² ya da asgari iş bedeli koyun.</li><li><strong>Vade:</strong> peşin, kart ve vadeli fiyatı ayırın.</li><li><strong>KDV:</strong> oranın güncel olduğunu mali müşavirinize doğrulatın, fiyatın dahil mi hariç mi olduğunu yazın.</li><li><strong>Katalog:</strong> yeni fiyatları tek yerde güncelleyin; telefondaki eski PDF'yi ve duvardaki listeyi kaldırın.</li><li><strong>Ekip:</strong> yeni listenin hangi gün başladığını herkese aynı anda bildirin.</li></ol>
+<h2>Bekleyen teklifler ne olacak?</h2>
+<ul><li><strong>Geçerlilik süresi dolmuşsa:</strong> eskisinin üzerinde oynamayın; yeni tarih ve numarayla yeni teklif gönderin.</li><li><strong>Süresi devam ediyorsa:</strong> yazdığınız fiyatın arkasında durun. Müşteriye son günü hatırlatmak karar vermesini de kolaylaştırır.</li><li><strong>Süre yazmadıysanız:</strong> müşteriyi arayın, durumu açıkça anlatın ve yazılı yeni teklif verin.</li></ul>
+<p>Ne kadar süre vermeniz gerektiğini <a href="/rehber/fiyat-teklifi-gecerlilik-suresi.html">teklif geçerlilik süresi</a> yazımızda anlattık.</p>
+<h2>Müşteriye mesaj örneği</h2>
+<p>"Merhaba [Ad] Bey/Hanım, [tarih] tarihli teklifimiz [gün] günü sona eriyor. Ocak ayında malzeme listemiz yenilendiği için o tarihten sonra fiyat değişebilir. Bu fiyatla ilerlemek isterseniz [gün] gününe kadar onayınızı yazmanız yeterli."</p>
+<p>Gerçek olmayan bir son tarih ya da zam yazmayın. Müşteri bir kez fark ederse sonraki tarihlere de inanmaz.</p>
+<h2>Yıl içinde tekrar etmemek için</h2>
+<p>Her kaleme "son güncelleme" tarihi koyun ve üç ayda bir yalnız en çok sattığınız on kalemi kontrol edin. Fiyatlarınız Anında Teklif kataloğunda duruyorsa yeni teklifler güncel fiyatla başlar; ölçülü ürünlerde tutar en ve boya göre kendisi hesaplanır. KDV'yi hızlıca bulmak için <a href="/kdv-hesaplama.html">KDV hesaplama</a> aracını kullanabilirsiniz.</p>
+""",
+        "sss": [
+            ("Fiyat listesine yüzde kaç zam yapmalıyım?", "Tek bir oran yoktur. Her kalemin yeni maliyetini hesaplayıp hedef kâr oranınızı uygulayın. Maliyetiniz ortalama %20 arttıysa oranı korumak için satış fiyatının da yaklaşık %20 artması gerekir."),
+            ("Verdiğim teklifin fiyatını sonradan değiştirebilir miyim?", "Geçerlilik süresi içindeki yazılı teklif sizi bağlayabilir; bu yüzden süre bitmeden değiştirmek yerine yeni tekliflere geçin. Anlaşmazlık varsa bir hukukçuya danışın."),
+            ("Teklifi dövizle mi vermeliyim?", "Türkiye'de bazı sözleşmelerde döviz kullanımına sınırlama vardır. Dövizli maliyetiniz varsa kısa geçerlilik süresi vermek çoğu iş için daha basittir; sözleşme öncesi mali müşavirinize sorun."),
+        ],
+    },
+    {
+        "slug": "kafe-terasi-kapatma-sorulacak-sorular",
+        "tarih": "2026-12-20",
+        "etiket": "Keşif",
+        "gorsel": ("blog-kafe-teras.jpg", "Cam cepheli kapalı teras pavyonunun 3B çizimi"),
+        "baslik": "Kafe ve Restoran Terası Kapatma: Keşifte Sorulacak 12 Soru",
+        "h1": "Kafe terası kapatırken işletmeciye ne sorulur?",
+        "aciklama": "Kafe ve restoran terası kapatma keşfi: izin, kullanım mevsimi, masa düzeni, servis geçişi, tavan ve cephe seçimi, ısıtma, montaj günü. 12 soruluk hazır liste.",
+        "kisa": "Fiyattan önce üç şeyi netleştirin: alan işletmenin mi yoksa kaldırım ya da ortak alan mı, izin sürecini kim yürütecek ve teras kaç ay açık kalacak? Sonra masa düzenini, servis kapısını, tavan ve cephe sistemini, elektriği ve işletmeyi en az aksatacak montaj gününü sorun.",
+        "govde": """
+<h2>Kafe terası ev terasından neden farklı?</h2>
+<p>Ev sahibi görünüme, işletmeci masa sayısına bakar. Kapanan her gün ciro kaybıdır, garson günde yüzlerce kez aynı kapıdan geçer ve teras denetime açıktır. Bu yüzden iyi bir teklif yalnız m² değil, <strong>işletmenin nasıl çalışacağını</strong> da anlatır.</p>
+<h2>İzin ve yer</h2>
+<ol><li><strong>Alan kime ait?</strong> Kendi bahçesi, binanın ortak alanı ve kaldırım farklı izin ister. Kaldırım ve meydan için belediyeye başvurulur.</li><li><strong>Mal sahibi ve apartman onayı var mı?</strong> Kiracı işletmede yazılı onay isteyin.</li><li><strong>İzni kim alacak?</strong> Teklife "izin işlemleri dahil" ya da "işverene aittir" diye açıkça yazın.</li></ol>
+<p>Kapalı alana dönüşen teras sigara, yangın çıkışı ve ruhsat kurallarını da etkileyebilir. Kesin cevabı belediye ve ilgili kurumlar verir; "sorun olmaz" demeyin. Genel çerçeve <a href="/blog/pergola-icin-izin-gerekir-mi.html">pergola izni</a> yazımızda.</p>
+<h2>Kullanım</h2>
+<ol start="4"><li><strong>Kaç ay açık kalacak?</strong> Yalnız yağmurdan korunmakla kışın ısıtmak ayrı sistemlerdir.</li><li><strong>Kaç masa girecek?</strong> Ön hesap için kişi başı 1,2–1,5 m² alın. 8 × 5 m net alan 40 m² eder; 1,5 m² ile yaklaşık 26 kişi. Servis yolu ve yangın çıkışı bu sayıyı azaltabilir.</li><li><strong>Garson nereden geçecek?</strong> Tepsiyle geçilen kapının eşiği düz, geçişi rahat olmalı.</li><li><strong>Yazın hangi cephe açılacak?</strong> Cephe seçimi bu cevaba bağlıdır.</li></ol>
+<h2>Sistem</h2>
+<ol start="8"><li><strong>Tavan:</strong> bioklimatik, kumaş (rolling roof) ya da cam. Fark için <a href="/blog/bioklimatik-pergola-mi-rolling-roof-mu.html">karşılaştırmaya</a> bakın.</li><li><strong>Cephe:</strong> giyotin camda yanda kanat toplanmaz, masa düzeni bozulmaz; giriş için sürme ya da kapılı bir bölüm ekleyin. Zip perde daha hafif ve ekonomik bir çözümdür ama cam gibi yalıtmaz.</li><li><strong>Elektrik ve ısıtma:</strong> LED, motor, ısıtıcı ve priz için mevcut hat yeterli mi?</li></ol>
+<h2>Montaj</h2>
+<ol start="11"><li><strong>Hangi gün ve saatte çalışabiliriz?</strong> En sakin günü sorun; gürültülü işi açılıştan önceye alın.</li><li><strong>Açılış için söz verilmiş bir tarih var mı?</strong> Üretim süresini izin ve ödeme onayından başlatın, teklife böyle yazın.</li></ol>
+<h2>Kafe sahibine teklif nasıl sunulur?</h2>
+<p>Tek fiyat yerine iki seçenek verin: örneğin "bioklimatik tavan + zip perde" ve "bioklimatik tavan + giyotin cam". Aynı ölçü, aynı kalem sırası, ayrı toplam. Böylece konuşma "pahalı"dan "hangisi"ne döner.</p>
+<table><thead><tr><th>Teklif satırı</th><th>Seçenek 1</th><th>Seçenek 2</th></tr></thead><tbody>
+<tr><td>Tavan</td><td>Bioklimatik 8 × 5 m</td><td>Bioklimatik 8 × 5 m</td></tr>
+<tr><td>Ön cephe</td><td>Zip perde</td><td>Giyotin cam</td></tr>
+<tr><td>Yan cepheler</td><td>Zip perde</td><td>Sürme cam, bir tarafı giriş</td></tr>
+<tr><td>Aydınlatma</td><td>LED</td><td>LED</td></tr>
+<tr><td>Elektrik hattı</td><td>İşverene ait</td><td>İşverene ait</td></tr>
+<tr><td>Montaj süresi</td><td>Gün olarak</td><td>Gün olarak</td></tr>
+</tbody></table>
+<p>İki seçeneği <a href="/3b-dene.html">3B denemede</a> masa ve sandalyeyle birlikte gösterin; işletmeci kaç masanın sığdığını kendi gözüyle görür. Sunum sırası için <a href="/blog/teras-kapatma-musteriye-nasil-gosterilir.html">teras kapatmayı müşteriye gösterme</a> yazımızı okuyun.</p>
+""",
+        "sss": [
+            ("Kafe terası kapatmak için izin gerekir mi?", "Çoğu durumda belediyeye danışmak gerekir. Kaldırım ve meydanda yer kullanımı, binada ortak alan ve proje durumu ayrı değerlendirilir. İşe başlamadan önce ilçe belediyesinden yazılı bilgi alın."),
+            ("Kafe terası için en uygun cam hangisi?", "Yanda kanat toplanmadığı için giyotin cam sık tercih edilir. Servis geçişinin olduğu cephede sürme cam ya da kapı gerekir. Bütçe kısıtlıysa zip perdeyle başlayıp taşıyıcıyı sonradan cam eklenecek şekilde planlatabilirsiniz."),
+            ("Teras kapatma ne kadar sürer?", "İzin, üretim ve montaj ayrı sürelerdir. Montaj genellikle en kısa olanıdır; toplam süreyi çoğu zaman izin ve üretim belirler. Teklifte üçünü ayrı yazın."),
+        ],
+    },
 ]

@@ -284,8 +284,8 @@ def yazi_sayfasi(y):
 BLOG_YOLU = {y["slug"]: f"/blog/{y['slug']}.html" for y in BLOG}
 # Sektör sayfası → ilgili blog yazıları (iç bağlantı)
 SEKTOR_BLOG = {
-    "pergola-golgelendirme-teklifi": ["pergola-cizim-programi", "bioklimatik-pergola-m2-fiyati-neye-gore-degisir", "pergola-icin-izin-gerekir-mi", "antrasit-ral-kodu-profil-renkleri", "kis-bahcesi-olculeri"],
-    "cam-balkon-teklifi": ["cam-balkon-olcusu-nasil-alinir", "giyotin-cam-mi-katlanir-cam-mi", "cam-balkon-cizim-programi", "teras-kapatma-musteriye-nasil-gosterilir"],
+    "pergola-golgelendirme-teklifi": ["pergola-cizim-programi", "bioklimatik-pergola-m2-fiyati-neye-gore-degisir", "pergola-icin-izin-gerekir-mi", "antrasit-ral-kodu-profil-renkleri", "kis-bahcesi-olculeri", "bioklimatik-pergola-mi-rolling-roof-mu", "2027-teklif-fiyati-guncelleme-listesi"],
+    "cam-balkon-teklifi": ["cam-balkon-olcusu-nasil-alinir", "giyotin-cam-mi-katlanir-cam-mi", "cam-balkon-cizim-programi", "teras-kapatma-musteriye-nasil-gosterilir", "giyotin-cam-olcusu-nasil-alinir", "kafe-terasi-kapatma-sorulacak-sorular"],
     "perde-teklif-formu": ["zip-perde-olcusu-nasil-alinir"],
     "aluminyum-pvc-dograma-teklifi": ["antrasit-ral-kodu-profil-renkleri", "cam-balkon-olcusu-nasil-alinir", "teras-kapatma-musteriye-nasil-gosterilir"],
 }

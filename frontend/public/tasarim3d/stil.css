@@ -746,3 +746,30 @@ html:not([lang=tr]) .hubCevreB { font-size: 12px; }
 
 /* müşteri linki: başlık firma çubuğunun altındayken sağdaki fiyat kutusuna ve küpe yer bırakır */
 @media (min-width:601px){ body.izleAlt #baslik { max-width: calc(100% - 356px); } }
+
+/* dokunulan sistemin kartı (3B) ve plan seçim çubuğu */
+#secKart{position:absolute;left:16px;bottom:76px;z-index:6;width:min(400px,calc(100% - 32px));max-height:calc(100% - 150px);overflow-y:auto;display:grid;gap:8px;padding:10px 12px;background:rgba(16,9,4,.94);border:1px solid var(--cizgi);border-radius:18px;color:var(--metin)}
+#secKart[hidden]{display:none}
+#secKart .kBas{display:flex;align-items:center;justify-content:space-between;gap:8px}#secKart .kBas strong{font-size:14.5px;font-weight:600}
+#secKart button{min-height:40px;padding:0 13px;border-radius:var(--hap);font-size:12.5px}
+#secKart .kBas button{min-width:40px;padding:0}
+#secKart .kSatir{display:grid;grid-template-columns:minmax(76px,auto) 1fr 40px 64px;align-items:center;gap:8px;font-size:13px}
+#secKart .kSatir input{width:100%;min-height:36px;margin:0}#secKart .kSatir b{font-weight:500;font-size:12.5px;text-align:right}#secKart .kAc{padding:0}
+#secKart .kIs{display:flex;flex-wrap:wrap;gap:6px}#secKart .kucuk{margin:0}
+#secKart .sil,.planSecim button.sil{color:#ff9b73;border-color:#ff9b7366}
+#secKart button[aria-pressed=true],.planSecimAlt button[aria-pressed=true]{background:var(--metin);color:var(--ters)}
+#secKart:not([hidden])~#bildirim{bottom:auto;top:76px}
+#plan:not([hidden])~#bildirim{bottom:auto;top:68px}
+#bildirim button{min-height:34px;margin-left:8px;padding:0 12px;border-radius:var(--hap);font-size:12.5px;background:var(--ters);color:var(--metin)}
+.planSecimAlt.cipler{flex-wrap:nowrap;width:auto;overflow-x:auto;padding:5px}.planSecimAlt.cipler button{flex:none;min-height:40px;padding:0 13px;border-radius:var(--hap);font-size:12.5px}
+@media (max-width:600px){#secKart{left:10px;width:calc(100% - 20px);bottom:68px;max-height:calc(100% - 130px)}.planSecim button{flex:none;padding:0 12px;min-height:40px;letter-spacing:.02em}}
+body.izle #secKart{z-index:7}
+
+.donPanel{display:grid;gap:8px;width:100%}.donPanel .kSatir{display:grid;grid-template-columns:1fr 48px;align-items:center;gap:8px}.donPanel input{width:100%;min-height:36px;margin:0}.donPanel b{font-weight:500;font-size:13px;text-align:right;color:var(--metin)}
+.donPanel .kIs{display:flex;flex-wrap:wrap;gap:6px}.planSecimAlt .donPanel button{min-height:40px;padding:0 12px;border-radius:var(--hap);font-size:12.5px}
+#sahne canvas{top:calc(50% - var(--yukari,0px));transition:top .25s ease}
+#secKart{user-select:none;-webkit-user-select:none}
+@media (max-width:700px){#secKart{gap:4px;padding:8px 10px}#secKart .kIs:not(.donPanel .kIs){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#secKart .kIs button{flex:none}#secKart .kBas button{min-height:36px;min-width:36px}#secKart .kSatir input{min-height:32px}#secKart .kSatir button{min-height:36px}}
+@media (prefers-reduced-motion:reduce){#sahne canvas{transition:none}}
+#secKart .donPanel .kSatir{grid-template-columns:1fr 48px}
+@media (max-width:699px){body:not(.izle):not(.dene) #uyg:not(.genis) #secKart{position:fixed;z-index:60;left:0;right:0;bottom:0;width:auto;max-height:44dvh;border-radius:18px 18px 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom))}}

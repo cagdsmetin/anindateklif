@@ -24,15 +24,17 @@ export function dxfUret({ spec, bilgi, satir = [], baslik = '', firma = '', tari
     for (const e of kok.querySelectorAll('line,rect,polygon,text')) {
       const A = (n) => +e.getAttribute(n) || 0, kat = e.closest('[data-k]')?.dataset.k;
       if (e.parentNode === kok && e === kok.firstElementChild) continue; // beyaz zemin
-      if (e.tagName === 'line') cizgi(kat || { '#14808a': 'ISARET', '#5b7280': 'AYIRIM', '#172f42': 'YAPI' }[e.getAttribute('stroke')] || 'AYIRIM', X(A('x1')), Y(A('y1')), X(A('x2')), Y(A('y2')), e.hasAttribute('stroke-dasharray'));
+      const dr = e.closest('[data-r]')?.dataset.r.split(' ').map(Number), ra = dr ? (dr[0] * Math.PI) / 180 : 0; // dönmüş modül
+      const N = (x, y) => { if (dr) { const u = x - dr[1], v = y - dr[2]; x = dr[1] + u * Math.cos(ra) - v * Math.sin(ra); y = dr[2] + u * Math.sin(ra) + v * Math.cos(ra); } return [X(x), Y(y)]; };
+      if (e.tagName === 'line') cizgi(kat || { '#14808a': 'ISARET', '#5b7280': 'AYIRIM', '#172f42': 'YAPI' }[e.getAttribute('stroke')] || 'AYIRIM', ...N(A('x1'), A('y1')), ...N(A('x2'), A('y2')), e.hasAttribute('stroke-dasharray'));
       else if (e.tagName === 'text') {
         const r = /rotate\((-?\d+)/.exec(e.getAttribute('transform') || ''), h = (A('font-size') * 0.72) / o;
-        yazi(kat || 'YAZI', X(A('x')), Y(A('y')), h, e.textContent, { middle: 1, end: 2 }[e.getAttribute('text-anchor')] || 0, r ? -r[1] : 0);
+        yazi(kat || 'YAZI', ...N(A('x'), A('y')), h, e.textContent, { middle: 1, end: 2 }[e.getAttribute('text-anchor')] || 0, (r ? -r[1] : 0) - (dr ? dr[0] : 0));
       } else {
         const f = e.getAttribute('fill'), k = kat || { '#172f42': 'TASIYICI', '#e0f0f3': 'CAM', '#d5d0c6': 'DUVAR' }[f] || 'YAPI';
         const p = e.tagName === 'rect' ? [[A('x'), A('y')], [A('x') + A('width'), A('y')], [A('x') + A('width'), A('y') + A('height')], [A('x'), A('y') + A('height')]]
           : e.getAttribute('points').trim().split(/\s+/).map((q) => q.split(',').map(Number));
-        cokgen(k, p.map(([x, y]) => [X(x), Y(y)]));
+        cokgen(k, p.map(([x, y]) => N(x, y)));
       }
     }
     const th = 14 / o;

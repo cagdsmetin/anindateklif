@@ -1,6 +1,6 @@
 // Ölçülü teknik çizimler (SVG) ve A4 teknik föy. Sayılar modelle aynı kaynaktan (bilgi) gelir.
 import { ustYuk } from './bosluk.js';
-import { catiH, moduller, kapsam, ortaklar, serbestler, yuzNokta, doluTavan, aksSayisi, kavisIz, yalnizMi, duvarListe, duvarUc } from './model.js';
+import { catiH, moduller, kapsam, ortaklar, serbestler, yuzNokta, doluTavan, aksSayisi, kavisIz, yalnizMi, duvarListe, duvarUc, coz } from './model.js';
 
 const K = '#172f42', G = '#5b7280', T = '#14808a', C = '#e0f0f3';
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -27,6 +27,7 @@ const yanYazi = (s, k) => (k === 'arka' && s.montaj === 'duvar' ? 'MEVCUT DUVAR'
 const KOYU = '#4d5862'; // dolu (sandviç / kompozit) tavan
 
 function plan(s, b) {
+  if (s.aci && !s.ekler?.length) { const m = moduller(s)[0]; b = { ...b, dikmeler: b.dikmeler.map((p) => coz(m, p)) }; s = { ...s, aci: 0 }; } // tek modül kendi ekseninde çizilir
   const mods = moduller(s), k = kapsam(s), cok = mods.length > 1;
   const bom = (f) => (s.kavis?.ic ? 0 : Math.max(0, ...mods.filter((m) => m.cephe[f] === 'kavis').map((m) => { const L = f === 'on' || f === 'arka' ? m.en : m.derinlik; return ((s.kavis?.oran ?? 0.2) * L) / aksSayisi({ ...m, maxAks: s.maxAks }, f, L); }))), [bO, bA, bL, bR] = ['on', 'arka', 'sol', 'sag'].map(bom); // kavisli camın dışa taşması
   const W = 560, sol = 70, ust = 44, o = Math.min((W - 140) / (k.W + bL + bR), 300 / (k.D + bO + bA));
@@ -34,7 +35,8 @@ function plan(s, b) {
   const X = (wx) => x + (k.x1 - wx) * o, Y = (wz) => y + (k.z1 - wz) * o; // dıştan bakışa göre aynalı, ön altta
   let g = '';
   for (const md of mods) {
-    const dolu = doluTavan(md.ortu);
+    const dolu = doluTavan(md.ortu), dr = md.aci && [-md.aci, X(md.x + md.en / 2), Y(md.z + md.derinlik / 2)].map((v) => +v.toFixed(2));
+    if (dr) g += `<g data-r="${dr.join(' ')}" transform="rotate(${dr.join(' ')})">`;
     const rx = X(md.x + md.en), ry = Y(md.z + md.derinlik), rw = md.en * o, rh = md.derinlik * o;
     g += `<rect x="${n(rx)}" y="${n(ry)}" width="${n(rw)}" height="${n(rh)}" fill="${dolu ? KOYU : '#fff'}" stroke="${K}" stroke-width="1.3"/>`;
     if (md.ortu === 'lamel') { const nl = b.moduller?.[md.i]?.lamel?.nl || Math.max(4, Math.round((md.yon === 'x' ? md.en : md.derinlik) / 0.23)); for (let i = 1; i < nl; i++) g += md.yon === 'x' ? ln(rx + (rw * i) / nl, ry + 6, rx + (rw * i) / nl, ry + rh - 6, '#b9cfd6', 0.8) : ln(rx + 6, ry + (rh * i) / nl, rx + rw - 6, ry + (rh * i) / nl, '#b9cfd6', 0.8); }
@@ -66,6 +68,7 @@ function plan(s, b) {
         }
       }
     }
+    if (dr) g += '</g>';
   }
   // dikmeler: modeldeki gerçek konumlar
   const q = enAz(5, b.P * o);

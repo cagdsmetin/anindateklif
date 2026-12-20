@@ -289,6 +289,8 @@ uniform float uGlitch;
 uniform float uSleep;
 uniform float uShed;
 uniform float uFlow;    // beyinden kalbe veri akışı
+uniform float uAkis;    // akışın kendi saati; hızı hareketle değişir
+uniform float uInk;     // 1: açık zemin, tanecikler koyu mürekkep
 uniform float uLevel;   // how loud the microphone is right now, 0..1
 uniform vec2 uMouth;    // x: how open, 0..1, or below 0 when nothing drives it; y: width, 1 = neutral
 
@@ -504,14 +506,14 @@ void main() {
 
   // VERİ AKIŞI — beyin kıvılcımlanır, ışık paketleri boyundan geçip kalbe
   // iner; kalp atar ve her atış göğse bir halka yayar.
-  float pulseT = fract(uTime * 0.85);
+  float pulseT = fract(uAkis * 0.85);
   float pump = exp(-pow((pulseT - 0.12) / 0.07, 2.0)) + 0.6 * exp(-pow((pulseT - 0.34) / 0.08, 2.0));
   float chest = distance(aPos, HEART);
   glow += uFlow * surface * front * exp(-pow((chest - pulseT * 0.95) * 9.0, 2.0)) * exp(-pulseT * 2.6) * 0.5;
   float flowLight = 0.0;
   if (aKind > 4.5) {
     // Kan dolaşımı: her kalp atışı damarlarda ilerleyen bir dalga yollar.
-    float wave = fract(uTime * 0.85 - 0.12 - aNor.x * 1.5);
+    float wave = fract(uAkis * 0.85 - 0.12 - aNor.x * 1.5);
     flowLight = mix(0.95, 0.5, aNor.y) * (0.16 + exp(-wave * 4.0) * (0.55 + 0.45 * aSeed.x));
   } else if (aKind > 3.5) {
     home = HEART + aPos * 0.115 * (1.0 + 0.16 * pump);
@@ -519,7 +521,7 @@ void main() {
   } else if (aKind > 2.5) {
     // Her şeritte peş peşe iki paket; baş parlak, kuyruk sönük.
     float tail = aSeed.x * aSeed.x;
-    float s = fract(uTime * 0.26 + aNor.z + floor(aSeed.y * 2.0) * 0.5 - tail * 0.2);
+    float s = fract(uAkis * 0.26 + aNor.z + floor(aSeed.y * 2.0) * 0.5 - tail * 0.2);
     vec3 p1 = vec3(aPos.x * 0.2, CHIN + 0.26, 0.12);
     vec3 p2 = vec3(aNor.x * 0.1, CHIN - 0.22, 0.22);
     vec3 p3 = HEART + vec3(aNor.xy * 0.05, 0.0);
@@ -529,7 +531,7 @@ void main() {
     home.x += sin(s * 11.0 + aNor.z * 40.0) * 0.018 * sin(s * 3.1416);
     flowLight = smoothstep(0.0, 0.06, s) * smoothstep(1.0, 0.94, s) * mix(1.1, 0.12, tail);
   } else if (aKind > 1.5) {
-    float spark = pow(0.5 + 0.5 * sin(uTime * (1.2 + 2.6 * aSeed.x) + aSeed.y * 6.283), 5.0);
+    float spark = pow(0.5 + 0.5 * sin(uAkis * (1.2 + 2.6 * aSeed.x) + aSeed.y * 6.283), 5.0);
     flowLight = 0.2 + 0.8 * spark;
   }
 
@@ -610,6 +612,8 @@ void main() {
   float warm = max(smoothstep(0.08, 0.55, glow), max(isEye, inner));
   vColor = mix(cool, mix(mix(vec3(1.0, 0.60, 0.42), mix(vec3(1.0, 0.50, 0.24), vec3(1.0, 0.36, 0.20), step(4.5, aKind) * aNor.z), inner), vec3(1.0, 0.32, 0.32), uGlitch), warm);
 
+  vColor = mix(vColor, mix(vec3(0.12, 0.28, 0.72), vec3(0.90, 0.33, 0.05), warm), uInk);
+
   // Grains barely change size with brightness; light is carried by how
   // opaque each one is and by how many overlap.
   gl_PointSize = max(1.0, uSize * (0.8 + 0.7 * light) * persp * (0.75 + 0.5 * aSeed.y) * (1.0 + 0.2 * inner));
@@ -664,7 +668,7 @@ function compile(gl, type, source) {
     return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
 }
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-export function createFigure(canvas, { reduced, pointer, level }) {
+export function createFigure(canvas, { reduced, pointer, level, zemin = false, acik = false }) {
     const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true });
     if (!gl)
         return null;
@@ -742,6 +746,8 @@ export function createFigure(canvas, { reduced, pointer, level }) {
     const uMouth = uniform("uMouth");
     const uDensity = uniform("uDensity");
     const uFlow = uniform("uFlow");
+    const uAkis = uniform("uAkis");
+    const uInk = uniform("uInk");
     const patternNames = Object.keys(PATTERNS);
     const patternUniforms = patternNames.map((name) => uniform(PATTERNS[name]));
     const weights = patternNames.map(() => 0);
@@ -766,6 +772,9 @@ export function createFigure(canvas, { reduced, pointer, level }) {
     let rippleStrength = 0;
     let loud = 0;
     let flow = 0;
+    let akis = 0;
+    let istek = 0;
+    let canli = 0;
     let moving = !reduced;
     const spring = (dt) => {
         const damp = Math.exp(-dt * 7);
@@ -800,6 +809,9 @@ export function createFigure(canvas, { reduced, pointer, level }) {
             weights[i] += ((state === name ? 1 : 0) - weights[i]) * ease;
         });
         flow += (((_a = FLOW[state]) !== null && _a !== void 0 ? _a : 0) - flow) * ease;
+        istek *= Math.exp(-dt * 0.9);
+        canli += (istek - canli) * Math.min(1, dt * (istek > canli ? 6 : 2));
+        akis += dt * (zemin ? 0.3 + 1.9 * canli : 1);
         const pose = (_b = POSE[state]) !== null && _b !== void 0 ? _b : REST;
         headYaw += (pose.yaw - headYaw) * ease;
         headPitch += (pose.pitch - headPitch) * ease;
@@ -839,7 +851,9 @@ export function createFigure(canvas, { reduced, pointer, level }) {
         gl.uniform2f(uBody, lookX * 0.12 * follow + Math.sin(time * 0.4) * 0.05, lookY * 0.05 * follow + Math.sin(time * 0.31) * 0.02);
         gl.uniform1f(uRoll, headRoll);
         gl.uniform1f(uLevel, loud);
-        gl.uniform1f(uFlow, flow);
+        gl.uniform1f(uFlow, flow * (zemin ? 0.75 + 0.45 * canli : 1));
+        gl.uniform1f(uAkis, akis);
+        gl.uniform1f(uInk, acik ? 1 : 0);
         gl.uniform2f(uMouth, -1, 1);
         gl.uniform3f(uPointer, pointerX, pointerY, presence);
         gl.uniform2f(uRipple, rippleAge, rippleStrength);
@@ -849,7 +863,11 @@ export function createFigure(canvas, { reduced, pointer, level }) {
     let raf = 0;
     let last = 0;
     const tick = (now) => {
-        const dt = Math.min(0.033, (now - last) / 1000);
+        if (zemin && !moving && canli < 0.03 && now - last < 45) {
+            raf = requestAnimationFrame(tick);
+            return;
+        }
+        const dt = Math.min(zemin ? 0.07 : 0.033, (now - last) / 1000);
         last = now;
         time += dt;
         step(dt);
@@ -890,6 +908,9 @@ export function createFigure(canvas, { reduced, pointer, level }) {
         },
         refresh() {
             draw();
+        },
+        hareket(guc) {
+            istek = Math.min(1, istek + guc);
         },
         pulse() {
             if (reduced)

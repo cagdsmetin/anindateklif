@@ -38,10 +38,12 @@ import {
   themedSheet,
   TiltOnScroll,
   TracingBeam,
+  useCreateScrollScene,
   useScrollScene,
   useViewportProgress,
 } from '@/src/components/motion';
-import FigurArka from '@/src/components/asistan-figur/FigurArka';
+import FigurZemin from '@/src/components/asistan-figur/FigurZemin';
+import { nabiz } from '@/src/components/asistan-figur/nabiz';
 import { api, QuoteT, RatesT, ServiceT, StaffMemberT } from '@/src/lib/api';
 import { sumToTRY, RatesLike, computeCustomerDebtSummaries } from '@/src/lib/tahsilat-utils';
 import { useLanguage, orderedAmounts, statusLabel, Lang, upper } from '@/src/lib/i18n';
@@ -135,6 +137,7 @@ export default function PanelScreen() {
   const { t, lang } = useLanguage();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const sahne = useCreateScrollScene();
   const { activeCompany, quotes, customers, services, campaigns, kasa, tahsilat } = useApp();
   const { user } = useAuth();
 
@@ -592,7 +595,10 @@ export default function PanelScreen() {
     <SafeAreaView style={s.container} edges={['top']}>
       <TopHeader title={t('panel.s003')} />
 
+      <View style={s.govde} onTouchStart={Platform.OS === 'web' ? undefined : () => nabiz(0.45)}>
+      <FigurZemin scene={sahne} />
       <MotionScrollView
+        scene={sahne}
         contentContainerStyle={[s.scroll, { paddingBottom: insets.bottom + 48 }]}
         showsVerticalScrollIndicator={false}
       >
@@ -754,6 +760,7 @@ export default function PanelScreen() {
           </View>
         </View>
       </MotionScrollView>
+      </View>
     </SafeAreaView>
   );
 }
@@ -813,7 +820,6 @@ function PanelHero({
     <View style={s.heroShadow}>
       <BorderBeam radius={26} width={1.5} background={HERO_BASE} baseBorder="rgba(148,163,184,0.18)">
         <Aurora colors={['#6366F1', '#A855F7', '#22D3EE']} base={[HERO_BASE, '#141C3C']}>
-          <FigurArka height={isWide ? 270 : 250} style={[s.heroFigur, isWide && s.heroFigurWide]} />
           <Animated.View style={drift}>
             <HeroPager width={width} extraPages={extraPages}>
           <View style={[s.heroInner, isWide && s.heroInnerWide]}>
@@ -1935,10 +1941,21 @@ function shadow(y: number, blur: number, color: string, opacity: number, elevati
   });
 }
 
+/** Yarı saydam kartların gölgesi; yalnız web. */
+function webGolge(y: number, blur: number, color: string, opacity: number) {
+  return Platform.OS === 'web' ? shadow(y, blur, color, opacity, 0) : null;
+}
+
 const styles = themedSheet(() => {
   const c = theme.colors;
+  // Zemindeki figür kartların arasından ve içinden hafifçe seçilsin. Bu kartların
+  // gölgesi yalnız web'de var: telefonda yarı saydam yüzeyin içinden leke gibi görünür.
+  const cam = alpha(c.surface, 0.8);
+  // Kartsız başlıkların arkasında figürün çizgileri yazıya karışmasın.
+  const yazi = { backgroundColor: alpha(c.surfaceSoft, 0.75), borderRadius: 8, paddingHorizontal: 4 };
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.surfaceSoft },
+    govde: { flex: 1 },
     empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     emptyText: { color: c.textMuted },
     scroll: { paddingHorizontal: 16, paddingTop: 14 },
@@ -1949,9 +1966,6 @@ const styles = themedSheet(() => {
 
     // HERO
     heroShadow: { marginBottom: 16, borderRadius: 26, ...shadow(16, 38, '#312E81', 0.3, 8) },
-    // Arkadaki veri akan figür: yazılar okunur kalsın diye sağda ve soluk.
-    heroFigur: { position: 'absolute', top: -6, right: -34, width: 230, opacity: 0.5 },
-    heroFigurWide: { top: 0, right: 330, width: 300, opacity: 0.85 },
     heroInner: { padding: 18 },
     heroInnerWide: { flexDirection: 'row', alignItems: 'center', gap: 28, padding: 24 },
     heroMain: { flex: 1 },
@@ -2166,7 +2180,7 @@ const styles = themedSheet(() => {
     bannerStrong: { fontWeight: '900' },
 
     // KPI
-    kpi: { borderRadius: 18, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, ...shadow(6, 16, '#0F172A', 0.08, 3) },
+    kpi: { borderRadius: 18, backgroundColor: cam, borderWidth: 1, borderColor: c.line, ...webGolge(6, 16, '#0F172A', 0.08) },
     kpiClip: { borderRadius: 17, overflow: 'hidden', padding: 13 },
     kpiTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     kpiIcon: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
@@ -2192,14 +2206,14 @@ const styles = themedSheet(() => {
     mod: {
       alignItems: 'center',
       gap: 8,
-      backgroundColor: c.surface,
+      backgroundColor: cam,
       borderRadius: 16,
       borderWidth: 1,
       borderColor: c.line,
       paddingTop: 13,
       paddingBottom: 13,
       paddingHorizontal: 4,
-      ...shadow(4, 12, '#0F172A', 0.07, 2),
+      ...webGolge(4, 12, '#0F172A', 0.07),
     },
     modIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
     modIconFill: { borderRadius: 13 },
@@ -2217,19 +2231,19 @@ const styles = themedSheet(() => {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    secTitle: { fontSize: 12.5, fontWeight: '900', color: c.text, letterSpacing: 0.6 },
-    secAction: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    secTitle: { fontSize: 12.5, fontWeight: '900', color: c.text, letterSpacing: 0.6, ...yazi },
+    secAction: { flexDirection: 'row', alignItems: 'center', gap: 4, ...yazi },
     secActionText: { fontSize: 11.5, fontWeight: '800', color: c.primary },
     secLine: { height: 2, borderRadius: 1, marginTop: 9, overflow: 'hidden', transformOrigin: 'left' },
 
     // GENEL BAKIŞ
     overviewShell: {
-      backgroundColor: c.surface,
+      backgroundColor: cam,
       borderRadius: 22,
       borderWidth: 1,
       borderColor: c.line,
       padding: 14,
-      ...shadow(14, 34, '#0F172A', 0.12, 6),
+      ...webGolge(14, 34, '#0F172A', 0.12),
     },
     overviewBody: { gap: 16 },
     overviewBodyWide: { flexDirection: 'row', gap: 20 },
@@ -2251,7 +2265,7 @@ const styles = themedSheet(() => {
     legendPctText: { fontSize: 10.5, fontWeight: '800' },
 
     // LİSTE KARTLARI
-    card: { backgroundColor: c.surface, borderRadius: 18, borderWidth: 1, borderColor: c.line, ...shadow(4, 12, '#0F172A', 0.07, 2) },
+    card: { backgroundColor: cam, borderRadius: 18, borderWidth: 1, borderColor: c.line, ...webGolge(4, 12, '#0F172A', 0.07) },
     cardPad: { padding: 10 },
     emptyLine: { fontSize: 12, color: c.textMuted, fontStyle: 'italic', textAlign: 'center', paddingVertical: 18 },
     upRow: {
@@ -2277,14 +2291,14 @@ const styles = themedSheet(() => {
     carousel: { marginHorizontal: -16 },
     carouselContent: { paddingHorizontal: 16, gap: CARD_GAP, paddingVertical: 4 },
     qCard: {
-      backgroundColor: c.surface,
+      backgroundColor: cam,
       borderRadius: 18,
       borderWidth: 1,
       borderColor: c.line,
       padding: 13,
       paddingTop: 15,
       overflow: 'hidden',
-      ...shadow(6, 16, '#0F172A', 0.08, 3),
+      ...webGolge(6, 16, '#0F172A', 0.08),
     },
     qStripe: { position: 'absolute', top: 0, left: 0, right: 0, height: 4 },
     qCardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },

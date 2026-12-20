@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createFigure, fitFigure, type FigureEngine, type PointerState } from './motor';
+import { nabizDinle } from './nabiz';
 import type { ParticleAgentProps } from './types';
 
 // Web sürümü; telefon uygulamasında ParticleAgent.tsx devreye girer.
@@ -19,7 +20,7 @@ function useReducedMotion(): boolean {
   );
 }
 
-export default function ParticleAgent({ state = 'idle', followCursor = true, height, fallback = null }: ParticleAgentProps) {
+export default function ParticleAgent({ state = 'idle', followCursor = true, height, zemin = false, acik = false, fallback = null }: ParticleAgentProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<FigureEngine | null>(null);
   const pointer = useRef<PointerState>({ x: 0, y: 0, on: false });
@@ -33,7 +34,7 @@ export default function ParticleAgent({ state = 'idle', followCursor = true, hei
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
-    const figure = createFigure(el, { reduced, pointer, level: loudness });
+    const figure = createFigure(el, { reduced, pointer, level: loudness, zemin, acik });
     if (!figure) {
       setFailed(true);
       return;
@@ -57,14 +58,16 @@ export default function ParticleAgent({ state = 'idle', followCursor = true, hei
       figure.destroy();
       engine.current = null;
     };
-  }, [reduced, round]);
+  }, [reduced, round, zemin, acik]);
+
+  useEffect(() => (zemin ? nabizDinle((guc) => engine.current?.hareket(guc)) : undefined), [zemin]);
 
   useEffect(() => {
     engine.current?.setState(state);
     // Dinlemeye geçiş ve iş bitişi yüzden yayılan bir ışık halkasıyla belli olur.
     if (last.current !== state && (state === 'listening' || state === 'speaking')) engine.current?.ripple(1);
     last.current = state;
-  }, [state, reduced, round]);
+  }, [state, reduced, round, zemin, acik]);
 
   const resting = followCursor && state === 'idle';
   useEffect(() => {

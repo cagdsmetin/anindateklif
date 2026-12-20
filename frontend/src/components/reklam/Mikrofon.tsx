@@ -7,10 +7,10 @@ import { themedStyles } from '@/src/components/motion';
 // Türkçe konuşmayı yazıya çevirir (tarayıcının kendi ses tanıması). Telefon
 // uygulamasında ve desteklemeyen tarayıcıda görünmez; orada klavyenin
 // mikrofonu aynı işi görür.
-const Tanima: any = Platform.OS === 'web' && typeof window !== 'undefined' ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition : null;
+export const Tanima: any = Platform.OS === 'web' && typeof window !== 'undefined' ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition : null;
 export const sesVar = !!Tanima;
 
-const HATA: Record<string, string> = {
+export const SES_HATA: Record<string, string> = {
   'not-allowed': 'Mikrofon izni kapalı. Tarayıcı ayarından açıp tekrar deneyin.',
   'service-not-allowed': 'Mikrofon izni kapalı. Tarayıcı ayarından açıp tekrar deneyin.',
   'no-speech': 'Ses duyamadım, tekrar basıp konuşun.',
@@ -30,7 +30,7 @@ export default function Mikrofon({ deger, yaz, hata }: { deger: string; yaz: (v:
     const once = deger.trim();
     r.lang = 'tr-TR'; r.continuous = true; r.interimResults = true;
     r.onresult = (e: any) => yaz([once, Array.from(e.results as any[]).map((x: any) => x[0].transcript.trim()).join(' ')].filter(Boolean).join(' ').slice(0, 3000));
-    r.onerror = (e: any) => { if (e.error !== 'aborted') hata(HATA[e.error] || 'Ses alınamadı, yazarak anlatabilirsiniz.'); };
+    r.onerror = (e: any) => { if (e.error !== 'aborted') hata(SES_HATA[e.error] || 'Ses alınamadı, yazarak anlatabilirsiniz.'); };
     r.onend = () => setAcik(false);
     t.current = r;
     try { r.start(); setAcik(true); } catch { hata('Ses alınamadı, yazarak anlatabilirsiniz.'); }

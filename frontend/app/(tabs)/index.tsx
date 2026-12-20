@@ -512,8 +512,7 @@ export default function PanelScreen() {
     { key: 'takvim', icon: 'calendar', label: t('panel.s069'), color: theme.colors.modules.hatirlatma, onPress: () => router.push('/(tabs)/calendar' as any) },
     { key: 'hatirlatma', icon: 'notifications', label: t('panel.s070'), color: theme.colors.modules.hatirlatma, onPress: () => router.push('/reminders' as any) },
     { key: 'rapor', icon: 'bar-chart', label: t('panel.s071'), color: theme.colors.modules.raporlar, onPress: () => router.push('/reports' as any) },
-    { key: 'kasa', icon: 'wallet', label: t('panel.s072'), color: theme.colors.modules.kasa, onPress: () => router.push('/(tabs)/kasa') },
-    { key: 'tahsilat', icon: 'cash', label: t('panel.s073'), color: theme.colors.modules.tahsilat, onPress: () => router.push('/(tabs)/tahsilat') },
+    { key: 'kasa', icon: 'wallet', label: t('nav.kasa'), color: theme.colors.modules.kasa, onPress: () => router.push('/(tabs)/kasa') },
     { key: 'firma', icon: 'business', label: t('panel.s074'), color: theme.colors.modules.firma, onPress: () => router.push('/(tabs)/company') },
     { key: 'mesaj', icon: 'chatbubbles', label: t('panel.s075'), color: theme.colors.modules.mesaj, onPress: () => router.push('/(tabs)/team-chat' as any) },
   ];
@@ -523,7 +522,7 @@ export default function PanelScreen() {
   }
   // Tedarikçi carisi alış maliyetlerini gösterir: yalnız yöneticilere, Tahsilat'ın yanına.
   if (!user?.is_staff || user?.staff_role === 'admin') {
-    modules.splice(modules.findIndex((x) => x.key === 'tahsilat') + 1, 0,
+    modules.splice(modules.findIndex((x) => x.key === 'kasa') + 1, 0,
       { key: 'tedarikci', icon: 'cube', label: t('nav.tedarikci'), color: theme.colors.modules.tedarikci, onPress: () => router.push('/(tabs)/tedarikciler' as any) });
   }
   if (!user?.is_staff) {

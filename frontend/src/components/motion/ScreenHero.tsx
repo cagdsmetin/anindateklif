@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Platform, StyleProp, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from 'react-native';
 import Animated, { interpolate, Extrapolation, useAnimatedStyle } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import Aurora from './Aurora';
@@ -42,6 +42,14 @@ export default function ScreenHero({
   style?: StyleProp<ViewStyle>;
 }) {
   const scene = useScrollScene();
+  // Web'de adjustsFontSizeToFit yok: dar ekranda uzun tutar "₺198.5…" diye
+  // kesilmesin, yazı sığacak kadar küçülsün.
+  const { width } = useWindowDimensions();
+  const sigan = (st: HeroStat) => {
+    if (Platform.OS !== 'web' || width >= 600 || (stats?.length || 0) < 3) return null;
+    const n = (st.format ? st.format(st.value) : String(Math.round(st.value))).length;
+    return n > 7 ? { fontSize: Math.max(10, Math.floor((17 * 7.2 / n) * 2) / 2) } : null;
+  };
   // Etiketler VERSAL gosterilir; donusum locale duyarli olmali (Turkce "i"
   // harfi locale'siz toUpperCase'te noktasiz "I"ya donuyordu: "Personel
   // Teklifleri" -> "PERSONEL TEKLIFLERI").
@@ -85,7 +93,7 @@ export default function ScreenHero({
                 <CountUp
                   value={st.value}
                   format={st.format}
-                  style={[s.statValue, st.tone ? { color: st.tone } : null]}
+                  style={[s.statValue, st.tone ? { color: st.tone } : null, sigan(st)]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                 />

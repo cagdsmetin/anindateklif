@@ -23,7 +23,7 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
     const fallback: Record<string, string> = {
       'nav.panel': 'Panel', 'nav.teklif': 'Teklif', 'nav.katalog': 'Katalog', 'nav.gecmis': 'Gecmis',
       'nav.musteri': 'Musteri', 'nav.servis': 'Servis', 'nav.kampanya': 'Kampanya', 'nav.musteriAvcisi': 'Musteri Avcisi',
-      'nav.hatirlatmalar': 'Hatirlatmalar', 'nav.takvim': 'Takvim', 'nav.kasa': 'Kasa', 'nav.tahsilat': 'Tahsilat',
+      'nav.hatirlatmalar': 'Hatirlatmalar', 'nav.takvim': 'Takvim', 'nav.kasa': 'Kasa & Cari', 'nav.tahsilat': 'Tahsilat',
       'nav.firma': 'Firma', 'nav.ekipSohbeti': 'Ekip Sohbeti', 'nav.personel': 'Personel', 'nav.hediyeKodu': 'Hediye Kodu',
       'nav.raporlar': 'Raporlar', 'nav.musteriOlarakGir': 'Musteri Olarak Gir', 'nav.personelTeklifleri': 'Personel Teklifleri',
       'nav.reklamIstihbarati': 'Reklam Merkezi', 'nav.eFatura': 'e-Fatura', 'nav.sozlesmeler': 'Sozlesmeler',
@@ -56,10 +56,9 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
   if (!opts?.restricted) {
     items.splice(items.findIndex((i) => i.name === 'efatura'), 0, { name: 'ads-intel', title: tt('nav.reklamIstihbarati'), icon: 'megaphone', color: m.reklam });
   }
-  // Kasa/Tahsilat herkese açık: kısıtlı personel backend'den yalnız kendi
+  // Kasa & Cari (eski Kasa + Tahsilat) tek ekran, herkese açık: kısıtlı personel backend'den yalnız kendi
   // müşterilerinin hareketlerini ve kendi harcamalarını alır, silemez.
   items.push({ name: 'kasa', title: tt('nav.kasa'), icon: 'wallet', color: m.kasa });
-  items.push({ name: 'tahsilat', title: tt('nav.tahsilat'), icon: 'cash', color: m.tahsilat });
   // Tedarikçi carisi firmanın alış maliyetlerini gösterir: yalnız yöneticiler
   // (backend'de de 403). Çekirdek madde, modül listesine bağlı değil.
   if (!opts?.restricted) items.push({ name: 'tedarikciler', title: tt('nav.tedarikci'), icon: 'cube', color: m.tedarikci });

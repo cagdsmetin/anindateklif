@@ -18,7 +18,6 @@ const TAB_META: Record<string, { icon: keyof typeof Ionicons.glyphMap; color: st
   services: { icon: 'construct', color: theme.colors.modules.servis },
   reminders: { icon: 'notifications', color: theme.colors.modules.hatirlatma },
   kasa: { icon: 'wallet', color: theme.colors.modules.kasa },
-  tahsilat: { icon: 'cash', color: theme.colors.modules.tahsilat },
   company: { icon: 'business', color: theme.colors.modules.firma },
 };
 

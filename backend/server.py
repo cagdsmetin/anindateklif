@@ -14,6 +14,7 @@ import json
 import base64
 import asyncio
 import logging
+import math
 import hashlib
 import hmac
 import secrets as py_secrets
@@ -5128,7 +5129,20 @@ async def create_kasa_entry(payload: KasaEntryCreate, user=Depends(get_current_u
 @api_router.delete("/kasa/{entry_id}")
 async def delete_kasa_entry(entry_id: str, user=Depends(get_current_user)):
     _require_manager(user)
-    await db.kasa.delete_one({"id": entry_id, "userId": user["user_id"]})
+    uid = user["user_id"]
+    doc = await db.kasa.find_one({"id": entry_id, "userId": uid}, {"_id": 0})
+    if doc:
+        # Kasa hareketi bir cari kaydın para ayağıysa ikisi birlikte silinir;
+        # yoksa para kasadan çıkar ama kişinin hesabında ödenmiş görünürdü.
+        if doc.get("tahsilatId"):
+            await db.tahsilat.delete_one({"id": doc["tahsilatId"], "userId": uid})
+        if doc.get("tedarikciHareketId"):
+            await db.tedarikci_hareket.delete_one({"id": doc["tedarikciHareketId"], "userId": uid})
+        # Tekrarlayan kuralın ürettiği kayıt silinince liste bir daha
+        # istendiğinde yeniden oluşmasın.
+        if doc.get("recurringId"):
+            await db.kasa_recurring.update_one({"id": doc["recurringId"], "userId": uid}, {"$addToSet": {"atlananTarihler": doc["tarih"]}})
+        await db.kasa.delete_one({"id": entry_id, "userId": uid})
     return {"ok": True}
 
 
@@ -5267,6 +5281,8 @@ async def _materialize_recurring(user_id: str, company_id: str) -> int:
     rules = await db.kasa_recurring.find({"userId": user_id, "companyId": company_id, "aktif": True}, {"_id": 0}).to_list(200)
     for r in rules:
         for tarih in _recurring_due_dates(r, today):
+            if tarih in (r.get("atlananTarihler") or []):
+                continue
             if await db.kasa.find_one({"userId": user_id, "recurringId": r["id"], "tarih": tarih}, {"_id": 1}):
                 continue
             entry = KasaEntry(
@@ -5409,6 +5425,7 @@ class Tedarikci(BaseModel):
     vergiDairesi: str = ""
     iban: str = ""
     vadeGun: int = 0  # alış kaydında vade tarihini önermek için (0 = peşin)
+    customerId: str = ""  # aynı adlı müşteriler arasında kime ait olduğu (hızlı kayıt yazar)
     notlar: str = ""
     createdAt: str = Field(default_factory=utc_now_iso)
 
@@ -5577,6 +5594,239 @@ async def delete_tedarikci_hareket(hareket_id: str, user=Depends(get_current_use
     await db.kasa.delete_many({"userId": uid, "tedarikciHareketId": hareket_id})
     await db.tedarikci_hareket.delete_one({"id": hareket_id, "userId": uid})
     return {"ok": True}
+
+
+# ============ HIZLI KAYIT (KASA + ALACAK/VERECEK TEK GİRİŞ) ============
+# Kasa ekranındaki dört işlem tek uçtan geçer; hangi deftere ne yazılacağına
+# istemci değil sunucu karar verir:
+#   aldim   -> para girdi  (kişi varsa carisinden düşer)
+#   verdim  -> para çıktı  (kişi varsa carisine işler)
+#   alacak  -> para hareketi yok, kişi bize borçlandı
+#   verecek -> para hareketi yok, biz kişiye borçlandık
+# istekId: bağlantı koptuğunda aynı kayıt ikinci kez yazılmasın diye.
+HIZLI_ISLEMLER = ("aldim", "verdim", "alacak", "verecek")
+
+
+class HizliKayitCreate(BaseModel):
+    companyId: str
+    istekId: str = Field(min_length=8, max_length=80)
+    islem: str
+    tutar: float
+    paraBirimi: str = "TRY"
+    kisi: str = Field(default="", max_length=200)
+    telefon: str = Field(default="", max_length=40)
+    customerId: str = ""
+    tedarikciId: str = ""
+    cariyeIsle: bool = True  # False: kişi yalnız not olarak yazılır, bakiyesi değişmez
+    # Borç dövizliyse cariden düşülecek karşılık (kasaya yine alınan para yazılır).
+    cariTutar: float = 0.0
+    cariParaBirimi: str = ""
+    cariKurTRY: float = 0.0
+    kategori: str = Field(default="", max_length=40)
+    yontem: str = "Nakit"
+    hesap: str = Field(default="Ana Kasa", max_length=40)
+    tarih: str
+    vadeTarihi: str = ""
+    notlar: str = Field(default="", max_length=500)
+    kurTRY: float = 0.0
+    kdvOrani: float = 0.0
+
+
+def _ad_norm(s: str) -> str:
+    """Türkçe büyük/küçük harf ve boşluk farkını yok sayan ad karşılaştırması."""
+    return " ".join((s or "").replace("İ", "i").replace("I", "ı").lower().split())
+
+
+def _hizli_dogrula(p: HizliKayitCreate):
+    if p.islem not in HIZLI_ISLEMLER:
+        raise HTTPException(status_code=422, detail="İşlem türü geçersiz")
+    for v in (p.tutar, p.cariTutar, p.kurTRY, p.cariKurTRY, p.kdvOrani):
+        if not math.isfinite(v) or v < 0 or v > 1e12:
+            raise HTTPException(status_code=422, detail="Tutar geçersiz")
+    if p.tutar < 0.01:
+        raise HTTPException(status_code=422, detail="Tutar sıfırdan büyük olmalı")
+    for cur in (p.paraBirimi, p.cariParaBirimi or "TRY"):
+        if cur not in ("TRY", "USD", "EUR"):
+            raise HTTPException(status_code=422, detail="Para birimi geçersiz")
+    for ad, val, gerekli in (("Tarih", p.tarih, True), ("Vade tarihi", p.vadeTarihi, False)):
+        if val or gerekli:
+            try:
+                if datetime.strptime(val, "%Y-%m-%d").strftime("%Y-%m-%d") != val:
+                    raise ValueError
+            except ValueError:
+                raise HTTPException(status_code=422, detail=f"{ad} YYYY-AA-GG olmalı")
+
+
+async def _hizli_kisi_coz(user: Dict[str, Any], p: HizliKayitCreate) -> Dict[str, Any]:
+    """Yazılan/söylenen adı var olan müşteri ya da tedarikçiye bağlar.
+    Aynı adda birden çok müşteri varsa tahmin etmez, 409 döner."""
+    uid, cid, ad = user["user_id"], p.companyId, " ".join(p.kisi.split())
+    ad_n = _ad_norm(ad)
+    # Bu adı taşıyan müşteriler: geçmiş hareketlerdeki ve rehberdekiler birlikte.
+    gecmis: Dict[str, Dict[str, Any]] = {}
+    rehber: Dict[str, Dict[str, Any]] = {}
+    if ad_n:
+        for t in await db.tahsilat.find({"userId": uid, "companyId": cid}, {"_id": 0}).to_list(20000):
+            if _ad_norm(t.get("musteriAdi")) == ad_n:
+                gecmis[t.get("customerId") or ""] = {k: t.get(k, "") for k in ("customerId", "musteriAdi", "musteriTelefon")}
+        for c in await db.customers.find({"userId": uid, "companyId": cid}, {"_id": 0}).to_list(5000):
+            if _ad_norm(c.get("firma")) == ad_n:
+                rehber[c["id"]] = {"customerId": c["id"], "musteriAdi": c["firma"], "musteriTelefon": c.get("telefon", "")}
+    idler = {k for k in (*gecmis, *rehber) if k}
+
+    ted = None
+    if _is_manager(user):
+        if p.tedarikciId:
+            ted = await db.tedarikciler.find_one({"id": p.tedarikciId, "userId": uid, "companyId": cid}, {"_id": 0})
+            if not ted:
+                raise HTTPException(status_code=404, detail="Tedarikçi bulunamadı")
+        else:
+            hepsi = await db.tedarikciler.find({"userId": uid, "companyId": cid}, {"_id": 0}).to_list(3000)
+            if p.customerId:
+                ted = next((d for d in hepsi if d.get("customerId") == p.customerId), None)
+            # Aynı adda birden çok müşteri varken adla eşleştirmek başkasının hesabına yazar.
+            if not ted and ad_n and not (p.customerId and len(idler) > 1):
+                ted = next((d for d in hepsi if not d.get("customerId") and _ad_norm(d["firma"]) == ad_n), None)
+    mus = None
+    if p.customerId:
+        c = await db.customers.find_one({"id": p.customerId, "userId": uid, "companyId": cid}, {"_id": 0})
+        if c:
+            mus = {"customerId": c["id"], "musteriAdi": c["firma"], "musteriTelefon": c.get("telefon", "")}
+        else:
+            t = await db.tahsilat.find_one({"customerId": p.customerId, "userId": uid, "companyId": cid}, {"_id": 0})
+            if not t:
+                raise HTTPException(status_code=404, detail="Müşteri bulunamadı")
+            mus = {k: t.get(k, "") for k in ("customerId", "musteriAdi", "musteriTelefon")}
+    elif set(gecmis) == {""}:
+        # Eski kayıtlar müşteri id'siz yazılmış: aynı hesapta kalsın. Rehberde
+        # tek karşılığı varsa ona bağlanır, yoksa adla sürer.
+        mus = next(iter(rehber.values())) if len(rehber) == 1 else gecmis[""]
+    elif len(idler) > 1:
+        if not p.tedarikciId:
+            raise HTTPException(status_code=409, detail="Bu adda birden çok müşteri var; listeden seçin")
+    elif idler:
+        kid = next(iter(idler))
+        mus = gecmis.get(kid) or rehber[kid]
+    return {"ad": ad or (mus or {}).get("musteriAdi") or (ted or {}).get("firma") or "", "mus": mus, "ted": ted, "adas": len(idler) > 1}
+
+
+async def _hizli_yaz(user: Dict[str, Any], p: HizliKayitCreate) -> Dict[str, str]:
+    uid = user["user_id"]
+    yonetici = _is_manager(user)
+    hesap = p.hesap.strip() or "Ana Kasa"
+    k = await _hizli_kisi_coz(user, p)
+    ad, mus, ted = k["ad"], k["mus"], k["ted"]
+    para = p.islem in ("aldim", "verdim")
+    if not para and not ad:
+        raise HTTPException(status_code=422, detail="Kişi ya da firma adı gerekli")
+
+    # Kişisiz ya da "hesabına işleme" denen para hareketi: yalnız Kasa.
+    # Kısıtlı personel firmanın borçlarını görmediği için verdiği para da giderdir.
+    if para and (not ad or not p.cariyeIsle or (p.islem == "verdim" and not yonetici)):
+        gelir = p.islem == "aldim"
+        e = await create_kasa_entry(KasaEntryCreate(
+            companyId=p.companyId, tur="gelir" if gelir else "gider",
+            kategori=p.kategori.strip() or ("Diğer Gelir" if gelir else "Diğer Gider"),
+            tutar=p.tutar, paraBirimi=p.paraBirimi, yontem=p.yontem, notlar=p.notlar, tarih=p.tarih,
+            kurTRY=p.kurTRY, hesap=hesap, kdvOrani=p.kdvOrani,
+            customerId=(mus or {}).get("customerId", ""), musteriAdi=ad,
+        ), user)
+        return {"defter": "kasa", "id": e.id, "kasaId": e.id, "kisi": ad}
+
+    cari_tutar, cari_cur, cari_kur = p.tutar, p.paraBirimi, p.kurTRY
+    if para and p.cariTutar > 0 and p.cariParaBirimi and p.cariParaBirimi != p.paraBirimi:
+        cari_tutar, cari_cur, cari_kur = round(p.cariTutar, 2), p.cariParaBirimi, p.cariKurTRY
+    not_cari = p.notlar
+    if cari_cur != p.paraBirimi:
+        not_cari = f"{p.notlar} ({p.tutar:.2f} {p.paraBirimi} karşılığı)".strip()
+
+    # Hangi defter? "alacak" müşteri, "verecek" tedarikçi defterine yazılır.
+    # Para hareketinde kişinin var olan defteri kullanılır; iki defterde de
+    # yoksa alınan para müşteri, verilen para tedarikçi sayılır.
+    if p.islem == "alacak" or (p.islem == "aldim" and (mus or not ted)) or (p.islem == "verdim" and mus and not ted):
+        defter = "tahsilat"
+    else:
+        defter = "tedarikci"
+
+    if defter == "tahsilat":
+        tel = p.telefon.strip() or (mus or {}).get("musteriTelefon", "")
+        e = await create_tahsilat_entry(TahsilatEntryCreate(
+            companyId=p.companyId, customerId=(mus or {}).get("customerId", ""),
+            musteriAdi=(mus or {}).get("musteriAdi") or ad, musteriTelefon=tel,
+            tur="tahsilat" if p.islem == "aldim" else "borc", tutar=cari_tutar, paraBirimi=cari_cur,
+            yontem=p.yontem if para else "", vadeTarihi="" if para else p.vadeTarihi,
+            notlar=not_cari, tarih=p.tarih, kurTRY=cari_kur,
+        ), user)
+        link = {"tahsilatId": e.id, "customerId": e.customerId, "musteriAdi": e.musteriAdi, "personelId": e.personelId}
+    else:
+        _require_manager(user)
+        if not ted:
+            if k["adas"] and mus and mus.get("customerId"):
+                # Adaş müşteriler: tedarikçi hesabı seçilen müşteriye bağlanır.
+                ted = Tedarikci(userId=uid, companyId=p.companyId, firma=ad, telefon=p.telefon, customerId=mus["customerId"]).dict()
+                await db.tedarikciler.insert_one(dict(ted))
+            else:
+                ted = (await create_tedarikci(TedarikciCreate(companyId=p.companyId, firma=ad, telefon=p.telefon), user)).dict()
+        e = await create_tedarikci_hareket(TedarikciHareketCreate(
+            companyId=p.companyId, tedarikciId=ted["id"], tur="odeme" if p.islem == "verdim" else "alis",
+            tutar=cari_tutar, paraBirimi=cari_cur, yontem=p.yontem if para else "",
+            vadeTarihi="" if para else p.vadeTarihi, notlar=not_cari, tarih=p.tarih, kurTRY=cari_kur,
+        ), user)
+        link = {"tedarikciHareketId": e.id, "musteriAdi": ted["firma"]}
+    out = {"defter": defter, "id": e.id, "kasaId": "", "kisi": link["musteriAdi"]}
+    if not para:
+        return out
+
+    # Tahsilat ve tedarikçi ödemesi Kasa kaydını kendisi açar; burada gerçek
+    # para (hesap, para birimi, tutar) yazılır. Ters yönlerde (müşteriye para
+    # verme, tedarikçiden para alma) kaydı biz açarız.
+    anahtar = "tahsilatId" if defter == "tahsilat" else "tedarikciHareketId"
+    gercek = {"tutar": p.tutar, "paraBirimi": p.paraBirimi, "kurTRY": p.kurTRY, "hesap": hesap, "kdvOrani": p.kdvOrani}
+    kasa = await db.kasa.find_one({"userId": uid, anahtar: e.id}, {"_id": 0, "id": 1})
+    if kasa:
+        out["kasaId"] = kasa["id"]
+        await db.kasa.update_one({"id": kasa["id"], "userId": uid}, {"$set": {**gercek, **link}})
+    else:
+        gelir = p.islem == "aldim"
+        doc = KasaEntry(
+            userId=uid, companyId=p.companyId, tur="gelir" if gelir else "gider",
+            kategori="Cariden Alınan" if gelir else "Cariye Verilen", yontem=p.yontem,
+            notlar=p.notlar, tarih=p.tarih, **gercek, **link,
+        )
+        await db.kasa.insert_one(doc.dict())
+        out["kasaId"] = doc.id
+    return out
+
+
+def _hizli_iz(p: HizliKayitCreate) -> str:
+    """Aynı isteğin tekrarı mı, yoksa düzeltilmiş yeni bir kayıt mı? Kurlar
+    arada yenilenebildiği için karşılaştırmaya girmez."""
+    d = p.dict(exclude={"istekId", "kurTRY", "cariKurTRY", "cariTutar"})
+    return hashlib.sha256(json.dumps(d, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+@api_router.post("/hizli-kayit")
+async def create_hizli_kayit(payload: HizliKayitCreate, user=Depends(get_current_user)):
+    await _own_company(user, payload.companyId)
+    _hizli_dogrula(payload)
+    anahtar = f"{user['user_id']}:{payload.companyId}:{payload.istekId}"
+    try:
+        await db.hizli_kayit.insert_one({"_id": anahtar, "userId": user["user_id"], "companyId": payload.companyId, "iz": _hizli_iz(payload), "createdAtTs": _utc()})
+    except DuplicateKeyError:
+        eski = await db.hizli_kayit.find_one({"_id": anahtar})
+        if eski and eski.get("sonuc"):
+            if eski.get("iz") != _hizli_iz(payload):
+                raise HTTPException(status_code=409, detail="İlk denemeniz kaydedilmişti, bu değişiklik yazılmadı. Paneli kapatıp listedeki kaydı kontrol edin.")
+            return {**eski["sonuc"], "tekrar": True}
+        raise HTTPException(status_code=409, detail="Bu kayıt şu an işleniyor; listeyi yenileyip kontrol edin")
+    try:
+        sonuc = await _hizli_yaz(user, payload)
+    except HTTPException:
+        # Doğrulama/yetki hatası: hiçbir şey yazılmadı, düzeltip yeniden denenebilir.
+        await db.hizli_kayit.delete_one({"_id": anahtar})
+        raise
+    await db.hizli_kayit.update_one({"_id": anahtar}, {"$set": {"sonuc": sonuc}})
+    return sonuc
 
 
 # ============ CUSTOMER ROUTES ============
@@ -12964,6 +13214,7 @@ async def on_startup():
         # veritabaninda kalir ve bu TTL index sayesinde suresi dolunca
         # otomatik olarak tamamen silinir.
         await db.team_messages.create_index("expiresAt", expireAfterSeconds=0)
+        await db.hizli_kayit.create_index("createdAtTs", expireAfterSeconds=7 * 86400)
         # 3B AR dosyaları (GLB/USDZ) 7 gün sonra kendiliğinden silinir.
         await db.tasarim_ar.create_index("expiresAt", expireAfterSeconds=0)
         await db.tasarim_ar.create_index("id", unique=True)

@@ -14,7 +14,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { theme } from '@/src/lib/theme';
 import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
-import { YONTEMLER, customerKey, convertBetween, singleDebtCurrency } from '@/src/lib/tahsilat-utils';
+import { adNorm, kisileriHesapla } from '@/src/lib/kasa/cari';
+import { YONTEMLER, convertBetween, singleDebtCurrency } from '@/src/lib/tahsilat-utils';
 import { api, RatesT } from '@/src/lib/api';
 import { useLanguage, statusLabel } from '@/src/lib/i18n';
 import { MotionInput, MotionScrollView, Reveal, ScreenHero, SoftIcon, themedStyles } from '@/src/components/motion';
@@ -43,13 +44,14 @@ export default function CustomerLedgerScreen() {
   const musteriAdi = typeof params.musteriAdi === 'string' ? params.musteriAdi : '';
   const musteriTelefon = typeof params.musteriTelefon === 'string' ? params.musteriTelefon : '';
 
-  const targetKey = customerKey({ customerId, musteriAdi });
-
   const entries = useMemo(() => {
-    return [...tahsilat]
-      .filter((t) => customerKey(t) === targetKey)
+    // Kasa & Cari ekranıyla aynı gruplama: müşteri id'siz eski kayıtlar da
+    // aynı kişide görünür, iki ekranın bakiyesi ayrışmaz.
+    const kisiler = kisileriHesapla(tahsilat, [], [], []);
+    const k = (customerId && kisiler.find((x) => x.customerId === customerId)) || kisiler.find((x) => x.key === `ad:${adNorm(musteriAdi)}`);
+    return (k?.hareketler || []).map((h) => h.tahsilat!)
       .sort((a, b) => (b.tarih || '').localeCompare(a.tarih || '') || (b.id || '').localeCompare(a.id || ''));
-  }, [tahsilat, targetKey]);
+  }, [tahsilat, customerId, musteriAdi]);
 
   const balancesByCurrency = useMemo(() => {
     const sums: Record<string, number> = {};

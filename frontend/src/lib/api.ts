@@ -349,6 +349,8 @@ export const api = {
   listKasa: (companyId: string) => req(`/kasa/${companyId}`),
   createKasaEntry: (data: any) => req('/kasa', { method: 'POST', body: JSON.stringify(data) }),
   deleteKasaEntry: (id: string) => req(`/kasa/${id}`, { method: 'DELETE' }),
+  // Kasa + alacak/verecek tek giriş; istekId aynıysa sunucu ikinci kez yazmaz
+  hizliKayit: (data: HizliKayitInput): Promise<HizliKayitSonuc> => req('/hizli-kayit', { method: 'POST', body: JSON.stringify(data) }),
   getKasaSettings: (companyId: string): Promise<KasaSettingsT> => req(`/kasa-settings/${companyId}`),
   putKasaSettings: (data: KasaSettingsT): Promise<KasaSettingsT> => req('/kasa-settings', { method: 'PUT', body: JSON.stringify(data) }),
   listKasaRecurring: (companyId: string): Promise<KasaRecurringT[]> => req(`/kasa-recurring/${companyId}`),
@@ -1109,10 +1111,21 @@ export type KasaEntryT = {
   hesap?: string; // kasa/banka hesabı (varsayılan 'Ana Kasa')
   kdvOrani?: number; // >0 ise tutar KDV dahil
   recurringId?: string | null; // tekrarlayan kuraldan üretildiyse
+  tahsilatId?: string | null; // müşteri carisindeki karşılığı
+  tedarikciHareketId?: string; // tedarikçi carisindeki karşılığı
+  createdAt?: string;
   personelId?: string; // kaydı giren personel (boşsa yönetici)
   customerId?: string; // harcama bir müşteriyle ilgiliyse
   musteriAdi?: string;
 };
+
+export type HizliKayitInput = {
+  companyId: string; istekId: string; islem: 'aldim' | 'verdim' | 'alacak' | 'verecek'; tutar: number; paraBirimi: string;
+  kisi: string; telefon?: string; customerId: string; tedarikciId: string; cariyeIsle: boolean;
+  cariTutar?: number; cariParaBirimi?: string; cariKurTRY?: number;
+  kategori: string; yontem: string; hesap: string; tarih: string; vadeTarihi: string; notlar: string; kurTRY: number; kdvOrani: number;
+};
+export type HizliKayitSonuc = { defter: 'kasa' | 'tahsilat' | 'tedarikci'; id: string; kasaId: string; kisi: string; tekrar?: boolean };
 
 export type KasaSettingsT = {
   companyId: string;
@@ -1158,6 +1171,7 @@ export type TahsilatEntryT = {
 
 export type TedarikciT = {
   id: string;
+  customerId?: string; // aynı adlı müşterilerden hangisine ait
   companyId: string;
   firma: string;
   yetkili: string;

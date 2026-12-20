@@ -249,7 +249,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="campaigns" options={{ title: 'Kampanya', href: null }} />
       <Tabs.Screen name="reminders" options={{ title: 'Hatırlatmalar', tabBarIcon: tabIcon('notifications', m.hatirlatma) }} />
       <Tabs.Screen name="kasa" options={{ title: 'Kasa', tabBarIcon: tabIcon('wallet', m.kasa) }} />
-      <Tabs.Screen name="tahsilat" options={{ title: 'Tahsilat', tabBarIcon: tabIcon('cash', m.tahsilat) }} />
+      <Tabs.Screen name="tahsilat" options={{ href: null }} />
       <Tabs.Screen name="company" options={{ title: 'Firma', tabBarIcon: tabIcon('business', m.firma) }} />
       {/* assistant/personel: kendi başlığı ve geri tuşu olan sayfalar -- bottom
           tab bar'da ikon olarak görünmesinler, ama artık (tabs) grubunun içinde

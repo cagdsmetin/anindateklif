@@ -19,6 +19,7 @@ import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
 import { api, AdRecordT, AdWatchItemT } from '@/src/lib/api';
 import { MotionScrollView, ScreenHero, themedStyles } from '@/src/components/motion';
+import { yerelTarih } from '@/src/lib/quote-utils';
 
 // ============================================================================
 // Reklam İstihbaratı -- MyDijital OS'teki "Reklam İstihbaratı" modülünün
@@ -229,7 +230,7 @@ export default function RakipReklamlarScreen() {
   const refreshToday = async (r: AdRecordT) => {
     // MyDijital'deki "Elle şimdi tazele" -- reklam hâlâ yayında görülüyorsa
     // son görülme tarihini bugüne çeker, süresi (ve puanı) böylece artar.
-    const today = new Date().toISOString().slice(0, 10);
+    const today = yerelTarih();
     try {
       await api.updateAdRecord(r.id, { sonGorulmeTarihi: today, durum: 'Aktif' });
       await load();

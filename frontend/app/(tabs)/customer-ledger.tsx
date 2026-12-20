@@ -19,6 +19,7 @@ import { YONTEMLER, convertBetween, singleDebtCurrency } from '@/src/lib/tahsila
 import { api, RatesT } from '@/src/lib/api';
 import { useLanguage, statusLabel } from '@/src/lib/i18n';
 import { MotionInput, MotionScrollView, Reveal, ScreenHero, SoftIcon, themedStyles } from '@/src/components/motion';
+import { yerelTarih } from '@/src/lib/quote-utils';
 
 /**
  * Müşteri bazlı cari hesap (para akışı) ekranı.
@@ -131,7 +132,7 @@ export default function CustomerLedgerScreen() {
         yontem,
         vadeTarihi: tur === 'borc' ? vadeTarihi : '',
         notlar: finalNotlar,
-        tarih: new Date().toISOString().split('T')[0],
+        tarih: yerelTarih(),
       });
       showToast(tur === 'tahsilat' ? 'Tahsilat kaydedildi' : t('customerLedger.s006'));
       setTutar(''); setVadeTarihi(''); setNotlar(''); setFormOpen(false);

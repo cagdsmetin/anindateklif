@@ -21,6 +21,7 @@ import { normalizePhoneForWhatsApp } from '@/src/lib/whatsapp';
 import { useOrderedNames } from '@/src/lib/orderPrefs';
 import { useLanguage, statusLabel, upper } from '@/src/lib/i18n';
 import { BubbleButton, ChoiceChip, IconBadge, MotionInput, MotionScrollView, Reveal, ScreenHero, alpha, hashColor, mix, readableOn, themedStyles } from '@/src/components/motion';
+import { yerelTarih } from '@/src/lib/quote-utils';
 
 const DURUM_OPTIONS = ['Aranmadı', 'Arandı', 'Cevap Yok', 'Olumlu Dönüş', 'Olumsuz Dönüş', 'Kapandı'];
 // Durum rozetindeki metin: zemin durum renginin soluk bir tonu oldugu icin
@@ -402,7 +403,7 @@ export default function LeadsScreen() {
   const isoDatePlusDays = (days: number) => {
     const d = new Date();
     d.setDate(d.getDate() + days);
-    return d.toISOString().slice(0, 10);
+    return yerelTarih(0, d);
   };
 
   const trDateShort = (iso: string) => {

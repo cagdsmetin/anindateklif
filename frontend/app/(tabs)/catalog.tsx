@@ -30,6 +30,7 @@ import * as Sharing from 'expo-sharing';
 import { useLanguage, upper } from '@/src/lib/i18n';
 import { BubbleButton, IconBadge, MotionInput, MotionScrollView, Reveal, ScreenHero, themedStyles } from '@/src/components/motion';
 import StockModal, { fmtQty, stockLow } from '@/src/components/StockModal';
+import { yerelTarih } from '@/src/lib/quote-utils';
 
 const FIELD_TYPES: { value: SystemField['type']; label: string; icon: any }[] = [
   { value: 'text', label: 'Metin', icon: 'text-outline' },
@@ -332,7 +333,7 @@ export default function CatalogScreen() {
                     catalogFiles: catalogFiles.map((f) => ({ id: f.id, name: f.name })),
             };
             const json = JSON.stringify(payload, null, 2);
-            const dateStr = new Date().toISOString().slice(0, 10);
+            const dateStr = yerelTarih();
             const fileName = `katalog-yedek-${dateStr}.json`;
             if (Platform.OS === 'web') {
                     const blobUrl = URL.createObjectURL(new Blob([json], { type: 'application/json' }));

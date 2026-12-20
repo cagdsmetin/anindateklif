@@ -2853,7 +2853,7 @@ class AdRecord(BaseModel):
     baslik: str = ""
     mecra: str = "Meta"
     gorselUrl: str = ""
-    ilkGorulmeTarihi: str = Field(default_factory=lambda: utc_now_iso()[:10])
+    ilkGorulmeTarihi: str = Field(default_factory=lambda: _istanbul_today().isoformat())
     sonGorulmeTarihi: str = ""
     durum: str = "Aktif"
     favori: bool = False
@@ -2950,7 +2950,7 @@ async def create_ad_record(payload: AdRecordCreate, user=Depends(get_current_use
         baslik=payload.baslik.strip()[:300],
         mecra=payload.mecra.strip()[:50] or "Meta",
         gorselUrl=payload.gorselUrl.strip()[:1000],
-        ilkGorulmeTarihi=(payload.ilkGorulmeTarihi or utc_now_iso()[:10])[:10],
+        ilkGorulmeTarihi=(payload.ilkGorulmeTarihi or _istanbul_today().isoformat())[:10],
         sonGorulmeTarihi=payload.sonGorulmeTarihi[:10] if payload.sonGorulmeTarihi else "",
         durum=payload.durum,
         notlar=payload.notlar.strip()[:1000],
@@ -2974,7 +2974,7 @@ async def import_ad_records(payload: AdBulkImportRequest, user=Depends(get_curre
             baslik=item.baslik.strip()[:300],
             mecra=(item.mecra or "Meta").strip()[:50] or "Meta",
             gorselUrl=item.gorselUrl.strip()[:1000],
-            ilkGorulmeTarihi=(item.ilkGorulmeTarihi or utc_now_iso()[:10])[:10],
+            ilkGorulmeTarihi=(item.ilkGorulmeTarihi or _istanbul_today().isoformat())[:10],
             sonGorulmeTarihi=item.sonGorulmeTarihi[:10] if item.sonGorulmeTarihi else "",
             durum=item.durum if item.durum in AD_DURUM_VALUES else "Aktif",
             notlar=item.notlar.strip()[:1000],
@@ -6453,7 +6453,7 @@ async def update_quote_status(quote_id: str, payload: QuoteStatusUpdate, user=De
                 yontem="Diğer",
                 vadeTarihi="",
                 notlar=f"Teklif {doc.get('teklifNo', '')} onaylandı (otomatik oluşturuldu)",
-                tarih=utc_now_iso()[:10],
+                tarih=_istanbul_today().isoformat(),
                 quoteId=quote_id,
                 kurTRY=entry_kur,
                 # Müşteri, teklifi hazırlayan personelin (yoksa onaylayanın).
@@ -8595,7 +8595,7 @@ async def list_leads_today(company_id: str, user=Depends(get_current_user)):
     company = await _own_company(user, company_id)
     daily_count = int(company.get("leadDailyCount") or DEFAULT_LEAD_DAILY_COUNT)
     daily_count = max(1, min(daily_count, MAX_LEAD_DAILY_COUNT))
-    today_str = datetime.now(timezone.utc).date().isoformat()
+    today_str = _istanbul_today().isoformat()
     # "Bugün aranacaklar" = henüz aranmamış ya da cevap alınamamış firmalar,
     # en eski eklenenden başlayarak günlük limit kadarı. Bir firma arandı /
     # sonuçlandı olarak işaretlenince otomatik olarak bu listeden düşer ve

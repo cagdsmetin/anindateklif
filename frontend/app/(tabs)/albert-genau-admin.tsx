@@ -19,6 +19,7 @@ import { api, fetchAlbertGenauPriceCsv, AlbertGenauPriceListStatusT, AlbertGenau
 import { useAuth } from '@/src/state/AuthContext';
 import { downloadFileWeb } from '@/src/lib/web-download';
 import { MotionScrollView, ScreenHero, themedStyles } from '@/src/components/motion';
+import { yerelTarih } from '@/src/lib/quote-utils';
 
 // Albert Genau'nun resmi fiyat listesi tek bir yerden (bu ekrandan) güncellenir
 // -- fiyatlar Mongo'daki `albert_genau_config` kaydına yazılır, hesaplama
@@ -120,7 +121,7 @@ export default function AlbertGenauAdminScreen() {
     try {
       const pkg = await api.albertGenauExportPackage();
       const json = JSON.stringify(pkg, null, 2);
-      const dateStr = new Date().toISOString().slice(0, 10);
+      const dateStr = yerelTarih();
       const fileName = `albert-genau-bayi-paketi-${dateStr}.json`;
       if (Platform.OS === 'web') {
         const blobUrl = URL.createObjectURL(new Blob([json], { type: 'application/json' }));

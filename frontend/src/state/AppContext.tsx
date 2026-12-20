@@ -7,6 +7,7 @@ import type { AttachmentT } from '@/src/lib/pdf-merge';
 import { storage } from '@/src/utils/storage';
 import { useAuth } from './AuthContext';
 import type { AssistantQuoteDraftT } from '@/src/lib/api';
+import { yerelTarih } from '@/src/lib/quote-utils';
 
 const ACTIVE_COMPANY_KEY = 'active_company_id_v2';
 
@@ -443,7 +444,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       paraBirimi: data.paraBirimi || 'TRY',
       yontem: data.yontem || 'Nakit',
       notlar: data.notlar || '',
-      tarih: data.tarih || new Date().toISOString().split('T')[0],
+      tarih: data.tarih || yerelTarih(),
       kurTRY: Number(data.kurTRY) || 0,
       hesap: data.hesap || 'Ana Kasa',
       kdvOrani: Number(data.kdvOrani) || 0,
@@ -471,7 +472,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       yontem: data.yontem || 'Nakit',
       vadeTarihi: data.vadeTarihi || '',
       notlar: data.notlar || '',
-      tarih: data.tarih || new Date().toISOString().split('T')[0],
+      tarih: data.tarih || yerelTarih(),
       kurTRY: Number(data.kurTRY) || 0,
     });
     await reloadTahsilat();

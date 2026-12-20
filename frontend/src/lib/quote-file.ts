@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as XLSX from 'xlsx';
+import { tx } from '@/src/lib/metin';
 
 // Asistana eklenen Excel / Word / metin dosyasını düz metne çevirir. Dosya
 // sunucuya gönderilmez, yalnız içindeki yazı gider.
@@ -50,7 +51,7 @@ export async function pickQuoteFile(): Promise<{ name: string; text: string } | 
   const name = asset.name || 'dosya';
   const ext = name.toLowerCase().split('.').pop() || '';
   const webFile: any = Platform.OS === 'web' ? (asset as any).file : null;
-  if (!['xlsx', 'xls', 'docx', 'csv', 'txt'].includes(ext)) throw new Error('Excel, Word (.docx), CSV veya metin dosyası seçin');
+  if (!['xlsx', 'xls', 'docx', 'csv', 'txt'].includes(ext)) throw new Error(tx('Excel, Word (.docx), CSV veya metin dosyası seçin'));
   let text: string;
   if (ext === 'csv' || ext === 'txt') {
     text = webFile ? await webFile.text() : await FileSystem.readAsStringAsync(asset.uri, { encoding: FileSystem.EncodingType.UTF8 });
@@ -62,14 +63,14 @@ export async function pickQuoteFile(): Promise<{ name: string; text: string } | 
     if (ext === 'docx') {
       const zip = XLSX.CFB.read(data as any, { type: type === 'array' ? 'buffer' : 'base64' });
       const doc = XLSX.CFB.find(zip, '/word/document.xml');
-      if (!doc?.content) throw new Error('Word dosyası okunamadı');
+      if (!doc?.content) throw new Error(tx('Word dosyası okunamadı'));
       text = docxXmlToText(new TextDecoder('utf-8').decode(new Uint8Array(doc.content as any)));
     } else {
       text = workbookToText(XLSX.read(data, { type }));
     }
   }
   text = text.trim();
-  if (!text) throw new Error('Dosyada yazı bulunamadı');
-  if (text.length > QUOTE_FILE_MAX_CHARS) throw new Error('Dosya çok uzun, listeyi parçalara bölün');
+  if (!text) throw new Error(tx('Dosyada yazı bulunamadı'));
+  if (text.length > QUOTE_FILE_MAX_CHARS) throw new Error(tx('Dosya çok uzun, listeyi parçalara bölün'));
   return { name, text };
 }

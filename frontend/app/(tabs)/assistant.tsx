@@ -22,6 +22,7 @@ import type { ParticleAgentState } from '@/src/components/asistan-figur/types';
 import { useLanguage } from '@/src/lib/i18n';
 import { themedStyles } from '@/src/components/motion';
 import { pickQuoteFile } from '@/src/lib/quote-file';
+import { tx } from '@/src/lib/metin';
 
 type ChatMsg = {
   id: string;
@@ -52,8 +53,8 @@ function buildSuggestions(t: (k: string) => string, sistemTipleri?: { name: stri
 
   return [
     t('assistant.s001'),
-    `${primary} için teklif kalemi metni öner`,
-    `${secondary} için müşteriden alınacak ölçü/detay listesi hazırla`,
+    tx('{0} için teklif kalemi metni öner', primary),
+    tx('{0} için müşteriden alınacak ölçü/detay listesi hazırla', secondary),
     t('assistant.s002'),
   ];
 }
@@ -123,7 +124,7 @@ export default function AssistantScreen() {
       const picked = await pickQuoteFile();
       if (picked) setFile(picked);
     } catch (e: any) {
-      showToast(e?.message || 'Dosya okunamadı');
+      showToast(e?.message || tx('Dosya okunamadı'));
     }
   };
 
@@ -179,9 +180,9 @@ export default function AssistantScreen() {
       const next = [...(activeCompany.sistemTipleri || []), sys];
       await updateCompany(activeCompany.id, { sistemTipleri: next });
       setMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, actionApplied: true } : m)));
-      showToast(`'${action.name}' Katalog'a eklendi`);
+      showToast(tx("'{0}' Katalog'a eklendi", action.name));
     } catch (e: any) {
-      showToast('Hata: ' + (e?.message || ''));
+      showToast(tx('Hata: ') + (e?.message || ''));
     } finally {
       setApplyingId(null);
     }
@@ -198,7 +199,7 @@ export default function AssistantScreen() {
           <Ionicons name="arrow-back" size={22} color={theme.colors.text} />
         </TouchableOpacity>
         <Text style={s.headerTitle}>{t('assistant.s009')}</Text>
-        <TouchableOpacity onPress={() => router.push('/(tabs)/ai-baglanti' as any)} style={s.headerBtn} testID="assistant-connect" accessibilityLabel="Yapay zekâ bağlantısı">
+        <TouchableOpacity onPress={() => router.push('/(tabs)/ai-baglanti' as any)} style={s.headerBtn} testID="assistant-connect" accessibilityLabel={tx('Yapay zekâ bağlantısı')}>
           <Ionicons name="link" size={22} color={theme.colors.primary} />
         </TouchableOpacity>
       </View>
@@ -243,8 +244,8 @@ export default function AssistantScreen() {
                     <View style={s.actionHeaderRow}>
                       <Ionicons name="document-text-outline" size={16} color={theme.colors.primary} />
                       <Text style={s.actionTitle} numberOfLines={2}>
-                        Teklif taslağı{m.quoteDraft.musteri.firma ? ` · ${m.quoteDraft.musteri.firma}` : ''}
-                        {m.quoteDraft.musteri.kayitli ? ' (kayıtlı müşteri)' : ''}
+                        {tx('Teklif taslağı')}{m.quoteDraft.musteri.firma ? ` · ${m.quoteDraft.musteri.firma}` : ''}
+                        {m.quoteDraft.musteri.kayitli ? ' ' + tx('(kayıtlı müşteri)') : ''}
                       </Text>
                     </View>
                     <View style={s.actionFieldList}>
@@ -252,11 +253,11 @@ export default function AssistantScreen() {
                         <View key={`${m.id}-k-${i}`} style={s.actionFieldRow}>
                           <Text style={s.actionFieldLabel}>{k.adet} {k.birim} · {k.urunAdi}</Text>
                           <Text style={s.actionFieldOptions}>
-                            {k.birimFiyat ? `${k.birimFiyat.toLocaleString('tr-TR')} ${k.fiyatParaBirimi || m.quoteDraft!.paraBirimi}` : 'fiyat yok'}
+                            {k.birimFiyat ? `${k.birimFiyat.toLocaleString('tr-TR')} ${k.fiyatParaBirimi || m.quoteDraft!.paraBirimi}` : tx('fiyat yok')}
                           </Text>
                         </View>
                       ))}
-                      {m.quoteDraft.iskonto ? <Text style={s.actionFieldOptions}>İskonto: %{m.quoteDraft.iskonto}</Text> : null}
+                      {m.quoteDraft.iskonto ? <Text style={s.actionFieldOptions}>{tx('İskonto: %')}{m.quoteDraft.iskonto}</Text> : null}
                     </View>
                     <TouchableOpacity
                       style={s.quoteBtn}
@@ -264,7 +265,7 @@ export default function AssistantScreen() {
                       testID={`assistant-open-quote-${m.id}`}
                     >
                       <Ionicons name="arrow-forward-circle" size={16} color="#fff" />
-                      <Text style={s.actionApplyBtnText}>Teklife aktar</Text>
+                      <Text style={s.actionApplyBtnText}>{tx('Teklife aktar')}</Text>
                     </TouchableOpacity>
                   </View>
                 ) : null}
@@ -290,7 +291,7 @@ export default function AssistantScreen() {
                             <View key={`${m.id}-f-${i}`} style={s.actionFieldRow}>
                               <Text style={s.actionFieldLabel} numberOfLines={1}>{f.label}</Text>
                               <View style={s.actionFieldTypeBadge}>
-                                <Text style={s.actionFieldTypeText}>{FIELD_TYPE_LABEL[f.type] || f.type}</Text>
+                                <Text style={s.actionFieldTypeText}>{tx(FIELD_TYPE_LABEL[f.type] || f.type)}</Text>
                               </View>
                               {f.type === 'select' && f.options.length > 0 ? (
                                 <Text style={s.actionFieldOptions} numberOfLines={1}>{f.options.join(', ')}</Text>
@@ -339,13 +340,13 @@ export default function AssistantScreen() {
           <View style={s.fileChip} testID="assistant-file">
             <Ionicons name="document-attach-outline" size={16} color={theme.colors.primary} />
             <Text style={s.fileChipText} numberOfLines={1}>{file.name}</Text>
-            <TouchableOpacity onPress={() => setFile(null)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Dosyayı kaldır">
+            <TouchableOpacity onPress={() => setFile(null)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel={tx('Dosyayı kaldır')}>
               <Ionicons name="close" size={16} color={theme.colors.textMuted} />
             </TouchableOpacity>
           </View>
         ) : null}
         <View style={[s.inputBar, { paddingBottom: (insets.bottom || 12) + 10, marginBottom: kbInset }]}>
-          <TouchableOpacity style={s.attachBtn} onPress={attach} disabled={sending} testID="assistant-attach" accessibilityLabel="Excel veya Word dosyası ekle">
+          <TouchableOpacity style={s.attachBtn} onPress={attach} disabled={sending} testID="assistant-attach" accessibilityLabel={tx('Excel veya Word dosyası ekle')}>
             <Ionicons name="attach" size={22} color={theme.colors.primary} />
           </TouchableOpacity>
           <TextInput

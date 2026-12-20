@@ -22,6 +22,7 @@ import { storage } from '@/src/utils/storage';
 import { useLanguage, upper } from '@/src/lib/i18n';
 import { Aurora, BorderBeam, CountUp, MotionInput, MotionScrollView, Reveal, themedStyles } from '@/src/components/motion';
 import { LinearGradient } from 'expo-linear-gradient';
+import { tx } from '@/src/lib/metin';
 
 type PlanT = {
   id: string;
@@ -71,10 +72,10 @@ const FALLBACK_PLANS: PlanT[] = [
 ];
 
 function planUnitLabel(durationDays: number): string {
-  if (durationDays === 7) return '/ hafta';
-  if (durationDays === 365) return '/ yıl';
-  if (durationDays === 30) return '/ ay';
-  return `/ ${durationDays} gün`;
+  if (durationDays === 7) return tx('/ hafta');
+  if (durationDays === 365) return tx('/ yıl');
+  if (durationDays === 30) return tx('/ ay');
+  return tx('/ {0} gün', durationDays);
 }
 
 // İngilizce kullanan müşteri $, İtalyanca kullanan müşteri € ile SABİT
@@ -82,11 +83,11 @@ function planUnitLabel(durationDays: number): string {
 // backend'deki price_usd/price_eur alanlarıyla birebir aynı, gerçekten
 // tahsil edilen tutar budur). Türkçe'de değişen bir şey yok, hep TL.
 // planPrimaryPrice: o dilde BÜYÜK gösterilecek asıl tutar + sembolü.
-function planPrimaryPrice(plan: PlanT, lang: 'tr' | 'en' | 'it'): { amount: number; listAmount?: number | null; sym: string } {
+function planPrimaryPrice(plan: PlanT, lang: 'tr' | 'en' | 'it' | 'de'): { amount: number; listAmount?: number | null; sym: string } {
   if (lang === 'en' && plan.price_usd != null) {
     return { amount: plan.price_usd, listAmount: plan.list_price_usd, sym: '$' };
   }
-  if (lang === 'it' && plan.price_eur != null) {
+  if ((lang === 'it' || lang === 'de') && plan.price_eur != null) {
     return { amount: plan.price_eur, listAmount: plan.list_price_eur, sym: '€' };
   }
   return { amount: plan.price_try, listAmount: plan.list_price_try, sym: '₺' };
@@ -94,7 +95,7 @@ function planPrimaryPrice(plan: PlanT, lang: 'tr' | 'en' | 'it'): { amount: numb
 
 // Asıl tahsilat $/€ olduğunda ekranın altında bilgi amaçlı "≈ ₺X" notu --
 // o günün kuruyla yaklaşık TL karşılığı, sadece fikir vermek için.
-function approxTryLabel(plan: PlanT, lang: 'tr' | 'en' | 'it', rates: RatesT | null): string | null {
+function approxTryLabel(plan: PlanT, lang: 'tr' | 'en' | 'it' | 'de', rates: RatesT | null): string | null {
   if (lang === 'tr') return null;
   const primary = planPrimaryPrice(plan, lang);
   if (primary.sym === '₺') return null; // fallback zaten TL, not gerekmiyor
@@ -152,7 +153,7 @@ function SubscriptionScreenInner() {
           setSelectedPlan(st.plans[0].id);
         }
       } catch (e: any) {
-        setError('Abonelik bilgisi alınamadı');
+        setError(tx('Abonelik bilgisi alınamadı'));
       } finally {
         setLoading(false);
       }
@@ -191,7 +192,7 @@ function SubscriptionScreenInner() {
     try {
       const res: any = await api.redeemPromoCode(code);
       const days = res?.duration_days ?? 0;
-      setPromoSuccess(`Kod uygulandı! ${days} gün sınırsız teklif hakkı tanımlandı.`);
+      setPromoSuccess(tx('Kod uygulandı! {0} gün sınırsız teklif hakkı tanımlandı.', days));
       setPromoCode('');
       try {
         const st = await api.subscriptionStatus();
@@ -199,7 +200,7 @@ function SubscriptionScreenInner() {
         refreshProBanner();
       } catch {}
     } catch (e: any) {
-      let msg = 'Kod uygulanamadı';
+      let msg = tx('Kod uygulanamadı');
       if (e?.body) {
         try {
           const parsed = JSON.parse(e.body);
@@ -219,11 +220,11 @@ function SubscriptionScreenInner() {
       return;
     }
     if (!adres.trim() || !sehir.trim()) {
-      setError('Adres ve şehir zorunlu');
+      setError(tx('Adres ve şehir zorunlu'));
       return;
     }
     if (!kabul) {
-      setError('Devam etmek için ön bilgilendirme ve mesafeli satış sözleşmesini onaylayın');
+      setError(tx('Devam etmek için ön bilgilendirme ve mesafeli satış sözleşmesini onaylayın'));
       return;
     }
     setError('');
@@ -246,10 +247,10 @@ function SubscriptionScreenInner() {
         );
         await Linking.openURL(url);
       } else {
-        setError('Ödeme sayfası oluşturulamadı');
+        setError(tx('Ödeme sayfası oluşturulamadı'));
       }
     } catch (e: any) {
-      let msg = 'Ödeme başlatılamadı, lütfen tekrar deneyin';
+      let msg = tx('Ödeme başlatılamadı, lütfen tekrar deneyin');
       if (e?.body) {
         try {
           const parsed = JSON.parse(e.body);
@@ -290,7 +291,7 @@ function SubscriptionScreenInner() {
         <TouchableOpacity onPress={() => router.back()} style={s.headerBtn} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} testID="subscription-back">
           <Ionicons name="arrow-back" size={22} color={theme.colors.text} />
         </TouchableOpacity>
-        <Text style={s.headerTitle}>Abonelik</Text>
+        <Text style={s.headerTitle}>{tx('Abonelik')}</Text>
         <View style={s.headerBtn} />
       </View>
       <View style={s.divider} />
@@ -319,15 +320,15 @@ function SubscriptionScreenInner() {
                     />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={s.subHeroEyebrow}>{isPromo ? 'HEDİYE KODU' : 'ABONELİK'}</Text>
+                    <Text style={s.subHeroEyebrow}>{isPromo ? tx('HEDİYE KODU') : tx('ABONELİK')}</Text>
                     <Text style={s.subHeroTitle} numberOfLines={2}>
                       {status?.subscription_active
                         ? isPromo
-                          ? 'Hediye kodunuz kullanımda'
-                          : `${status.plan_label || 'Aboneliğiniz'} aktif`
+                          ? tx('Hediye kodunuz kullanımda')
+                          : tx('{0} aktif', status.plan_label || 'Aboneliğiniz')
                         : usedUp
-                          ? 'Ücretsiz hakkınız doldu'
-                          : 'Ücretsiz kullanımdasınız'}
+                          ? tx('Ücretsiz hakkınız doldu')
+                          : tx('Ücretsiz kullanımdasınız')}
                     </Text>
                   </View>
                 </View>
@@ -340,12 +341,12 @@ function SubscriptionScreenInner() {
                     <View style={s.remainTop}>
                       <Text style={s.remainValue}>
                         {daysLeft}
-                        <Text style={s.remainUnit}> gün kaldı</Text>
+                        <Text style={s.remainUnit}>{' '}{tx('gün kaldı')}</Text>
                       </Text>
                       {promoTotal ? (
-                        <Text style={s.remainOf}>{promoTotal} günün {promoTotal - daysLeft} günü kullanıldı</Text>
+                        <Text style={s.remainOf}>{tx('{0} günün {1} günü kullanıldı', promoTotal, promoTotal - daysLeft)}</Text>
                       ) : expiryLabel ? (
-                        <Text style={s.remainOf}>Bitiş: {expiryLabel}</Text>
+                        <Text style={s.remainOf}>{tx('Bitiş:')}{' '}{expiryLabel}</Text>
                       ) : null}
                     </View>
                     <View style={s.remainTrack}>
@@ -361,11 +362,11 @@ function SubscriptionScreenInner() {
                 <Text style={s.subHeroText}>
                   {status?.subscription_active
                     ? dueSoon
-                      ? 'Otomatik çekim yapılmaz — kesintisiz devam etmek için aşağıdan yenileyin.'
-                      : 'Sınırsız teklif oluşturabilirsiniz.'
+                      ? tx('Otomatik çekim yapılmaz — kesintisiz devam etmek için aşağıdan yenileyin.')
+                      : tx('Sınırsız teklif oluşturabilirsiniz.')
                     : usedUp
-                      ? 'Devam etmek için bir plan seçin; teklifleriniz ve müşterileriniz olduğu gibi kalır.'
-                      : `Bu ay ${status?.quotes_used_this_month ?? 0} / ${status?.free_limit ?? 5} ücretsiz teklif kullandınız.`}
+                      ? tx('Devam etmek için bir plan seçin; teklifleriniz ve müşterileriniz olduğu gibi kalır.')
+                      : tx('Bu ay {0} / {1} ücretsiz teklif kullandınız.', status?.quotes_used_this_month ?? 0, status?.free_limit ?? 5)}
                 </Text>
                 {!status?.subscription_active && (
                   <View style={s.quotaWrap}>
@@ -381,7 +382,7 @@ function SubscriptionScreenInner() {
                       />
                     </View>
                     <Text style={s.quotaLabel}>
-                      {usedUp ? 'Kalan hak yok' : `Kalan ücretsiz hak: ${remaining}`}
+                      {usedUp ? tx('Kalan hak yok') : tx('Kalan ücretsiz hak: {0}', remaining)}
                     </Text>
                   </View>
                 )}
@@ -403,7 +404,7 @@ function SubscriptionScreenInner() {
               <View style={s.promoToggleIconWrap}>
                 <Ionicons name="gift" size={18} color={theme.colors.gold} />
               </View>
-              <Text style={s.promoToggleText}>Hediye kodunuz mu var?</Text>
+              <Text style={s.promoToggleText}>{tx('Hediye kodunuz mu var?')}</Text>
               <Ionicons name={promoOpen ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.goldDark} />
             </TouchableOpacity>
             {promoOpen && (
@@ -411,7 +412,7 @@ function SubscriptionScreenInner() {
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <MotionInput
                     style={[s.input, { flex: 1, textTransform: 'uppercase' }]}
-                    placeholder="Örn. AB12CD34"
+                    placeholder={tx('Örn. AB12CD34')}
                     placeholderTextColor="#94a3b8"
                     value={promoCode}
                     onChangeText={setPromoCode}
@@ -424,7 +425,7 @@ function SubscriptionScreenInner() {
                     disabled={promoBusy}
                     testID="promo-redeem-submit"
                   >
-                    {promoBusy ? <ActivityIndicator color="#fff" /> : <Text style={s.promoBtnText}>Uygula</Text>}
+                    {promoBusy ? <ActivityIndicator color="#fff" /> : <Text style={s.promoBtnText}>{tx('Uygula')}</Text>}
                   </TouchableOpacity>
                 </View>
                 {promoError ? <Text style={s.errorText}>{promoError}</Text> : null}
@@ -435,12 +436,12 @@ function SubscriptionScreenInner() {
             {showPlanSection && (
               <>
                 {/* Plan picker */}
-                <Text style={s.formLabel}>{upper('Plan Seç')}</Text>
+                <Text style={s.formLabel}>{upper(tx('Plan Seç'))}</Text>
                 {status && (status.seat_count ?? 1) > 1 && (
                   <View style={s.seatNote} testID="sub-seat-note">
                     <Ionicons name="people-outline" size={14} color={theme.colors.primary} />
                     <Text style={s.seatNoteText}>
-                      {status.seat_count} kişilik ekibiniz için fiyatlandırma (siz dahil)
+                      {status.seat_count}{' '}{tx('kişilik ekibiniz için fiyatlandırma (siz dahil)')}
                     </Text>
                   </View>
                 )}
@@ -454,10 +455,10 @@ function SubscriptionScreenInner() {
                     const content = (
                       <View style={s.planInner}>
                         <View style={s.planHeaderRow}>
-                          <Text style={[s.planName, selected && s.planNameSel]} numberOfLines={1}>{plan.label}</Text>
+                          <Text style={[s.planName, selected && s.planNameSel]} numberOfLines={1}>{tx(plan.label)}</Text>
                           {isYearly && (
                             <View style={[s.planBadge, selected && s.planBadgeSel]}>
-                              <Text style={[s.planBadgeText, selected && s.planBadgeTextSel]}>Önerilen</Text>
+                              <Text style={[s.planBadgeText, selected && s.planBadgeTextSel]}>{tx('Önerilen')}</Text>
                             </View>
                           )}
                         </View>
@@ -479,15 +480,15 @@ function SubscriptionScreenInner() {
                           {save > 0 ? (
                             <View style={s.saveBadge}>
                               <Ionicons name="pricetag" size={10} color={theme.colors.greenText} />
-                              <Text style={s.saveBadgeText}>%{save} indirim</Text>
+                              <Text style={s.saveBadgeText}>{tx('%{0} indirim', save)}</Text>
                             </View>
                           ) : null}
                           {approx ? <Text style={[s.planApprox, selected && s.planApproxSel]}>{approx}</Text> : null}
                         </View>
                         <View style={{ marginTop: 14, gap: 9 }}>
-                          <PlanBullet text="Sınırsız teklif oluşturma" dark={selected} />
-                          <PlanBullet text={isYearly ? 'Yıllık plan, tek seferlik ödeme' : 'Haftalık plan, tek seferlik ödeme'} dark={selected} />
-                          <PlanBullet text="Otomatik yenileme ve çekim yok" dark={selected} />
+                          <PlanBullet text={tx('Sınırsız teklif oluşturma')} dark={selected} />
+                          <PlanBullet text={isYearly ? tx('Yıllık plan, tek seferlik ödeme') : tx('Haftalık plan, tek seferlik ödeme')} dark={selected} />
+                          <PlanBullet text={tx('Otomatik yenileme ve çekim yok')} dark={selected} />
                         </View>
                         <View style={[s.radioOuter, selected && s.radioOuterSelected]}>
                           {selected && <View style={s.radioInner} />}
@@ -517,12 +518,12 @@ function SubscriptionScreenInner() {
                 </View>
 
                 {/* Billing form */}
-                <Text style={s.formLabel}>{upper('Fatura Bilgileri')}</Text>
+                <Text style={s.formLabel}>{upper(tx('Fatura Bilgileri'))}</Text>
                 <View style={s.card}>
-                  <FieldRow label="TC Kimlik / Vergi No" icon="card-outline" placeholder="11111111111" value={kimlikNo} onChange={setKimlikNo} keyboardType="number-pad" testID="sub-identity" />
-                  <FieldRow label="Adres" icon="location-outline" placeholder="Fatura adresi" value={adres} onChange={setAdres} multiline testID="sub-address" />
-                  <FieldRow label="Şehir" icon="business-outline" placeholder="İstanbul" value={sehir} onChange={setSehir} testID="sub-city" />
-                  <FieldRow label="Posta Kodu" icon="mail-outline" placeholder="34000" value={posta} onChange={setPosta} keyboardType="number-pad" isLast testID="sub-zip" />
+                  <FieldRow label={tx('TC Kimlik / Vergi No')} icon="card-outline" placeholder="11111111111" value={kimlikNo} onChange={setKimlikNo} keyboardType="number-pad" testID="sub-identity" />
+                  <FieldRow label={tx('Adres')} icon="location-outline" placeholder={tx('Fatura adresi')} value={adres} onChange={setAdres} multiline testID="sub-address" />
+                  <FieldRow label={tx('Şehir')} icon="business-outline" placeholder="İstanbul" value={sehir} onChange={setSehir} testID="sub-city" />
+                  <FieldRow label={tx('Posta Kodu')} icon="mail-outline" placeholder="34000" value={posta} onChange={setPosta} keyboardType="number-pad" isLast testID="sub-zip" />
                 </View>
 
                 <TouchableOpacity
@@ -535,8 +536,8 @@ function SubscriptionScreenInner() {
                 >
                   <Ionicons name={kabul ? 'checkbox' : 'square-outline'} size={22} color={kabul ? theme.colors.green : theme.colors.textMuted} />
                   <Text style={s.consentText}>
-                    <Text style={s.consentLink} onPress={() => Linking.openURL('https://www.anindateklif.co/mesafeli-satis.html')}>Ön bilgilendirme ve mesafeli satış sözleşmesini</Text>
-                    {' '}okudum, onaylıyorum. Aboneliğin otomatik yenilenmediğini, hizmetin ödeme sonrası anında başladığını ve bu nedenle cayma hakkının bulunmadığını kabul ediyorum.
+                    <Text style={s.consentLink} onPress={() => Linking.openURL('https://www.anindateklif.co/mesafeli-satis.html')}>{tx('Ön bilgilendirme ve mesafeli satış sözleşmesini')}</Text>
+                    {' '}{tx('okudum, onaylıyorum. Aboneliğin otomatik yenilenmediğini, hizmetin ödeme sonrası anında başladığını ve bu nedenle cayma hakkının bulunmadığını kabul ediyorum.')}
                   </Text>
                 </TouchableOpacity>
 
@@ -556,9 +557,9 @@ function SubscriptionScreenInner() {
                       <Ionicons name="lock-closed" size={15} color="rgba(255,255,255,0.9)" />
                       <Text style={s.ctaText}>
                         {(() => {
-                          if (!activePlan) return dueSoon ? 'Yenile' : 'Abone Ol';
+                          if (!activePlan) return dueSoon ? tx('Yenile') : tx('Abone Ol');
                           const pp = planPrimaryPrice(activePlan, lang);
-                          return `${dueSoon ? 'Yenile' : 'Abone Ol'} — ${pp.sym}${pp.amount.toFixed(pp.sym === '₺' ? 0 : 2)}${planUnitLabel(activePlan.duration_days)}`;
+                          return `${dueSoon ? tx('Yenile') : tx('Abone Ol')} — ${pp.sym}${pp.amount.toFixed(pp.sym === '₺' ? 0 : 2)}${planUnitLabel(activePlan.duration_days)}`;
                         })()}
                       </Text>
                     </>
@@ -567,7 +568,7 @@ function SubscriptionScreenInner() {
                 {activePlan && approxTryLabel(activePlan, lang, rates) ? (
                   <Text style={s.ctaApprox}>{approxTryLabel(activePlan, lang, rates)}</Text>
                 ) : null}
-                <Text style={s.footNote}>Ödeme iyzico güvenli ödeme sayfasına yönlendirilerek tamamlanır.</Text>
+                <Text style={s.footNote}>{tx('Ödeme iyzico güvenli ödeme sayfasına yönlendirilerek tamamlanır.')}</Text>
               </>
             )}
           </MotionScrollView>

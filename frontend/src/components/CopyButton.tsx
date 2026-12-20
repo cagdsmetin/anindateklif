@@ -3,6 +3,7 @@ import { Platform, Share, StyleSheet, Text, TouchableOpacity } from 'react-nativ
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '@/src/lib/theme';
 import { themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 
 // Tek dokunuşla kopyala. Telefonda pano modülü yok: sistemin paylaşım
 // penceresi açılır (içinde "Kopyala" var).
@@ -22,14 +23,14 @@ export default function CopyButton({ text, testID }: { text: string; testID?: st
   };
 
   return (
-    <TouchableOpacity style={s.btn} onPress={press} testID={testID} accessibilityLabel={`Kopyala: ${text}`}>
+    <TouchableOpacity style={s.btn} onPress={press} testID={testID} accessibilityLabel={tx('Kopyala: {0}', text)}>
       <Ionicons
         name={state === 'ok' ? 'checkmark' : web ? 'copy-outline' : 'share-outline'}
         size={14}
         color={theme.colors.primary}
       />
       <Text style={s.text}>
-        {state === 'ok' ? 'Kopyalandı' : state === 'fail' ? 'Elle seçin' : web ? 'Kopyala' : 'Paylaş'}
+        {state === 'ok' ? tx('Kopyalandı') : state === 'fail' ? tx('Elle seçin') : web ? tx('Kopyala') : tx('Paylaş')}
       </Text>
     </TouchableOpacity>
   );

@@ -17,6 +17,8 @@ import { syncPush } from '@/src/lib/push';
 import { useNativeNotificationTaps } from '@/src/lib/nativePush';
 import { refreshUnread } from '@/src/lib/notifStore';
 import { denemeyiDevral } from '@/src/lib/tasarim3d-deneme';
+import { tx } from '@/src/lib/metin';
+import { yurtDisi } from '@/src/lib/ulke';
 
 function tabIcon(name: string, color: string) {
   return ({ focused }: { focused: boolean }) => (
@@ -84,7 +86,7 @@ function Sidebar({ items }: { items: NavItem[] }) {
         </TouchableOpacity>
       </View>
       {reordering && (
-        <Text style={sb.reorderHint}>Oklarla menü sırasını istediğin gibi değiştirebilirsin.</Text>
+        <Text style={sb.reorderHint}>{tx('Oklarla menü sırasını istediğin gibi değiştirebilirsin.')}</Text>
       )}
       <ScrollView style={sb.navList} showsVerticalScrollIndicator={false}>
         {orderedItems.map((it, idx) => {
@@ -159,10 +161,10 @@ function ImpersonationBanner() {
     <View style={ib.bar}>
       <Ionicons name="shield-checkmark" size={15} color="#fff" />
       <Text style={ib.text} numberOfLines={1}>
-        Destek modu: {user.name || user.email} hesabını görüntülüyorsun
+        {tx('Destek modu: {0} hesabını görüntülüyorsun', user.name || user.email)}
       </Text>
       <TouchableOpacity onPress={onReturn} disabled={busy} style={ib.btn}>
-        <Text style={ib.btnText}>{busy ? '...' : 'Kendi hesabına dön'}</Text>
+        <Text style={ib.btnText}>{busy ? '...' : tx('Kendi hesabına dön')}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -197,7 +199,7 @@ export default function TabsLayout() {
 
   const { t: tNav } = useLanguage();
   const { activeCompany, reloadCompanies } = useApp();
-  const navItems: NavItem[] = buildNavItems({ restricted, isOwner, isAdmin, tasarim3d: !!activeCompany?.tasarim3dPaketi, t: tNav });
+  const navItems: NavItem[] = buildNavItems({ restricted, isOwner, isAdmin, tasarim3d: !!activeCompany?.tasarim3dPaketi, yurtDisi: yurtDisi(user), t: tNav });
 
   // Bildirimler: izin verilmişse push aboneliğini eşitle; bildirime dokunulunca
   // (telefon) ya da web push'tan ?nid= ile gelince okundu say ve ekrana git.
@@ -241,7 +243,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Panel', tabBarIcon: tabIcon('grid', theme.colors.primary) }} />
-      <Tabs.Screen name="teklif" options={{ title: 'Teklif', tabBarIcon: tabIcon('create', m.teklif) }} />
+      <Tabs.Screen name="teklif" options={{ title: tx('Teklif'), tabBarIcon: tabIcon('create', m.teklif) }} />
       <Tabs.Screen name="catalog" options={{ title: 'Katalog', href: null }} />
       <Tabs.Screen name="history" options={{ title: 'Geçmiş', tabBarIcon: tabIcon('time', m.gecmis) }} />
       <Tabs.Screen name="customers" options={{ title: 'Müşteri', tabBarIcon: tabIcon('people', m.musteri) }} />

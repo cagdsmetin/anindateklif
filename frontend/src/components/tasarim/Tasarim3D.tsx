@@ -7,8 +7,9 @@ import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import type { Tasarim3dModeli } from '@/src/lib/tasarim3d';
 import { api, type AlbertGenauCalculateInputT } from '@/src/lib/api';
+import { useLanguage, type CurCode } from '@/src/lib/i18n';
 import { useApp } from '@/src/state/AppContext';
-import { useLanguage } from '@/src/lib/i18n';
+import { tx } from '@/src/lib/metin';
 
 // 3B yapılandırıcı statik bir sayfadır (public/tasarim3d). Web'de aynı
 // kökten iframe, telefonda WebView ile açılır; iki yönde de mesajla konuşur.
@@ -16,7 +17,7 @@ import { useLanguage } from '@/src/lib/i18n';
 const NATIVE_URL = 'https://www.anindateklif.co/tasarim3d/index.html';
 
 // birimFiyat/maliyet/montaj: Albert Genau hesabından gelen TL değerler (hesap yapılmadıysa yok).
-export type Tasarim3dSonuc = { cizim: Tasarim3dModeli; kalem: { urunAdi: string; aciklama: string; birimFiyat?: number; maliyet?: number; montaj?: number; imalat?: number }; /** Hızlı teklif: müşteri belli, teklif doğrudan kaydedilip PDF açılır. */ hizli?: { musteri: string } | null };
+export type Tasarim3dSonuc = { cizim: Tasarim3dModeli; kalem: { urunAdi: string; aciklama: string; birimFiyat?: number; maliyet?: number; montaj?: number; imalat?: number; /** Rakamların birimi; yoksa TRY (bkz. Almanca/İngilizce araç). */ paraBirimi?: CurCode }; /** Hızlı teklif: müşteri belli, teklif doğrudan kaydedilip PDF açılır. */ hizli?: { musteri: string } | null };
 
 type Mesaj =
   | { type: 'hazir' }
@@ -92,27 +93,27 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
         if (a?.base64) cagir('tasarimFoto', `data:${a.mimeType || 'image/jpeg'};base64,${a.base64}`);
       } else if (m.type === 'pdf') {
         const { uri } = await Print.printToFileAsync({ html: m.html, width: 842, height: 595 });
-        await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: 'Teknik çizim', UTI: 'com.adobe.pdf' });
+        await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: tx('Teknik çizim'), UTI: 'com.adobe.pdf' });
       } else if (m.type === 'paylas') {
         let sonuc: { url: string } | null = null;
         try { sonuc = await api.tasarim3dPaylas(m.veri); sonuc = { ...sonuc, url: dilli(sonuc.url) }; }
-        catch (e: any) { geri('tasarimLink', { hata: e?.message || 'Link oluşturulamadı' }); return; }
+        catch (e: any) { geri('tasarimLink', { hata: e?.message || tx('Link oluşturulamadı') }); return; }
         geri('tasarimLink', { url: sonuc.url });
-        if (Platform.OS !== 'web') await Share.share({ message: `${m.veri.baslik || { tr: '3B tasarım', en: '3D design', it: 'Progetto 3D' }[dilRef.current]}: ${sonuc.url}` });
+        if (Platform.OS !== 'web') await Share.share({ message: `${m.veri.baslik || { tr: '3B tasarım', en: '3D design', de: '3D-Planung', it: 'Progetto 3D' }[dilRef.current]}: ${sonuc.url}` });
       } else if (m.type === 'sablonlar' || m.type === 'sablonKaydet' || m.type === 'sablonSil') {
         try {
           if (m.type === 'sablonKaydet') await api.tasarim3dSablonKaydet({ ad: m.ad, spec: m.spec, gorsel: m.gorsel });
           if (m.type === 'sablonSil') await api.tasarim3dSablonSil(m.id);
           const r = await api.tasarim3dSablonlar();
           geri('tasarimSablonlar', { liste: r.sablonlar, kaydedildi: m.type === 'sablonKaydet' });
-        } catch (e: any) { geri('tasarimSablonlar', { hata: e?.message || 'Şablonlar alınamadı' }); }
+        } catch (e: any) { geri('tasarimSablonlar', { hata: e?.message || tx('Şablonlar alınamadı') }); }
       } else if (m.type === 'modeller' || m.type === 'modelYukle' || m.type === 'modelSil') {
         try {
           const yeni = m.type === 'modelYukle' ? await api.tasarim3dModelYukle({ ad: m.ad, en: m.en, derinlik: m.derinlik, h: m.h, glb: m.glb }) : null;
           if (m.type === 'modelSil') await api.tasarim3dModelSil(m.id);
           const r = await api.tasarim3dModeller();
           geri('tasarimModeller', { liste: r.modeller, yuklendi: yeni?.id ?? null });
-        } catch (e: any) { geri('tasarimModeller', { hata: e?.message || 'Model işlemi yapılamadı' }); }
+        } catch (e: any) { geri('tasarimModeller', { hata: e?.message || tx('Model işlemi yapılamadı') }); }
       } else if (m.type === 'fiyat') {
         const sayi = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
         const sonuc = [];
@@ -128,7 +129,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
           catch (e: any) {
             let d: any = null;
             try { d = JSON.parse(e?.body || '{}')?.detail; } catch {}
-            sonuc.push(d?.code === 'depth_choice_required' ? { derinlik: { alt: d.floorMm, ust: d.ceilMm } } : { hata: typeof d === 'string' ? d : e?.message || 'Hesaplanamadı' });
+            sonuc.push(d?.code === 'depth_choice_required' ? { derinlik: { alt: d.floorMm, ust: d.ceilMm } } : { hata: typeof d === 'string' ? d : e?.message || tx('Hesaplanamadı') });
           }
         }
         geri('tasarimFiyat', { sonuc });
@@ -136,7 +137,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
         // Model sunucuya yüklenir; AR sayfası telefonda tarayıcıda açılır (iPhone Quick Look / Android Scene Viewer).
         let r: { url: string } | null = null;
         try { r = await api.tasarim3dAr({ glb: m.glb, usdz: m.usdz, ad: m.ad }); r = { url: dilli(r.url) }; }
-        catch (e: any) { geri('tasarimAr', { hata: e?.message || 'AR modeli yüklenemedi' }); return; }
+        catch (e: any) { geri('tasarimAr', { hata: e?.message || tx('AR modeli yüklenemedi') }); return; }
         geri('tasarimAr', { url: r.url });
         // web'de açılır pencere engellenmesin diye bağlantıyı sayfa gösterir
         if (Platform.OS !== 'web') await Linking.openURL(r.url);
@@ -146,7 +147,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
         await Sharing.shareAsync(uri, { mimeType: m.mime, dialogTitle: m.ad });
       }
     } catch (e: any) {
-      onHata(e?.message || 'İşlem tamamlanamadı');
+      onHata(e?.message || tx('İşlem tamamlanamadı'));
     }
   }, [onEkle, onHata]);
 
@@ -164,7 +165,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
     return React.createElement('iframe', {
       ref: frameRef,
       src: `/tasarim3d/index.html${lang === 'tr' ? '' : `?dil=${lang}`}`,
-      title: '3B Tasarım',
+      title: tx('3B Tasarım'),
       allow: 'web-share; microphone',
       style: { flex: 1, width: '100%', height: '100%', border: 'none', background: '#ffffff' },
     });
@@ -176,7 +177,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
         source={{ uri: lang === 'tr' ? NATIVE_URL : `${NATIVE_URL}?dil=${lang}` }}
         originWhitelist={['https://www.anindateklif.co']}
         onMessage={(e: WebViewMessageEvent) => { try { isle(JSON.parse(e.nativeEvent.data)); } catch {} }}
-        onError={() => onHata('3B Tasarım açılamadı. İnternet bağlantınızı kontrol edin.')}
+        onError={() => onHata(tx('3B Tasarım açılamadı. İnternet bağlantınızı kontrol edin.'))}
         javaScriptEnabled
         domStorageEnabled
         allowsInlineMediaPlayback

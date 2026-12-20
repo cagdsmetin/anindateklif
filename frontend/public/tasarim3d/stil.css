@@ -718,3 +718,13 @@ button.kumas.dokuK { width: 92px; }
 button.kumas.dokuK canvas { width: 84px; height: 48px; border-radius: 7px; display: block; }
 button.kumas.dokuK[aria-pressed=true] canvas { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ana); }
 button.kumas.dokuK span { max-width: 86px; white-space: normal; line-height: 1.2; }
+/* Almanca ve İngilizce yazılar daha uzun: düğmeler taşmak yerine alt satıra geçer (Türkçede etkisizdir) */
+html:not([lang=tr]) .arDialog button, html:not([lang=tr]) #deneBar .deneAlt button { white-space: normal; line-height: 1.25; }
+html:not([lang=tr]) .arDialog { grid-template-columns: minmax(0, 1fr); }
+html:not([lang=tr]) #deneBar { grid-template-columns: minmax(0, 1fr); }
+html:not([lang=tr]) #deneBar .deneAlt button { padding: 0 8px; font-size: 12px; min-width: 0; }
+html:not([lang=tr]) #cizimPanel .alt { gap: 6px; }
+html:not([lang=tr]) #cizimPanel .alt button { padding: 0 9px; font-size: 12.5px; letter-spacing: 0; }
+html:not([lang=tr]) #filmPanel button { white-space: normal; line-height: 1.2; }
+html:not([lang=tr]) .hubCevreB { font-size: 12px; }
+@media (min-width:601px){ html:not([lang=tr]) .deneEkle button { padding: 0 8px; font-size: 12px; } }

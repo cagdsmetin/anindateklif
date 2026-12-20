@@ -16,6 +16,7 @@ import { useApp } from '@/src/state/AppContext';
 import { api } from '@/src/lib/api';
 import { useLanguage } from '@/src/lib/i18n';
 import { BubbleButton, MotionInput, MotionScrollView, ScreenHero, themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 
 /**
  * Standalone "Müşteri Ekle" screen (mirrors the reference design).
@@ -57,7 +58,7 @@ export default function CustomerAddScreen() {
     setErrName(!nOk);
     setErrPhone(!pOk);
     if (!nOk || !pOk) {
-      showToast('Ad Soyad ve Telefon zorunludur');
+      showToast(tx('Ad Soyad ve Telefon zorunludur'));
       return;
     }
     if (!activeCompany) {

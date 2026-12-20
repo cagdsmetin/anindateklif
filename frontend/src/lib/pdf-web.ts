@@ -1,3 +1,5 @@
+import { tx } from '@/src/lib/metin';
+
 // Web-only PDF generation.
 //
 // expo-print's `printToFileAsync` on web is literally `window.print()` — it
@@ -29,14 +31,14 @@ function loadScript(src: string): Promise<void> {
     let settled = false;
     const finish = (fn: () => void) => { if (!settled) { settled = true; clearTimeout(timer); fn(); } };
     const timer = setTimeout(() => {
-      finish(() => reject(new Error('İnternet bağlantınız zayıf olabilir, PDF kütüphanesi yüklenemedi.')));
+      finish(() => reject(new Error(tx('İnternet bağlantınız zayıf olabilir, PDF kütüphanesi yüklenemedi.'))));
     }, SCRIPT_LOAD_TIMEOUT_MS);
 
     const existing = document.querySelector(`script[data-src="${src}"]`) as any;
     if (existing) {
       if (existing._loaded) return finish(resolve);
       existing.addEventListener('load', () => finish(resolve));
-      existing.addEventListener('error', () => finish(() => reject(new Error('Betik yüklenemedi: ' + src))));
+      existing.addEventListener('error', () => finish(() => reject(new Error(tx('Betik yüklenemedi: ') + src))));
       return;
     }
     const s = document.createElement('script');
@@ -44,7 +46,7 @@ function loadScript(src: string): Promise<void> {
     s.async = true;
     s.setAttribute('data-src', src);
     s.onload = () => { (s as any)._loaded = true; finish(resolve); };
-    s.onerror = () => finish(() => reject(new Error('Betik yüklenemedi: ' + src)));
+    s.onerror = () => finish(() => reject(new Error(tx('Betik yüklenemedi: ') + src)));
     document.body.appendChild(s);
   });
 }
@@ -55,7 +57,7 @@ function loadLibs() {
     libsPromise = (async () => {
       await Promise.all([loadScript(JSPDF_CDN), loadScript(HTML2CANVAS_CDN)]);
       const w = window as any;
-      if (!w.jspdf?.jsPDF || !w.html2canvas) throw new Error('PDF kütüphaneleri yüklenemedi');
+      if (!w.jspdf?.jsPDF || !w.html2canvas) throw new Error(tx('PDF kütüphaneleri yüklenemedi'));
       return { jsPDF: w.jspdf.jsPDF, html2canvas: w.html2canvas };
     })();
   }
@@ -84,14 +86,14 @@ export async function htmlToPdfBlobWeb(html: string): Promise<Blob> {
 
   try {
     await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('İçerik oluşturulamadı (zaman aşımı)')), SCRIPT_LOAD_TIMEOUT_MS);
+      const timer = setTimeout(() => reject(new Error(tx('İçerik oluşturulamadı (zaman aşımı)'))), SCRIPT_LOAD_TIMEOUT_MS);
       iframe.onload = () => { clearTimeout(timer); resolve(); };
-      iframe.onerror = () => { clearTimeout(timer); reject(new Error('İçerik oluşturulamadı')); };
+      iframe.onerror = () => { clearTimeout(timer); reject(new Error(tx('İçerik oluşturulamadı'))); };
       iframe.srcdoc = html;
     });
 
     const doc = iframe.contentDocument;
-    if (!doc || !doc.body) throw new Error('PDF içeriği oluşturulamadı');
+    if (!doc || !doc.body) throw new Error(tx('PDF içeriği oluşturulamadı'));
 
     // Let images (logo) and web fonts settle, then size the iframe to the
     // full rendered content height. Templates @import Montserrat from Google

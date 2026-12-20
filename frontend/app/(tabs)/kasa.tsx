@@ -22,6 +22,7 @@ import { Islem, komutCoz, Soru } from '@/src/lib/kasa/komut';
 import { openWhatsAppChat } from '@/src/lib/whatsapp';
 import { fill, statusLabel, useLanguage } from '@/src/lib/i18n';
 import { hashColor, MotionInput, MotionScrollView, readableOn, ScreenHero, themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 
 const GELIR_KATEGORILER = ['Satış', 'Hizmet', 'Servis Geliri'];
 const GIDER_KATEGORILER = ['Malzeme', 'Kira', 'Maaş', 'Fatura', 'Vergi', 'Ulaşım'];
@@ -356,7 +357,7 @@ export default function KasaScreen() {
               {metin.trim() && !ses.acik ? (
                 <TouchableOpacity style={[s.mik, { backgroundColor: theme.colors.primary }]} onPress={gonder} accessibilityRole="button" accessibilityLabel={t('kc.yeniKayit')} testID="komut-gonder"><Ionicons name="arrow-forward" size={22} color="#fff" /></TouchableOpacity>
               ) : (
-                <TouchableOpacity style={[s.mik, { backgroundColor: ses.acik ? '#DC2626' : theme.colors.primary }]} onPress={() => { if (sesVar) { setCevap(''); ses.bas(); } else { girdi.current?.focus(); setCevap(t('kc.klavyeMik')); } }} accessibilityRole="button" accessibilityLabel={ses.acik ? t('kc.dinliyor') : 'Konuş'} testID="komut-mik"><Ionicons name={ses.acik ? 'stop' : 'mic'} size={22} color="#fff" /></TouchableOpacity>
+                <TouchableOpacity style={[s.mik, { backgroundColor: ses.acik ? '#DC2626' : theme.colors.primary }]} onPress={() => { if (sesVar) { setCevap(''); ses.bas(); } else { girdi.current?.focus(); setCevap(t('kc.klavyeMik')); } }} accessibilityRole="button" accessibilityLabel={ses.acik ? t('kc.dinliyor') : tx('Konuş')} testID="komut-mik"><Ionicons name={ses.acik ? 'stop' : 'mic'} size={22} color="#fff" /></TouchableOpacity>
               )}
             </View>
             {cevap ? <Text style={s.cevap} accessibilityLiveRegion="polite" testID="komut-cevap">{cevap}</Text> : null}
@@ -367,7 +368,7 @@ export default function KasaScreen() {
             <Ionicons name="checkmark-circle" size={18} color={theme.colors.greenText} />
             <Text style={s.sonYazi} numberOfLines={2}>{t('kc.kaydedildi')}: {son.ozet}</Text>
             {!kisitli ? <TouchableOpacity style={s.geri} onPress={geriAl} accessibilityRole="button" testID="geri-al"><Text style={s.geriYazi}>{t('kc.geriAl')}</Text></TouchableOpacity> : null}
-            <TouchableOpacity style={s.kapat} onPress={() => setSon(null)} accessibilityRole="button" accessibilityLabel="Kapat"><Ionicons name="close" size={17} color={theme.colors.greenText} /></TouchableOpacity>
+            <TouchableOpacity style={s.kapat} onPress={() => setSon(null)} accessibilityRole="button" accessibilityLabel={tx('Kapat')}><Ionicons name="close" size={17} color={theme.colors.greenText} /></TouchableOpacity>
           </View>
         ) : null}
 

@@ -26,6 +26,7 @@ import { BubbleButton, IconBadge, MotionInput, MotionScrollView, Reveal, ScreenH
 import AnimatedPressable from '@/src/components/AnimatedPressable';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useAnimatedRef, useAnimatedStyle } from 'react-native-reanimated';
+import { tx } from '@/src/lib/metin';
 
 const uid = () => 'x-' + Date.now() + Math.random().toString(36).slice(2, 8);
 
@@ -137,7 +138,7 @@ export default function CompanyScreen() {
   const removeBank = (id: string) => form && setForm({ ...form, banklar: (form.banklar || []).filter((b) => b.id !== id) });
 
   const createNewCompany = async () => {
-    try { const c = await createCompany({ sirketAdi: 'Yeni Firma' }); await setActiveCompanyId(c.id); showToast(t('firma.toastCreated')); }
+    try { const c = await createCompany({ sirketAdi: tx('Yeni Firma') }); await setActiveCompanyId(c.id); showToast(t('firma.toastCreated')); }
     catch (e: any) { showToast(t('common.errorPrefix') + (e?.message || '')); }
   };
   const doDelete = async () => {
@@ -235,7 +236,7 @@ export default function CompanyScreen() {
                   <Text style={s.logoTitle} numberOfLines={1}>
                     {form.logoBase64 ? t('firma.companyLogo') : t('firma.logoNotUploaded')}
                   </Text>
-                  <Text style={s.logoHint} numberOfLines={2}>PDF tekliflerin üst kısmında görünür.</Text>
+                  <Text style={s.logoHint} numberOfLines={2}>{tx('PDF tekliflerin üst kısmında görünür.')}</Text>
                   <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
                     <BubbleButton
                       icon="cloud-upload"
@@ -337,7 +338,7 @@ export default function CompanyScreen() {
 
           {/* Görünüm — açık/koyu tema. Dil ile aynı desen: seçim backend'e
               (User.theme) kaydedilir, tüm cihazlarda aynı temada açılır. */}
-          <SectionHeader title="Görünüm" icon="color-palette" />
+          <SectionHeader title={tx('Görünüm')} icon="color-palette" />
           <ThemeSwitcher />
 
           {/* Hesabım — e-posta + telefon doğrulama */}
@@ -398,8 +399,8 @@ export default function CompanyScreen() {
                   <Text style={s.subCardLabel}>{t('firma.subscriptionManagement')}</Text>
                   <Text style={s.subCardTitle} numberOfLines={1}>
                     {subStatus?.subscription_active
-                      ? (subStatus.subscription_plan === 'promo' ? 'Hediye kodu kullanımda' : `${subStatus.plan_label || 'Abonelik'} aktif`)
-                      : 'Ücretsiz kullanımdasınız'}
+                      ? (subStatus.subscription_plan === 'promo' ? tx('Hediye kodu kullanımda') : tx('{0} aktif', subStatus.plan_label || 'Abonelik'))
+                      : tx('Ücretsiz kullanımdasınız')}
                   </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={theme.colors.goldText} />
@@ -409,17 +410,17 @@ export default function CompanyScreen() {
                   <>
                     <Text style={s.subCardDays}>
                       {Math.max(0, subStatus.days_left)}
-                      <Text style={s.subCardDaysUnit}> gün kaldı</Text>
+                      <Text style={s.subCardDaysUnit}>{' '}{tx('gün kaldı')}</Text>
                     </Text>
                     {subStatus.subscription_plan === 'promo' && subStatus.promo_days_total ? (
-                      <Text style={s.subCardHint}>{subStatus.promo_days_total} günlük hediye kodu</Text>
+                      <Text style={s.subCardHint}>{subStatus.promo_days_total}{' '}{tx('günlük hediye kodu')}</Text>
                     ) : null}
                   </>
                 ) : (
                   <Text style={s.subCardHint}>
                     {typeof subStatus?.remaining_free === 'number'
-                      ? `${Math.max(0, subStatus.remaining_free)} ücretsiz teklif hakkınız kaldı`
-                      : 'Plan seçmek için dokunun'}
+                      ? tx('{0} ücretsiz teklif hakkınız kaldı', Math.max(0, subStatus.remaining_free))
+                      : tx('Plan seçmek için dokunun')}
                   </Text>
                 )}
               </View>
@@ -538,13 +539,13 @@ function ThemeSwitcher() {
   const { mode, setMode } = useAppTheme();
   const { showToast } = useApp();
   const OPTIONS: { code: 'light' | 'dark'; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-    { code: 'light', label: 'Açık', icon: 'sunny-outline' },
-    { code: 'dark', label: 'Koyu', icon: 'moon-outline' },
+    { code: 'light', label: tx('Açık'), icon: 'sunny-outline' },
+    { code: 'dark', label: tx('Koyu'), icon: 'moon-outline' },
   ];
   return (
     <View style={{ marginBottom: 10 }}>
       <Text style={{ fontSize: 11.5, color: theme.colors.textMuted, marginBottom: 10 }}>
-        Uygulamanın açık veya koyu renk temasıyla açılmasını seçin. Tercih hesabınıza kaydedilir, tüm cihazlarda aynı temada açılır.
+        {tx('Uygulamanın açık veya koyu renk temasıyla açılmasını seçin. Tercih hesabınıza kaydedilir, tüm cihazlarda aynı temada açılır.')}
       </Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {OPTIONS.map((o) => {
@@ -552,7 +553,7 @@ function ThemeSwitcher() {
           return (
             <TouchableOpacity
               key={o.code}
-              onPress={async () => { await setMode(o.code); showToast('Tema değiştirildi'); }}
+              onPress={async () => { await setMode(o.code); showToast(tx('Tema değiştirildi')); }}
               style={{
                 flex: 1,
                 flexDirection: 'row',

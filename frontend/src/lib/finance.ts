@@ -1,6 +1,6 @@
 import type { KasaEntryT, QuoteT, RatesT } from '@/src/lib/api';
 import { convertToTRY } from '@/src/lib/tahsilat-utils';
-import { fill, getLang, statusLabel, translate } from '@/src/lib/i18n';
+import { LOCALES, fill, getLang, statusLabel, translate } from '@/src/lib/i18n';
 
 // Kasa > Analiz / Raporlar ekranlarinin hesaplari. Tum toplamlar TL'dir:
 // dovizli kasa kaydi, kayit anindaki kurla (kurTRY) -- yoksa canli kurla --
@@ -211,7 +211,7 @@ export function kasaCsv(list: KasaEntryT[], rates: RatesT | null) {
 }
 
 export const tl = (n: number) =>
-  '₺' + new Intl.NumberFormat(getLang() === 'tr' ? 'tr-TR' : getLang() === 'it' ? 'it-IT' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
+  '₺' + new Intl.NumberFormat(LOCALES[getLang()], { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
 
 const escHtml = (s: string) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 

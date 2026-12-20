@@ -44,10 +44,12 @@ import { AttachmentT, mergeAttachmentsIntoPdf } from '@/src/lib/pdf-merge';
 import { downloadFileWeb } from '@/src/lib/web-download';
 import { htmlToPdfObjectUrlWeb } from '@/src/lib/pdf-web';
 import * as DocumentPicker from 'expo-document-picker';
-import { fill, useLanguage, statusLabel, upper } from '@/src/lib/i18n';
+import { fill, useLanguage, statusLabel, upper, defaultVat } from '@/src/lib/i18n';
 import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { BorderBeam, BubbleButton, ChoiceChip, CountUp, IconBadge, MotionInput, MotionScrollView, Reveal, SheetEmpty, SheetModal, SheetPick, SheetRow, alpha, readableOn, themedStyles, useViewportProgress } from '@/src/components/motion';
 import Reanimated, { useAnimatedRef, useAnimatedStyle } from 'react-native-reanimated';
+import { tx } from '@/src/lib/metin';
+import { ulkeVarsayilan } from '@/src/lib/ulke';
 
 const WA_GREEN = '#25D366'; // WhatsApp marka yesili
 
@@ -113,7 +115,7 @@ export default function EditorScreen() {
       await updateCompany(activeCompany.id, { ...activeCompany, ozelNotlar: notlar });
       showToast(t('teklifPage.s007'));
     } catch (e: any) {
-      showToast('Hata: ' + (e?.message || 'Kaydedilemedi'));
+      showToast(tx('Hata: ') + (e?.message || tx('Kaydedilemedi')));
     } finally {
       setSavingDefaultNotes(false);
     }
@@ -149,7 +151,7 @@ export default function EditorScreen() {
   const [kuponKodu, setKuponKodu] = useState('');
   const [kuponInput, setKuponInput] = useState('');
   const [kuponBusy, setKuponBusy] = useState(false);
-  const [kdvOrani, setKdvOrani] = useState('20');
+  const [kdvOrani, setKdvOrani] = useState(() => String(defaultVat()));
   const [notlar, setNotlar] = useState('');
   const notlarSelRef = useRef({ start: 0, end: 0 });
   const [notlarForcedSel, setNotlarForcedSel] = useState<{ start: number; end: number } | undefined>(undefined);
@@ -308,10 +310,12 @@ export default function EditorScreen() {
     const added = pendingAlbertGenauItems.map((data) => {
       // Albert Genau (fiyatlar yok): TL hesap teklifin birimine çevrilir.
       // Kur alınamazsa rakamlar sıfırlanmaz: Albert'in TL değerleri korunur.
-      const tl = (v: number | null | undefined) => (v == null ? null : agCevir(v, 'TRY', cur) ?? v);
+      const tl = (v: number | null | undefined) => (v == null ? null : agCevir(v, data.paraBirimi || 'TRY', cur) ?? (data.paraBirimi && data.paraBirimi !== cur ? null : v));
+      // 3B aracın yabancı dil sürümü rakamları EUR/USD yollar; birim data.paraBirimi'ndedir.
+      const kaynak = data.paraBirimi || 'TRY';
       const agHam = Number(data.birimFiyat) || 0;
       const fiyat = data.fiyatlar ? data.fiyatlar[cur] : tl(agHam);
-      if (fiyat == null || (!data.fiyatlar && agHam > 0 && agCevir(agHam, 'TRY', cur) == null)) kurEksik = true;
+      if (fiyat == null || (!data.fiyatlar && agHam > 0 && agCevir(agHam, kaynak, cur) == null)) kurEksik = true;
       return {
         ...makeItem('general'),
         urunAdi: data.urunAdi || 'Albert Genau',
@@ -364,10 +368,10 @@ export default function EditorScreen() {
     const sonId = added[added.length - 1].yerineItemId || added[added.length - 1].id;
     setExpandedItemId(sonId);
     clearPendingAlbertGenauItems();
-    if (added.some((a) => a.yerineItemId)) { showToast(kurEksik ? 'Kur alınamadı, fiyat TL bırakıldı -- elle düzeltin' : 'Albert Genau kalemi güncellendi'); return; }
-    if (hepsi3d) { showToast('3B tasarım teklife eklendi, fiyatını girin'); return; }
+    if (added.some((a) => a.yerineItemId)) { showToast(kurEksik ? tx('Kur alınamadı, fiyat TL bırakıldı -- elle düzeltin') : 'Albert Genau kalemi güncellendi'); return; }
+    if (hepsi3d) { showToast(tx('3B tasarım teklife eklendi, fiyatını girin')); return; }
     showToast(kurEksik
-      ? 'Kur alınamadı, fiyat TL bırakıldı -- elle düzeltin'
+      ? tx('Kur alınamadı, fiyat TL bırakıldı -- elle düzeltin')
       : `${names.every((n) => n === 'Zip Perde') ? 'Zip Perde' : 'Albert Genau'} kalemi eklendi`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingAlbertGenauItems, alisRates, kurDenendi]);
@@ -414,7 +418,7 @@ export default function EditorScreen() {
         if (d.kdvOrani != null) setKdvOrani(String(d.kdvOrani));
         if (d.notlar) setNotlar([activeCompany?.ozelNotlar, d.notlar].filter(Boolean).join('\n'));
       }
-      showToast(kurEksik ? 'Kur alınamadı, bazı fiyatlar boş bırakıldı' : ekle ? 'Kalemler mevcut taslağa eklendi' : 'Taslak hazır, kontrol edip kaydedin');
+      showToast(kurEksik ? tx('Kur alınamadı, bazı fiyatlar boş bırakıldı') : ekle ? tx('Kalemler mevcut taslağa eklendi') : tx('Taslak hazır, kontrol edip kaydedin'));
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingAssistantQuote]);
@@ -427,7 +431,7 @@ export default function EditorScreen() {
     if (pendingNewQuoteAttachments.length === 0) return;
     setAttachments((prev) => [...prev, ...pendingNewQuoteAttachments]);
     clearPendingNewQuoteAttachments();
-    showToast('Teknik çizim eklere eklendi');
+    showToast(tx('Teknik çizim eklere eklendi'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingNewQuoteAttachments]);
 
@@ -487,6 +491,12 @@ export default function EditorScreen() {
       // Yalnizca yeni (kaydedilmemis) teklifte uygula -- acik bir teklifi
       // duzenlerken onun kendi degerleri korunmali.
       if (editingIdRef.current) return;
+      // Türkiye dışı: ülkenin vergi oranı, para birimi ve menşei ile başlar; vade ve teslim metni hesabın dilinde.
+      const u = ulkeVarsayilan(user, lang);
+      if (u) {
+        setKdvOrani(u.kdv); setParaBirimi(u.paraBirimi); setMensei(u.mensei);
+        setOdemeSekli(t('teklifPage.s008')); setTeslimGun(t('teklifPage.s010'));
+      }
       if (d.odemeSekli) setOdemeSekli(d.odemeSekli);
       if (d.mensei) setMensei(d.mensei);
       if (d.teslimGun) setTeslimGun(d.teslimGun);
@@ -508,22 +518,23 @@ export default function EditorScreen() {
   }, [activeCompany?.id]);
 
   const resetForm = useCallback(() => {
+    const u = ulkeVarsayilan(user, lang);
     setEditingId(undefined); setTeklifNo(buildTeklifNo(countQuotesToday(quotes) + 1)); setTarih(todayIso()); setGecerlilik(plusDaysIso(7));
     setHazirlayanEmail(user?.email || ''); setMusFirma(''); setMusYetkili('');
-    setMusTelefon(''); setMusEmail(''); setMusAdres(''); setProjeAdi(''); setIskonto('0'); setKdvOrani('20'); setKuponKodu(''); setKuponInput('');
+    setMusTelefon(''); setMusEmail(''); setMusAdres(''); setProjeAdi(''); setIskonto('0'); setKdvOrani(u?.kdv ?? String(defaultVat())); setKuponKodu(''); setKuponInput('');
     setNotlar(activeCompany?.ozelNotlar || ''); setItems([]); setEkler([]); setAttachments([]); setExpandedItemId(null); bootedRef.current = null;
     setDurum('Beklemede'); setLeavingItemIds(new Set());
     teklifNoManualRef.current = false;
     // Firma varsayilanlari "Temizle"den sonra da korunur.
     const d = quoteDefaultsRef.current;
     setOdemeSekli(d.odemeSekli || t('teklifPage.s008'));
-    setMensei(d.mensei || t('teklifPage.s009'));
+    setMensei(d.mensei || u?.mensei || t('teklifPage.s009'));
     setTeslimGun(d.teslimGun || t('teklifPage.s010'));
-    setParaBirimi(d.paraBirimi || 'USD');
+    setParaBirimi(d.paraBirimi || u?.paraBirimi || 'USD');
     setNakliye(d.nakliye || 'EXW');
     if (activeCompany?.id) clearQuoteDraft(activeCompany.id);
     setDraftBanner(null);
-  }, [activeCompany, quotes, user, t]);
+  }, [activeCompany, quotes, user, t, lang]);
 
   const pickAttachments = async () => {
     try {
@@ -552,7 +563,7 @@ export default function EditorScreen() {
         showToast(t('teklifPage.s012'), 'error'); return;
       }
       setAttachments((prev) => [...prev, ...additions]);
-      if (additions.length > 0) showToast(`${additions.length} dosya eklendi`);
+      if (additions.length > 0) showToast(tx('{0} dosya eklendi', additions.length));
     } catch (e: any) {
       showToast(t('teklifPage.s013') + (e?.message || ''));
     }
@@ -605,7 +616,7 @@ export default function EditorScreen() {
     setNotlar(d.notlar || ''); setItems(Array.isArray(d.items) ? d.items : []);
     teklifNoManualRef.current = true;
     setDraftBanner(null);
-    showToast('Taslak geri yüklendi');
+    showToast(tx('Taslak geri yüklendi'));
   };
 
   const discardDraft = () => {
@@ -728,7 +739,7 @@ export default function EditorScreen() {
       setExpandedItemId(copy.id);
       return next;
     });
-    showToast('Kalem kopyalandı');
+    showToast(tx('Kalem kopyalandı'));
   };
 
   // Kalemi listede bir yukarı ya da bir aşağı taşır (sıralama düzenleme).
@@ -775,7 +786,7 @@ export default function EditorScreen() {
     };
     setItems((prev) => [...prev, it]);
     setExpandedItemId(it.id);
-    setShowCatalogPicker(false); showToast('Kalem eklendi');
+    setShowCatalogPicker(false); showToast(tx('Kalem eklendi'));
   };
 
   const fillFromCustomer = (id: string) => {
@@ -828,7 +839,7 @@ export default function EditorScreen() {
       setQuoteAttachments(saved.id, attachments);
       // Artık sunucuda güvenli şekilde kayıtlı -- cihazdaki taslağa gerek kalmadı.
       if (activeCompany?.id) clearQuoteDraft(activeCompany.id);
-      showToast('Teklif kaydedildi');
+      showToast(tx('Teklif kaydedildi'));
       reloadEditRequests();
       return saved;
     } catch (e: any) {
@@ -844,7 +855,7 @@ export default function EditorScreen() {
   };
 
   const generatePdfUri = async (savedQuote: QuoteT): Promise<{ uri: string; fileName: string }> => {
-    if (!activeCompany) throw new Error('Aktif firma yok');
+    if (!activeCompany) throw new Error(tx('Aktif firma yok'));
     const html = buildQuotePdfHtml(activeCompany, savedQuote);
     const desiredName = buildQuoteFileName(new Date()) + '.pdf';
     let baseUri: string;
@@ -884,15 +895,15 @@ export default function EditorScreen() {
       // always go straight to a real download there.
       if (Platform.OS === 'web') {
         await downloadFileWeb(uri, fileName);
-        showToast('PDF indirildi');
+        showToast(tx('PDF indirildi'));
         return;
       }
       const available = await Sharing.isAvailableAsync();
       if (available) {
-        await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: SHARE_MESSAGE, UTI: 'com.adobe.pdf' });
+        await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: tx(SHARE_MESSAGE), UTI: 'com.adobe.pdf' });
       } else {
         await downloadFileWeb(uri, fileName);
-        showToast('PDF indirildi');
+        showToast(tx('PDF indirildi'));
       }
     } catch (e: any) { showToast(t('teklifPage.s018') + (e?.message || '')); }
   };
@@ -913,7 +924,7 @@ export default function EditorScreen() {
   const handleWhatsAppShare = async () => {
     if (waSharing) return;
     setWaSharing(true);
-    showToast('Hazırlanıyor...');
+    showToast(tx('Hazırlanıyor...'));
     try {
       const saved = await handleSave(); if (!saved) return;
       // Open the tab synchronously, still inside this click's user-gesture
@@ -938,7 +949,7 @@ export default function EditorScreen() {
         });
         if (r.attached && waWindow) { try { waWindow.close(); } catch {} }
         if (r.toast) showToast(r.toast);
-        else if (r.downloaded) showToast('PDF indirildi — WhatsApp Web açıldı, sohbeti seçip dosyayı sürükleyip bırakın');
+        else if (r.downloaded) showToast(tx('PDF indirildi — WhatsApp Web açıldı, sohbeti seçip dosyayı sürükleyip bırakın'));
       } catch (e: any) {
         if (waWindow) { try { waWindow.close(); } catch {} }
         showToast(t('teklifPage.s019') + (e?.message || ''));
@@ -967,7 +978,7 @@ export default function EditorScreen() {
 
   return (
     <SafeAreaView style={s.container} edges={['top']}>
-      <TopHeader title={editingId ? t('teklifPage.s020') : 'Yeni Teklif'} />
+      <TopHeader title={editingId ? t('teklifPage.s020') : tx('Yeni Teklif')} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <MotionScrollView ref={scrollRef} contentContainerStyle={{ padding: 14, paddingBottom: insets.bottom + 32, width: '100%', maxWidth: 820, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {/* Grand total sticky */}
@@ -996,8 +1007,8 @@ export default function EditorScreen() {
                   <View style={[s.durumDot, { backgroundColor: DURUM_COLORS[durum] || theme.colors.textMuted }]} />
                   <Text style={s.durumBadgeText}>{statusLabel(lang, durum)}</Text>
                 </View>
-                <Text style={s.miniStat}>{items.length} kalem</Text>
-                <Text style={s.miniStatSub}>{t('teklifPage.s023')}{kdvOr}</Text>
+                <Text style={s.miniStat}>{tx('{0} kalem', items.length)}</Text>
+                <Text style={s.miniStatSub}>{lang === 'tr' ? `${t('teklifPage.s023')}${kdvOr}` : tx('KDV (%{0})', kdvOr)}</Text>
               </View>
             </View>
           </BorderBeam>
@@ -1010,17 +1021,17 @@ export default function EditorScreen() {
             }}>
               <Ionicons name="time-outline" size={20} color={theme.colors.primary} />
               <Text style={{ flex: 1, fontSize: 12.5, color: theme.colors.text }}>
-                Kaydedilmemiş bir taslak bulundu{draftBanner.musFirma ? ` (${draftBanner.musFirma})` : ''}. Geri yüklensin mi?
+                {tx('Kaydedilmemiş bir taslak bulundu')}{draftBanner.musFirma ? ` (${draftBanner.musFirma})` : ''}{tx('. Geri yüklensin mi?')}
               </Text>
               <TouchableOpacity onPress={discardDraft} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} testID="draft-discard-btn">
-                <Text style={{ fontSize: 12, color: theme.colors.textMuted, fontWeight: '700' }}>Sil</Text>
+                <Text style={{ fontSize: 12, color: theme.colors.textMuted, fontWeight: '700' }}>{tx('Sil')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => applyDraft(draftBanner)}
                 style={{ backgroundColor: theme.colors.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7 }}
                 testID="draft-restore-btn"
               >
-                <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>Geri Yükle</Text>
+                <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{tx('Geri Yükle')}</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -1064,7 +1075,7 @@ export default function EditorScreen() {
             <FGroup label={t('teklifPage.s027')} grid><MotionInput style={s.input} value={gecerlilik} onChangeText={setGecerlilik} placeholder={t('teklifPage.s001')} placeholderTextColor="#94a3b8" /></FGroup>
           </View>
 
-          <SectionHeaderWithAction title={t('teklifPage.s028')} actionLabel={customers.length ? `Geçmiş (${customers.length})` : ''} actionIcon="albums-outline" onAction={customers.length ? () => setShowCustomerPicker(true) : undefined} icon="person" />
+          <SectionHeaderWithAction title={t('teklifPage.s028')} actionLabel={customers.length ? tx('Geçmiş ({0})', customers.length) : ''} actionIcon="albums-outline" onAction={customers.length ? () => setShowCustomerPicker(true) : undefined} icon="person" />
           <View style={{ marginBottom: 8, zIndex: 20 }} onLayout={(e) => { firmaYRef.current = e.nativeEvent.layout.y; }}>
             <Text style={s.label}>{upper(t('teklifPage.s029'))}</Text>
             <MotionInput
@@ -1182,7 +1193,7 @@ export default function EditorScreen() {
             <FGroup label={t('teklifPage.s046')} grid narrow><MotionInput style={s.input} keyboardType="decimal-pad" value={kdvOrani} onChangeText={(v) => setKdvOrani(v.replace(/[^0-9.,]/g, ''))} /></FGroup>
           </View>
 
-          <SectionHeader title={`KALEMLER (${items.length})`} icon="layers" />
+          <SectionHeader title={tx('KALEMLER ({0})', items.length)} icon="layers" />
           {items.length === 0 && (
             <>
               <Reveal variant="scale">
@@ -1236,7 +1247,7 @@ export default function EditorScreen() {
               onMoveUp={() => moveItem(it.id, 'up')}
               onMoveDown={() => moveItem(it.id, 'down')}
               zip={zipTable ? { table: zipTable, rates: zipRates, kar: zipKar, onKarChange: onZipKarChange, montajTl: zipMontajTl, onMontajChange: onZipMontajChange } : null}
-              tasarim3d={activeCompany?.tasarim3dPaketi ? { firma: activeCompany.sirketAdi, logo: activeCompany.logoBase64, onHata: showToast, tl: (v: number) => (paraBirimi === 'TL' ? v : agCevir(v, 'TRY', paraBirimi)) } : null}
+              tasarim3d={activeCompany?.tasarim3dPaketi ? { firma: activeCompany.sirketAdi, logo: activeCompany.logoBase64, onHata: showToast, tl: (v: number, b: string = 'TRY') => (b === (paraBirimi === 'TL' ? 'TRY' : paraBirimi) ? v : agCevir(v, b, paraBirimi)) } : null}
               alisBirim={isManager && it.alisBirimFiyat != null ? it.alisBirimFiyat : null}
             />
             </Reveal>
@@ -1266,7 +1277,7 @@ export default function EditorScreen() {
             <View style={s.warningBox}>
               <Ionicons name="warning" size={16} color={theme.colors.gold} />
               <Text style={s.warningText}>
-                {t('teklifPage.s051')}<Text style={{ fontWeight: '900' }} onPress={() => router.push('/(tabs)/catalog')}>{t('teklifPage.s052')}</Text> {t('teklifPage.s053')}</Text>
+                {t('teklifPage.s051')}{' '}<Text style={{ fontWeight: '900' }} onPress={() => router.push('/(tabs)/catalog')}>{t('teklifPage.s052')}</Text> {t('teklifPage.s053')}</Text>
             </View>
           )}
 
@@ -1279,9 +1290,9 @@ export default function EditorScreen() {
                 testID="notlar-emphasis-btn"
               >
                 <Ionicons name="text" size={13} color={theme.colors.primary} />
-                <Text style={{ fontSize: 11, fontWeight: '800', color: theme.colors.primary }}>Kalın / Vurgulu Yap</Text>
+                <Text style={{ fontSize: 11, fontWeight: '800', color: theme.colors.primary }}>{tx('Kalın / Vurgulu Yap')}</Text>
               </TouchableOpacity>
-              <Text style={{ fontSize: 10, color: '#94a3b8', flex: 1 }}>Metni seçip butona basın</Text>
+              <Text style={{ fontSize: 10, color: '#94a3b8', flex: 1 }}>{tx('Metni seçip butona basın')}</Text>
             </View>
             <MotionInput
               style={[s.input, s.multiline, { minHeight: 90 }]}
@@ -1296,7 +1307,7 @@ export default function EditorScreen() {
             />
             {!!notlar && (
               <View style={{ marginTop: 8, padding: 9, backgroundColor: theme.colors.surfaceSoft, borderRadius: 8, borderWidth: 1, borderColor: theme.colors.line }}>
-                <Text style={{ fontSize: 9.5, color: '#94a3b8', fontWeight: '700', marginBottom: 4 }}>ÖNİZLEME</Text>
+                <Text style={{ fontSize: 9.5, color: '#94a3b8', fontWeight: '700', marginBottom: 4 }}>{tx('ÖNİZLEME')}</Text>
                 <Text style={{ fontSize: 12, lineHeight: 17, color: theme.colors.text }}>
                   {parseNoteSegments(notlar).map((seg, i) => (
                     <Text
@@ -1318,7 +1329,7 @@ export default function EditorScreen() {
               >
                 <Ionicons name="bookmark-outline" size={14} color={theme.colors.primary} />
                 <Text style={{ fontSize: 11.5, fontWeight: '700', color: theme.colors.primary }}>
-                  {savingDefaultNotes ? 'Kaydediliyor...' : t('teklifPage.s056')}
+                  {savingDefaultNotes ? tx('Kaydediliyor...') : t('teklifPage.s056')}
                 </Text>
               </TouchableOpacity>
             )}
@@ -1370,7 +1381,7 @@ export default function EditorScreen() {
               <Ionicons name="eye" size={16} color="#fff" />
               <Text style={s.livePreviewHdrText}>{t('teklifPage.s061')}</Text>
               <View style={s.liveDot} />
-              <Text style={s.livePreviewCount}>{items.length} kalem</Text>
+              <Text style={s.livePreviewCount}>{tx('{0} kalem', items.length)}</Text>
             </View>
             <View style={s.miniTable}>
               <View style={s.miniTHead}>
@@ -1398,8 +1409,8 @@ export default function EditorScreen() {
 
           <View style={s.totalsCard}>
             <TotRow label={t('teklifPage.s066')} value={fmt(subtotal, cur)} />
-            {iskontoOr > 0 && <TotRow label={`İskonto (%${iskontoOr})`} value={`-${fmt(iskontoTutar, cur)}`} negative />}
-            <TotRow label={`KDV (%${kdvOr})`} value={fmt(kdvTutar, cur)} />
+            {iskontoOr > 0 && <TotRow label={tx('İskonto (%{0})', iskontoOr)} value={`-${fmt(iskontoTutar, cur)}`} negative />}
+            <TotRow label={tx('KDV (%{0})', kdvOr)} value={fmt(kdvTutar, cur)} />
             <View style={s.grand}>
               <Text style={s.grandLabel}>{t('teklifPage.s067')}</Text>
               <Text style={s.grandValue} numberOfLines={1}>{fmt(genelToplam, cur)}</Text>
@@ -1437,7 +1448,7 @@ export default function EditorScreen() {
           {/* İndirmeden/paylaşmadan sadece kaydetme -- bilgiler girildikten sonra
               PDF/WhatsApp akışına girmeden teklifi kayıt altına almak için. */}
           <TouchableOpacity style={[s.btnSave, saving && { opacity: 0.6 }]} onPress={handleSave} disabled={saving} testID="save-only-btn">
-            {saving ? <ActivityIndicator color={readableOn(theme.colors.green)} /> : (<><Ionicons name="save-outline" size={17} color={readableOn(theme.colors.green)} /><Text style={s.btnSaveText}>Kaydet</Text></>)}
+            {saving ? <ActivityIndicator color={readableOn(theme.colors.green)} /> : (<><Ionicons name="save-outline" size={17} color={readableOn(theme.colors.green)} /><Text style={s.btnSaveText}>{tx('Kaydet')}</Text></>)}
           </TouchableOpacity>
 
           <View style={s.actionRow}>
@@ -1468,7 +1479,7 @@ export default function EditorScreen() {
         visible={showModeSheet}
         onClose={() => setShowModeSheet(false)}
         title={t('teklifPage.s072')}
-        subtitle="Eklemek istediğiniz kalemin türünü seçin; alanlar buna göre açılır."
+        subtitle={tx('Eklemek istediğiniz kalemin türünü seçin; alanlar buna göre açılır.')}
         testID="mode-sheet"
       >
         <SheetRow icon="construct" title={t('teklifPage.s005')} desc={t('teklifPage.s073')} onPress={() => addItem('technical')} testID="add-technical" />
@@ -1499,7 +1510,7 @@ export default function EditorScreen() {
         visible={showCatalogPicker}
         onClose={() => setShowCatalogPicker(false)}
         title={t('teklifPage.s078')}
-        subtitle={catalog.length > 0 ? `${catalog.length} kayıtlı ürün` : undefined}
+        subtitle={catalog.length > 0 ? tx('{0} kayıtlı ürün', catalog.length) : undefined}
         scroll
         testID="catalog-sheet"
       >
@@ -1524,12 +1535,12 @@ export default function EditorScreen() {
         visible={showCustomerPicker}
         onClose={() => setShowCustomerPicker(false)}
         title={t('teklifPage.s081')}
-        subtitle={customers.length > 0 ? `${customers.length} kayıtlı müşteri` : undefined}
+        subtitle={customers.length > 0 ? tx('{0} kayıtlı müşteri', customers.length) : undefined}
         scroll
         testID="customer-sheet"
       >
         {customers.length === 0 ? (
-          <SheetEmpty icon="people-outline" text="Henüz müşteri kaydınız yok. Müşteri sekmesinden ekleyebilirsiniz." />
+          <SheetEmpty icon="people-outline" text={tx('Henüz müşteri kaydınız yok. Müşteri sekmesinden ekleyebilirsiniz.')} />
         ) : (
           customers.map((c) => (
             <SheetPick
@@ -1636,7 +1647,7 @@ function ItemCard({
   onMoveDown?: () => void;
   zip?: { table: ZipPerdeTableT; rates: RatesT | null; kar: number; onKarChange: (pct: number) => void; montajTl: number; onMontajChange: (tl: number) => void } | null;
   /** Ücretli 3B Tasarım eki açıksa dolu gelir. */
-  tasarim3d?: { firma: string; logo: string; onHata: (m: string) => void; tl?: (v: number) => number | null } | null;
+  tasarim3d?: { firma: string; logo: string; onHata: (m: string) => void; tl?: (v: number, birim?: string) => number | null } | null;
   /** Birim alış fiyatı (yalnız yöneticiye verilir) -- satış fiyatının altında alış ve kâr gösterilir. */
   alisBirim?: number | null;
 }) {
@@ -1939,7 +1950,7 @@ function ItemCard({
                 <FieldGroup key={f.id} label={f.label} grid maxWidth={110}>
                   <TouchableOpacity style={itemStyles.checkboxRow} onPress={() => onUpdateSystemFieldValue(fi, on ? '' : 'Evet')} testID={`item-${idx}-field-${fi}`}>
                     <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={on ? theme.colors.primary : theme.colors.textMuted} />
-                    <Text style={itemStyles.checkboxText}>{on ? 'Evet' : t('teklifPage.s091')}</Text>
+                    <Text style={itemStyles.checkboxText}>{on ? tx('Evet') : t('teklifPage.s091')}</Text>
                   </TouchableOpacity>
                 </FieldGroup>
               );
@@ -2082,7 +2093,7 @@ function ItemCard({
       <View style={itemStyles.priceBlock}>
         <View style={itemStyles.blockHeadRow}>
           <Ionicons name="pricetag" size={12} color={theme.colors.primary} />
-          <Text style={itemStyles.blockHead}>FİYATLANDIRMA</Text>
+          <Text style={itemStyles.blockHead}>{tx('FİYATLANDIRMA')}</Text>
           <View style={{ flex: 1 }} />
           <Text style={itemStyles.blockTotal}>{fmt(line, currency)}</Text>
         </View>
@@ -2100,7 +2111,7 @@ function ItemCard({
       <View style={itemStyles.cizimBlok}>
         <View style={itemStyles.blockHeadRow}>
           <Ionicons name="shapes-outline" size={12} color={theme.colors.primary} />
-          <Text style={itemStyles.blockHead}>TEKNİK ÇİZİM</Text>
+          <Text style={itemStyles.blockHead}>{tx('TEKNİK ÇİZİM')}</Text>
           <View style={{ flex: 1 }} />
           {item.agCizim ? (
             <TouchableOpacity
@@ -2110,9 +2121,9 @@ function ItemCard({
               }}
               testID={`item-${idx}-cizim-kaldir`}
               accessibilityRole="button"
-              accessibilityLabel="Çizimi kaldır"
+              accessibilityLabel={tx('Çizimi kaldır')}
             >
-              <Text style={itemStyles.cizimKaldir}>Kaldır</Text>
+              <Text style={itemStyles.cizimKaldir}>{tx('Kaldır')}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -2125,7 +2136,7 @@ function ItemCard({
                 <Tasarim3D otomatik spec={item.agCizim.spec} firma={tasarim3d.firma} logo={tasarim3d.logo} onHata={tasarim3d.onHata} onEkle={({ cizim }) => onChange({ agCizim: cizim })} />
                 <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: theme.colors.surfaceSoft }]}>
                   <ActivityIndicator color={theme.colors.primary} />
-                  <Text style={{ color: theme.colors.textMuted, fontSize: 12.5 }}>3B görsel hazırlanıyor…</Text>
+                  <Text style={{ color: theme.colors.textMuted, fontSize: 12.5 }}>{tx('3B görsel hazırlanıyor…')}</Text>
                 </View>
               </View>
             ) : (
@@ -2138,7 +2149,7 @@ function ItemCard({
               testID={`item-${idx}-cizim-duzenle`}
             >
               <Ionicons name="create-outline" size={14} color={theme.colors.primary} />
-              <Text style={itemStyles.cizimBtnYazi}>Çizimi düzenle</Text>
+              <Text style={itemStyles.cizimBtnYazi}>{tx('Çizimi düzenle')}</Text>
             </TouchableOpacity>
             )}
           </>
@@ -2149,13 +2160,13 @@ function ItemCard({
             testID={`item-${idx}-cizim-ekle`}
           >
             <Ionicons name="add" size={15} color={theme.colors.primary} />
-            <Text style={itemStyles.cizimBtnYazi}>Teknik çizim ekle</Text>
+            <Text style={itemStyles.cizimBtnYazi}>{tx('Teknik çizim ekle')}</Text>
           </TouchableOpacity>
         )}
         {!item.agCizim && tasarim3d ? (
           <TouchableOpacity style={itemStyles.cizimBtn} onPress={() => setTasarimAcik(true)} testID={`item-${idx}-tasarim3d`}>
             <Ionicons name="cube-outline" size={15} color={theme.colors.primary} />
-            <Text style={itemStyles.cizimBtnYazi}>3B tasarım ekle</Text>
+            <Text style={itemStyles.cizimBtnYazi}>{tx('3B tasarım ekle')}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -2176,7 +2187,7 @@ function ItemCard({
               testID="tasarim3d-kapat"
             >
               <Ionicons name="close" size={20} color="#fff" />
-              <Text style={{ color: '#fff', fontSize: 15, fontWeight: '600' }}>Teklife dön</Text>
+              <Text style={{ color: '#fff', fontSize: 15, fontWeight: '600' }}>{tx('Teklife dön')}</Text>
             </TouchableOpacity>
             <Tasarim3D
               spec={item.agCizim?.kind === '3d' ? item.agCizim.spec : null}
@@ -2193,7 +2204,7 @@ function ItemCard({
                   urunAdi: item.urunAdi || kalem.urunAdi,
                   aciklama: !item.aciklama || onceki ? kalem.aciklama : item.aciklama,
                   // Albert Genau fiyatı hesaplandıysa (TL) teklifin birimine çevrilip yazılır; kur yoksa elle girilir.
-                  ...(kalem.birimFiyat ? (() => { const f = tasarim3d.tl?.(kalem.birimFiyat) ?? null; return f == null ? {} : { birimFiyat: f }; })() : {}),
+                  ...(kalem.birimFiyat ? (() => { const f = tasarim3d.tl?.(kalem.birimFiyat, kalem.paraBirimi) ?? null; return f == null ? {} : { birimFiyat: f }; })() : {}),
                 });
                 setTasarimAcik(false);
               }}

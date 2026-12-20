@@ -19,6 +19,7 @@ import { YONTEMLER, convertBetween, singleDebtCurrency } from '@/src/lib/tahsila
 import { api, RatesT } from '@/src/lib/api';
 import { useLanguage, statusLabel } from '@/src/lib/i18n';
 import { MotionInput, MotionScrollView, Reveal, ScreenHero, SoftIcon, themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 import { yerelTarih } from '@/src/lib/quote-utils';
 
 /**
@@ -92,7 +93,7 @@ export default function CustomerLedgerScreen() {
   };
 
   const save = async () => {
-    if (!Number(tutar) || Number(tutar) <= 0) { showToast('Tutar giriniz'); return; }
+    if (!Number(tutar) || Number(tutar) <= 0) { showToast(tx('Tutar giriniz')); return; }
     if (isDiger && !notlar.trim()) { showToast(t('customerLedger.s004')); return; }
     setSaving(true);
     try {
@@ -114,7 +115,7 @@ export default function CustomerLedgerScreen() {
           if (converted != null) {
             finalTutar = converted;
             finalParaBirimi = debtCur;
-            const orijinalNot = `(${fmt(Number(tutar), paraBirimi)} olarak alındı)`;
+            const orijinalNot = tx('({0} olarak alındı)', fmt(Number(tutar), paraBirimi));
             finalNotlar = notlar ? `${notlar} ${orijinalNot}` : orijinalNot;
           } else {
             showToast(t('customerLedger.s005'));
@@ -134,10 +135,10 @@ export default function CustomerLedgerScreen() {
         notlar: finalNotlar,
         tarih: yerelTarih(),
       });
-      showToast(tur === 'tahsilat' ? 'Tahsilat kaydedildi' : t('customerLedger.s006'));
+      showToast(tur === 'tahsilat' ? tx('Tahsilat kaydedildi') : t('customerLedger.s006'));
       setTutar(''); setVadeTarihi(''); setNotlar(''); setFormOpen(false);
     } catch (e: any) {
-      showToast('Hata: ' + (e?.message || ''));
+      showToast(tx('Hata: ') + (e?.message || ''));
     } finally {
       setSaving(false);
     }
@@ -145,7 +146,7 @@ export default function CustomerLedgerScreen() {
 
   const remove = async (id: string) => {
     try { await deleteTahsilatEntry(id); showToast(t('customerLedger.s007')); }
-    catch (e: any) { showToast('Hata: ' + (e?.message || '')); }
+    catch (e: any) { showToast(tx('Hata: ') + (e?.message || '')); }
   };
 
   function fmt(n: number, cur: string = 'TRY') {
@@ -179,7 +180,7 @@ export default function CustomerLedgerScreen() {
         <MotionScrollView contentContainerStyle={{ padding: 14, paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <ScreenHero
             icon="book"
-            title={'Müşteri Ekstresi'}
+            title={tx('Müşteri Ekstresi')}
             color={theme.colors.modules.tahsilat}
           />
 
@@ -253,7 +254,7 @@ export default function CustomerLedgerScreen() {
 
               <MotionInput
                 style={[s.input, { marginTop: 10 }, isDiger && s.inputHighlight]}
-                placeholder={isDiger ? t('customerLedger.s019') : 'Not (opsiyonel)'}
+                placeholder={isDiger ? t('customerLedger.s019') : tx('Not (opsiyonel)')}
                 value={notlar}
                 onChangeText={setNotlar}
                 placeholderTextColor={theme.colors.textMuted}
@@ -264,7 +265,7 @@ export default function CustomerLedgerScreen() {
                   <Text style={s.cancelBtnText}>{t('customerLedger.s020')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={[s.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
-                  <Text style={s.saveBtnText}>{saving ? 'Kaydediliyor...' : 'Kaydet'}</Text>
+                  <Text style={s.saveBtnText}>{saving ? tx('Kaydediliyor...') : tx('Kaydet')}</Text>
                 </TouchableOpacity>
               </View>
             </View>

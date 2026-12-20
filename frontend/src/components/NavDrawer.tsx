@@ -11,6 +11,7 @@ import { useLanguage } from '@/src/lib/i18n';
 import { useApp } from '@/src/state/AppContext';
 import BlinkingDot from '@/src/components/BlinkingDot';
 import { themedStyles } from '@/src/components/motion';
+import { yurtDisi } from '@/src/lib/ulke';
 
 // Mobile counterpart to the desktop left sidebar (app/(tabs)/_layout.tsx) —
 // same destinations, same colors, opened from the hamburger button in
@@ -30,6 +31,7 @@ export default function NavDrawer({ visible, onClose }: { visible: boolean; onCl
     isOwner: !user?.is_staff,
     isAdmin: !!user?.is_platform_admin,
     tasarim3d: !!activeCompany?.tasarim3dPaketi,
+    yurtDisi: yurtDisi(user),
     t,
   });
   const [reordering, setReordering] = useState(false);

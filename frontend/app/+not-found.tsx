@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter, usePathname } from 'expo-router';
+import { tx } from '@/src/lib/metin';
 
 // Bilinmeyen adresler için gerçek 404 ekranı. Sunucu bilinmeyen yollara SPA'yı
 // 200 ile döndürdüğü için (serve -s), arama motorları sayfayı "soft 404" olmasın
@@ -38,10 +39,10 @@ export default function NotFound() {
   return (
     <View style={s.root}>
       <Text style={s.code}>404</Text>
-      <Text style={s.title}>Sayfa bulunamadı</Text>
-      <Text style={s.text}>Aradığınız adres taşınmış ya da hiç var olmamış olabilir.</Text>
+      <Text style={s.title}>{tx('Sayfa bulunamadı')}</Text>
+      <Text style={s.text}>{tx('Aradığınız adres taşınmış ya da hiç var olmamış olabilir.')}</Text>
       <TouchableOpacity style={s.btn} onPress={() => router.replace('/')} accessibilityRole="button">
-        <Text style={s.btnText}>Ana sayfaya dön</Text>
+        <Text style={s.btnText}>{tx('Ana sayfaya dön')}</Text>
       </TouchableOpacity>
     </View>
   );

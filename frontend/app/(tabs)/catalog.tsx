@@ -30,6 +30,7 @@ import * as Sharing from 'expo-sharing';
 import { useLanguage, upper } from '@/src/lib/i18n';
 import { BubbleButton, IconBadge, MotionInput, MotionScrollView, Reveal, ScreenHero, themedStyles } from '@/src/components/motion';
 import StockModal, { fmtQty, stockLow } from '@/src/components/StockModal';
+import { tx } from '@/src/lib/metin';
 import { yerelTarih } from '@/src/lib/quote-utils';
 
 const FIELD_TYPES: { value: SystemField['type']; label: string; icon: any }[] = [
@@ -161,9 +162,9 @@ const MAX_CATALOG_FILE_BYTES = 15 * 1024 * 1024; // 15MB — see backend MAX_CAT
 // ekliyor (bkz. server.py /catalog/bulk) -- bu ikisini ayrı ayrı gösterir.
 function bulkResultMessage(createdCount: number, updatedCount: number): string {
   const parts: string[] = [];
-  if (updatedCount > 0) parts.push(`${updatedCount} ürünün fiyatı güncellendi`);
-  if (createdCount > 0) parts.push(`${createdCount} yeni ürün eklendi`);
-  return parts.length ? parts.join(', ') : 'Değişiklik yok';
+  if (updatedCount > 0) parts.push(tx('{0} ürünün fiyatı güncellendi', updatedCount));
+  if (createdCount > 0) parts.push(tx('{0} yeni ürün eklendi', createdCount));
+  return parts.length ? parts.join(', ') : tx('Değişiklik yok');
 }
 
 function fmtFileSize(bytes: number): string {
@@ -229,7 +230,7 @@ export default function CatalogScreen() {
       const asset = res.assets?.[0];
       if (!asset) return;
       if ((asset.size || 0) > MAX_CATALOG_FILE_BYTES) {
-        showToast(`Dosya çok büyük (maksimum ${fmtFileSize(MAX_CATALOG_FILE_BYTES)})`);
+        showToast(tx('Dosya çok büyük (maksimum {0})', fmtFileSize(MAX_CATALOG_FILE_BYTES)));
         return;
       }
       setUploadingFile(true);
@@ -248,14 +249,14 @@ export default function CatalogScreen() {
 
   const deleteCatalogFile = async (f: CatalogFileT) => {
     try { await api.deleteCatalogFile(f.id); setCatalogFiles((prev) => prev.filter((x) => x.id !== f.id)); }
-    catch (e: any) { showToast('Silinemedi: ' + (e?.message || '')); }
+    catch (e: any) { showToast(tx('Silinemedi: ') + (e?.message || '')); }
   };
 
   const shareCatalogFileWhatsApp = async (f: CatalogFileT) => {
     // The file comes down from the API first, which on a slow connection is a
     // few silent seconds with nothing on screen -- say something up front, and
     // report what actually happened afterwards.
-    showToast('Hazırlanıyor...');
+    showToast(tx('Hazırlanıyor...'));
     try {
       const full = await api.downloadCatalogFile(f.id);
       const r = await shareFileViaWhatsApp({ name: full.name, mime: full.mime, dataBase64: full.dataBase64 });
@@ -297,7 +298,7 @@ export default function CatalogScreen() {
     setSistemTipleri(next);
     if (!activeCompany) return;
     try { await updateCompany(activeCompany.id, { sistemTipleri: next }); }
-    catch (e: any) { showToast('Hata: ' + (e?.message || '')); }
+    catch (e: any) { showToast(tx('Hata: ') + (e?.message || '')); }
   };
 
   const addSystemType = () => {
@@ -338,19 +339,19 @@ export default function CatalogScreen() {
             if (Platform.OS === 'web') {
                     const blobUrl = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
                     await downloadFileWeb(blobUrl, fileName);
-                    showToast('Katalog bilgisayarınıza indirildi');
+                    showToast(tx('Katalog bilgisayarınıza indirildi'));
             } else {
                     const fileUri = FileSystem.documentDirectory + fileName;
                     await FileSystem.writeAsStringAsync(fileUri, json, { encoding: FileSystem.EncodingType.UTF8 });
                     const avail = await Sharing.isAvailableAsync();
                     if (avail) {
-                              await Sharing.shareAsync(fileUri, { mimeType: 'application/json', dialogTitle: 'Kataloğu Paylaş' });
+                              await Sharing.shareAsync(fileUri, { mimeType: 'application/json', dialogTitle: tx('Kataloğu Paylaş') });
                     } else {
-                              showToast('Katalog kaydedildi: ' + fileUri);
+                              showToast(tx('Katalog kaydedildi: ') + fileUri);
                     }
             }
       } catch (e: any) {
-            showToast('İndirme başarısız: ' + (e?.message || ''));
+            showToast(tx('İndirme başarısız: ') + (e?.message || ''));
       } finally {
             setExportingCatalog(false);
       }
@@ -537,7 +538,7 @@ export default function CatalogScreen() {
       }
       setShowForm(false);
     } catch (e: any) {
-      showToast('Hata: ' + (e?.message || ''));
+      showToast(tx('Hata: ') + (e?.message || ''));
     }
   };
 
@@ -560,7 +561,7 @@ export default function CatalogScreen() {
       setBulkText('');
       setShowBulk(false);
     } catch (e: any) {
-      showToast('Hata: ' + (e?.message || ''));
+      showToast(tx('Hata: ') + (e?.message || ''));
     }
   };
 
@@ -658,7 +659,7 @@ export default function CatalogScreen() {
           subtitle={activeCompany?.sirketAdi}
           color={theme.colors.modules.katalog}
           stats={[
-            { label: 'ÜRÜN / HİZMET', value: catalog.length },
+            { label: tx('ÜRÜN / HİZMET'), value: catalog.length },
             { label: 'KATALOG DOSYASI', value: catalogFiles.length },
           ]}
         />
@@ -698,7 +699,7 @@ export default function CatalogScreen() {
 {!isStaffUser && (
   <BubbleButton
     icon="download"
-    label="Kataloğu Bilgisayara İndir (Yedek)"
+    label={tx('Kataloğu Bilgisayara İndir (Yedek)')}
     color={theme.colors.primary}
     variant="dashed"
     loading={exportingCatalog}
@@ -795,7 +796,7 @@ export default function CatalogScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.agTitle}>{t('nav.tasarim3d')}</Text>
-              <Text style={s.agDesc}>Yapıyı çizin, fotoğrafa yerleştirin, video ve teknik PDF alın</Text>
+              <Text style={s.agDesc}>{tx('Yapıyı çizin, fotoğrafa yerleştirin, video ve teknik PDF alın')}</Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
           </TouchableOpacity>
@@ -884,7 +885,7 @@ export default function CatalogScreen() {
                         >
                           <Text style={s.fieldLabel} numberOfLines={1}>{f.label}</Text>
                           <Text style={s.fieldType}>
-                            {typeMeta?.label}{f.type === 'select' && f.options.length ? ` • ${f.options.length} seçenek` : ''}
+                            {typeMeta?.label}{f.type === 'select' && f.options.length ? ` • ${tx('{0} seçenek', f.options.length)}` : ''}
                           </Text>
                         </TouchableOpacity>
                         {!isStaffUser && (
@@ -1175,7 +1176,7 @@ export default function CatalogScreen() {
               </View>
               <TouchableOpacity style={s.btnAccBig} onPress={save} testID="save-catalog-btn">
                 <Ionicons name="checkmark-done" size={18} color="#fff" />
-                <Text style={s.btnAccText}>{editing ? t('catalog.s052') : 'Kaydet'}</Text>
+                <Text style={s.btnAccText}>{editing ? t('catalog.s052') : tx('Kaydet')}</Text>
               </TouchableOpacity>
             </ScrollView>
           </View>
@@ -1211,7 +1212,7 @@ export default function CatalogScreen() {
             <Text style={s.hint}>
               {t('catalog.s055')}{"\n\n"}{t('catalog.s056')}{"\n"}
               <Text style={s.hintCode}>{t('catalog.s057')}</Text>
-              {"\n"}{t('catalog.s058')}<Text style={s.hintCode}>{t('catalog.s059')}</Text>
+              {"\n"}{t('catalog.s058')}{' '}<Text style={s.hintCode}>{t('catalog.s059')}</Text>
             </Text>
             <MotionInput
               testID="bulk-csv-input"
@@ -1235,7 +1236,7 @@ export default function CatalogScreen() {
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.modalOverlay}>
           <View style={s.modalSheet}>
             <View style={s.modalHdr}>
-              <Text style={s.modalTitle}>{editingField ? t('catalog.s062') : 'Yeni Alan Ekle'}</Text>
+              <Text style={s.modalTitle}>{editingField ? t('catalog.s062') : tx('Yeni Alan Ekle')}</Text>
               <TouchableOpacity onPress={() => { setShowAddField(null); setEditingField(null); }}><Ionicons name="close" size={22} color={theme.colors.text} /></TouchableOpacity>
             </View>
             <ScrollView keyboardShouldPersistTaps="handled">

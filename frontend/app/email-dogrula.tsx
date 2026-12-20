@@ -24,6 +24,13 @@ const TEXTS = {
     resent: 'Sent again.', wrong: 'Typed the wrong address?', save: 'Change address and send',
     out: 'Sign out', fail: 'Something went wrong, please try again.',
   },
+  de: {
+    title: 'Bestätigen Sie Ihre E-Mail-Adresse', sent: 'Wir haben einen Bestätigungslink gesendet an:',
+    hint: 'Nach dem Klick auf den Link öffnet sich die App. Prüfen Sie sonst auch den Spam-Ordner.',
+    check: 'Bestätigt, weiter', notYet: 'Noch nicht bestätigt.', resend: 'Link erneut senden',
+    resent: 'Erneut gesendet.', wrong: 'Falsche Adresse?', save: 'Adresse ändern und senden',
+    out: 'Abmelden', fail: 'Das hat nicht geklappt. Bitte versuchen Sie es erneut.',
+  },
   it: {
     title: 'Verificate la vostra email', sent: 'Abbiamo inviato un link di verifica a:',
     hint: 'L’app si apre dopo aver cliccato il link. Se non lo trovate, controllate lo spam.',
@@ -78,7 +85,7 @@ export default function EmailDogrulaScreen() {
             style={s.input}
             value={newEmail}
             onChangeText={setNewEmail}
-            placeholder="ornek@firma.com"
+            placeholder={lang === 'tr' ? 'ornek@firma.com' : 'name@company.com'}
             placeholderTextColor={authTheme.textMuted}
             autoCapitalize="none"
             autoCorrect={false}

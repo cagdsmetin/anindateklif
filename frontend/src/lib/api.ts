@@ -1,3 +1,4 @@
+import { hataCevir, tx } from '@/src/lib/metin';
 import { Platform } from 'react-native';
 import { storage } from '@/src/utils/storage';
 import type { CizimModeli } from '@/src/components/albert/Cizim';
@@ -126,13 +127,13 @@ async function req(path: string, opts: RequestInit = {}, timeoutMs: number = 200
   } catch (e: any) {
     // fetch() throws on: no network, DNS failure, SSL error, CORS on web, abort.
     if (e?.name === 'AbortError') {
-      throw new ApiError('Zaman aşımı — sunucu yanıt vermedi', 'timeout');
+      throw new ApiError(tx('Zaman aşımı — sunucu yanıt vermedi'), 'timeout');
     }
     // Log so a native `adb logcat | grep ReactNativeJS` shows the true cause.
     // eslint-disable-next-line no-console
     console.warn('[api]', 'network error', path, String(e?.message || e));
     throw new ApiError(
-      `Ağ hatası: ${e?.message || 'sunucuya ulaşılamadı'}`,
+      tx('Ağ hatası: {0}', e?.message || 'sunucuya ulaşılamadı'),
       'network',
     );
   } finally {
@@ -141,7 +142,7 @@ async function req(path: string, opts: RequestInit = {}, timeoutMs: number = 200
 
   if (res.status === 401) {
     await dropSessionToken(token);
-    throw new ApiError('Oturum süreniz doldu', 'http', 401);
+    throw new ApiError(tx('Oturum süreniz doldu'), 'http', 401);
   }
   if (!res.ok) {
     const body = await res.text().catch(() => '');
@@ -151,14 +152,14 @@ async function req(path: string, opts: RequestInit = {}, timeoutMs: number = 200
     // (örn. teklif sahiplik kısıtı) -- bunu yakalayıp mesaj olarak kullanınca
     // kullanıcıya jenerik "API ... 403" yerine gerçek sebep gösterilir.
     let detail = '';
-    try { const j = JSON.parse(body); if (typeof j?.detail === 'string') detail = j.detail; } catch {}
+    try { const j = JSON.parse(body); if (typeof j?.detail === 'string') detail = hataCevir(j.detail); } catch {}
     throw new ApiError(detail || `API ${path} ${res.status}`, 'http', res.status, body);
   }
 
   try {
     return await res.json();
   } catch (e: any) {
-    throw new ApiError('Geçersiz sunucu yanıtı', 'parse');
+    throw new ApiError(tx('Geçersiz sunucu yanıtı'), 'parse');
   }
 }
 
@@ -204,7 +205,7 @@ export const api = {
   // Giriş yapılmadan önceki ekranlar (splash/login/register) için: IP'nin
   // ülkesine göre önerilen dil -- kullanıcı daha önce hiç seçim yapmadıysa
   // kullanılır (bkz. i18n.tsx LanguageProvider).
-  geoLang: (): Promise<{ lang: 'tr' | 'en' | 'it'; country: string | null }> => req('/geo-lang'),
+  geoLang: (): Promise<{ lang: 'tr' | 'en' | 'it' | 'de'; country: string | null }> => req('/geo-lang'),
   updateMe: (data: Partial<Pick<UserT, 'name' | 'phone' | 'country' | 'currency' | 'tax_label' | 'language' | 'onboarding_completed'>>) =>
     req('/auth/me', { method: 'PATCH', body: JSON.stringify(data) }),
   logout: () => req('/auth/logout', { method: 'POST' }),
@@ -694,7 +695,7 @@ export async function fetchAlbertGenauDrawingBytes(data: AlbertGenauCalculateInp
   });
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    throw new ApiError(`Teknik çizim indirilemedi (${res.status})`, 'http', res.status, body);
+    throw new ApiError(tx('Teknik çizim indirilemedi ({0})', res.status), 'http', res.status, body);
   }
   return await res.arrayBuffer();
 }
@@ -725,7 +726,7 @@ export type UserT = {
   country: string;
   currency: string;
   tax_label: string;
-  language?: 'tr' | 'en' | 'it';
+  language?: 'tr' | 'en' | 'it' | 'de';
   theme?: 'light' | 'dark';
   onboarding_completed: boolean;
   is_staff?: boolean;
@@ -1049,7 +1050,7 @@ export type CommissionRuleT = { memberId: string; oran: number; baz: 'ciro' | 'k
 export type NotifySettingsT = {
   companyId: string;
   aktif: boolean;
-  dil: 'tr' | 'en' | 'it';
+  dil: 'tr' | 'en' | 'it' | 'de';
   vadeHatirlat: boolean;
   vadeGunOnce: number;
   vadeGecikme: boolean;

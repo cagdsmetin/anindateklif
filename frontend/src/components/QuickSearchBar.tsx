@@ -3,6 +3,7 @@ import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'r
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '@/src/lib/theme';
 import { themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 
 /**
  * Ekranın en üstünde sabit duran hızlı arama çubuğu: yazdıkça liste süzülür.
@@ -51,7 +52,7 @@ export default function QuickSearchBar({
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               testID={testID ? `${testID}-clear` : undefined}
               accessibilityRole="button"
-              accessibilityLabel="Temizle"
+              accessibilityLabel={tx('Temizle')}
             >
               <Ionicons name="close-circle" size={18} color={theme.colors.textMuted} />
             </TouchableOpacity>

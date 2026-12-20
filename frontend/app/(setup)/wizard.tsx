@@ -17,9 +17,11 @@ import * as ImagePicker from 'expo-image-picker';
 import { authTheme, authRadius } from '@/src/lib/auth-theme';
 import { useAuth } from '@/src/state/AuthContext';
 import { api } from '@/src/lib/api';
-import { useLanguage } from '@/src/lib/i18n';
+import { useLanguage, getLang } from '@/src/lib/i18n';
 import { denemeBekliyor } from '@/src/lib/tasarim3d-deneme';
 import { MotionInput, MotionScrollView, themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
+import { telefonOrnek } from '@/src/lib/ulke';
 
 const TOTAL_STEPS = 6;
 
@@ -27,8 +29,13 @@ type Country = { code: string; flag: string; name: string; currency: string; tax
 const COUNTRIES: Country[] = [
   { code: 'TR', flag: '🇹🇷', name: 'Türkiye', currency: 'TRY', taxLabel: 'KDV' },
   { code: 'IT', flag: '🇮🇹', name: 'İtalya', currency: 'EUR', taxLabel: 'IVA' },
-  { code: 'GB', flag: '🇬🇧', name: 'İngiltere', currency: 'GBP', taxLabel: 'KDV' },
-  { code: 'US', flag: '🇺🇸', name: 'Amerika Birleşik Devletleri', currency: 'USD', taxLabel: 'Satış Vergisi' },
+  { code: 'DE', flag: '🇩🇪', name: 'Almanya', currency: 'EUR', taxLabel: 'MwSt.' },
+  { code: 'AT', flag: '🇦🇹', name: 'Avusturya', currency: 'EUR', taxLabel: 'USt.' },
+  { code: 'CH', flag: '🇨🇭', name: 'İsviçre', currency: 'CHF', taxLabel: 'MwSt.' },
+  { code: 'GB', flag: '🇬🇧', name: 'İngiltere', currency: 'GBP', taxLabel: 'VAT' },
+  { code: 'US', flag: '🇺🇸', name: 'Amerika Birleşik Devletleri', currency: 'USD', taxLabel: 'Sales Tax' },
+  { code: 'IE', flag: '🇮🇪', name: 'İrlanda', currency: 'EUR', taxLabel: 'VAT' },
+  { code: 'AU', flag: '🇦🇺', name: 'Avustralya', currency: 'AUD', taxLabel: 'GST' },
   { code: 'CA', flag: '🇨🇦', name: 'Kanada', currency: 'CAD', taxLabel: 'GST/HST' },
 ];
 
@@ -44,7 +51,7 @@ export default function SetupWizard() {
   const [denemeVar] = useState(denemeBekliyor);
 
   // Step 1 – country
-  const [country, setCountry] = useState<Country>(COUNTRIES[0]);
+  const [country, setCountry] = useState<Country>(() => COUNTRIES.find((c) => c.code === ({ tr: 'TR', de: 'DE', it: 'IT', en: 'GB' } as const)[getLang()]) || COUNTRIES[0]);
   // Step 2 – business identity
   const [sirketAdi, setSirketAdi] = useState('');
   const [imzaMetni, setImzaMetni] = useState(user?.name || '');
@@ -128,7 +135,7 @@ export default function SetupWizard() {
         banklar: cleanBanks,
         hazirlayanEmails: user?.email ? [user.email] : [],
         sistemTipleri,
-        albertGenauClaimed,
+        albertGenauClaimed: country.code === 'TR' && albertGenauClaimed,
       });
 
       // 3) Mark onboarding complete → route guard sends to tabs
@@ -217,7 +224,7 @@ export default function SetupWizard() {
                     <Text style={s.flag}>{c.flag}</Text>
                     <View style={{ flex: 1 }}>
                       <Text style={s.rowTitle}>{t(`wizard.country${c.code}`)}</Text>
-                      <Text style={s.rowSub}>{`${currencySymbol(c.currency)} ${c.currency} · ${c.taxLabel}`}</Text>
+                      <Text style={s.rowSub}>{`${currencySymbol(c.currency)}${currencySymbol(c.currency) === c.currency ? '' : ` ${c.currency}`} · ${c.taxLabel}`}</Text>
                     </View>
                     <View style={[s.radio, sel && s.radioOn]}>
                       {sel ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
@@ -250,6 +257,7 @@ export default function SetupWizard() {
                   testID="setup-signature"
                 />
               </Field>
+              {country.code === 'TR' ? (
               <TouchableOpacity
                 style={s.checkRow}
                 onPress={() => setAlbertGenauClaimed(!albertGenauClaimed)}
@@ -264,6 +272,7 @@ export default function SetupWizard() {
                   <Text style={s.checkHint}>{t('wizard.s052')}</Text>
                 </View>
               </TouchableOpacity>
+              ) : null}
             </StepShell>
           )}
 
@@ -294,7 +303,7 @@ export default function SetupWizard() {
                 <MotionInput value={adres} onChangeText={setAdres} placeholder={t('wizard.s032')} placeholderTextColor={authTheme.textMuted} style={[s.input, s.textarea]} multiline testID="setup-address" />
               </Field>
               <Field label={t('wizard.s033')}>
-                <MotionInput value={telefon} onChangeText={setTelefon} placeholder="+90 ..." placeholderTextColor={authTheme.textMuted} style={s.input} keyboardType="phone-pad" testID="setup-phone" />
+                <MotionInput value={telefon} onChangeText={setTelefon} placeholder={telefonOrnek(country.code)} placeholderTextColor={authTheme.textMuted} style={s.input} keyboardType="phone-pad" testID="setup-phone" />
               </Field>
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <View style={{ flex: 1 }}>
@@ -393,7 +402,7 @@ export default function SetupWizard() {
           </TouchableOpacity>
           {denemeVar && step > 1 && step < TOTAL_STEPS && (
             <TouchableOpacity style={s.kisayol} onPress={bitir} disabled={busy || !canNext()} activeOpacity={0.8} testID="setup-deneme-don">
-              <Text style={[s.kisayolYazi, (busy || !canNext()) && s.ctaDisabled]}>Kalanı sonra doldur, 3B tasarımıma dön</Text>
+              <Text style={[s.kisayolYazi, (busy || !canNext()) && s.ctaDisabled]}>{tx('Kalanı sonra doldur, 3B tasarımıma dön')}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -407,7 +416,7 @@ function updateBank(banks: BankRow[], setBanks: (b: BankRow[]) => void, idx: num
 }
 
 function currencySymbol(c: string): string {
-  return { TRY: '₺', USD: '$', GBP: '£', CAD: 'C$', EUR: '€' }[c] || c;
+  return { TRY: '₺', USD: '$', GBP: '£', CAD: 'C$', AUD: 'A$', EUR: '€' }[c] || c;
 }
 
 function cryptoRandom(): string {

@@ -1,4 +1,4 @@
-import { cevir, cevirHtml, dil, YEREL, girdiTr } from './dil.js'; // ilk sırada: dil, sayfa kurulmadan hazır olsun
+import { cevir, cevir as T, cevirHtml, dil, YEREL, DIL } from './dil.js'; // ilk sırada: dil, sayfa kurulmadan hazır olsun
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { DOLGULAR, ORTULER, SISTEMLER, ISIKLAR, ISIK_RENK, PAH_KOSE, hazirSpec, normalize, olustur, hesapla, citaYazi, FILM_KAM, moduller, kapsam, ortaklar, yuzNokta } from './model.js';
@@ -8,7 +8,10 @@ import { dxfUret } from './dxf.js';
 import { camKgM2 } from './agirlik.js';
 import { kameraCoz, kameraYansit } from './perspektif.js';
 import { anlat, anlatUygula, ORNEKLER } from './anlat.js';
-import { giderCoz } from './gider.js';
+import { giderCoz, yabanciNot } from './gider.js';
+import { yabanciPara } from './anlat-dil.js';
+// T(metin) ekrandaki dile çevirir; DIL dil, biçim ve para birimi bilgisidir. Kaydedilen değerler her dilde Türkçe kalır.
+const ozgun = (e) => { e.translate = false; return e; }; // kullanıcının yazdığı ad ve not çevrilmez
 import { planKur } from './plan.js';
 import { balon, balonKapat } from './balon.js';
 import './hareket.js';
@@ -118,7 +121,14 @@ function yerKur() {
   zemin.material.userData.yer = spec.yerD || ''; zemin.material.map = yerDokusu(spec.yerD, 360) || zeminDokusu; zemin.material.color.copy(yerTon()); zemin.material.needsUpdate = true;
 }
 let filmCizT = 0, surumCizT = 0;
+// Almanca ve İngilizcede gider ve fiyatların para birimi tasarımla saklanır; başka dilde yeniden açılınca değişmez.
+function paraKur() {
+  if (DIL.tr || MISAFIR && !DENE) return;
+  if (!['EUR', 'USD'].includes(spec.paraBirimi)) spec.paraBirimi = DIL.pb;
+  if (DIL.pb !== spec.paraBirimi) { DIL.pb = spec.paraBirimi; fiyatAyar = ayarOku(); fiyat = null; }
+}
 function kur() {
+  paraKur();
   if (model) {
     sahne.remove(model.root);
     model.root.traverse((o) => { o.geometry?.dispose(); if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } else if (o.isLine) o.material.dispose(); });
@@ -291,7 +301,7 @@ const isaretGrup = new THREE.Group(); isaretGrup.name = 'isaret'; sahne.add(isar
 const ISARET_RENK = '#e8792b';
 function yaziEtiketi(metin, tur) {
   const c = document.createElement('canvas'), x = c.getContext('2d'), F = '600 40px -apple-system, Segoe UI, Roboto, sans-serif';
-  x.font = F; const sat = []; let s = '';
+  x.cevirme = tur === 'not'; x.font = F; const sat = []; let s = '';
   for (const k of metin.split(/\s+/)) { if (x.measureText(`${s} ${k}`.trim()).width > 560 && s) { sat.push(s); s = k; } else s = `${s} ${k}`.trim(); } if (s) sat.push(s);
   const L = sat.slice(0, 3), w = Math.min(620, Math.max(...L.map((t) => x.measureText(t).width)) + 56), h = 26 + L.length * 50;
   c.width = w; c.height = h;
@@ -378,14 +388,19 @@ function isaretBarCiz(ipucu) {
 
 // ---------- güneş ve gölge: şehir, tarih, saat, cephe yönü (NOAA yaklaşık formülleri) ----------
 const SEHIRLER = { istanbul: ['İstanbul', 41.01, 28.98], ankara: ['Ankara', 39.93, 32.86], izmir: ['İzmir', 38.42, 27.14], antalya: ['Antalya', 36.9, 30.7], bursa: ['Bursa', 40.18, 29.06], kocaeli: ['Kocaeli', 40.77, 29.92], yalova: ['Yalova', 40.65, 29.27], sakarya: ['Sakarya', 40.78, 30.4], tekirdag: ['Tekirdağ', 40.98, 27.51], canakkale: ['Çanakkale', 40.15, 26.41], bodrum: ['Muğla / Bodrum', 37.03, 27.43], aydin: ['Aydın', 37.85, 27.85], denizli: ['Denizli', 37.78, 29.09], eskisehir: ['Eskişehir', 39.78, 30.52], konya: ['Konya', 37.87, 32.48], kayseri: ['Kayseri', 38.73, 35.48], adana: ['Adana', 37, 35.32], mersin: ['Mersin', 36.8, 34.63], gaziantep: ['Gaziantep', 37.07, 37.38], diyarbakir: ['Diyarbakır', 37.91, 40.24], samsun: ['Samsun', 41.29, 36.33], trabzon: ['Trabzon', 41, 39.72], erzurum: ['Erzurum', 39.9, 41.27], lefkosa: ['Lefkoşa', 35.18, 33.36] };
+// başka dillerde listelenen şehirler: 4. değer saat dilimi boylamı (yaz saati nisan-ekim +1), 5. değer hangi dillerde göründüğü
+const SEHIR_DIS = { roma: ['Roma', 41.9, 12.5, 15, 'it'], milano: ['Milano', 45.46, 9.19, 15, 'it'], napoli: ['Napoli', 40.85, 14.27, 15, 'it'], torino: ['Torino', 45.07, 7.69, 15, 'it'], bologna: ['Bologna', 44.49, 11.34, 15, 'it'], bari: ['Bari', 41.12, 16.87, 15, 'it'], berlin: ['Berlin', 52.52, 13.4, 15, 'de'], hamburg: ['Hamburg', 53.55, 9.99, 15, 'de'], munih: [DIL.kod === 'de' ? 'München' : 'Munich', 48.14, 11.58, 15, 'de en'], koln: ['Köln', 50.94, 6.96, 15, 'de'], frankfurt: ['Frankfurt', 50.11, 8.68, 15, 'de'], stuttgart: ['Stuttgart', 48.78, 9.18, 15, 'de'], leipzig: ['Leipzig', 51.34, 12.37, 15, 'de'], nurnberg: ['Nürnberg', 49.45, 11.08, 15, 'de'], viyana: [DIL.kod === 'de' ? 'Wien' : 'Vienna', 48.21, 16.37, 15, 'de en'], graz: ['Graz', 47.07, 15.44, 15, 'de'], salzburg: ['Salzburg', 47.81, 13.05, 15, 'de'], innsbruck: ['Innsbruck', 47.27, 11.4, 15, 'de'], zurih: [DIL.kod === 'de' ? 'Zürich' : 'Zurich', 47.38, 8.54, 15, 'de en'], bern: ['Bern', 46.95, 7.45, 15, 'de'], basel: ['Basel', 47.56, 7.59, 15, 'de'],
+  londra: ['London', 51.51, -0.13, 0, 'en'], birmingham: ['Birmingham', 52.48, -1.9, 0, 'en'], manchester: ['Manchester', 53.48, -2.24, 0, 'en'], bristol: ['Bristol', 51.45, -2.59, 0, 'en'], edinburgh: ['Edinburgh', 55.95, -3.19, 0, 'en'], dublin: ['Dublin', 53.35, -6.26, 0, 'en'], newyork: ['New York', 40.71, -74.01, -75, 'en'], atlanta: ['Atlanta', 33.75, -84.39, -75, 'en'], miami: ['Miami', 25.76, -80.19, -75, 'en'], chicago: ['Chicago', 41.88, -87.63, -90, 'en'], dallas: ['Dallas', 32.78, -96.8, -90, 'en'], losangeles: ['Los Angeles', 34.05, -118.24, -120, 'en'] };
+const SEHIR_HEP = { ...SEHIRLER, ...SEHIR_DIS };
+const sehirListe = (sec) => Object.entries(SEHIR_HEP).filter(([k, v]) => k === sec || (DIL.tr ? !v[4] : v[4]?.includes(DIL.kod)));
 const YONLER = [['K', 'Kuzey', 0], ['KD', 'Kuzeydoğu', 45], ['D', 'Doğu', 90], ['GD', 'Güneydoğu', 135], ['G', 'Güney', 180], ['GB', 'Güneybatı', 225], ['B', 'Batı', 270], ['KB', 'Kuzeybatı', 315]];
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-const gunesVarsayilan = () => ({ acik: false, sehir: 'istanbul', ay: new Date().getMonth() + 1, saat: 15, on: 180 });
+const gunesVarsayilan = () => ({ acik: false, sehir: { tr: 'istanbul', de: 'berlin', en: 'londra', it: 'roma' }[DIL.kod], ay: new Date().getMonth() + 1, saat: 15, on: 180 });
 function gunesHesap(g) { // pusula azimutu (kuzeyden saat yönünde) ve yükseklik, derece
-  const [, lat, lon] = SEHIRLER[g.sehir] || SEHIRLER.istanbul, r = Math.PI / 180;
+  const [, lat, lon, dilim = 45] = SEHIR_HEP[g.sehir] || SEHIRLER.istanbul, r = Math.PI / 180, yaz = dilim !== 45 && g.ay > 3 && g.ay < 11 ? 1 : 0;
   const N = Math.round(30.42 * (g.ay - 1) + 15), B = (360 / 365) * (N - 81) * r;
   const dek = 23.44 * Math.sin(B) * r, eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
-  const lst = g.saat + (4 * (lon - 45) + eot) / 60, H = 15 * (lst - 12) * r, f = lat * r; // Türkiye UTC+3 (45° boylam)
+  const lst = g.saat - yaz + (4 * (lon - dilim) + eot) / 60, H = 15 * (lst - 12) * r, f = lat * r; // Türkiye UTC+3 (45° boylam)
   const yuk = Math.asin(Math.sin(f) * Math.sin(dek) + Math.cos(f) * Math.cos(dek) * Math.cos(H));
   const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(f) - Math.tan(dek) * Math.cos(f)) / r + 180;
   return { az: (az + 360) % 360, yuk: yuk / r };
@@ -402,7 +417,7 @@ function kuzeyOkuKur(kp) {
     const n = 256, c = kopyaTuval(n, n), x = c.getContext('2d');
     x.fillStyle = 'rgba(20,12,6,.72)'; x.beginPath(); x.arc(n / 2, n / 2, n / 2 - 4, 0, 7); x.fill();
     x.fillStyle = '#f3e3c7'; x.beginPath(); x.moveTo(n / 2, 30); x.lineTo(n / 2 + 38, n / 2 + 40); x.lineTo(n / 2, n / 2 + 14); x.lineTo(n / 2 - 38, n / 2 + 40); x.closePath(); x.fill();
-    x.font = '700 54px -apple-system,system-ui,sans-serif'; x.textAlign = 'center'; x.fillText('K', n / 2, n - 34);
+    x.font = '700 54px -apple-system,system-ui,sans-serif'; x.textAlign = 'center'; x.fillText(DIL.tr ? 'K' : 'N', n / 2, n - 34);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     kuzeyOku = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
     kuzeyOku.renderOrder = 2; sahne.add(kuzeyOku);
@@ -437,7 +452,7 @@ function gunesPaneli() {
     gunOyun = setInterval(() => { g.saat = Math.min(20, g.saat + 0.25); saatI.value = g.saat; saatY.textContent = saatYazi(g.saat); deg(); if (g.saat >= 20) { clearInterval(gunOyun); gunOyun = 0; oyna.textContent = '▶ Günü oynat'; } }, 160);
   });
   const govde = et('div', 'gunesGovde',
-    et('label', 'gunesSat', et('span', '', 'Şehir'), sel(Object.entries(SEHIRLER).map(([k, v]) => [k, v[0]]), g.sehir, (v) => { g.sehir = v; deg(); }, 'Şehir')),
+    et('label', 'gunesSat', et('span', '', 'Şehir'), sel(sehirListe(g.sehir).map(([k, v]) => [k, v[0]]), g.sehir, (v) => { g.sehir = v; deg(); }, 'Şehir')),
     et('label', 'gunesSat', et('span', '', 'Tasarımın önü'), sel(YONLER.map(([, ad, d]) => [d, `${ad} yönüne bakıyor`]), g.on, (v) => { g.on = +v; deg(); }, 'Tasarımın önü hangi yöne bakıyor')),
     et('label', 'gunesSat', et('span', '', 'Ay'), ayY), aralik(1, 12, 1, g.ay, (v) => { g.ay = v; ayY.textContent = AYLAR[v - 1]; deg(); }, 'Ay'),
     et('label', 'gunesSat', et('span', '', 'Saat'), saatY), saatI, oyna, bilgi);
@@ -603,16 +618,16 @@ async function galeriZip() {
   await new Promise((r) => setTimeout(r, 50));
   const { zipSync, strToU8 } = await import('./vendor/fflate.module.js');
   const b64u8 = (d) => { const s = atob(d.split(',')[1]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
-  const ad = (t) => t.toLocaleLowerCase('tr').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const ad = (t) => T(t).toLocaleLowerCase(DIL.kod).replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/ä/g, 'a').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const D = {};
-  D['01-tasarim-3b.jpg'] = [b64u8(modelGorseli(2000, 1300, 0.9)), { level: 0 }];
+  D[`01-${T('tasarim-3b')}.jpg`] = [b64u8(modelGorseli(2000, 1300, 0.9)), { level: 0 }];
   const svg = paket().svg;
-  for (const [k, v] of Object.entries(svg)) D[`02-teknik-cizim-${k}.svg`] = strToU8(v);
-  if (gecerli() && (sonRender?.sonra || sonRender?.kucuk)) D['03-fotograf-uzerinde.jpg'] = [b64u8(sonRender.sonra ? kucult(sonRender.sonra, 2400, 0.9) : sonRender.kucuk), { level: 0 }];
-  acilar.forEach((a, i) => { D[`04-aci-${String(i + 1).padStart(2, '0')}-${ad(a.ad) || 'gorunum'}.jpg`] = [b64u8(a.src), { level: 0 }]; });
-  D['02-teknik-cizim.dxf'] = strToU8(dxfMetni());
-  D['bilgi.txt'] = strToU8(`${baslikYazi()} ${olcuYazi()}\n${spec.renkAd || ''}\n${firma}\n${new Date().toLocaleString('tr-TR')}\n`);
-  const z = zipSync(D), dosya = `${ad(`${baslikYazi()}-${olcuYazi()}`)}-gorseller.zip`;
+  for (const [k, v] of Object.entries(svg)) D[`02-${T(`teknik-cizim-${k}`)}.svg`] = strToU8(cevirHtml(v));
+  if (gecerli() && (sonRender?.sonra || sonRender?.kucuk)) D[`03-${T('fotograf-uzerinde')}.jpg`] = [b64u8(sonRender.sonra ? kucult(sonRender.sonra, 2400, 0.9) : sonRender.kucuk), { level: 0 }];
+  acilar.forEach((a, i) => { D[`04-${T('aci')}-${String(i + 1).padStart(2, '0')}-${ad(a.ad) || 'gorunum'}.jpg`] = [b64u8(a.src), { level: 0 }]; });
+  D[`02-${T('teknik-cizim')}.dxf`] = strToU8(dxfMetni());
+  D[`${T('bilgi')}.txt`] = strToU8(`${T(`${baslikYazi()} ${olcuYazi()}`)}\n${T(spec.renkAd || '')}\n${firma}\n${new Date().toLocaleString(DIL.loc)}\n`);
+  const z = zipSync(D), dosya = `${ad(`${baslikYazi()} ${olcuYazi()}`)}-${T('gorseller')}.zip`;
   $('#bildirim').hidden = true;
   if (RN) { let s = ''; for (let i = 0; i < z.length; i += 0x8000) s += String.fromCharCode(...z.subarray(i, i + 0x8000)); gonder({ type: 'dosya', ad: dosya, mime: 'application/zip', b64: btoa(s) }); return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([z], { type: 'application/zip' })); a.download = dosya; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -904,7 +919,7 @@ function surumPaneli() {
 function surumCiz() {
   const p = $('#surumPanel'); if (p.hidden) return;
   const simdi = surumImza(spec), gun = new Date().toDateString();
-  const zaman = (t) => { const d = new Date(t), s = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === gun ? `Bugün ${s}` : `${d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} ${s}`; };
+  const zaman = (t) => { const d = new Date(t), s = d.toLocaleTimeString(DIL.loc, { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === gun ? `Bugün ${s}` : `${d.toLocaleDateString(DIL.loc, { day: 'numeric', month: 'long' })} ${s}`; };
   const kisa = (v, o) => { const O = o.split(' · '), L = v.split(' · ').filter((p) => !O.includes(p)); return (L.length ? L : [v]).slice(0, 2).join(' · '); }; // yalnız değişen kısım
   const kart = (x) => {
     const ayni = surumImza(x.spec) === simdi, F = ayni ? [] : surumFark(x), im = et(x.img ? 'img' : 'span'); if (x.img) { im.src = x.img; im.alt = ''; }
@@ -912,7 +927,7 @@ function surumCiz() {
     if (F.length > 4) fark.append(et('li', '', `ve ${F.length - 4} fark daha`)); if (!ayni && !F.length) fark.append(et('li', '', 'Küçük yerleşim ya da görünüm farkı'));
     const don = dugme(ayni ? 'Şu anki hal' : 'Bu hale dön', false, () => surumDon(x)); don.disabled = ayni;
     const sil = dugme('✕', false, () => surumYaz(surumler.filter((y) => y !== x)), 'Bu sürümü sil'); sil.className = 'surumSil';
-    return et('li', 'surumKart', et('div', 'surumResim', im), et('div', 'filmOrta', et('b', '', x.ad || x.neden), et('span', 'kucuk', x.ad ? `${zaman(x.t)} · ${x.neden}` : zaman(x.t)), ...(ayni ? [] : [fark]), don), sil);
+    return et('li', 'surumKart', et('div', 'surumResim', im), et('div', 'filmOrta', x.ad ? ozgun(et('b', '', x.ad)) : et('b', '', x.neden), et('span', 'kucuk', x.ad ? `${zaman(x.t)} · ${x.neden}` : zaman(x.t)), ...(ayni ? [] : [fark]), don), sil);
   };
   const kapat = dugme('✕', false, () => { p.hidden = true; }, 'Kapat'); kapat.className = 'gunesKapat';
   const ad = et('input'); ad.placeholder = 'İsim (ör. müşterinin ilk seçimi)'; ad.maxLength = 60; ad.setAttribute('aria-label', 'Sürüm adı');
@@ -1084,7 +1099,7 @@ function cizimKur() {
     const art = (y) => degisti(() => { const o = modul(); o[k] = Math.round((o[k] * 100 + y) / 5) * 5 / 100; });
     return et('div', 'alan', et('span', 'etiket', ad), et('div', 'sayac', d(k + '-', '−', false, () => art(-adimi), ad + ' azalt'), i, et('span', 'birim', 'cm'), d(k + '+', '+', false, () => art(adimi), ad + ' artır')));
   };
-  const yazi = (k, ad, ph) => { const i = et('input'); i.value = spec[k] || ''; i.placeholder = ph; i.maxLength = 80; i.dataset.k = k; i.onchange = () => degisti(() => { spec[k] = i.value.trim(); }); return et('label', 'alan', et('span', 'etiket', ad), i); };
+  const yazi = (k, ad, ph) => { const i = et('input'); i.value = k === 'cam' ? T(spec.cam || '') : spec[k] || ''; i.placeholder = ph; i.maxLength = 80; i.dataset.k = k; i.onchange = () => degisti(() => { spec[k] = i.value.trim(); }); return et('label', 'alan', et('span', 'etiket', ad), i); };
   const cok = spec.ekler.length > 0;
   const modSec = () => (cok ? et('div', 'alan', et('span', 'etiket', 'Modül'), et('div', 'sar', ...[0, ...spec.ekler.map((_, j) => j + 1)].map((k) => d('m' + k, k ? `Modül ${k + 1}` : 'Ana modül', mi === k, () => { mi = k; planSec = { tur: 'modul', i: k }; editor.sec(planSec); cizimKur(); vurgula(null, true); })))) : '');
 
@@ -1099,7 +1114,7 @@ function cizimKur() {
   const sAd = et('input'); sAd.value = sablonAd; sAd.placeholder = 'Şablon adı (ör. 4×3 bioklimatik antrasit)'; sAd.maxLength = 80; sAd.dataset.k = 'sablonAd'; sAd.setAttribute('aria-label', 'Şablon adı');
   sAd.oninput = () => { sablonAd = sAd.value; };
   const sKart = (x) => {
-    const ac = d('sb' + x.id, `${x.gorsel ? `<img alt="" src="${x.gorsel}">` : simge(SISTEMLER[x.spec?.sistem]?.p || {})}<span>${x.ad.replace(/</g, '&lt;')}</span>`, false, () => sablonAc(x), `${x.ad} şablonunu aç`);
+    const ac = d('sb' + x.id, `${x.gorsel ? `<img alt="" src="${x.gorsel}">` : simge(SISTEMLER[x.spec?.sistem]?.p || {})}<span translate="no">${x.ad.replace(/</g, '&lt;')}</span>`, false, () => sablonAc(x), `${x.ad} şablonunu aç`);
     const sil = dugme('✕', false, () => sablonSil(x.id), `${x.ad} şablonunu sil`); sil.className = 'sablonSil';
     return et('div', 'sablonKart', ac, sil);
   };
@@ -1179,7 +1194,7 @@ function cizimKur() {
   const mOrtu = md.ortu || spec.ortu, perg = mOrtu === 'lamel' || mOrtu === 'kumas';
   const olcu = [modSec(), sayi('en', 'Genişlik'), sayi('derinlik', 'Derinlik'), sayi('h1', md.cati === 'duz' ? 'Yükseklik' : 'Ön yükseklik', 5)];
   if (md.cati !== 'duz') olcu.push(sayi('h2', md.cati === 'besik' ? 'Mahya yüksekliği' : 'Arka yükseklik', 5));
-  if (!['panel', 'kompozit'].includes(mOrtu)) olcu.push(secim('tavanZip', 'Tavan zip perde', [['yok', 'Yok'], ['var', 'Çatı üstüne ekle']], md.tavanZip ? 'var' : 'yok', (v) => { const o = modul(); if (v === 'var') o.tavanZip = true; else delete o.tavanZip; if (v === 'var') { hedef.tavanZip = 0; setTimeout(() => balon('tavanZip', [...document.querySelectorAll('#cubuk button')].find((b) => b.textContent.startsWith('Tavan zipi')), 'Tavan zip perdeyi buradan açıp kapatın. Hızı yandaki kaydırıcıyla ayarlayabilirsiniz.', { yer: 'ust' }), 400); } }));
+  if (!['panel', 'kompozit'].includes(mOrtu)) olcu.push(secim('tavanZip', 'Tavan zip perde', [['yok', 'Yok'], ['var', 'Çatı üstüne ekle']], md.tavanZip ? 'var' : 'yok', (v) => { const o = modul(); if (v === 'var') o.tavanZip = true; else delete o.tavanZip; if (v === 'var') { hedef.tavanZip = 0; setTimeout(() => balon('tavanZip', [...document.querySelectorAll('#cubuk button')].find((b) => AC.tavanZip.some((y) => b.textContent === y || b.textContent === T(y))), 'Tavan zip perdeyi buradan açıp kapatın. Hızı yandaki kaydırıcıyla ayarlayabilirsiniz.', { yer: 'ust' }), 400); } }));
   if (mOrtu === 'lamel') olcu.push(secim('yon', 'Lamel yönü', [['z', 'Genişlik boyunca'], ['x', 'Derinlik boyunca']], md.yon, (v) => { modul().yon = v; }));
   if (mOrtu !== 'lamel') olcu.push(secim('cati', 'Çatı biçimi', [['tek', 'Tek eğim'], ...(perg ? [] : [['besik', 'Beşik']]), ['duz', 'Düz']], md.cati, (v) => { const o = modul(); if (v !== 'duz' && o.h2 <= o.h1) o.h2 = o.h1 + 0.5; o.cati = v; }));
   if (mi === 0) {
@@ -1832,7 +1847,7 @@ function filmCiz() {
   const kart = (f, i) => {
     const im = et('img'); im.src = filmKucuk(f); im.alt = `${i + 1}. sahne`;
     const bak = dugme('', false, () => kameraGit(new THREE.Vector3(...f.p), new THREE.Vector3(...f.h)), `${i + 1}. sahnenin bakışına git`); bak.className = 'filmBak'; bak.append(im, et('b', '', String(i + 1)));
-    const ad = et('input'); ad.value = f.ad; ad.maxLength = 60; ad.placeholder = 'Ekran yazısı (boş kalabilir)'; ad.setAttribute('aria-label', `${i + 1}. sahnenin ekran yazısı`); ad.onchange = () => deg(i, { ad: ad.value.trim() });
+    const ad = et('input'); ad.value = T(f.ad); ad.maxLength = 60; ad.placeholder = 'Ekran yazısı (boş kalabilir)'; ad.setAttribute('aria-label', `${i + 1}. sahnenin ekran yazısı`); ad.onchange = () => deg(i, { ad: ad.value.trim() });
     const tasi = (y) => { const L = [...spec.film]; [L[i], L[i + y]] = [L[i + y], L[i]]; spec.film = L; filmKaydet(); };
     const yk = dugme('↑', false, () => tasi(-1), 'Yukarı taşı'), as = dugme('↓', false, () => tasi(1), 'Aşağı taşı'), sil = dugme('✕', false, () => { spec.film = spec.film.filter((_, j) => j !== i); filmKaydet(); }, `${i + 1}. sahneyi sil`);
     yk.disabled = !i; as.disabled = i === F.length - 1;
@@ -1940,16 +1955,17 @@ function linkIste() {
   if (!ozellik.includes('paylas')) { bildir('Link için uygulamayı güncelleyin.'); return; }
   let kayit = {}; try { kayit = JSON.parse(localStorage.getItem(LINK_AYAR) || '{}'); } catch {}
   const a = { fiyatGoster: kayit.fiyatGoster ?? true, paraBirimi: kayit.paraBirimi || 'TL', kdvDahil: !!kayit.kdvDahil, gun: kayit.gun ?? 15, filigranAcik: kayit.filigranAcik ?? true, foy: kayit.foy ?? true };
-  const hes = fiyatKalem().birimFiyat;
+  const hes = fiyatKalem().birimFiyat; if (!DIL.tr) a.paraBirimi = hes ? 'TL' : kayit.paraBirimi && kayit.paraBirimi !== 'TL' ? kayit.paraBirimi : DIL.pb; // hesaptan gelen fiyat TL'dir
   const d = document.createElement('dialog'); d.className = 'arDialog linkDialog';
   const giris = (tip, deger, ad) => { const i = document.createElement('input'); i.type = tip; if (tip === 'checkbox') i.checked = !!deger; else i.value = deger ?? ''; i.setAttribute('aria-label', ad); return i; };
   const sat = (ad, el) => et('label', 'linkSat', et('span', '', ad), el);
   const fGoster = giris('checkbox', a.fiyatGoster, 'Fiyatı göster'), fiyatI = giris('number', hes || '', 'Fiyat'); fiyatI.inputMode = 'decimal'; fiyatI.placeholder = 'ör. 250000';
-  const pb = document.createElement('select'); for (const k of ['TL', 'USD', 'EUR']) { const o = document.createElement('option'); o.value = o.textContent = k; o.selected = a.paraBirimi === k; pb.append(o); }
+  const pb = document.createElement('select'); for (const k of { tr: ['TL', 'USD', 'EUR'], de: ['EUR', 'CHF', 'USD', 'TL'], en: ['USD', 'GBP', 'EUR', 'TL'], it: ['EUR', 'USD', 'TL'] }[DIL.kod]) { const o = document.createElement('option'); o.value = o.textContent = k; o.selected = a.paraBirimi === k; pb.append(o); }
+  if (!DIL.tr && hes) pb.onchange = () => { if (pb.value !== 'TL' && Number(fiyatI.value) === hes) fiyatI.value = ''; else if (pb.value === 'TL' && !fiyatI.value) fiyatI.value = hes; }; // TL fiyat başka simgeyle gitmesin
   const kdv = giris('checkbox', a.kdvDahil, 'KDV dahil');
   const notI = document.createElement('textarea'); notI.rows = 3; notI.maxLength = 1000; notI.placeholder = 'Müşteriye not (ör. montaj dahil, teslim 3 hafta)'; notI.setAttribute('aria-label', 'Not');
   const tarih = giris('date', gunSonra(a.gun), 'Geçerlilik tarihi'); tarih.min = gunSonra(0);
-  const fil = giris('checkbox', a.filigranAcik, 'Filigran'), filYazi = giris('text', kayit.filigran || firma || 'TEKLİF', 'Filigran yazısı'); filYazi.maxLength = 60;
+  const fil = giris('checkbox', a.filigranAcik, 'Filigran'), filYazi = giris('text', kayit.filigran || firma || T('TEKLİF'), 'Filigran yazısı'); filYazi.maxLength = 60;
   const foy = giris('checkbox', a.foy, 'Teknik föy');
   const onceki = !canliYayin && canliKayit();
   const olustur = dugme('Link oluştur', false, () => {
@@ -1977,6 +1993,7 @@ function linkIste() {
 }
 window.tasarimLink = (v) => {
   if (!v?.url) { bildir(v?.hata || 'Link oluşturulamadı'); return; }
+  v = { ...v, url: DIL.link(v.url) };
   $('#bildirim').hidden = true; $('#linkMetin').value = v.url;
   try { const q = qrcode(0, 'M'); q.addData(v.url); q.make(); $('#linkQr').innerHTML = q.createImgTag(4, 0, 'Linkin QR kodu'); } catch { $('#linkQr').replaceChildren(); }
   const slug = new URL(v.url).searchParams.get('izle');
@@ -2126,7 +2143,7 @@ async function izleBaslat() {
     if (!r.ok) throw new Error(d.detail || 'Bu tasarım linki açılamadı.');
     spec = hazirSpec(d.spec?.sistem || 'camTavan', d.spec || {}); firma = d.firma || ''; logo = d.logo || '';
     document.title = `${d.baslik || baslikYazi()} · 3B tasarım`;
-    $('#izleFirma').textContent = firma; $('#izleFirma').hidden = !firma; $('#izleBar').hidden = false;
+    ozgun($('#izleFirma')).textContent = firma; $('#izleFirma').hidden = !firma; $('#izleBar').hidden = false;
     izleTeklif(d);
     for (const k in acik) acik[k] = hedef[k] = 0;
     kur(); boyut(); git('3d', true); adimGit(1); requestAnimationFrame(dongu);
@@ -2139,21 +2156,21 @@ async function izleBaslat() {
 
 
 function izleTeklif(d) {
-  const para = (v, pb) => `${Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${pb === 'TL' ? '₺' : pb}`;
+  const para = (v, pb) => !DIL.tr ? ph(v, pb) : `${Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${pb === 'TL' ? '₺' : pb}`;
   const k = $('#izleTeklif'), ic = [];
   if (d.fiyat != null) ic.push(et('div', 'izleFiyat', et('span', '', 'Teklif fiyatı'), et('b', '', para(d.fiyat, d.paraBirimi || 'TL')), et('small', '', d.kdvDahil ? 'KDV dahil' : '+ KDV')));
-  if (d.not) ic.push(et('p', 'izleNot', d.not));
-  if (d.gecerlilik) ic.push(et('small', 'izleTarih', `Geçerlilik: ${new Date(d.gecerlilik + 'T12:00').toLocaleDateString('tr-TR')}`));
+  if (d.not) ic.push(ozgun(et('p', 'izleNot', d.not)));
+  if (d.gecerlilik) ic.push(et('small', 'izleTarih', `Geçerlilik: ${new Date(d.gecerlilik + 'T12:00').toLocaleDateString(DIL.loc)}`));
   if (d.foy) ic.push(dugme('📄 Teknik föy (PDF)', false, pdf));
   k.replaceChildren(...ic); k.hidden = !ic.length;
   const f = $('#filigran');
-  if (d.filigran) { f.replaceChildren(...Array.from({ length: 24 }, () => et('span', '', d.filigran))); f.hidden = false; } else f.hidden = true;
+  if (d.filigran) { f.replaceChildren(...Array.from({ length: 24 }, () => ozgun(et('span', '', d.filigran)))); f.hidden = false; } else f.hidden = true;
 }
 
 // ---------- çıktı ----------
 let sonuc = null;
 function sonucGoster(blob, ad, baslik, html) {
-  const on = `${baslikYazi()}-${olcuYazi()}`.toLocaleLowerCase('tr').replace(/[^a-z0-9ğüşıöç]+/g, '-').replace(/-$/, '');
+  const on = T(`${baslikYazi()} ${olcuYazi()}`).toLocaleLowerCase(DIL.kod).replace(/[^a-z0-9ğüşıöçäß]+/g, '-').replace(/-$/, '');
   sonuc = { dosya: new File([blob], `${on}-${ad}`, { type: blob.type }) };
   $('#dSonuc h2').textContent = baslik; $('#sonuc').innerHTML = html;
   $('[data-is=paylas]').hidden = !RN && !navigator.canShare?.({ files: [sonuc.dosya] });
@@ -2188,7 +2205,7 @@ function ekle(ust) { // ust: hızlı teklif penceresinden gelen fiyat ve müşte
   const p = paket();
   gonder({
     type: 'ekle', ...(ust?.hizli ? { hizli: ust.hizli } : {}),
-    kalem: { urunAdi: spec.ad || cevir(baslikYazi()), aciklama: p.aciklama, ...(ust?.kalem || fiyatKalem()) },
+    kalem: { urunAdi: spec.ad || cevir(baslikYazi()), aciklama: p.aciklama, ...(DIL.tr ? {} : { paraBirimi: DIL.pb }), ...(ust?.kalem || fiyatKalem()) },
     cizim: { kind: '3d', spec: { ...spec, surumler: surumler.slice(-12) }, satirlar: p.satirlar, svg: p.svg, gorsel: modelGorseli(), render: gecerli()?.kucuk || null, acilar },
   });
 }
@@ -2198,10 +2215,17 @@ function ekle(ust) { // ust: hızlı teklif penceresinden gelen fiyat ve müşte
 // 3B yalnız ölçüyü verir; fiyat, profil ve aksesuar listesi uygulamadaki Albert Genau hesabından
 // olduğu gibi gelir (profil detayları burada değiştirilmez). Cam listesi açıklık/kanat ölçüsüdür.
 const AG_FINISH = { SATINE_NATUREL: 'Satine naturel', ANTRASIT_GRI: 'Antrasit gri', BRONZ_1122_BOYALI: 'Bronz 1122 boyalı', DIGER_RAL: 'Diğer RAL', BRONZ_ELOKSAL: 'Bronz eloksal', PRES: 'Pres' };
-const FIYAT_AYAR = 'tasarim3d_fiyatAyar';
-let fiyatAyar = (() => { try { return { iskonto: 0, montaj: 0, imalat: 0, kar: 0, odeme: 'nakit', finish: '', ...JSON.parse(localStorage.getItem(FIYAT_AYAR) || '{}') }; } catch { return { iskonto: 0, montaj: 0, imalat: 0, kar: 0, odeme: 'nakit', finish: '' }; } })();
+const FIYAT_AYAR = 'tasarim3d_fiyatAyar', ayarAd = () => (DIL.tr ? FIYAT_AYAR : `${FIYAT_AYAR}_${DIL.pb}`); // tutarlar para birimine göre ayrı saklanır
+function ayarOku() {
+  const bos = { iskonto: 0, montaj: 0, imalat: 0, kar: 0, odeme: 'nakit', finish: '' };
+  try { const k = localStorage.getItem(ayarAd()); return { ...bos, ...JSON.parse(k || localStorage.getItem(FIYAT_AYAR) || '{}'), ...(k || DIL.tr ? {} : { montaj: 0, imalat: 0 }) }; } catch { return bos; }
+}
+let fiyatAyar = ayarOku();
 let fiyat = null, fiyatBekle = false; // fiyat: { imza, sonuc[] }
 const tl = (v) => `${(Math.round((Number(v) || 0) * 100) / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`;
+const ph = (v, pb = DIL.pb) => (DIL.tr ? tl(v) : DIL.para((Math.round((Number(v) || 0) * 100) / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), pb));
+const KARISIK = () => `Fiyatlar birleştirilemez: Albert Genau fiyatı ₺, diğer tutarlar ${DIL.simge()}. Satış fiyatı boş bırakıldı.`;
+const agKarisik = () => !DIL.tr && (+fiyatAyar.montaj > 0 || +fiyatAyar.imalat > 0); // Albert Genau listesi TL'dir, € ya da $ gider üstüne eklenmez
 const fiyatGecerli = () => (fiyat?.imza === imza() + JSON.stringify(fiyatAyar) ? fiyat : null);
 function agModuller() {
   return moduller(spec).map((md, j) => ({ md, j, ag: md.ortu === 'lamel' }));
@@ -2212,7 +2236,7 @@ function agIstek(md) {
     tip: spec.montaj === 'duvar' ? '2ayak_duvar' : '4ayak_ustu',
     genislikMm: Math.round(md.en * 1000), derinlikMm: Math.round(md.derinlik * 1000), yukseklikMm: Math.round(md.h1 * 1000),
     finish: fin, ledOption: String(spec.isik || '').includes('serit') ? 'warm' : null,
-    alisIskontoPct: +fiyatAyar.iskonto || 0, montajBedeli: +fiyatAyar.montaj || 0, imalatBedeli: +fiyatAyar.imalat || 0,
+    alisIskontoPct: +fiyatAyar.iskonto || 0, montajBedeli: (DIL.tr && +fiyatAyar.montaj) || 0, imalatBedeli: (DIL.tr && +fiyatAyar.imalat) || 0,
     karMarjiPct: +fiyatAyar.kar || 0, odemeTipi: fiyatAyar.odeme === 'kredi_karti' ? 'kredi_karti' : 'nakit',
   };
 }
@@ -2251,22 +2275,22 @@ function camListesi() {
 }
 const kgYazi = (v) => (v == null ? '–' : `${v.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} kg`);
 const camKg = (c) => Math.round(c.w * c.h * camKgM2(spec) * 10) / 10; // bir kanat / cam
-const dosyaAdi = (son) => `${(spec.ad || baslikYazi()).replace(/[^\wğüşıöçĞÜŞİÖÇ -]/g, '').trim() || 'tasarim'}${son}`;
+const dosyaAdi = (son) => `${(spec.ad || T(baslikYazi())).replace(/[^\wğüşıöçĞÜŞİÖÇäßÄ -]/g, '').trim() || 'tasarim'}${son}`;
 function dosyaVer(metin, ad, mime) {
   if (RN) { gonder({ type: 'dosya', ad, mime, b64: btoa(unescape(encodeURIComponent(metin))) }); return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([metin], { type: mime })); a.download = ad; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 const dxfMetni = () => dxfUret({ spec, bilgi: model.bilgi, satir: sec().satir.map(([a, b]) => [cevir(a), cevir(b)]), baslik: `${baslikYazi()} ${olcuYazi()}`, firma, tarih: new Date().toLocaleDateString('tr-TR') });
-function dxf() { dosyaVer(dxfMetni(), dosyaAdi(' - teknik cizim.dxf'), 'application/dxf'); if (!RN) bildir('DXF indirildi: ölçüler mm, AutoCAD ve benzeri programlarda açılır', 3500); }
+function dxf() { dosyaVer(dxfMetni(), dosyaAdi(` - ${T('teknik cizim')}.dxf`), 'application/dxf'); if (!RN) bildir('DXF indirildi: ölçüler mm, AutoCAD ve benzeri programlarda açılır', 3500); }
 function siparisCsv() {
-  const vir = (v) => (v == null ? '' : String(v).replace('.', ',')); // Türkçe Excel ondalığı virgülle okur
+  const vir = (v) => (v == null ? '' : String(v).replace('.', DIL.kod === 'en' ? '.' : ',')); // Türkçe ve Almanca Excel ondalığı virgülle okur
   const f = fiyatGecerli(), sat = [['Bölüm', 'Kod', 'Malzeme', 'Miktar', 'Birim fiyat (TL)', 'Toplam (TL)', 'Ağırlık (kg)']];
   (f?.sonuc || []).forEach((r) => (r.ok?.kalemler || []).forEach((k) => sat.push([`M${r.j + 1} ${r.ok.tipAdi}`, k.sku, k.label, vir(k.miktar), vir(k.birimFiyat), vir(k.toplam), vir(k.agirlikKg)])));
   sat.push([]); sat.push(['Cam', 'Yer', 'Tür', 'Adet', 'En (mm)', 'Boy (mm)', 'Toplam ağırlık (kg)', 'Çıta (cam başına)']);
   camListesi().forEach((c) => sat.push(['Cam', c.yer, c.tur, c.adet, Math.round(c.w * 1000), Math.round(c.h * 1000), String(Math.round(camKg(c) * c.adet)).replace('.', ','), c.cita ? citaYazi(c.cita) : '']));
   sat.push([]); sat.push(['Ağırlık', '', sec().satir.find(([k]) => k === 'Ağırlık')?.[1] || '']);
-  const csv = '﻿' + sat.map((r) => r.map((h) => `"${cevir(String(h ?? '')).replace(/"/g, '""')}"`).join(';')).join('\r\n');
-  dosyaVer(csv, dosyaAdi(' - siparis.csv'), 'text/csv');
+  const csv = '﻿' + sat.map((r) => r.map((h) => `"${cevir(String(h ?? '')).replace(/"/g, '""')}"`).join(DIL.kod === 'en' ? ',' : ';')).join('\r\n');
+  dosyaVer(csv, dosyaAdi(` - ${T('siparis')}.csv`), 'text/csv');
 }
 let fiyatGizli = !!localStorage.getItem('tasarim3d_fiyatGizli');
 function fiyatCiz() {
@@ -2280,16 +2304,16 @@ function fiyatCiz() {
   if (acik) {
     const ay = et('details', 'fiyatAyar'), g = (ad, key, tip = 'number') => {
       const i = document.createElement('input'); i.type = tip; i.inputMode = 'decimal'; i.value = fiyatAyar[key]; i.setAttribute('aria-label', ad);
-      i.onchange = () => { fiyatAyar[key] = Number(String(i.value).replace(',', '.')) || 0; localStorage.setItem(FIYAT_AYAR, JSON.stringify(fiyatAyar)); fiyatCiz(); };
+      i.onchange = () => { fiyatAyar[key] = Number(String(i.value).replace(',', '.')) || 0; localStorage.setItem(ayarAd(), JSON.stringify(fiyatAyar)); fiyatCiz(); };
       return et('label', '', et('span', '', ad), i);
     };
     const sec = (ad, key, ops) => {
       const s = document.createElement('select'); s.setAttribute('aria-label', ad);
       for (const [v, t] of ops) { const o = document.createElement('option'); o.value = v; o.textContent = t; o.selected = fiyatAyar[key] === v; s.append(o); }
-      s.onchange = () => { fiyatAyar[key] = s.value; localStorage.setItem(FIYAT_AYAR, JSON.stringify(fiyatAyar)); fiyatCiz(); };
+      s.onchange = () => { fiyatAyar[key] = s.value; localStorage.setItem(ayarAd(), JSON.stringify(fiyatAyar)); fiyatCiz(); };
       return et('label', '', et('span', '', ad), s);
     };
-    ay.append(et('summary', '', 'Hesap ayarları'), g('Alış iskontosu %', 'iskonto'), g('Kâr marjı %', 'kar'), g('Montaj (₺)', 'montaj'), g('İmalat (₺)', 'imalat'),
+    ay.append(et('summary', '', 'Hesap ayarları'), g('Alış iskontosu %', 'iskonto'), g('Kâr marjı %', 'kar'), g(`Montaj (${DIL.simge()})`, 'montaj'), g(`İmalat (${DIL.simge()})`, 'imalat'),
       sec('Ödeme', 'odeme', [['nakit', 'Nakit'], ['kredi_karti', 'Kredi kartı']]), sec('Boya', 'finish', [['', 'Renge göre'], ...Object.entries(AG_FINISH)]));
     k.append(ay);
     const f = fiyatGecerli(), L = agModuller();
@@ -2316,7 +2340,8 @@ function fiyatCiz() {
       } else { tam = false; kart.append(et('b', '', `M${r.j + 1}: ${r.hata || 'hesaplanamadı'}`)); }
       k.append(kart);
     }
-    if (f?.sonuc?.length && tam) k.append(et('div', 'fiyatToplam', et('span', '', 'Satış fiyatı (KDV hariç)'), et('b', '', tl(toplam))));
+    if (f?.sonuc?.length && tam && agKarisik()) k.append(et('p', 'not', KARISIK()));
+    else if (f?.sonuc?.length && tam) k.append(et('div', 'fiyatToplam', et('span', '', 'Satış fiyatı (KDV hariç)'), et('b', '', tl(toplam))));
     const btn = dugme(fiyatBekle ? 'Hesaplanıyor…' : f?.sonuc ? 'Yeniden hesapla' : 'Fiyatı hesapla', false, fiyatIste);
     btn.className = f?.sonuc ? '' : 'ana'; btn.disabled = fiyatBekle;
     if (!f && fiyat?.sonuc) k.append(et('p', 'not', 'Tasarım ya da ayar değişti; fiyatı yeniden hesaplayın.'));
@@ -2332,9 +2357,9 @@ function fiyatCiz() {
   const ind = dugme('⬇ Sipariş listesi (Excel/CSV)', false, siparisCsv); k.append(ind);
 }
 function fiyatKalem() {
-  const f = fiyatGecerli(); if (!f?.sonuc?.length || f.sonuc.some((r) => !r.ok)) return {};
+  const f = fiyatGecerli(); if (!f?.sonuc?.length || f.sonuc.some((r) => !r.ok) || agKarisik()) return {};
   const t = (a) => Math.round(f.sonuc.reduce((s, r) => s + (Number(r.ok[a]) || 0), 0) * 100) / 100;
-  return { birimFiyat: t('satisFiyati'), maliyet: t('maliyetIndirimli'), montaj: t('montajBedeli') };
+  return { birimFiyat: t('satisFiyati'), maliyet: t('maliyetIndirimli'), montaj: t('montajBedeli'), ...(DIL.tr ? {} : { paraBirimi: 'TRY' }) };
 }
 
 // ---------- hızlı teklif: giderleri ve kârı söyle, fiyat çıksın, teklif ve PDF hazırlansın ----------
@@ -2345,9 +2370,10 @@ function teklifAc(r) {
   const g = { maliyet: 0, montaj: +fiyatAyar.montaj || 0, imalat: +fiyatAyar.imalat || 0, kar: +fiyatAyar.kar || 0, iskonto: +fiyatAyar.iskonto || 0, karTl: null };
   const durum = et('p', 'not', SesTanima ? 'Söyleyin ya da alanları elle doldurun.' : 'Yazın ya da alanları elle doldurun.');
   const soz = document.createElement('textarea'); soz.rows = 2; soz.maxLength = 400; soz.placeholder = 'Montaj 15 bin, imalat 20 bin, kâr yüzde 25, müşteri…'; soz.setAttribute('aria-label', 'Gider ve kârı söyleyin');
+  let yabanci = null; // söylenen tutar başka para birimindeyse kodu
   const alan = {}, giris = (ad, k) => { const i = document.createElement('input'); i.type = 'text'; i.inputMode = 'decimal'; i.setAttribute('aria-label', ad); alan[k] = i;
-    i.onchange = () => { g[k] = Math.max(0, para_(i.value)); if (k === 'kar') g.karTl = null; yaz(); if (k === 'iskonto') hesapla_(); }; return et('label', 'linkSat', et('span', '', ad), i); };
-  const para_ = (s) => Number(String(s).replace(/[^\d.,]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0;
+    i.onchange = () => { if (!DIL.tr && k !== 'kar' && k !== 'iskonto') yabanci = yabanciPara(i.value, DIL.pb); g[k] = Math.max(0, para_(i.value)); if (k === 'kar') g.karTl = null; yaz(); if (k === 'iskonto') hesapla_(); }; return et('label', 'linkSat', et('span', '', ad), i); };
+  const para_ = (s) => DIL.kod === 'en' ? Number(String(s).replace(/[^\d.]/g, '')) || 0 : Number(String(s).replace(/[^\d.,]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0;
   const musteri = document.createElement('input'); musteri.type = 'text'; musteri.maxLength = 200; musteri.placeholder = 'Ad soyad ya da firma'; musteri.setAttribute('aria-label', 'Müşteri'); musteri.value = spec.musteri || '';
   musteri.oninput = () => ciz_();
   const ozet = et('div', 'teklifOzet');
@@ -2356,46 +2382,54 @@ function teklifAc(r) {
     const L = sonucAg(); if (ag && (!L || L.some((x) => !x.ok))) return null;
     const malzeme = (L || []).reduce((t, x) => t + (Number(x.ok.maliyetIndirimli) || 0), 0) + g.maliyet; if (!(malzeme > 0)) return null;
     const kar = g.karTl ?? malzeme * g.kar / 100, y = (v) => Math.round(v * 100) / 100;
+    if (!DIL.tr && ag) { const ek = [g.maliyet, g.montaj, g.imalat, g.karTl || 0]; return ek.some((v) => v > 0) ? { karisik: true, malzeme: y(malzeme - g.maliyet) } : { malzeme: y(malzeme), kar: y(kar), satis: y(malzeme + kar), pb: 'TRY' }; }
     return { malzeme: y(malzeme), kar: y(kar), satis: y(malzeme + kar + g.montaj + g.imalat) };
   };
-  const yaz = () => { for (const k in alan) alan[k].value = k === 'kar' && g.karTl != null ? '' : g[k] ? new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(g[k]) : ''; alan.kar.placeholder = g.karTl != null ? tl(g.karTl) : '0'; ciz_(); };
+  const yaz = () => { for (const k in alan) alan[k].value = k === 'kar' && g.karTl != null ? '' : g[k] ? g[k].toLocaleString(DIL.loc, { maximumFractionDigits: 2 }) : ''; alan.kar.placeholder = g.karTl != null ? T(ph(g.karTl)) : '0'; ciz_(); };
   const hesapla_ = () => { // montaj, imalat ve kâr sonradan eklenir; Albert Genau'dan yalnız iskontolu malzeme maliyeti gerekir
-    Object.assign(fiyatAyar, { montaj: g.montaj, imalat: g.imalat, kar: g.kar, iskonto: g.iskonto }); localStorage.setItem(FIYAT_AYAR, JSON.stringify(fiyatAyar));
+    Object.assign(fiyatAyar, { montaj: g.montaj, imalat: g.imalat, kar: g.kar, iskonto: g.iskonto }); localStorage.setItem(ayarAd(), JSON.stringify(fiyatAyar));
     if (ag) fiyatIste(); ciz_();
   };
   const duyulan = (x) => {
     for (const k of ['maliyet', 'montaj', 'imalat', 'kar', 'iskonto']) if (x.gider[k] != null) g[k] = x.gider[k];
     if (x.gider.karTl != null) g.karTl = x.gider.karTl; else if (x.gider.kar != null) g.karTl = null;
     if (x.musteri) musteri.value = x.musteri;
+    if (!DIL.tr && ['maliyet', 'montaj', 'imalat', 'karTl'].some((k) => x.gider[k] != null)) yabanci = x.yabanci || null;
   };
   const hizliVar = ozellik.includes('hizliTeklif');
   const kaydet = dugme(hizliVar ? 'Teklifi kaydet, PDF’i hazırla' : 'Teklife ekle', false, () => {
     const t = toplam(); if (!t) return; const ad = musteri.value.trim();
+    if (t.karisik) { spec.musteri = ad || spec.musteri; ekle({ kalem: {} }); d.close(); return; } // fiyatı kullanıcı teklifte yazar
     if (hizliVar && !ad) { durum.textContent = 'Müşteri adını yazın ya da söyleyin.'; musteri.focus(); return; }
     spec.musteri = ad || spec.musteri;
-    ekle({ hizli: hizliVar ? { musteri: ad } : null, kalem: { birimFiyat: t.satis, maliyet: t.malzeme, montaj: g.montaj, imalat: g.imalat } });
+    ekle({ hizli: hizliVar ? { musteri: ad } : null, kalem: { birimFiyat: t.satis, maliyet: t.malzeme, montaj: g.montaj, imalat: g.imalat, ...(DIL.tr ? {} : { paraBirimi: t.pb || DIL.pb }) } });
     d.close();
   }); kaydet.className = 'ana';
   const ciz_ = () => {
     const L = sonucAg(), t = toplam(), c = []; kaydet.disabled = !t;
+    if (!DIL.tr) kaydet.textContent = t?.karisik ? 'Fiyatsız teklife ekle' : hizliVar ? 'Teklifi kaydet, PDF’i hazırla' : 'Teklife ekle';
+    if (yabanci) c.push(et('p', 'not', yabanciNot(yabanci)));
     const sor = L?.find((x) => x.derinlik);
     if (ag && fiyatBekle) c.push(et('p', 'not', 'Albert Genau malzeme fiyatı hesaplanıyor…'));
     else if (sor) c.push(et('b', '', `${sy(moduller(spec)[sor.j].derinlik)} m derinlik üretilmiyor. Hangisi olsun?`), et('div', 'ikili', ...[sor.derinlik.alt, sor.derinlik.ust].map((v) => dugme(`${(v / 1000).toLocaleString('tr-TR')} m`, false, () => { derinlikSec(sor.j, v); ciz_(); }))));
     else if (L?.some((x) => x.hata)) c.push(et('p', 'not', L.find((x) => x.hata).hata));
-    else if (t) {
-      const s = (a, v, b) => et('div', 'linkSat' + (b ? ' buyuk' : ''), et('span', '', a), et('b', '', tl(v)));
+    else if (t?.karisik) {
+      const s = (a, v, pb) => et('div', 'linkSat', et('span', '', a), et('b', '', ph(v, pb)));
+      c.push(s('Albert Genau malzemesi', t.malzeme, 'TRY'), ...[['Ek malzeme', g.maliyet], ['Montaj', g.montaj], ['İmalat', g.imalat], ['Kâr', g.karTl]].filter(([, v]) => v > 0).map(([a, v]) => s(a, v)), et('p', 'not', KARISIK()));
+    } else if (t) {
+      const s = (a, v, b) => et('div', 'linkSat' + (b ? ' buyuk' : ''), et('span', '', a), et('b', '', ph(v, t.pb)));
       c.push(s('Malzeme', t.malzeme), s('Kâr', t.kar), s('Montaj', g.montaj), s('İmalat', g.imalat), s('Satış fiyatı (+ KDV)', t.satis, true));
       if (ag && !g.maliyet && moduller(spec).some((md) => Object.values(md.cephe || {}).some((x) => !['bos', 'duvar'].includes(x)))) c.push(et('p', 'not', 'Cephedeki zip perde ve camlar bu fiyatta yok. Maliyetini “Ek malzeme”ye yazın.'));
     } else c.push(et('p', 'not', 'Malzeme maliyetini yazın ya da söyleyin: “malzeme 200 bin”.'));
     ozet.replaceChildren(...c);
   };
-  const dinle = () => { const x = giderCoz(girdiTr(soz.value)); if (!Object.keys(x.gider).length && !x.musteri) return; const isk = g.iskonto; duyulan(x); yaz(); if (g.iskonto !== isk) hesapla_(); };
+  const dinle = () => { const x = giderCoz(soz.value); if (!Object.keys(x.gider).length && !x.musteri) return; const isk = g.iskonto; duyulan(x); yaz(); if (g.iskonto !== isk) hesapla_(); };
   const mik = mikrofon(soz, durum, () => {}, () => { dinle(); durum.textContent = 'Rakamları kontrol edin, yanlışı elle düzeltin.'; });
   soz.onchange = dinle; teklifDinle = ciz_;
   d.append(et('h3', '', '🎙 Hızlı teklif'), durum, et('div', 'anlSatir', soz, mik), et('label', 'linkSat', et('span', '', 'Müşteri'), musteri),
-    giris(ag ? 'Ek malzeme (₺)' : 'Malzeme maliyeti (₺)', 'maliyet'), giris('Montaj (₺)', 'montaj'), giris('İmalat (₺)', 'imalat'), giris('Kâr (%)', 'kar'), ...(ag ? [giris('Alış iskontosu (%)', 'iskonto')] : []),
+    giris(ag ? `Ek malzeme (${DIL.simge()})` : `Malzeme maliyeti (${DIL.simge()})`, 'maliyet'), giris(`Montaj (${DIL.simge()})`, 'montaj'), giris(`İmalat (${DIL.simge()})`, 'imalat'), giris('Kâr (%)', 'kar'), ...(ag ? [giris('Alış iskontosu (%)', 'iskonto')] : []),
     ozet, kaydet, dugme('Kapat', false, () => d.close()));
-  d.onclose = () => { mik.birak(); teklifDinle = null; d.remove(); fiyatAyar.montaj = g.montaj; fiyatAyar.imalat = g.imalat; fiyatAyar.kar = g.kar; localStorage.setItem(FIYAT_AYAR, JSON.stringify(fiyatAyar)); fiyatCiz(); };
+  d.onclose = () => { mik.birak(); teklifDinle = null; d.remove(); fiyatAyar.montaj = g.montaj; fiyatAyar.imalat = g.imalat; fiyatAyar.kar = g.kar; localStorage.setItem(ayarAd(), JSON.stringify(fiyatAyar)); fiyatCiz(); };
   if (r) duyulan(r);
   document.body.append(d); d.showModal(); yaz(); if (ag) hesapla_();
 }
@@ -2413,7 +2447,7 @@ async function arAc() {
     if (IZLE) {
       const r = await fetch(`${API_KOK}/tasarim3d/paylasim/${encodeURIComponent(IZLE)}/ar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(veri) });
       if (!r.ok) throw new Error('AR modeli yüklenemedi');
-      arBekle = false; location.href = `${(await r.json()).url}${dil === 'tr' ? '' : `&dil=${dil}`}`; return;
+      arBekle = false; location.href = DIL.link((await r.json()).url); return;
     }
     gonder({ type: 'ar', ...veri });
   } catch (h) { arBekle = false; bildir(h.message || 'AR modeli hazırlanamadı'); }
@@ -2424,7 +2458,7 @@ window.tasarimAr = (v) => {
   if (RN) { bildir('AR sayfası açıldı. "AR\'da gör"e dokunun.'); return; }
   bildir('AR modeli hazır', 1500);
   const d = document.createElement('dialog'); d.className = 'arDialog';
-  const a = document.createElement('a'); a.href = v.url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'ana'; a.textContent = 'AR sayfasını aç';
+  const a = document.createElement('a'); a.href = DIL.link(v.url); a.target = '_blank'; a.rel = 'noopener'; a.className = 'ana'; a.textContent = 'AR sayfasını aç';
   const k = document.createElement('button'); k.textContent = 'Kapat'; k.onclick = () => d.close();
   d.append(et('p', '', 'AR modeli hazır. Sayfada telefonla okutulacak QR kodu da var.'), a, k);
   a.onclick = () => setTimeout(() => d.close(), 300);
@@ -2538,7 +2572,7 @@ let kureDur = true;
 function hubAc() {
   if (IZLE) return;
   canliBitir();
-  $('#hubFirma').textContent = firma || ''; hub.hidden = false; document.body.classList.add('hubAcik');
+  ozgun($('#hubFirma')).textContent = firma || ''; hub.hidden = false; document.body.classList.add('hubAcik');
   $('#hubSistemler').replaceChildren(...[0, 1].flatMap((t) => Object.entries(SISTEMLER).map(([k, v]) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'hubSistem'; b.innerHTML = simge(v.p) + `<span>${v.ad}</span>`;
     if (t) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); } b.onclick = () => yeniTasarim(k); return b;
@@ -2551,8 +2585,8 @@ function hubKapat() { hub.hidden = true; document.body.classList.remove('hubAcik
 function sonKayit() { try { const k = JSON.parse(localStorage.getItem('tasarim3d_son')); return k?.sistem ? k : null; } catch { return null; } }
 function hubListe() {
   if (hub.hidden) return;
-  const q = ($('#hubAra').value || '').toLocaleLowerCase('tr'), son = sonKayit(), L = [];
-  if (son) L.push({ ad: `Son tasarım · ${SISTEMLER[son.sistem]?.ad || ''} ${sy(son.en)} × ${sy(son.derinlik)} m`, ac: () => hubDevam() });
+  const q = ($('#hubAra').value || '').toLocaleLowerCase(DIL.kod), son = sonKayit(), L = [];
+  if (son) L.push({ ad: T(`Son tasarım · ${SISTEMLER[son.sistem]?.ad || ''} ${sy(son.en)} × ${sy(son.derinlik)} m`), ac: () => hubDevam() });
   for (const x of sablonlar || []) L.push({ ad: x.ad, ac: () => { surumYaz([]); sablonAc(x); hubKapat(); surumSon = Date.now(); gecmis.length = 0; } });
   const F = L.filter((x) => `${x.ad} ${cevir(x.ad)}`.toLocaleLowerCase('tr').includes(q)).slice(0, 6);
   $('#hubListe').replaceChildren(...(F.length ? F.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hubSatir'; b.textContent = x.ad; b.onclick = x.ac; return et('li', '', b); })
@@ -2560,7 +2594,7 @@ function hubListe() {
 }
 function yeniTasarim(sistem, cevre) {
   const musteri = spec.musteri || '';
-  surumYaz([]); surumSon = Date.now(); spec = hazirSpec(sistem, { musteri }); gecmis.length = 0; ileri.length = 0; mi = 0; planSec = null; for (const k in acik) acik[k] = hedef[k] = 0;
+  surumYaz([]); surumSon = Date.now(); spec = hazirSpec(sistem, { musteri, ...(DIL.tr ? {} : { paraBirimi: DIL.ana }) }); gecmis.length = 0; ileri.length = 0; mi = 0; planSec = null; for (const k in acik) acik[k] = hedef[k] = 0;
   if (cevre) cevreKur(cevre);
   hubKapat(); adimGit(1); kur(); git('3d', true); cizimKur(); editor?.sigdir();
   if (cevre) bildir('Çevre eklendi. Planda sürükleyip yerini değiştirebilirsiniz.');
@@ -2582,7 +2616,7 @@ function kureBasla() {
   if (!kureDur) return; kureDur = false;
   const c = $('#hubKure'), x = c.getContext('2d'), N = 900, P = [], az = matchMedia('(prefers-reduced-motion:reduce)').matches;
   for (let i = 0; i < N; i++) { const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), t = i * 2.399963; P.push([Math.cos(t) * r, y, Math.sin(t) * r]); }
-  const M = Object.values(SEHIRLER).map(([, la, lo]) => { const f = (la * Math.PI) / 180, l = (lo * Math.PI) / 180; return [Math.cos(f) * Math.cos(l), Math.sin(f), Math.cos(f) * Math.sin(l)]; });
+  const M = sehirListe().map(([, [, la, lo]]) => { const f = (la * Math.PI) / 180, l = (lo * Math.PI) / 180; return [Math.cos(f) * Math.cos(l), Math.sin(f), Math.cos(f) * Math.sin(l)]; });
   let t = 0, a = 1; const egim = 0.5; // Türkiye öne bakar, küre iki yana salınır
   const kare = () => {
     if (kureDur || hub.hidden) return;
@@ -2660,7 +2694,7 @@ function deneKapi(istek) {
     let id = null;
     try { const r = await fetch(`${API_KOK}/tasarim3d/deneme`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spec }), signal: AbortSignal.timeout(8000) }); if (r.ok) id = (await r.json()).id; } catch {}
     deneKaydet({ id, uyelik: true }); // bağlantı koptuysa uygulama girişten sonra tasarımı kendisi yollar
-    window.top.location.assign(yol);
+    window.top.location.assign(DIL.link(yol));
   };
   const uye = dugme('Ücretsiz üye ol ve devam et', false, git_('/register')); uye.className = 'ana';
   d.append(et('h3', '', `${DENE_ISTEK[istek]} için üye olun`),
@@ -2679,7 +2713,7 @@ window.tasarimBasla = (v) => {
   if (RN) SesTanima = ozellik.includes('ses') ? UygulamaSesi : null;
   modeller = null; modelBekler = null; sablonlar = null; sablonBekle = false; fiyat = null; fiyatBekle = false; // uygulama sunucu şablonlarını destekliyorsa oradan yeniden alınır
   acilar = (Array.isArray(v.acilar) ? v.acilar : []).filter((a) => a && /^data:image\/jpeg;base64,/.test(a.src)).slice(0, 8).map((a) => ({ ad: String(a.ad || 'Görünüm').slice(0, 60), src: a.src }));
-  if (v.spec?.sistem) { const { surumler: S, ...sp } = v.spec; spec = hazirSpec(sp.sistem, sp); surumYaz(surumOku(S)); surumSon = Date.now(); }
+  if (v.spec?.sistem) { const { surumler: S, ...sp } = v.spec; spec = hazirSpec(sp.sistem, sp); if (!DIL.tr && !spec.paraBirimi) spec.paraBirimi = DIL.ana; surumYaz(surumOku(S)); surumSon = Date.now(); }
   if (v.musteri && !spec.musteri) spec.musteri = v.musteri;
   for (const k in acik) acik[k] = hedef[k] = 0;
   planSec = null; kur(); git('3d', true); cizimKur(); editor.sigdir();
@@ -2708,7 +2742,7 @@ if (IZLE) {
 } else if (DENE) {
   deneBaslat();
 } else if (!gomulu && !yerel) {
-  document.body.innerHTML = '<p style="padding:32px;max-width:40ch">3B Tasarım, AnındaTeklif uygulamasının içinden açılır. <a style="color:#4f46e5" href="/">Uygulamaya git</a></p>';
+  document.body.innerHTML = `<p style="padding:32px;max-width:40ch">3B Tasarım, AnındaTeklif uygulamasının içinden açılır. <a style="color:#4f46e5" href="${DIL.link('/')}">Uygulamaya git</a></p>`;
 } else {
   kur(); boyut(); git('3d', true); adimGit(1); requestAnimationFrame(dongu); gonder({ type: 'hazir' });
   if (!gomulu) hubAc();

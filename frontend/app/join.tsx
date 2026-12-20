@@ -16,6 +16,7 @@ import { theme } from '@/src/lib/theme';
 import { api, StaffInviteInfoT } from '@/src/lib/api';
 import { useAuth } from '@/src/state/AuthContext';
 import { evaluatePassword, isPasswordValid, PASSWORD_RULE_LABELS, PasswordRuleKey } from '@/src/utils/password-validation';
+import { tx } from '@/src/lib/metin';
 import { useLanguage } from '@/src/lib/i18n';
 import { MotionInput, MotionScrollView, themedStyles } from '@/src/components/motion';
 
@@ -95,7 +96,7 @@ export default function JoinScreen() {
             <View style={s.card}>
               <Text style={s.title}>{info.company_name}</Text>
               <Text style={s.subtitle}>{t('join.s008')}</Text>
-              <Text style={s.emailLine}>{info.email} · {info.role === 'admin' ? t('join.s010') : 'Personel'}</Text>
+              <Text style={s.emailLine}>{info.email} · {info.role === 'admin' ? t('join.s010') : t('nav.personel')}</Text>
 
               <View style={{ marginTop: 20, gap: 12 }}>
                 <MotionInput
@@ -153,7 +154,7 @@ function PasswordChecklist({ status }: { status: Record<PasswordRuleKey, boolean
               style={{ marginRight: 6 }}
             />
             <Text style={[s.pwText, status[k] && { color: theme.colors.textSoft }]}>
-              {PASSWORD_RULE_LABELS[k]}
+              {tx(PASSWORD_RULE_LABELS[k])}
             </Text>
           </View>
         ))}

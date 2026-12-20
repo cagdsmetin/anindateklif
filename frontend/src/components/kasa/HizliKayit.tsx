@@ -11,6 +11,7 @@ import { adNorm, Bakiye, bugunIso, Kisi } from '@/src/lib/kasa/cari';
 import { Islem, Kayit, komutCoz } from '@/src/lib/kasa/komut';
 import { Cip, ISLEMLER, islemRenk, isoGun, para, paralar, trGun } from './ortak';
 import { sesVar, useSes } from './ses';
+import { tx } from '@/src/lib/metin';
 
 export type RehberKisi = { key: string; ad: string; telefon: string; customerId: string; tedarikciId: string; tedarikci: boolean; yetkili?: string };
 export type Taslak = Partial<Omit<Kayit, 'tip'>> & { istekId: string; onay?: boolean };
@@ -185,7 +186,7 @@ function Panel({ taslak, companyId, rehber, kisiler, rates, gelirKategorileri, g
           {hata ? <Text style={s.hata} accessibilityRole="alert" testID="hizli-hata">{hata}</Text> : null}
           <View style={s.satir}>
             {sesVar && lang === 'tr' ? (
-              <TouchableOpacity style={[s.mik, ses.acik && s.mikAcik]} onPress={ses.bas} accessibilityRole="button" accessibilityLabel={ses.acik ? t('kc.dinliyor') : 'Sesle düzelt ya da kaydet de'} testID="hizli-mik">
+              <TouchableOpacity style={[s.mik, ses.acik && s.mikAcik]} onPress={ses.bas} accessibilityRole="button" accessibilityLabel={ses.acik ? t('kc.dinliyor') : tx('Sesle düzelt ya da kaydet de')} testID="hizli-mik">
                 <Ionicons name={ses.acik ? 'stop' : 'mic'} size={22} color={ses.acik ? '#fff' : theme.colors.primary} />
               </TouchableOpacity>
             ) : null}
@@ -259,7 +260,7 @@ function Panel({ taslak, companyId, rehber, kisiler, rates, gelirKategorileri, g
               <Cip key={k} ad={t(`kc.${k}`)} secili={isoGun(vade) === v && (!!v || !vade)} onPress={() => setVade(trGun(v))} renk={renk} testID={`hizli-vade-${k}`} />
             ))}
           </View>
-          <MotionInput style={[s.input, { marginTop: 8 }]} value={vade} onChangeText={setVade} placeholder="GG.AA.YYYY" placeholderTextColor="#94a3b8" keyboardType="numbers-and-punctuation" accessibilityLabel={t('kc.vade')} testID="hizli-vade" />
+          <MotionInput style={[s.input, { marginTop: 8 }]} value={vade} onChangeText={setVade} placeholder={tx('GG.AA.YYYY')} placeholderTextColor="#94a3b8" keyboardType="numbers-and-punctuation" accessibilityLabel={t('kc.vade')} testID="hizli-vade" />
         </>
       )}
 
@@ -273,7 +274,7 @@ function Panel({ taslak, companyId, rehber, kisiler, rates, gelirKategorileri, g
           <View style={s.satir}>
             <Cip ad={t('kc.bugun')} secili={isoGun(tarih) === bugun} onPress={() => setTarih(trGun(bugun))} renk={renk} />
             <Cip ad={t('kc.dun')} secili={isoGun(tarih) === addDays(bugun, -1)} onPress={() => setTarih(trGun(addDays(bugun, -1)))} renk={renk} />
-            <MotionInput style={[s.input, { flex: 1, minWidth: 110 }]} value={tarih} onChangeText={setTarih} placeholder="GG.AA.YYYY" placeholderTextColor="#94a3b8" keyboardType="numbers-and-punctuation" accessibilityLabel={t('kc.tarih')} testID="hizli-tarih" />
+            <MotionInput style={[s.input, { flex: 1, minWidth: 110 }]} value={tarih} onChangeText={setTarih} placeholder={tx('GG.AA.YYYY')} placeholderTextColor="#94a3b8" keyboardType="numbers-and-punctuation" accessibilityLabel={t('kc.tarih')} testID="hizli-tarih" />
           </View>
           {paraHareketi ? (
             <>

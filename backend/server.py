@@ -165,9 +165,9 @@ def _plans_for_tier(tier: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
 
 def currencyForLang(lang: Optional[str]) -> str:
     """Frontend'deki src/lib/i18n.tsx -> currencyForLang ile birebir aynı
-    eşleme: İtalyanca -> EUR, İngilizce -> USD, diğer her şey (Türkçe dahil)
+    eşleme: İtalyanca/Almanca -> EUR, İngilizce -> USD, diğer her şey (Türkçe dahil)
     -> TRY."""
-    if lang == "it":
+    if lang in ("it", "de"):
         return "EUR"
     if lang == "en":
         return "USD"
@@ -485,13 +485,39 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-async def _send_password_reset_email(to_email: str, reset_link: str):
-    """Send the password-reset link via Resend. Silently falls back to a log
-    line if RESEND_API_KEY isn't configured yet, so forgot_password() never
-    has to change behavior based on whether email delivery is set up."""
+# Personel daveti: davet edenin dilinde gider (davet edilenin hesabı henüz yok).
+STAFF_INVITE_TEXT = {
+    "tr": ("{c} sizi Anında Teklif'e davet etti", "{c} sizi Anında Teklif ekibine davet etti.", "Katılmak için aşağıdaki bağlantıya tıklayıp bir şifre belirleyin.", "Daveti Kabul Et"),
+    "en": ("{c} invited you to Anında Teklif", "{c} has invited you to join their team on Anında Teklif.", "Click the button below and choose a password to join.", "Accept invitation"),
+    "de": ("{c} hat Sie zu Anında Teklif eingeladen", "{c} hat Sie in das Team bei Anında Teklif eingeladen.", "Klicken Sie auf die Schaltfläche und legen Sie ein Passwort fest.", "Einladung annehmen"),
+    "it": ("{c} la invita su Anında Teklif", "{c} la invita a entrare nel suo team su Anında Teklif.", "Faccia clic sul pulsante e scelga una password per accedere.", "Accetta l'invito"),
+}
+
+# Hesap e-postaları (şifre sıfırlama, e-posta doğrulama): konu, başlık, metin, düğme, dipnot.
+AUTH_MAIL_TEXT = {
+    "reset": {
+        "tr": ("Şifre Sıfırlama - Anında Teklif", "Şifreni Sıfırla", "Anında Teklif hesabın için şifre sıfırlama talebinde bulundun. Aşağıdaki bağlantıya tıklayarak yeni şifreni belirleyebilirsin. Bu bağlantı 30 dakika geçerlidir.", "Şifremi Sıfırla", "Eğer bu talebi sen yapmadıysan bu e-postayı yok sayabilirsin."),
+        "en": ("Reset your password - Anında Teklif", "Reset your password", "You asked to reset the password for your Anında Teklif account. Click the button below to choose a new one. This link is valid for 30 minutes.", "Reset password", "If you did not ask for this, you can ignore this email."),
+        "de": ("Passwort zurücksetzen - Anında Teklif", "Passwort zurücksetzen", "Sie möchten das Passwort für Ihr Anında-Teklif-Konto zurücksetzen. Klicken Sie auf die Schaltfläche, um ein neues Passwort festzulegen. Der Link ist 30 Minuten gültig.", "Passwort zurücksetzen", "Falls Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren."),
+        "it": ("Reimposta la password - Anında Teklif", "Reimposta la password", "Ha richiesto di reimpostare la password del suo account Anında Teklif. Faccia clic sul pulsante per sceglierne una nuova. Il link è valido per 30 minuti.", "Reimposta la password", "Se non ha fatto lei questa richiesta, ignori questa email."),
+    },
+    "verify": {
+        "tr": ("E-postanı Doğrula - Anında Teklif", "Hoş geldin!", "Anında Teklif hesabını aktifleştirmek için e-posta adresini doğrulaman gerekiyor. Aşağıdaki bağlantıya tıkla. Bu bağlantı 24 saat geçerlidir.", "E-postamı Doğrula", "Bu hesabı sen açmadıysan bu e-postayı yok sayabilirsin."),
+        "en": ("Verify your email - Anında Teklif", "Welcome!", "Please verify your email address to activate your Anında Teklif account. This link is valid for 24 hours.", "Verify email", "If you did not create this account, you can ignore this email."),
+        "de": ("E-Mail-Adresse bestätigen - Anında Teklif", "Willkommen!", "Bitte bestätigen Sie Ihre E-Mail-Adresse, um Ihr Anında-Teklif-Konto zu aktivieren. Der Link ist 24 Stunden gültig.", "E-Mail bestätigen", "Falls Sie dieses Konto nicht erstellt haben, können Sie diese E-Mail ignorieren."),
+        "it": ("Verifichi la sua email - Anında Teklif", "Benvenuto!", "Per attivare il suo account Anında Teklif, confermi il suo indirizzo email. Il link è valido per 24 ore.", "Conferma email", "Se non ha creato lei questo account, ignori questa email."),
+    },
+}
+
+
+async def _send_auth_email(kind: str, tag: str, to_email: str, link: str, lang: str):
+    """Resend ile hesap e-postası gönderir. RESEND_API_KEY yoksa yalnız log yazar;
+    çağıranlar e-posta altyapısının kurulu olup olmadığını bilmek zorunda kalmaz."""
     if not RESEND_API_KEY:
-        logging.info(f"[PasswordReset] RESEND_API_KEY not set, link={reset_link}")
+        logging.info(f"[{tag}] RESEND_API_KEY not set, link={link}")
         return
+    texts = AUTH_MAIL_TEXT[kind]
+    subject, title, body, button, footer = texts.get(lang) or texts["tr"]
     try:
         resp = await asyncio.to_thread(
             requests.post,
@@ -500,63 +526,32 @@ async def _send_password_reset_email(to_email: str, reset_link: str):
             json={
                 "from": RESEND_FROM_EMAIL,
                 "to": [to_email],
-                "subject": "Şifre Sıfırlama - Anında Teklif",
+                "subject": subject,
                 "html": (
                     "<div style=\"font-family: sans-serif; max-width: 480px; margin: 0 auto;\">"
-                    "<h2>Şifreni Sıfırla</h2>"
-                    "<p>Anında Teklif hesabın için şifre sıfırlama talebinde bulundun. Aşağıdaki bağlantıya "
-                    "tıklayarak yeni şifreni belirleyebilirsin. Bu bağlantı 30 dakika geçerlidir.</p>"
-                    f"<p><a href=\"{reset_link}\" style=\"display:inline-block;background:#2563eb;color:#fff;"
-                    "padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;\">Şifremi Sıfırla</a></p>"
-                    "<p>Eğer bu talebi sen yapmadıysan bu e-postayı yok sayabilirsin.</p>"
-                    "</div>"
+                    f"<h2>{title}</h2><p>{body}</p>"
+                    f"<p><a href=\"{link}\" style=\"display:inline-block;background:#2563eb;color:#fff;"
+                    f"padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;\">{button}</a></p>"
+                    f"<p>{footer}</p></div>"
                 ),
             },
             timeout=10,
         )
         if resp.status_code >= 300:
-            logging.warning(f"[PasswordReset] resend send failed status={resp.status_code} body={resp.text[:300]}")
+            logging.warning(f"[{tag}] resend send failed status={resp.status_code} body={resp.text[:300]}")
     except Exception as e:
-        logging.warning(f"[PasswordReset] resend send exception: {e}")
+        logging.warning(f"[{tag}] resend send exception: {e}")
 
 
-async def _send_verification_email(to_email: str, verify_link: str):
-    """Same Resend-or-log-fallback pattern as password reset. While
-    RESEND_API_KEY isn't configured, register() marks accounts as already
-    verified (see below) so this never actually gets called in that state --
-    it only starts mattering once a real Resend key is added."""
-    if not RESEND_API_KEY:
-        logging.info(f"[EmailVerify] RESEND_API_KEY not set, link={verify_link}")
-        return
-    try:
-        resp = await asyncio.to_thread(
-            requests.post,
-            "https://api.resend.com/emails",
-            headers={"Authorization": f"Bearer {RESEND_API_KEY}", "Content-Type": "application/json"},
-            json={
-                "from": RESEND_FROM_EMAIL,
-                "to": [to_email],
-                "subject": "E-postanı Doğrula - Anında Teklif",
-                "html": (
-                    "<div style=\"font-family: sans-serif; max-width: 480px; margin: 0 auto;\">"
-                    "<h2>Hoş geldin!</h2>"
-                    "<p>Anında Teklif hesabını aktifleştirmek için e-posta adresini doğrulaman gerekiyor. "
-                    "Aşağıdaki bağlantıya tıkla. Bu bağlantı 24 saat geçerlidir.</p>"
-                    f"<p><a href=\"{verify_link}\" style=\"display:inline-block;background:#2563eb;color:#fff;"
-                    "padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;\">E-postamı Doğrula</a></p>"
-                    "<p>Bu hesabı sen açmadıysan bu e-postayı yok sayabilirsin.</p>"
-                    "</div>"
-                ),
-            },
-            timeout=10,
-        )
-        if resp.status_code >= 300:
-            logging.warning(f"[EmailVerify] resend send failed status={resp.status_code} body={resp.text[:300]}")
-    except Exception as e:
-        logging.warning(f"[EmailVerify] resend send exception: {e}")
+async def _send_password_reset_email(to_email: str, reset_link: str, lang: str = "tr"):
+    await _send_auth_email("reset", "PasswordReset", to_email, reset_link, lang)
 
 
-async def _issue_email_verification(user_id: str, email: str):
+async def _send_verification_email(to_email: str, verify_link: str, lang: str = "tr"):
+    await _send_auth_email("verify", "EmailVerify", to_email, verify_link, lang)
+
+
+async def _issue_email_verification(user_id: str, email: str, lang: str = "tr"):
     raw = py_secrets.token_urlsafe(32)
     await db.email_verifications.insert_one({
         "token_hash": _sha256(raw),
@@ -565,7 +560,7 @@ async def _issue_email_verification(user_id: str, email: str):
         "used_at": None,
     })
     verify_link = f"{FRONTEND_BASE_URL.rstrip('/')}/verify-email?token={raw}"
-    await _send_verification_email(email, verify_link)
+    await _send_verification_email(email, verify_link, lang)
 
 
 def _make_access_token(user: Dict[str, Any]) -> str:
@@ -592,6 +587,13 @@ class RegisterRequest(BaseModel):
     # Instagram "hediye" sayfasından gelen kampanya kodu (bkz. CAMPAIGN_PROMO_CODES):
     # kayıtla birlikte hediye Pro süresi tanımlanır.
     campaign: Optional[str] = None
+    # Kayıt ekranındaki dil; tanınmayan değer kaydı engellemez, Türkçe sayılır.
+    language: str = "tr"
+
+    @field_validator("language", mode="before")
+    @classmethod
+    def _lang_known(cls, v: Any) -> str:
+        return v if v in ("tr", "en", "it", "de") else "tr"
 
     @field_validator("password")
     @classmethod
@@ -670,7 +672,7 @@ class UserProfileUpdate(BaseModel):
     @field_validator("language")
     @classmethod
     def _lang_allowed(cls, v: Optional[str]) -> Optional[str]:
-        if v is not None and v not in ("tr", "en", "it"):
+        if v is not None and v not in ("tr", "en", "it", "de"):
             raise ValueError("Gecersiz dil kodu")
         return v
 
@@ -1047,7 +1049,7 @@ async def register(payload: RegisterRequest, request: Request):
         "country": "",
         "currency": "",
         "tax_label": "",
-        "language": "tr",
+        "language": payload.language,
         "onboarding_completed": False,
         "createdAt": _utc().isoformat(),
     }
@@ -1059,7 +1061,7 @@ async def register(payload: RegisterRequest, request: Request):
         # backstop here, we just turn it into a clean error instead of a 500.
         raise HTTPException(status_code=409, detail="Bu bilgilerle zaten bir hesap mevcut")
     if not email_verified:
-        await _issue_email_verification(user_id, email)
+        await _issue_email_verification(user_id, email, payload.language)
     campaign = (payload.campaign or "").strip().upper().replace("İ", "I")
     if cfg := await _campaign_cfg(campaign):
         try:
@@ -1104,7 +1106,7 @@ async def resend_verification(request: Request, user=Depends(get_current_user)):
         raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı")
     if u.get("email_verified", True):
         return {"message": "E-posta zaten doğrulanmış"}
-    await _issue_email_verification(self_id, u["email"])
+    await _issue_email_verification(self_id, u["email"], u.get("language", "tr"))
     return {"message": "Doğrulama bağlantısı tekrar gönderildi"}
 
 
@@ -1128,7 +1130,7 @@ async def change_unverified_email(payload: ChangeUnverifiedEmailRequest, user=De
     # Eski adrese gitmis baglanti yeni adresi dogrulamasin.
     await db.email_verifications.delete_many({"user_id": self_id})
     await db.users.update_one({"user_id": self_id}, {"$set": {"email": email, "email_canonical": canonical}})
-    await _issue_email_verification(self_id, email)
+    await _issue_email_verification(self_id, email, u.get("language", "tr"))
     return _user_out({**u, "email": email})
 
 
@@ -1159,7 +1161,7 @@ async def _issue_password_reset(u: Dict[str, Any]) -> None:
         "expires_at": _utc() + timedelta(minutes=RESET_TOKEN_MINUTES),
         "used_at": None,
     })
-    await _send_password_reset_email(u["email"], f"{FRONTEND_BASE_URL.rstrip('/')}/reset-password?token={raw}")
+    await _send_password_reset_email(u["email"], f"{FRONTEND_BASE_URL.rstrip('/')}/reset-password?token={raw}", u.get("language", "tr"))
 
 
 @api_router.post("/auth/forgot-password")
@@ -2236,13 +2238,14 @@ class StaffMemberOut(BaseModel):
     createdAt: str = ""
 
 
-async def _send_staff_invite_email(to_email: str, company_name: str, invite_link: str):
+async def _send_staff_invite_email(to_email: str, company_name: str, invite_link: str, lang: str = "tr"):
     """Best-effort — same Resend setup as password-reset email. If
     RESEND_API_KEY isn't configured, this silently no-ops: the invite link
     returned in the API response (for the owner to share manually) is always
     the primary path regardless of whether this succeeds."""
     if not RESEND_API_KEY:
         return
+    subject, intro, body, button = STAFF_INVITE_TEXT.get(lang) or STAFF_INVITE_TEXT["tr"]
     try:
         await asyncio.to_thread(
             requests.post,
@@ -2251,13 +2254,13 @@ async def _send_staff_invite_email(to_email: str, company_name: str, invite_link
             json={
                 "from": RESEND_FROM_EMAIL,
                 "to": [to_email],
-                "subject": f"{company_name} sizi Anında Teklif'e davet etti",
+                "subject": subject.format(c=company_name),
                 "html": (
                     "<div style=\"font-family:sans-serif;max-width:480px;margin:0 auto;\">"
-                    f"<p><b>{esc(company_name)}</b> sizi Anında Teklif ekibine davet etti.</p>"
-                    "<p>Katılmak için aşağıdaki bağlantıya tıklayıp bir şifre belirleyin.</p>"
+                    f"<p>{intro.format(c='<b>' + esc(company_name) + '</b>')}</p>"
+                    f"<p>{body}</p>"
                     f"<p><a href=\"{invite_link}\" style=\"display:inline-block;background:#2563eb;color:#fff;"
-                    "padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;\">Daveti Kabul Et</a></p>"
+                    "padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;\">" + button + "</a></p>"
                     "</div>"
                 ),
             },
@@ -2301,7 +2304,7 @@ async def invite_staff_member(company_id: str, payload: StaffInviteRequest, user
         "expiresAt": expires_at.isoformat(),
     })
     invite_link = f"{FRONTEND_BASE_URL.rstrip('/')}/join?token={token}"
-    await _send_staff_invite_email(email, company.get("sirketAdi") or "Firma", invite_link)
+    await _send_staff_invite_email(email, company.get("sirketAdi") or "Firma", invite_link, user.get("language", "tr"))
     return StaffInviteResponse(
         invite_id=invite_id, email=email, role=payload.role, invite_link=invite_link,
         expires_at=expires_at.isoformat(),
@@ -6804,7 +6807,54 @@ def _xlsx_fmt_date_ddmmyyyy(iso: str) -> str:
         return iso or ""
 
 
-def build_quote_xlsx(company: Dict[str, Any], quote: Dict[str, Any]) -> bytes:
+# Teklif Excel'indeki sabit etiketler: (en, de, it). Kullanıcının yazdıkları çevrilmez.
+XLSX_LABELS = {
+    "TEKLİF FORMU": ("QUOTATION", "ANGEBOT", "PREVENTIVO"),
+    "Teklif No": ("Quote No.", "Angebots-Nr.", "Preventivo n."),
+    "Tarih": ("Date", "Datum", "Data"),
+    "Geçerlilik Tarihi": ("Valid until", "Gültig bis", "Valido fino al"),
+    "MÜŞTERİ BİLGİLERİ / SİPARİŞ BİLGİLERİ": ("CUSTOMER / ORDER DETAILS", "KUNDE / AUFTRAGSDATEN", "CLIENTE / DATI ORDINE"),
+    "Firma": ("Company", "Firma", "Azienda"), "Proje Adı": ("Project", "Projekt", "Progetto"),
+    "Müşteri Adı": ("Contact", "Ansprechpartner", "Referente"), "Nakliye": ("Delivery terms", "Lieferung", "Trasporto"),
+    "Telefon": ("Phone", "Telefon", "Telefono"), "Para Birimi": ("Currency", "Währung", "Valuta"),
+    "E-mail": ("Email", "E-Mail", "Email"), "Ödeme Şekli": ("Payment terms", "Zahlungsbedingungen", "Pagamento"),
+    "Adres": ("Address", "Adresse", "Indirizzo"), "Menşei": ("Origin", "Herkunft", "Origine"),
+    "Teslim": ("Delivery time", "Lieferzeit", "Consegna"), "S.NO": ("NO.", "POS.", "N."),
+    "SİSTEM / HİZMET": ("ITEM / SERVICE", "SYSTEM / LEISTUNG", "SISTEMA / SERVIZIO"), "ADET": ("QTY", "MENGE", "Q.TÀ"),
+    "BİRİM FİYAT": ("UNIT PRICE", "EINZELPREIS", "PREZZO UNITARIO"), "TOPLAM FİYAT": ("TOTAL", "GESAMTPREIS", "TOTALE"),
+    "ÖLÇÜ VE ÖZELLİKLERİ DİKKATLİ KONTROL EDİNİZ. OLASI HATALARDAN FİRMAMIZ SORUMLU DEĞİLDİR.": (
+        "Please check the measurements and specifications carefully. We are not liable for errors not reported.",
+        "Bitte prüfen Sie Maße und Ausführung sorgfältig. Für nicht gemeldete Fehler übernehmen wir keine Haftung.",
+        "Verificare con attenzione misure e caratteristiche. Non rispondiamo di errori non segnalati."),
+    "ÖZEL NOTLAR & SATIŞ DETAYLARI": ("NOTES & TERMS", "HINWEISE UND BEDINGUNGEN", "NOTE E CONDIZIONI"),
+    "ARA TOPLAM": ("SUBTOTAL", "ZWISCHENSUMME", "SUBTOTALE"), "GENEL TOPLAM": ("GRAND TOTAL", "GESAMTBETRAG", "TOTALE"),
+    "TÜRKİYE": ("TÜRKİYE", "TÜRKEI", "TURCHIA"),
+    "Bu teklif Anında Teklif uygulaması ile hazırlanmıştır. www.anindateklif.co": (
+        "This quotation was created with Anında Teklif. www.anindateklif.co",
+        "Dieses Angebot wurde mit Anında Teklif erstellt. www.anindateklif.co",
+        "Questo preventivo è stato creato con Anında Teklif. www.anindateklif.co"),
+}
+
+
+def _xlsx_localize(ws, lang: str) -> None:
+    if lang not in ("en", "de", "it"):
+        return
+    k = ("en", "de", "it").index(lang)
+    ws.title = ("Quotation", "Angebot", "Preventivo")[k]
+    for row in ws.iter_rows():
+        for cell in row:
+            v = cell.value
+            if not isinstance(v, str):
+                continue
+            if v in XLSX_LABELS:
+                cell.value = XLSX_LABELS[v][k]
+            elif v.startswith("İSKONTO (%"):
+                cell.value = ("DISCOUNT", "RABATT", "SCONTO")[k] + f" ({v[10:-1]}%)"
+            elif v.startswith("KDV (%"):
+                cell.value = ("VAT", "MwSt.", "IVA")[k] + f" ({v[6:-1]}%)"
+
+
+def build_quote_xlsx(company: Dict[str, Any], quote: Dict[str, Any], lang: str = "tr") -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "Teklif"
@@ -6992,6 +7042,7 @@ def build_quote_xlsx(company: Dict[str, Any], quote: Dict[str, Any]) -> bytes:
     ws.sheet_view.showGridLines = False
 
     buf = io.BytesIO()
+    _xlsx_localize(ws, lang)
     wb.save(buf)
     return buf.getvalue()
 
@@ -7006,7 +7057,7 @@ async def export_quote_excel(quote_id: str, user=Depends(get_current_user)):
     staff_company = user.get("staff_of_company_id")
     if user.get("is_staff") and staff_company and staff_company != doc.get("companyId"):
         raise HTTPException(status_code=403, detail="Bu firmaya erişim izniniz yok")
-    xlsx_bytes = build_quote_xlsx(company, doc)
+    xlsx_bytes = build_quote_xlsx(company, doc, user.get("language", "tr"))
     file_name = f"teklif-{(doc.get('teklifNo') or quote_id).replace('/', '-')}.xlsx"
     return StreamingResponse(
         io.BytesIO(xlsx_bytes),
@@ -7521,6 +7572,8 @@ async def _fetch_yahoo_index(symbol: str) -> Optional[float]:
 def _lang_for_country(country: Optional[str]) -> str:
     if country == "IT":
         return "it"
+    if country in ("DE", "AT", "CH", "LI"):
+        return "de"
     if country == "TR":
         return "tr"
     if country:
@@ -9860,11 +9913,11 @@ async def contract_ai_draft(payload: ContractAiRequest, user=Depends(get_current
     if payload.talimat.strip():
         parts.append(f"Kullanıcının ek istekleri: {payload.talimat.strip()[:2000]}")
     dil = (payload.dil or "tr").lower()
-    if dil in ("en", "it"):
-        dil_adi = "İngilizce (English)" if dil == "en" else "İtalyanca (Italiano)"
+    if dil in ("en", "it", "de"):
+        dil_adi, madde_ornek = {"en": ("İngilizce (English)", "ARTICLE 1 - PARTIES"), "it": ("İtalyanca (Italiano)", "ARTICOLO 1 - PARTI"), "de": ("Almanca (Deutsch)", "ARTIKEL 1 - VERTRAGSPARTEIEN")}[dil]
         parts.append(
             f"DİL: Sözleşmenin TAMAMINI {dil_adi} yaz (başlık, madde başlıkları ve imza alanları dahil; "
-            f"madde başlıklarını {'ARTICLE 1 - PARTIES' if dil == 'en' else 'ARTICOLO 1 - PARTI'} biçiminde yaz). "
+            f"madde başlıklarını {madde_ornek} biçiminde yaz). "
             "Türkiye'ye özgü kanun numaralarına (6502, 6698 vb.) atıf yapma; genel ve uygulanabilir hükümler kullan, "
             "yetkili mahkeme/yer için '........' bırak."
         )
@@ -10209,7 +10262,7 @@ async def ai_review_reply(payload: ReviewReplyRequest, user=Depends(get_current_
         "resmi": "resmi ve kurumsal",
         "ozur": "özür dileyen, çözüm odaklı ve alçakgönüllü",
     }
-    dil_map = {"tr": "Türkçe", "en": "İngilizce (English)", "it": "İtalyanca (Italiano)"}
+    dil_map = {"tr": "Türkçe", "en": "İngilizce (English)", "it": "İtalyanca (Italiano)", "de": "Almanca (Deutsch)"}
     dil = dil_map.get((payload.dil or "tr").lower(), None)
     parts = [
         f"İşletme: {company.get('sirketAdi', '')}",
@@ -11569,6 +11622,27 @@ NOTIFY_TEXT = {
         "test_s": "Email di prova – {company}",
         "test_b": "Questa è un'email di prova. I promemoria automatici arriveranno ai clienti da questo indirizzo con questo aspetto.",
     },
+    "de": {
+        "vade_s": "Zahlungserinnerung – {company}",
+        "vade_b": "Guten Tag {name},<br><br>Ihre Zahlung über <b>{amount}</b> an {company} ist am <b>{date}</b> fällig.{extra}<br><br>Falls Sie bereits gezahlt haben, betrachten Sie diese E-Mail bitte als gegenstandslos.",
+        "gecik_s": "Überfällige Zahlung – {company}",
+        "gecik_b": "Guten Tag {name},<br><br>Ihre Zahlung über <b>{amount}</b> an {company} war am <b>{date}</b> fällig. Wir bitten Sie, den Betrag zeitnah zu begleichen.<br><br>Falls Sie bereits gezahlt haben, betrachten Sie diese E-Mail bitte als gegenstandslos.",
+        "bakim_s": "Wartung steht an – {company}",
+        "bakim_b": "Guten Tag {name},<br><br>die regelmäßige Wartung für <b>{title}</b> ist am <b>{date}</b> fällig. Nennen Sie uns gern einen passenden Tag, dann vereinbaren wir einen Termin.",
+        "servis_s": "Ihr Servicetermin – {company}",
+        "servis_b": "Guten Tag {name},<br><br>Ihr Servicetermin für <b>{title}</b> ist am <b>{date}</b>.{tech}<br><br>Falls der Termin nicht passt, geben Sie uns bitte Bescheid.",
+        "servis_tech": "<br>Ihr Techniker: <b>{tech}</b>",
+        "teklif_s": "Zu unserem Angebot – {company}",
+        "teklif_b": "Guten Tag {name},<br><br>konnten Sie unser Angebot <b>{no}</b> vom {date} bereits prüfen? Bei Fragen oder Änderungswünschen sind wir gern für Sie da.",
+        "iban": "<br><br>Bank: {bank} – IBAN: <b>{iban}</b>",
+        "contact": "Kontakt",
+        "ozet_s": "Ihr Tagesüberblick – {company}",
+        "ozet_h": "Guten Morgen! Ihr Überblick für den {date}:",
+        "ozet_rem": "Erinnerungen", "ozet_srv": "Service / Wartung", "ozet_due": "Heute fällige Zahlungen",
+        "ozet_over": "Überfällige Zahlungen", "ozet_sent": "Heute automatisch an Kunden gesendete E-Mails",
+        "test_s": "Test-E-Mail – {company}",
+        "test_b": "Dies ist eine Test-E-Mail. Automatische Erinnerungen erreichen Ihre Kunden von dieser Adresse in dieser Form.",
+    },
 }
 
 
@@ -12696,7 +12770,7 @@ async def _push_send(uid: str, doc: Dict[str, Any]) -> int:
 @api_router.get("/notifications")
 async def list_user_notifications(limit: int = 50, before: str = "", lang: str = "", user=Depends(get_current_user)):
     uid = _self_id(user)
-    if lang in ("tr", "en", "it"):
+    if lang in ("tr", "en", "it", "de"):
         await db.notif_prefs.update_one({"_id": uid}, {"$set": {"lang": lang}}, upsert=True)
     q: Dict[str, Any] = {"userId": uid}
     if before:
@@ -12733,7 +12807,7 @@ async def get_notif_prefs(user=Depends(get_current_user)):
 @api_router.put("/notifications/prefs", response_model=NotifPrefs)
 async def put_notif_prefs(payload: NotifPrefs, user=Depends(get_current_user)):
     data = payload.model_dump()
-    if data["lang"] not in ("tr", "en", "it"):
+    if data["lang"] not in ("tr", "en", "it", "de"):
         data["lang"] = "tr"
     await db.notif_prefs.update_one({"_id": _self_id(user)}, {"$set": data}, upsert=True)
     return NotifPrefs(**data)
@@ -12869,6 +12943,20 @@ TIPS: Dict[str, List[Tuple[str, str, str]]] = {
         ("Chi risponde prima vince 🏁", "Il cliente sceglie spesso chi risponde per primo.", "/teklif"),
         ("Quanti preventivi oggi? 🤔", "Un preventivo al giorno fa la differenza a fine mese.", "/teklif"),
     ],
+    "de": [
+        ("Angebot in einer Minute ⚡", "Kunde wählen, Positionen hinzufügen, PDF ist fertig.", "/teklif"),
+        ("Ihr Katalog spart Zeit 📦", "Häufige Produkte mit Preis speichern und mit einem Tipp auswählen.", "/catalog"),
+        ("Ihr Logo auf jedem Angebot 🏷️", "Firmendaten und Logo erscheinen auf jeder PDF.", "/company"),
+        ("Mit einem Tipp per WhatsApp 💬", "Teilen Sie die Angebots-PDF sofort mit Ihrem Kunden.", "/history"),
+        ("Offene Angebote nicht vergessen ⏳", "Sehen Sie unbeantwortete Angebote und haken Sie heute nach.", "/history"),
+        ("Zahlungen im Blick 💰", "Angenommene Angebote werden automatisch zu Forderungen.", "/tahsilat"),
+        ("Erinnerungen laufen von selbst ⏰", "Fälligkeit, Wartung und Nachfassen automatisch per E-Mail.", "/reminders"),
+        ("Kalender verbinden 📅", "Erinnerungen auch im Google- oder Apple-Kalender sehen.", "/calendar"),
+        ("Vertragsentwurf per KI 🤖", "Aus einem Angebot wird in Sekunden ein Vertragsentwurf.", "/contracts"),
+        ("Holen Sie Ihr Team dazu 👥", "Mitarbeiter erstellen Angebote mit eigenem Zugang, Sie sehen alles.", "/personel"),
+        ("Wer zuerst antwortet, gewinnt 🏁", "Kunden entscheiden sich oft für das erste gute Angebot.", "/teklif"),
+        ("Wie viele Angebote heute? 🤔", "Ein Angebot am Tag macht am Monatsende den Unterschied.", "/teklif"),
+    ],
 }
 
 ENGAGE_TEXT = {
@@ -12907,6 +12995,18 @@ ENGAGE_TEXT = {
         "idle_t": "👋 Nessun preventivo di recente", "idle_m": "Trasforma subito il lavoro in un preventivo.",
         "week_t": "📊 Settimana scorsa: {n} preventivi, {a} approvati", "week_m": "Totale approvato {sum}. Avanti così!",
         "week_zero_m": "Obiettivo della settimana: almeno un preventivo al giorno.",
+    },
+    "de": {
+        "morning_t": "☀️ Das steht heute an",
+        "rem": "{n} Erinnerung(en)", "srv": "{n} Serviceeinsatz/-einsätze", "due": "{n} fällige Zahlung(en)",
+        "morning_m": "{items}. Tippen Sie, um den Tag zu planen.",
+        "task_t": "🔧 Sie haben heute {n} Serviceaufgabe(n)", "task_more": "+{n} weitere",
+        "sub_t": "⏰ Ihr Abo endet in {d} Tag(en)", "sub_m": "Verlängern Sie, um ohne Unterbrechung weiterzuarbeiten.",
+        "pending_t": "📨 {n} Angebot(e) ohne Antwort", "pending_m": "Einige sind älter als 3 Tage. Rufen Sie Ihren Kunden an.",
+        "stock_t": "📉 Niedriger Bestand bei {n} Artikel(n)", "stock_m": "Unter Mindestbestand: {names}.",
+        "idle_t": "👋 Länger kein Angebot erstellt", "idle_m": "Machen Sie aus der aktuellen Anfrage gleich ein Angebot.",
+        "week_t": "📊 Letzte Woche: {n} Angebote, {a} angenommen", "week_m": "Angenommene Summe {sum}. Weiter so!",
+        "week_zero_m": "Ziel für diese Woche: jeden Tag mindestens ein Angebot.",
     },
 }
 

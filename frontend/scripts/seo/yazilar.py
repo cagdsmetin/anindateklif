@@ -297,7 +297,7 @@ YAZILAR = [
 <h2>Kur ve para birimi</h2>
 <p>Yabancı müşteriye teklifte para birimini (USD, EUR) açıkça yazın; ihracatta teslim şeklini Incoterms ile (EXW, FOB, CIF) belirtin. Satış kesinleşince çoğu zaman <a href="/rehber/proforma-fatura-nedir.html">proforma fatura</a> istenir.</p>
 <h2>Teklifi müşterinin dilinde hazırlamak</h2>
-<p><a href="/">Anında Teklif</a>'te teklif dili Türkçe, İngilizce veya İtalyanca seçilebilir; aynı kalemlerden müşterinin diline göre PDF oluşturulur.</p>
+<p><a href="/">Anında Teklif</a>'te teklif dili Türkçe, İngilizce, Almanca veya İtalyanca seçilebilir; aynı kalemlerden müşterinin diline göre PDF oluşturulur.</p>
 """,
         "sss": [
             ("Fiyat teklifinin İngilizcesi nedir?", "En yaygın karşılık \"quotation\"dır; \"price quote\", \"quote\" ve resmi tekliflerde \"offer\" da kullanılır. Bağlayıcı olmayan tahminler için \"estimate\" denir."),

@@ -7,6 +7,8 @@ import type { AttachmentT } from '@/src/lib/pdf-merge';
 import { storage } from '@/src/utils/storage';
 import { useAuth } from './AuthContext';
 import type { AssistantQuoteDraftT } from '@/src/lib/api';
+import { getLang } from '@/src/lib/i18n';
+import { tx } from '@/src/lib/metin';
 import { yerelTarih } from '@/src/lib/quote-utils';
 
 const ACTIVE_COMPANY_KEY = 'active_company_id_v2';
@@ -19,6 +21,8 @@ export type PendingAlbertGenauItemT = {
   urunAdi: string;
   aciklama: string;
   birimFiyat: number;
+  /** birimFiyat ve maliyetlerin birimi; yoksa TRY. */
+  paraBirimi?: 'TRY' | 'USD' | 'EUR';
   agMaliyet?: number;
   agMontajBedeli?: number;
   agImalatBedeli?: number;
@@ -177,6 +181,24 @@ const DEFAULT_SYSTEM_TYPES: any[] = [
     ],
   },
 ];
+
+// Yeni firmaya verilen örnek sistemler, hesabın dilinde (firma sonra düzenler).
+const SISTEM_CEVIRI: Record<string, [string, string]> = {
+  'Pistonlu Bioklimatik Sistem': ['Louvered pergola', 'Lamellendach'], 'Cam Balkon': ['Glass enclosure', 'Balkonverglasung'],
+  'Genişlik (mm)': ['Width (mm)', 'Breite (mm)'], 'Uzunluk (mm)': ['Depth (mm)', 'Tiefe (mm)'], 'Yükseklik (mm)': ['Height (mm)', 'Höhe (mm)'],
+  Motor: ['Motor', 'Motor'], Aydınlatma: ['Lighting', 'Beleuchtung'], 'Köpük Dolgu': ['Foam filling', 'Schaumfüllung'], 'Ral Rengi': ['RAL colour', 'RAL-Farbe'],
+  Günışığı: ['Warm white', 'Warmweiß'], 'Beyaz LED': ['White LED', 'Weiße LED'], 'RGB LED': ['RGB LED', 'RGB-LED'], Yok: ['None', 'Ohne'],
+  'Cam Tipi': ['Glass type', 'Glasart'], 'Profil Rengi': ['Frame colour', 'Profilfarbe'], 'Sürgü Tipi': ['Sliding type', 'Schiebeart'],
+  Isıcam: ['Double glazing', 'Isolierglas'], '8mm Temperli': ['8 mm tempered', '8 mm ESG'], '6mm Temperli': ['6 mm tempered', '6 mm ESG'], Lamine: ['Laminated', 'VSG'],
+  Beyaz: ['White', 'Weiß'], Antrasit: ['Anthracite', 'Anthrazit'], Siyah: ['Black', 'Schwarz'], 'Ahşap Kaplama': ['Wood finish', 'Holzoptik'],
+  'Alt Ray': ['Bottom rail', 'Untere Schiene'], 'Üst Ray': ['Top rail', 'Obere Schiene'], Katlanır: ['Folding', 'Faltbar'],
+};
+function varsayilanSistemler(): any[] {
+  const dil = getLang();
+  if (dil === 'tr') return DEFAULT_SYSTEM_TYPES;
+  const c = (x: string) => SISTEM_CEVIRI[x]?.[dil === 'de' ? 1 : 0] ?? x;
+  return DEFAULT_SYSTEM_TYPES.map((t) => ({ ...t, name: c(t.name), fields: t.fields.map((f: any) => ({ ...f, label: c(f.label), options: f.options.map(c) })) }));
+}
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -351,7 +373,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const createCompany = useCallback(async (data: Partial<CompanyT>) => {
     const created: CompanyT = await api.createCompany({
-      sirketAdi: data.sirketAdi || 'Yeni Firma',
+      sirketAdi: data.sirketAdi || tx('Yeni Firma'),
       logoBase64: data.logoBase64 || '',
       adres: data.adres || '',
       telefon: data.telefon || '',
@@ -363,7 +385,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ozelNotlar: data.ozelNotlar || '',
       banklar: data.banklar || [],
       hazirlayanEmails: data.hazirlayanEmails || [],
-      sistemTipleri: data.sistemTipleri || DEFAULT_SYSTEM_TYPES,
+      sistemTipleri: data.sistemTipleri || varsayilanSistemler(),
     });
     await reloadCompanies();
     return created;
@@ -797,9 +819,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (list.length === 0) {
           // seed default empty company for the user
           const created: CompanyT = await api.createCompany({
-            sirketAdi: user.name ? `${user.name} Firma` : 'Yeni Firma',
+            sirketAdi: user.name ? (getLang() === 'tr' ? `${user.name} Firma` : user.name) : tx('Yeni Firma'),
             hazirlayanEmails: user.email ? [user.email] : [],
-            sistemTipleri: DEFAULT_SYSTEM_TYPES,
+            sistemTipleri: varsayilanSistemler(),
             banklar: [],
           });
           list.push(created);
@@ -876,7 +898,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           if (teamUnreadFirstLoadRef.current || isOnTeamChat || !c.unreadCount) continue;
           if (canNotify) {
             try {
-              const n = new Notification(c.otherUserName || 'Yeni mesaj', {
+              const n = new Notification(c.otherUserName || tx('Yeni mesaj'), {
                 body: c.lastText,
                 tag: 'team-chat-' + c.otherUserId,
               });

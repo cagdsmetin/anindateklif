@@ -52,7 +52,7 @@ def kurulus():
         "logo": {"@type": "ImageObject", "url": SITE + "/icon-512.png", "width": 512, "height": 512},
         "email": DESTEK_EPOSTA,
         "areaServed": "TR",
-        "knowsLanguage": ["tr", "en", "it"],
+        "knowsLanguage": ["tr", "en", "de", "it"],
         "description": "Küçük işletmeler, ustalar ve bayiler için teklif hazırlama, müşteri, cari ve tahsilat takibi uygulaması.",
         "sameAs": SOSYAL,
     }
@@ -76,7 +76,7 @@ def uygulama():
         "applicationCategory": "BusinessApplication",
         "applicationSubCategory": "Teklif hazırlama ve müşteri takip programı",
         "operatingSystem": "Web, iOS, Android",
-        "inLanguage": ["tr", "en", "it"],
+        "inLanguage": ["tr", "en", "de", "it"],
         "publisher": {"@id": ORG_ID},
         "description": ("Saniyeler içinde logolu PDF fiyat teklifi hazırlayıp WhatsApp ile gönderen; müşteri, "
                         "cari hesap, kasa ve tahsilat takibini aynı yerde toplayan teklif hazırlama programı."),
@@ -88,7 +88,7 @@ def uygulama():
             "Kasa, tahsilat ve müşteri cari hesap takibi",
             "Ürün/hizmet kataloğu ve ölçüye göre otomatik fiyat hesaplayan yapılandırıcı",
             "Personel daveti, yetkilendirme ve ekip içi sohbet",
-            "Türkçe, İngilizce ve İtalyanca teklif",
+            "Türkçe, İngilizce, Almanca ve İtalyanca teklif",
             "3B pergola, cam tavan, giyotin cam ve zip perde çizimi; cümleyle tarif ederek çizim (ek paket)",
             "Claude yapay zekâ asistanını bağlayarak teklif taslağı oluşturma (ek paket)",
         ],
@@ -139,7 +139,7 @@ ALT = """<footer class="alt"><div class="kap">
 <div><h2>Ürün</h2><a href="/nedir.html">Anında Teklif nedir?</a><a href="/neden-anindateklif.html">Neden Anında Teklif?</a><a href="/3b-tasarim.html">3B tasarım</a><a href="/ozellikler.html">Özellikler</a><a href="/albert-genau-bayileri.html">Albert Genau bayileri</a><a href="/fiyatlar.html">Fiyatlar</a><a href="/sss.html">Sık sorulan sorular</a><a href="/register">Ücretsiz hesap aç</a></div>
 <div><h2>Rehber</h2><a href="/rehber/fiyat-teklifi-nasil-hazirlanir.html">Fiyat teklifi nasıl hazırlanır?</a><a href="/rehber/fiyat-teklifi-ornegi.html">Fiyat teklifi örneği</a><a href="/rehber/proforma-fatura-nedir.html">Proforma fatura nedir?</a><a href="/rehber.html">Tüm rehber yazıları</a><a href="/blog.html">Blog</a></div>
 <div><h2>Ücretsiz araçlar</h2><a href="/3b-dene.html">3B pergola çizimi denemesi</a><a href="/teklif-olustur.html">Online teklif oluşturucu</a><a href="/kdv-hesaplama.html">KDV hesaplama</a><a href="/sektorler.html">Sektörel teklif örnekleri</a></div>
-<div><h2>İletişim</h2><a href="mailto:%s">%s</a><a href="/gizlilik.html">Gizlilik politikası</a><a href="/kullanim-sartlari.html">Kullanım şartları</a><a href="/kunye.html">Künye</a><a href="/mesafeli-satis.html">Mesafeli satış</a><a href="https://www.instagram.com/anindateklif.co/" rel="me">Instagram</a><a href="https://www.youtube.com/@anindateklif" rel="me">YouTube</a><a href="https://www.linkedin.com/company/anindateklif" rel="me">LinkedIn</a><a href="https://www.facebook.com/profile.php?id=61595007682378" rel="me">Facebook</a></div>
+<div><h2>İletişim</h2><a href="mailto:%s">%s</a><a href="/gizlilik.html">Gizlilik politikası</a><a href="/kullanim-sartlari.html">Kullanım şartları</a><a href="/kunye.html">Künye</a><a href="/mesafeli-satis.html">Mesafeli satış</a><a href="https://www.instagram.com/anindateklif.co/" rel="me">Instagram</a><a href="https://www.youtube.com/@anindateklif" rel="me">YouTube</a><a href="https://www.linkedin.com/company/anindateklif" rel="me">LinkedIn</a><a href="https://www.facebook.com/profile.php?id=61595007682378" rel="me">Facebook</a><a href="/de.html" hreflang="de" lang="de">Deutsch</a><a href="/en.html" hreflang="en" lang="en">English</a></div>
 </div><p class="telif kap">© 2026 Anında Teklif</p></footer>""" % (DESTEK_EPOSTA, DESTEK_EPOSTA)
 
 
@@ -152,6 +152,7 @@ document.querySelectorAll('[data-giris]').forEach(function(a){a.style.display='n
 
 
 def sayfa(yol, baslik, aciklama, govde, semalar, og_tur="website", ek_bas="", gorsel=("/og.png", 1200, 630)):
+    from yabanci import hreflang  # döngüsel içe aktarma olmasın diye burada
     kanonik = SITE + yol
     graf = {"@context": "https://schema.org", "@graph": [kurulus(), {"@type": "WebSite", "@id": WEB_ID, "url": SITE + "/", "name": AD, "inLanguage": "tr", "publisher": {"@id": ORG_ID}}] + semalar}
     return f"""<!DOCTYPE html>
@@ -162,7 +163,7 @@ def sayfa(yol, baslik, aciklama, govde, semalar, og_tur="website", ek_bas="", go
 <title>{e(baslik)}</title>
 <meta name="description" content="{e(aciklama)}">
 <link rel="canonical" href="{kanonik}">
-<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+{hreflang(yol)}<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="theme-color" content="#0B1220">
 <meta property="og:type" content="{og_tur}">
 <meta property="og:site_name" content="{AD}">

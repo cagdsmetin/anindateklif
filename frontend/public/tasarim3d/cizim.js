@@ -171,8 +171,8 @@ export function teknikFoy({ spec: s, baslik, satir, svg: c, gorsel, render, acil
   const tablo = satir.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
   const G4 = [render && { ad: 'YERİNDE GÖRÜNÜM', src: render }, ...acilar.map((a) => ({ ad: String(a.ad || 'Görünüm').toLocaleUpperCase('tr'), src: a.src }))].filter(Boolean).slice(0, 4);
   const n = G4.length ? 2 : 1, proje = s.ad || baslik;
-  const antet = (i) => `<table class="ant"><tr><td colspan="2" class="af">${logo ? `<img src="${esc(logo)}">` : ''}<b>${esc(firma || '')}</b></td></tr>
-    <tr><th>PROJE</th><td>${esc(proje)}</td></tr>${s.musteri ? `<tr><th>MÜŞTERİ</th><td>${esc(s.musteri)}</td></tr>` : ''}
+  const antet = (i) => `<table class="ant"><tr><td colspan="2" class="af">${logo ? `<img src="${esc(logo)}">` : ''}<b translate="no">${esc(firma || '')}</b></td></tr>
+    <tr><th>PROJE</th><td${s.ad ? ' translate="no"' : ''}>${esc(proje)}</td></tr>${s.musteri ? `<tr><th>MÜŞTERİ</th><td translate="no">${esc(s.musteri)}</td></tr>` : ''}
     <tr><th>ÖLÇÜ</th><td>${esc(satir[0]?.[1] || '')}</td></tr><tr><th>TARİH</th><td>${esc(tarih)}</td></tr>
     <tr><th>ÖLÇEK</th><td>Ölçeksiz · ölçüler mm</td></tr><tr><th>PAFTA</th><td class="no">3B-${String(i).padStart(2, '0')} · ${i}/${n}</td></tr>
     <tr><td colspan="2" class="uy">ÖN TASARIM · İMALAT ÇİZİMİ DEĞİLDİR</td></tr></table>`;

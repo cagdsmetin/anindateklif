@@ -339,7 +339,7 @@ def register(S) -> None:
                 raise HTTPException(400, "E-posta zaten doğrulanmış")
             if not S.RESEND_API_KEY:
                 raise HTTPException(503, "E-posta gönderimi yapılandırılmamış")
-            await S._issue_email_verification(uid, u["email"])
+            await S._issue_email_verification(uid, u["email"], u.get("language", "tr"))
             summary = f"{label}: doğrulama e-postası istendi"
         elif act == "eposta_onayla":
             await db.users.update_one({"user_id": uid}, {"$set": {"email_verified": True}})

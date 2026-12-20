@@ -21,6 +21,7 @@ import { normalizePhoneForWhatsApp } from '@/src/lib/whatsapp';
 import { useOrderedNames } from '@/src/lib/orderPrefs';
 import { useLanguage, statusLabel, upper } from '@/src/lib/i18n';
 import { BubbleButton, ChoiceChip, IconBadge, MotionInput, MotionScrollView, Reveal, ScreenHero, alpha, hashColor, mix, readableOn, themedStyles } from '@/src/components/motion';
+import { tx } from '@/src/lib/metin';
 import { yerelTarih } from '@/src/lib/quote-utils';
 
 const DURUM_OPTIONS = ['Aranmadı', 'Arandı', 'Cevap Yok', 'Olumlu Dönüş', 'Olumsuz Dönüş', 'Kapandı'];
@@ -49,25 +50,25 @@ const WHATSAPP_TEMPLATES: WaTemplate[] = [
     id: 'samimi',
     label: 'Samimi',
     text: (sirket) =>
-      `Merhaba, ben ${sirket} adına yazıyorum 🙂 Projelerinizde değerlendirebileceğiniz bioklimatik pergola ve zip perde sistemlerimiz var. Kısa bir tanışma görüşmesi ayarlayabilir miyiz?`,
+      tx('Merhaba, ben {0} adına yazıyorum 🙂 Projelerinizde değerlendirebileceğiniz bioklimatik pergola ve zip perde sistemlerimiz var. Kısa bir tanışma görüşmesi ayarlayabilir miyiz?', sirket),
   },
   {
     id: 'kisa',
     label: 'Kısa & Net',
     text: (sirket) =>
-      `Merhaba, ${sirket} - bioklimatik pergola ve zip perde üreticisiyiz. Projelerinizde değerlendirmek ister misiniz? İsterseniz katalog ve fiyat bilgisi gönderebilirim.`,
+      tx('Merhaba, {0} - bioklimatik pergola ve zip perde üreticisiyiz. Projelerinizde değerlendirmek ister misiniz? İsterseniz katalog ve fiyat bilgisi gönderebilirim.', sirket),
   },
   {
     id: 'kurumsal',
     label: 'Kurumsal',
     text: (sirket) =>
-      `Sayın Yetkili, ${sirket} olarak bioklimatik pergola ve zip perde sistemleri üretimi ve satışı alanında hizmet vermekteyiz. Firmanızla olası iş birliği fırsatlarını değerlendirmek isteriz. Uygun bir zamanda bilgi vermekten memnuniyet duyarız.`,
+      tx('Sayın Yetkili, {0} olarak bioklimatik pergola ve zip perde sistemleri üretimi ve satışı alanında hizmet vermekteyiz. Firmanızla olası iş birliği fırsatlarını değerlendirmek isteriz. Uygun bir zamanda bilgi vermekten memnuniyet duyarız.', sirket),
   },
   {
     id: 'ulasamadik',
     label: 'Ulaşamadık',
     text: (sirket) =>
-      `Merhaba, ${sirket} olarak sizi aramıştık ama ulaşamadık. Bioklimatik pergola ve zip perde sistemlerimizle ilgili kısa bilgi vermek isterim, müsait olduğunuzda dönüş yaparsanız seviniriz.`,
+      tx('Merhaba, {0} olarak sizi aramıştık ama ulaşamadık. Bioklimatik pergola ve zip perde sistemlerimizle ilgili kısa bilgi vermek isterim, müsait olduğunuzda dönüş yaparsanız seviniriz.', sirket),
   },
 ];
 
@@ -84,7 +85,7 @@ export default function LeadsScreen() {
   // hepsi alt alta dizilirse Aranacaklar uzun oldukça diğerleri ekranın çok
   // aşağısında kalıyordu -- bunun yerine küçük filtre çipleriyle tek seferde
   // sadece bir grup gösteriyoruz.
-  const [tumuFilter, setTumuFilter] = useState<string>(t('leads.s001'));
+  const [tumuFilter, setTumuFilter] = useState<string>('Aranmadı');
   // Kanban pano görünümü -- "Liste" (durum filtre çipleri) ya da "Pano"
   // (6 sütun, her sütun bir durum, sütun başına fırsat tutarı toplamı).
   const [tumuView, setTumuView] = useState<'liste' | 'pano'>('liste');
@@ -233,7 +234,7 @@ export default function LeadsScreen() {
       await api.updateLead(lead.id, { durum });
       await load();
     } catch (e: any) {
-      showToast('Hata: ' + (e?.message || ''));
+      showToast(tx('Hata: ') + (e?.message || ''));
     }
   };
 
@@ -242,7 +243,7 @@ export default function LeadsScreen() {
       await api.deleteLead(lead.id);
       await load();
     } catch (e: any) {
-      showToast('Hata: ' + (e?.message || ''));
+      showToast(tx('Hata: ') + (e?.message || ''));
     }
   };
 
@@ -289,10 +290,10 @@ export default function LeadsScreen() {
     setSavingDaily(true);
     try {
       await api.setLeadDailyCount(companyId, n);
-      showToast('Kaydedildi');
+      showToast(tx('Kaydedildi'));
       await load();
     } catch (e: any) {
-      showToast('Hata: ' + (e?.message || ''));
+      showToast(tx('Hata: ') + (e?.message || ''));
     } finally {
       setSavingDaily(false);
     }
@@ -313,7 +314,7 @@ export default function LeadsScreen() {
       setReqSektor('');
       setReqBolge('');
       setReqAciklama('');
-      showToast(`${created.length} firma bulundu ve listene eklendi`);
+      showToast(tx('{0} firma bulundu ve listene eklendi', created.length));
       setTab('tumu');
       await load();
     } catch (e: any) {
@@ -344,10 +345,10 @@ export default function LeadsScreen() {
       });
       setAddFirma(''); setAddBolge(''); setAddKategori(''); setAddTelefon(''); setAddFirsat('');
       setAddOpen(false);
-      showToast('Firma eklendi');
+      showToast(tx('Firma eklendi'));
       await load();
     } catch (e: any) {
-      showToast('Hata: ' + (e?.message || ''));
+      showToast(tx('Hata: ') + (e?.message || ''));
     } finally {
       setAddSaving(false);
     }
@@ -379,7 +380,7 @@ export default function LeadsScreen() {
       showToast(t('leads.s025'));
       await load();
     } catch (e: any) {
-      showToast('Hata: ' + (e?.message || ''));
+      showToast(tx('Hata: ') + (e?.message || ''));
     } finally {
       setAssignSaving(false);
     }
@@ -394,7 +395,7 @@ export default function LeadsScreen() {
       showToast(t('leads.s026'));
       await load();
     } catch (e: any) {
-      showToast('Hata: ' + (e?.message || ''));
+      showToast(tx('Hata: ') + (e?.message || ''));
     } finally {
       setAssignSaving(false);
     }
@@ -419,7 +420,7 @@ export default function LeadsScreen() {
       setNotesFor(null);
       await load();
     } catch (e: any) {
-      showToast('Hata: ' + (e?.message || ''));
+      showToast(tx('Hata: ') + (e?.message || ''));
     }
   };
 
@@ -552,7 +553,7 @@ export default function LeadsScreen() {
       {!!lead.atananKullaniciId && !isStaffUser && (
         <View style={s.assignBadge}>
           <Ionicons name="person-outline" size={12} color={theme.colors.blueText} />
-          <Text style={s.assignBadgeText}>{staffLabelById[lead.atananKullaniciId] || 'Personel'}: {lead.atananNot || t('leads.s003')}</Text>
+          <Text style={s.assignBadgeText}>{staffLabelById[lead.atananKullaniciId] || tx('Personel')}: {lead.atananNot || t('leads.s003')}</Text>
         </View>
       )}
       {assignedToMe && (
@@ -576,12 +577,12 @@ export default function LeadsScreen() {
         </TouchableOpacity>
         <TouchableOpacity style={s.actBtn} onPress={() => openNotes(lead)} testID={`lead-notes-${lead.id}`}>
           <Ionicons name="create-outline" size={15} color={theme.colors.primary} />
-          <Text style={s.actBtnText}>Not</Text>
+          <Text style={s.actBtnText}>{tx('Not')}</Text>
         </TouchableOpacity>
         {!isStaffUser && (
           <TouchableOpacity style={s.actBtn} onPress={() => openAssign(lead)} testID={`lead-assign-${lead.id}`}>
             <Ionicons name="person-add-outline" size={15} color={theme.colors.blueText} />
-            <Text style={[s.actBtnText, { color: theme.colors.blueText }]}>Ata</Text>
+            <Text style={[s.actBtnText, { color: theme.colors.blueText }]}>{tx('Ata')}</Text>
           </TouchableOpacity>
         )}
         <TouchableOpacity style={s.actBtnIcon} onPress={() => removeLead(lead)}>
@@ -741,10 +742,10 @@ export default function LeadsScreen() {
             ) : tumuView === 'pano' ? (
               <>
                 <View style={s.statGrid}>
-                  <View style={s.statCard}><Text style={s.statValue}>{kanbanStats.toplamAcikAday}</Text><Text style={s.statLabel}>TOPLAM AÇIK ADAY</Text></View>
-                  <View style={s.statCard}><Text style={s.statValue}>₺{money(kanbanStats.acikFirsatDegeri)}</Text><Text style={s.statLabel}>AÇIK FIRSAT DEĞERİ</Text></View>
-                  <View style={s.statCard}><Text style={s.statValue}>{kanbanStats.kazanilanAdaylar}</Text><Text style={s.statLabel}>KAZANILAN ADAYLAR</Text></View>
-                  <View style={s.statCard}><Text style={s.statValue}>{kanbanStats.atanmamisAcikAday}</Text><Text style={s.statLabel}>ATANMAMIŞ AÇIK ADAY</Text></View>
+                  <View style={s.statCard}><Text style={s.statValue}>{kanbanStats.toplamAcikAday}</Text><Text style={s.statLabel}>{tx('TOPLAM AÇIK ADAY')}</Text></View>
+                  <View style={s.statCard}><Text style={s.statValue}>₺{money(kanbanStats.acikFirsatDegeri)}</Text><Text style={s.statLabel}>{tx('AÇIK FIRSAT DEĞERİ')}</Text></View>
+                  <View style={s.statCard}><Text style={s.statValue}>{kanbanStats.kazanilanAdaylar}</Text><Text style={s.statLabel}>{tx('KAZANILAN ADAYLAR')}</Text></View>
+                  <View style={s.statCard}><Text style={s.statValue}>{kanbanStats.atanmamisAcikAday}</Text><Text style={s.statLabel}>{tx('ATANMAMIŞ AÇIK ADAY')}</Text></View>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 8 }}>
                   {DURUM_OPTIONS.map((d) => {
@@ -757,7 +758,7 @@ export default function LeadsScreen() {
                           <Text style={s.kanbanColCount}>{items.length}</Text>
                         </View>
                         <Text style={s.kanbanColSummary}>
-                          {items.length} kayıt{colToplam > 0 ? ` · ₺${money(colToplam)}` : ''}
+                          {tx('{0} kayıt', items.length)}{colToplam > 0 ? ` · ₺${money(colToplam)}` : ''}
                         </Text>
                         {items.length === 0 ? (
                           <Text style={s.kanbanEmpty}>—</Text>
@@ -777,7 +778,7 @@ export default function LeadsScreen() {
                                   </View>
                                   <View style={s.kanbanCardMetaRow}>
                                     <Text style={s.kanbanCardAssigned} numberOfLines={1}>
-                                      {lead.atananKullaniciId ? (staffLabelById[lead.atananKullaniciId] || 'Personel') : 'Atanmadı'}
+                                      {lead.atananKullaniciId ? (staffLabelById[lead.atananKullaniciId] || tx('Personel')) : tx('Atanmadı')}
                                     </Text>
                                     {!!lead.firsatTutari && <Text style={s.kanbanCardAmount}>₺{money(lead.firsatTutari)}</Text>}
                                   </View>
@@ -900,7 +901,7 @@ export default function LeadsScreen() {
               placeholderTextColor="#94a3b8"
               autoFocus
             />
-            <Text style={s.modalSubLabel}>Fırsat Tutarı (₺)</Text>
+            <Text style={s.modalSubLabel}>{tx('Fırsat Tutarı (₺)')}</Text>
             <MotionInput
               style={s.input}
               placeholder="0"
@@ -957,7 +958,7 @@ export default function LeadsScreen() {
                   onPress={() => pickWaTemplate(t.id)}
                   testID={`wa-template-${t.id}`}
                 >
-                  <Text style={[s.waTemplateChipText, waTemplateId === t.id && s.waTemplateChipTextActive]}>{t.label}</Text>
+                  <Text style={[s.waTemplateChipText, waTemplateId === t.id && s.waTemplateChipTextActive]}>{tx(t.label)}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -1023,7 +1024,7 @@ export default function LeadsScreen() {
             />
             <MotionInput
               style={s.input}
-              placeholder="Fırsat Tutarı (₺, opsiyonel)"
+              placeholder={tx('Fırsat Tutarı (₺, opsiyonel)')}
               placeholderTextColor="#94a3b8"
               value={addFirsat}
               onChangeText={setAddFirsat}
@@ -1035,7 +1036,7 @@ export default function LeadsScreen() {
                 <Text style={[s.modalBtnText, { color: theme.colors.text }]}>{t('leads.s004')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[s.modalBtn, { backgroundColor: theme.colors.primary }]} onPress={addLeadManual} disabled={addSaving} testID="lead-add-save">
-                <Text style={[s.modalBtnText, { color: '#fff' }]}>{addSaving ? '...' : 'Ekle'}</Text>
+                <Text style={[s.modalBtnText, { color: '#fff' }]}>{addSaving ? '...' : tx('Ekle')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -1082,7 +1083,7 @@ export default function LeadsScreen() {
                 </TouchableOpacity>
               )}
               <TouchableOpacity style={[s.modalBtn, { backgroundColor: theme.colors.primary }]} onPress={saveAssign} disabled={assignSaving}>
-                <Text style={[s.modalBtnText, { color: '#fff' }]}>{assignSaving ? '...' : 'Ata'}</Text>
+                <Text style={[s.modalBtnText, { color: '#fff' }]}>{assignSaving ? '...' : tx('Ata')}</Text>
               </TouchableOpacity>
             </View>
           </View>

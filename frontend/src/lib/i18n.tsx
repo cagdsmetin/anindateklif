@@ -1,7 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { Platform } from 'react-native';
 import { storage } from '@/src/utils/storage';
 import { api } from '@/src/lib/api';
 import { useAuth } from '@/src/state/AuthContext';
+import { setHataDili } from '@/src/lib/metin';
+import { de } from '@/src/lib/i18n-de';
 
 // ============================================================================
 // Uygulama genelinde çoklu dil (i18n) altyapısı.
@@ -22,11 +25,16 @@ import { useAuth } from '@/src/state/AuthContext';
 // seçim kullanılır.
 // ============================================================================
 
-export type Lang = 'tr' | 'en' | 'it';
+export type Lang = 'tr' | 'en' | 'it' | 'de';
+export const LANG_CODES: Lang[] = ['tr', 'en', 'de', 'it'];
+export const isLang = (v: unknown): v is Lang => LANG_CODES.includes(v as Lang);
+/** Intl için yerel ayar (tarih, sayı). */
+export const LOCALES: Record<Lang, string> = { tr: 'tr-TR', en: 'en-GB', de: 'de-DE', it: 'it-IT' };
 
 export const LANGUAGES: { code: Lang; label: string; flag: string }[] = [
   { code: 'tr', label: 'Türkçe', flag: '🇹🇷' },
   { code: 'en', label: 'English', flag: '🇬🇧' },
+  { code: 'de', label: 'Deutsch', flag: '🇩🇪' },
   { code: 'it', label: 'Italiano', flag: '🇮🇹' },
 ];
 
@@ -34,7 +42,7 @@ export const LANGUAGES: { code: Lang; label: string; flag: string }[] = [
 // Euro, İngilizce kullanan (uluslararası/Amerika-UK) müşteri Dolar, Türkçe
 // kullanan müşteri TL ile öder.
 export function currencyForLang(lang: Lang): 'TRY' | 'USD' | 'EUR' {
-  if (lang === 'it') return 'EUR';
+  if (lang === 'it' || lang === 'de') return 'EUR';
   if (lang === 'en') return 'USD';
   return 'TRY';
 }
@@ -46,6 +54,11 @@ export function currencyForLang(lang: Lang): 'TRY' | 'USD' | 'EUR' {
 // karşılaştırma/mantık kısımları hiç etkilenmez, sadece hangi değerin önce
 // gösterileceği değişir. İtalyanca kullanan Euro'yu, İngilizce kullanan
 // Dolar'ı ana para birimi olarak görür; Türkçe her zaman TL ile başlar.
+/** Yeni teklifte önerilen KDV oranı (kullanıcı değiştirir). ABD'de satış vergisi eyalete göre değişir. */
+export function defaultVat(lang: Lang = currentLang): number {
+  return { tr: 20, de: 19, it: 22, en: 20 }[lang];
+}
+
 export type CurCode = 'TRY' | 'USD' | 'EUR';
 export function orderedAmounts(
   lang: Lang,
@@ -54,7 +67,7 @@ export function orderedAmounts(
   eurVal: number | null
 ): { cur: CurCode; val: number | null }[] {
   const all: Record<CurCode, number | null> = { TRY: tryVal, USD: usdVal, EUR: eurVal };
-  const order: CurCode[] = lang === 'en' ? ['USD', 'EUR', 'TRY'] : lang === 'it' ? ['EUR', 'USD', 'TRY'] : ['TRY', 'USD', 'EUR'];
+  const order: CurCode[] = lang === 'en' ? ['USD', 'EUR', 'TRY'] : lang === 'it' || lang === 'de' ? ['EUR', 'USD', 'TRY'] : ['TRY', 'USD', 'EUR'];
   return order.map((cur) => ({ cur, val: all[cur] }));
 }
 
@@ -64,58 +77,58 @@ export function orderedAmounts(
 // Bu sözlük SADECE EKRANDA GÖSTERİM için: kanonik Türkçe değeri alır,
 // geçerli dile göre kullanıcıya gösterilecek metni döner. Veri hiç
 // değişmez, sadece görüntülenen etiket değişir.
-const ENUM_LABELS: Record<string, { en: string; it: string }> = {
+const ENUM_LABELS: Record<string, { en: string; it: string; de: string }> = {
   // Teklif durumu
-  Beklemede: { en: 'Pending', it: 'In attesa' },
-  Görüldü: { en: 'Seen', it: 'Visto' },
-  Onaylandı: { en: 'Approved', it: 'Approvato' },
-  Reddedildi: { en: 'Rejected', it: 'Rifiutato' },
+  Beklemede: { en: 'Pending', it: 'In attesa', de: 'Offen' },
+  Görüldü: { en: 'Seen', it: 'Visto', de: 'Gesehen' },
+  Onaylandı: { en: 'Approved', it: 'Approvato', de: 'Angenommen' },
+  Reddedildi: { en: 'Rejected', it: 'Rifiutato', de: 'Abgelehnt' },
   // Servis durumu
-  Açık: { en: 'Open', it: 'Aperto' },
-  'Devam ediyor': { en: 'In Progress', it: 'In corso' },
-  Tamamlandı: { en: 'Completed', it: 'Completato' },
-  İptal: { en: 'Cancelled', it: 'Annullato' },
+  Açık: { en: 'Open', it: 'Aperto', de: 'Offen' },
+  'Devam ediyor': { en: 'In Progress', it: 'In corso', de: 'In Arbeit' },
+  Tamamlandı: { en: 'Completed', it: 'Completato', de: 'Erledigt' },
+  İptal: { en: 'Cancelled', it: 'Annullato', de: 'Storniert' },
   // Ödeme yöntemi (Kasa/Tahsilat)
-  Nakit: { en: 'Cash', it: 'Contanti' },
-  Kart: { en: 'Card', it: 'Carta' },
-  'Havale/EFT': { en: 'Bank Transfer', it: 'Bonifico' },
-  Çek: { en: 'Check', it: 'Assegno' },
-  Diğer: { en: 'Other', it: 'Altro' },
+  Nakit: { en: 'Cash', it: 'Contanti', de: 'Bar' },
+  Kart: { en: 'Card', it: 'Carta', de: 'Karte' },
+  'Havale/EFT': { en: 'Bank Transfer', it: 'Bonifico', de: 'Überweisung' },
+  Çek: { en: 'Check', it: 'Assegno', de: 'Scheck' },
+  Diğer: { en: 'Other', it: 'Altro', de: 'Sonstiges' },
   // Kasa gelir/gider kategorileri
-  Satış: { en: 'Sale', it: 'Vendita' },
-  Hizmet: { en: 'Service', it: 'Servizio' },
-  'Servis Geliri': { en: 'Service Revenue', it: 'Ricavo da Servizio' },
-  'Diğer Gelir': { en: 'Other Income', it: 'Altro Ricavo' },
-  Kira: { en: 'Rent', it: 'Affitto' },
-  Maaş: { en: 'Salary', it: 'Stipendio' },
-  Malzeme: { en: 'Materials', it: 'Materiali' },
-  Fatura: { en: 'Bill', it: 'Bolletta' },
-  Vergi: { en: 'Tax', it: 'Tasse' },
-  Ulaşım: { en: 'Transport', it: 'Trasporto' },
-  Tahsilat: { en: 'Collection', it: 'Incasso' },
-  'Tedarikçi Ödemesi': { en: 'Supplier Payment', it: 'Pagamento Fornitore' },
-  'Cariden Alınan': { en: 'Received on Account', it: 'Ricevuto su Conto' },
-  'Cariye Verilen': { en: 'Paid on Account', it: 'Versato su Conto' },
-  'Diğer Gider': { en: 'Other Expense', it: 'Altra Spesa' },
+  Satış: { en: 'Sale', it: 'Vendita', de: 'Verkauf' },
+  Hizmet: { en: 'Service', it: 'Servizio', de: 'Dienstleistung' },
+  'Servis Geliri': { en: 'Service Revenue', it: 'Ricavo da Servizio', de: 'Serviceeinnahmen' },
+  'Diğer Gelir': { en: 'Other Income', it: 'Altro Ricavo', de: 'Sonstige Einnahmen' },
+  Kira: { en: 'Rent', it: 'Affitto', de: 'Miete' },
+  Maaş: { en: 'Salary', it: 'Stipendio', de: 'Gehalt' },
+  Malzeme: { en: 'Materials', it: 'Materiali', de: 'Material' },
+  Fatura: { en: 'Bill', it: 'Bolletta', de: 'Rechnung' },
+  Vergi: { en: 'Tax', it: 'Tasse', de: 'Steuern' },
+  Ulaşım: { en: 'Transport', it: 'Trasporto', de: 'Fahrtkosten' },
+  Tahsilat: { en: 'Collection', it: 'Incasso', de: 'Zahlungseingang' },
+  'Tedarikçi Ödemesi': { en: 'Supplier Payment', it: 'Pagamento Fornitore', de: 'Lieferantenzahlung' },
+  'Cariden Alınan': { en: 'Received on Account', it: 'Ricevuto su Conto', de: 'Auf Konto erhalten' },
+  'Cariye Verilen': { en: 'Paid on Account', it: 'Versato su Conto', de: 'Auf Konto gezahlt' },
+  'Diğer Gider': { en: 'Other Expense', it: 'Altra Spesa', de: 'Sonstige Ausgaben' },
   // Sözleşme durumu + varsayılan kasa hesabı
-  'Taslak': { en: 'Draft', it: 'Bozza' },
-  'Gönderildi': { en: 'Sent', it: 'Inviato' },
-  'İmzalandı': { en: 'Signed', it: 'Firmato' },
-  'Ana Kasa': { en: 'Main Cash', it: 'Cassa principale' },
+  'Taslak': { en: 'Draft', it: 'Bozza', de: 'Entwurf' },
+  'Gönderildi': { en: 'Sent', it: 'Inviato', de: 'Gesendet' },
+  'İmzalandı': { en: 'Signed', it: 'Firmato', de: 'Unterschrieben' },
+  'Ana Kasa': { en: 'Main Cash', it: 'Cassa principale', de: 'Hauptkasse' },
   // Firma Arama Takibi (leads) durumu
-  Aranmadı: { en: 'Not Called', it: 'Non chiamato' },
-  Arandı: { en: 'Called', it: 'Chiamato' },
-  'Cevap Yok': { en: 'No Answer', it: 'Nessuna risposta' },
-  'Olumlu Dönüş': { en: 'Positive Response', it: 'Risposta positiva' },
-  'Olumsuz Dönüş': { en: 'Negative Response', it: 'Risposta negativa' },
-  Kapandı: { en: 'Closed', it: 'Chiuso' },
+  Aranmadı: { en: 'Not Called', it: 'Non chiamato', de: 'Nicht angerufen' },
+  Arandı: { en: 'Called', it: 'Chiamato', de: 'Angerufen' },
+  'Cevap Yok': { en: 'No Answer', it: 'Nessuna risposta', de: 'Nicht erreicht' },
+  'Olumlu Dönüş': { en: 'Positive Response', it: 'Risposta positiva', de: 'Positive Rückmeldung' },
+  'Olumsuz Dönüş': { en: 'Negative Response', it: 'Risposta negativa', de: 'Negative Rückmeldung' },
+  Kapandı: { en: 'Closed', it: 'Chiuso', de: 'Abgeschlossen' },
 };
 
 export function statusLabel(lang: Lang, value: string): string {
   if (lang === 'tr' || !value) return value;
   const entry = ENUM_LABELS[value];
   if (!entry) return value;
-  return lang === 'it' ? entry.it : entry.en;
+  return entry[lang];
 }
 
 type Dict = Record<string, Record<string, string>>;
@@ -1756,7 +1769,7 @@ const tr: Dict = {
     s030: 'Kurumsal kimliğinize uygun, şık teklif şablonlarıyla fark yaratın.',
     s031: 'Her Yerden Erişin',
     s032: 'Telefonunuzdan veya bilgisayarınızdan, nerede olursanız olun işinizi yönetin.',
-    s033: 'Türkçe, İngilizce ve İtalyanca',
+    s033: 'Türkçe, İngilizce, Almanca ve İtalyanca',
     s034: 'Uygulamayı ve tekliflerinizi kendi dilinizde veya müşterinizin diline göre hazırlayın.',
     s035: 'Hemen Ücretsiz Başlayın',
     s036: 'Aramıza katılın, ilk teklifinizi dakikalar içinde hazırlayın.',
@@ -2033,6 +2046,11 @@ const tr: Dict = {
     accountLabel: "Hesap",
     finishSetup: "Kurulumu Tamamla",
     countryTR: "Türkiye",
+    countryDE: "Almanya",
+    countryAT: "Avusturya",
+    countryCH: "İsviçre",
+    countryIE: "İrlanda",
+    countryAU: "Avustralya",
     countryIT: "İtalya",
     countryGB: "İngiltere",
     countryUS: "Amerika Birleşik Devletleri",
@@ -3727,7 +3745,7 @@ const en: Dict = {
     s030: 'Stand out with polished quote templates that match your brand.',
     s031: 'Access From Anywhere',
     s032: 'Manage your business from your phone or computer, wherever you are.',
-    s033: 'Turkish, English and Italian',
+    s033: 'English, German, Italian and Turkish',
     s034: "Prepare the app and your quotes in your own language or your customer's.",
     s035: 'Start for Free Today',
     s036: 'Join us and prepare your first quote in minutes.',
@@ -4004,6 +4022,11 @@ const en: Dict = {
     accountLabel: "Account",
     finishSetup: "Complete Setup",
     countryTR: "Turkey",
+    countryDE: "Germany",
+    countryAT: "Austria",
+    countryCH: "Switzerland",
+    countryIE: "Ireland",
+    countryAU: "Australia",
     countryIT: "Italy",
     countryGB: "United Kingdom",
     countryUS: "United States",
@@ -5698,7 +5721,7 @@ const it: Dict = {
     s030: 'Distinguiti con modelli di preventivo curati e coerenti con il tuo marchio.',
     s031: 'Accedi da Ovunque',
     s032: 'Gestisci la tua attività dal telefono o dal computer, ovunque tu sia.',
-    s033: 'Turco, Inglese e Italiano',
+    s033: 'Italiano, inglese, tedesco e turco',
     s034: "Prepara l'app e i tuoi preventivi nella tua lingua o in quella del tuo cliente.",
     s035: 'Inizia Gratis Oggi Stesso',
     s036: 'Unisciti a noi e prepara il tuo primo preventivo in pochi minuti.',
@@ -5975,6 +5998,11 @@ const it: Dict = {
     accountLabel: "Conto",
     finishSetup: "Completa Configurazione",
     countryTR: "Turchia",
+    countryDE: "Germania",
+    countryAT: "Austria",
+    countryCH: "Svizzera",
+    countryIE: "Irlanda",
+    countryAU: "Australia",
     countryIT: "Italia",
     countryGB: "Regno Unito",
     countryUS: "Stati Uniti",
@@ -6033,7 +6061,7 @@ const it: Dict = {
   },
 };
 
-const DICTS: Record<Lang, Dict> = { tr, en, it };
+const DICTS: Record<Lang, Dict> = { tr, en, it, de };
 
 const STORAGE_KEY = 'app_language';
 
@@ -6050,7 +6078,7 @@ const LanguageContext = createContext<LanguageState | null>(null);
 // kullanir.
 let currentLang: Lang = 'tr';
 
-const UPPER_LOCALE: Record<Lang, string> = { tr: 'tr-TR', en: 'en-US', it: 'it-IT' };
+const UPPER_LOCALE: Record<Lang, string> = { tr: 'tr-TR', en: 'en-US', it: 'it-IT', de: 'de-DE' };
 
 // Locale duyarli VERSAL donusumu.
 //
@@ -6095,18 +6123,26 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       setLangState(user.language as Lang);
       return;
     }
+    // Yabancı dildeki tanıtım sayfaları /register?dil=de ile gönderir: adresteki
+    // dil, cihazda kayıtlı seçimden önce gelir ve kalıcı olur.
+    const urlDil = Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('dil') : null;
+    if (isLang(urlDil)) {
+      setLangState(urlDil);
+      storage.setItem(STORAGE_KEY, urlDil);
+      return;
+    }
     // '' -> cihazda daha önce hiç seçim yapılmamış (ilk ziyaret). Böyle bir
-    // durumda IP'nin ülkesine göre bir öneri sorulur (İtalya->it, Türkiye->tr,
+    // durumda IP'nin ülkesine göre bir öneri sorulur (İtalya->it, Türkiye->tr, Almanya/Avusturya/İsviçre->de,
     // diğer tüm ülkeler->en); ağ hatası olursa sessizce 'tr' varsayılanında
     // kalınır. Daha önce açıkça seçim yapılmışsa (tr/en/it) o hep kullanılır,
     // bir daha IP'ye bakılmaz.
     storage.getItem<string>(STORAGE_KEY, '').then((v) => {
-      if (v === 'en' || v === 'it' || v === 'tr') {
+      if (isLang(v)) {
         setLangState(v);
         return;
       }
       api.geoLang().then((res) => {
-        if (res?.lang === 'en' || res?.lang === 'it' || res?.lang === 'tr') {
+        if (isLang(res?.lang)) {
           setLangState(res.lang);
           storage.setItem(STORAGE_KEY, res.lang);
         }
@@ -6138,6 +6174,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   // Aktif dili modul duzeyinde de tut: VERSAL donusumu gibi hook
   // kullanamayacagimiz yardimcilar (upper) buradan okur.
   currentLang = lang;
+  setHataDili(lang);
 
   const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t]);
 

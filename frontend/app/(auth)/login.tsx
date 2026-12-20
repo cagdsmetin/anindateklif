@@ -22,6 +22,7 @@ import { ApiError } from '@/src/lib/api';
 import { useLanguage } from '@/src/lib/i18n';
 import { MotionInput, MotionScrollView, themedStyles } from '@/src/components/motion';
 import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
+import { tx } from '@/src/lib/metin';
 
 export default function LoginScreen() {
   const { t } = useLanguage();
@@ -55,7 +56,7 @@ export default function LoginScreen() {
         else if (e.kind === 'timeout') setError(t('login.s003'));
         else if (e.status === 401) setError(t('login.s004'));
         else if (typeof e.status === 'number' && e.status >= 500) setError(t('login.s005'));
-        else setError(`Giriş yapılamadı (${e.status || '?'}).`);
+        else setError(tx('Giriş yapılamadı ({0}).', e.status || '?'));
       } else {
         setError(t('login.s006'));
       }

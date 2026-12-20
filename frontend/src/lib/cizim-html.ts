@@ -1,7 +1,9 @@
 import type { CizimModeli } from '@/src/components/albert/Cizim';
+import { belgeTarih } from './belge-dili';
 import type { CompanyT, QuoteT } from './api';
 import { guvenliJpeg, svgResim, type Tasarim3dModeli } from './tasarim3d';
 import { zipDokumSatirlari, zipTeknikSvg } from './zip-cizim';
+import { tx } from '@/src/lib/metin';
 
 // ============================================================================
 // Teklif PDF'indeki teknik çizim sayfası
@@ -397,10 +399,7 @@ export const CIZIM_CSS = `
   .cz-not { margin-top:6px; font-size:9.5px; color:${SOLUK}; line-height:1.5; }
 `;
 
-const trTarih = (iso: string) => {
-  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? `${m[3]}.${m[2]}.${m[1]}` : String(iso || '');
-};
+const trTarih = (iso: string) => belgeTarih(iso, '.');
 
 /** Pafta antedi (mimari çizimlerdeki başlık kutusu): her 3B paftanın altında. */
 function antet(company: CompanyT, quote: QuoteT, baslik: string, pafta: string): string {
@@ -426,7 +425,7 @@ function tasarim3dSayfalari(model: Tasarim3dModeli, ust: string, ant: (p: string
   const gorseller = [
     ...(guvenliJpeg(model.render) ? [{ ad: 'YERİNDE GÖRÜNÜM', src: guvenliJpeg(model.render) as string }] : []),
     ...(Array.isArray(model.acilar) ? model.acilar : [])
-      .map((a) => ({ ad: String(a?.ad || 'Görünüm').slice(0, 60).toLocaleUpperCase('tr'), src: guvenliJpeg(a?.src) }))
+      .map((a) => ({ ad: String(a?.ad || tx('Görünüm')).slice(0, 60).toLocaleUpperCase('tr'), src: guvenliJpeg(a?.src) }))
       .filter((a): a is { ad: string; src: string } => !!a.src),
   ].slice(0, 4);
   const kod = (h: string) => `3B-${String(no).padStart(2, '0')}${h} · ${no}/${toplam}`;
@@ -459,7 +458,7 @@ export function buildCizimPagesHtml(company: CompanyT, quote: QuoteT): string {
   return kalemler
     .map((it, i) => {
       const model = it.agCizim as CizimModeli;
-      const baslik = it.urunAdi || it.sistemTipi || 'Teknik çizim';
+      const baslik = it.urunAdi || it.sistemTipi || tx('Teknik çizim');
       const notlar = (model.uyarilar || [])
         .map((u) => `<div class="cz-not">${esc(u)}</div>`)
         .join('');

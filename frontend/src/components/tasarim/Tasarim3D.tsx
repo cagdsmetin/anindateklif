@@ -9,6 +9,7 @@ import type { Tasarim3dModeli } from '@/src/lib/tasarim3d';
 import { api, type AlbertGenauCalculateInputT } from '@/src/lib/api';
 import { useApp } from '@/src/state/AppContext';
 import { useLanguage } from '@/src/lib/i18n';
+import { Tanima } from '@/src/lib/tanima';
 
 // 3B yapılandırıcı statik bir sayfadır (public/tasarim3d). Web'de aynı
 // kökten iframe, telefonda WebView ile açılır; iki yönde de mesajla konuşur.
@@ -31,8 +32,12 @@ type Mesaj =
   | { type: 'modelSil'; id: string }
   | { type: 'fiyat'; istekler: Partial<AlbertGenauCalculateInputT>[] }
   | { type: 'ar'; glb: string; usdz?: string | null; ad?: string }
+  | { type: 'ses'; is: 'basla' | 'dur' | 'kes'; no: number; dil?: string }
   | { type: 'paylas'; veri: Parameters<typeof api.tasarim3dPaylas>[0] }
   | ({ type: 'ekle' } & Tasarim3dSonuc);
+
+// Telefonda sayfanın 🎤 düğmesini uygulamanın ses tanıması dinler; web'de sayfa tarayıcınınkini kullanır.
+const sesKoprusu = Platform.OS !== 'web' && !!Tanima;
 
 export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, otomatik, hizliTeklif, onEkle, onHata }: {
   spec?: Record<string, unknown> | null;
@@ -61,8 +66,11 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
   firmaRef.current = activeCompany?.id;
   const webRef = useRef<WebView>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const sesRef = useRef<any>(null);
+  // Ekrandan çıkılınca mikrofon açık kalmasın.
+  useEffect(() => () => { sesRef.current?.abort(); }, []);
   // ozellik: sayfa, bu uygulama sürümünün desteklediği işleri buradan öğrenir (eski sürümde düğme gizlenir)
-  const basla = { spec: spec ?? null, render: render ?? null, acilar: acilar ?? [], firma: firma || '', logo: logo || '', musteri: musteri || '', otomatik: !!otomatik, ozellik: ['paylas', 'acilar', 'sablon', 'ar', 'model', ...(hizliTeklif ? ['hizliTeklif'] : []), ...(agAcik ? ['fiyat'] : [])] };
+  const basla = { spec: spec ?? null, render: render ?? null, acilar: acilar ?? [], firma: firma || '', logo: logo || '', musteri: musteri || '', otomatik: !!otomatik, ozellik: ['paylas', 'acilar', 'sablon', 'ar', 'model', ...(sesKoprusu ? ['ses'] : []), ...(hizliTeklif ? ['hizliTeklif'] : []), ...(agAcik ? ['fiyat'] : [])] };
   const baslaRef = useRef(basla);
   baslaRef.current = basla;
 
@@ -140,6 +148,20 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
         geri('tasarimAr', { url: r.url });
         // web'de açılır pencere engellenmesin diye bağlantıyı sayfa gösterir
         if (Platform.OS !== 'web') await Linking.openURL(r.url);
+      } else if (m.type === 'ses') {
+        if (!sesKoprusu) return;
+        if (m.is === 'dur') { sesRef.current?.stop(); return; }
+        const eski = sesRef.current;
+        sesRef.current = null;
+        if (eski) { eski.onerror = null; eski.onend = null; eski.abort(); }
+        if (m.is === 'kes') return;
+        const s = new Tanima();
+        s.lang = m.dil || 'tr-TR'; s.interimResults = true;
+        s.onresult = (e: any) => cagir('tasarimSes', { no: m.no, metin: e.results.map((x: any) => x[0].transcript.trim()).join(' ') });
+        s.onerror = (e: any) => cagir('tasarimSes', { no: m.no, hata: e.error === 'service-not-allowed' ? 'not-allowed' : e.error });
+        s.onend = () => { if (sesRef.current === s) sesRef.current = null; cagir('tasarimSes', { no: m.no, bitti: true }); };
+        sesRef.current = s;
+        s.start();
       } else if (m.type === 'dosya') {
         const uri = `${FileSystem.cacheDirectory || ''}${m.ad.replace(/[^A-Za-z0-9._-]/g, '_')}`;
         await FileSystem.writeAsStringAsync(uri, m.b64, { encoding: FileSystem.EncodingType.Base64 });

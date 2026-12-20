@@ -14,6 +14,7 @@ Aynı numara iki kez kullanılmaz; build numarasını EAS kendisi artırır.
 Yeni: Sesle kasa kaydı
 • Mikrofona basıp "Ahmet'ten 5 bin aldım" deyin, kayıt hazırlansın; siz onaylayın.
 • "Kasada ne kadar var" ya da "Ahmet ne kadar borçlu" diye sorun.
+• 3B Tasarım: "6'ya 4 pergola, önü zip perde" deyin, çizilsin.
 Yeni: Kasa & Cari tek ekranda
 • Aldım, Verdim, Alacak, Verecek: dört düğmeyle hızlı kayıt.
 • Kişi hesabı, vade takibi, WhatsApp hatırlatma ve makbuz bir arada.

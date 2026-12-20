@@ -593,4 +593,170 @@ BLOG = [
             ("Teras kapatma ne kadar sürer?", "İzin, üretim ve montaj ayrı sürelerdir. Montaj genellikle en kısa olanıdır; toplam süreyi çoğu zaman izin ve üretim belirler. Teklifte üçünü ayrı yazın."),
         ],
     },
+    {
+        "slug": "kis-bahcesi-cizim-programi",
+        "tarih": "2026-12-20",
+        "etiket": "3B çizim",
+        "gorsel": ("blog-kis-program.jpg", "Beşik çatılı cam kış bahçesinin ölçülü 3B çizimi"),
+        "baslik": "Kış Bahçesi Çizim Programı: Seçim Rehberi ve 4×3 m Örnek",
+        "h1": "Kış bahçesi çizim programı nasıl seçilir?",
+        "aciklama": "Kış bahçesi çizim programında çatı tipi, eğim, açılır cepheler ve müşterinin fotoğrafına yerleştirme nasıl kontrol edilir? 4×3 metre örnek çizim ve deneme listesi.",
+        "kisa": "Kış bahçesinde çatı, eğim ve birden çok cephe sistemi aynı modelde buluşur. Programı buna göre sınayın: çatı tipini ve eğimi değiştirebiliyor mu, her cepheye ayrı sistem verebiliyor mu, camı açıp kapatıyor mu, çizimi teklife ekliyor mu? İmalat ve statik için ayrıca üreticinin projesi gerekir.",
+        "govde": """
+<h2>Kış bahçesi çizimi pergoladan neden zordur?</h2>
+<p>Pergolada çoğu zaman tek bir tavan sistemi vardır. Kış bahçesinde ise eğimli cam tavan, sabit camlar, açılan cepheler ve kapı bir aradadır. Birinin ölçüsü değişince diğerleri de değişir: tavan eğimi artarsa duvar tarafındaki cam uzar, kapının yeri değişirse yanındaki sabit cam daralır.</p>
+<p>Bu yüzden dikdörtgen bir kutu çizebilen her program kış bahçesine uygun değildir.</p>
+<h2>Programı sınayacağınız 8 soru</h2>
+<table><thead><tr><th>Soru</th><th>Neden önemli?</th></tr></thead><tbody>
+<tr><td>Çatı tipi değişiyor mu?</td><td>Duvara yaslanan tek eğim ile iki yana eğimli beşik çatı bambaşka görünür</td></tr>
+<tr><td>Ön ve duvar yüksekliği ayrı görülüyor mu?</td><td>Kapı geçişi alçak tarafta kontrol edilir</td></tr>
+<tr><td>Her cepheye ayrı sistem verilebiliyor mu?</td><td>Önü sürme, yanı sabit, diğer yanı giyotin olabilir</td></tr>
+<tr><td>Cam açılıp kapanıyor mu?</td><td>Müşteri en çok "yazın ne kadar açılacak?" diye sorar</td></tr>
+<tr><td>Mevcut duvar çizilebiliyor mu?</td><td>Saçak, pencere ve köşe duvar derinliği sınırlar</td></tr>
+<tr><td>İçine eşya konuyor mu?</td><td>Masanın sığıp sığmadığı ölçüden değil eşyadan anlaşılır</td></tr>
+<tr><td>Müşterinin fotoğrafına oturuyor mu?</td><td>Kendi bahçesinde görmek karar vermeyi kolaylaştırır</td></tr>
+<tr><td>Çizim teklife giriyor mu?</td><td>Ayrı dosya kaybolur, hangi fiyata ait olduğu karışır</td></tr>
+</tbody></table>
+<h2>Örnek: 4 × 3 metre, duvara bağlı kış bahçesi</h2>
+<ol><li>Önce evin duvarını ve duvardaki pencereyi yerleştirin.</li><li>Eni 4 m, derinliği 3 m girin.</li><li>Alçak kenarı 2,30 m seçin. Tavan 10 derece eğimliyse duvar tarafı yaklaşık 2,83 m olur; bu yükseklik saçağın altında kalıyor mu, bakın.</li><li>Öne sürme cam, bir yana sabit cam, diğer yana kapı ya da giyotin cam verin.</li><li>Profil rengini RAL koduyla seçin.</li><li>Dört kişilik masayı koyun, camları açıp kapatın.</li><li>Açık ve kapalı hâlin görüntüsünü teklife ekleyin.</li></ol>
+<p>Eğim hesabının tablosu <a href="/blog/cam-tavan-egimi-nasil-hesaplanir.html">cam tavan eğimi</a> yazısında, eşyaya göre alan önerileri <a href="/blog/kis-bahcesi-olculeri.html">kış bahçesi ölçüleri</a> yazısında.</p>
+<h2>Çizimden sonra ne gerekir?</h2>
+<p>Satış çizimi müşteriyle aynı şeyi konuştuğunuzu gösterir; imalata gitmez. Siparişten önce şunlar ayrıca tamamlanır:</p>
+<ul><li>Yerinde kesin ölçü</li><li>Kar ve rüzgâr yüküne göre taşıyıcı hesabı (yetkili mühendis ya da sistem üreticisi)</li><li>Cam kalınlığı ve cam tipinin üretici tarafından belirlenmesi</li><li>Su tahliyesi ve zemin bağlantısı detayı</li><li><a href="/blog/pergola-icin-izin-gerekir-mi.html">İzin durumunun</a> belediyeye sorulması</li></ul>
+<h2>Anında Teklif'te nasıl yapılır?</h2>
+<p><a href="/3b-tasarim.html">3B Tasarım</a> aracında cam pavyon / kış bahçesi hazır sistemlerden biridir: beşik çatı, sürme ve giyotin cepheler birlikte kurulur, plan görünümünde bina ve duvar çizilir. Tasarım kaydedilince teklif kalemine bağlanır ve PDF'e girer. 3B Tasarım ek pakettir; temel kurulumu <a href="/3b-dene.html">kayıtsız denemede</a> görebilirsiniz.</p>
+""",
+        "sss": [
+            ("Ücretsiz kış bahçesi çizim programı var mı?", "Genel amaçlı 3B programların ücretsiz sürümleriyle çizilebilir ama profil, cam ve açılır sistemleri kendiniz modellersiniz. Anında Teklif'in 3B denemesi tarayıcıda kayıtsız açılır; tam araç ek pakettir."),
+            ("Kış bahçesini telefonda çizebilir miyim?", "Evet. Anında Teklif'in 3B aracı telefonda da çalışır; keşifte ölçüyü girip müşteriye yerinde gösterebilirsiniz. Ayrıntılı plan çalışması için büyük ekran daha rahattır."),
+            ("Bu çizimle üretim yapılır mı?", "Hayır. Satış çizimi ön tasarımdır. Kesim ölçüleri, cam kalınlığı ve taşıyıcı hesabı üretici ve mühendis tarafından ayrıca hazırlanır."),
+        ],
+    },
+    {
+        "slug": "pergola-teklifi-nasil-yazilir",
+        "tarih": "2026-12-20",
+        "etiket": "Teklif",
+        "gorsel": ("blog-pergola-teklif.jpg", "Teklife eklenen 6 × 4 metre bioklimatik pergola çizimi"),
+        "baslik": "Pergola Teklifi Nasıl Yazılır? 6×4 m Doldurulmuş Örnek",
+        "h1": "Pergola teklifi nasıl yazılır?",
+        "aciklama": "6×4 metre bioklimatik pergola için doldurulmuş teklif örneği: miktar hesabı, dahil ve hariç işler, ödeme, teslim ve geçerlilik maddeleri için hazır cümleler.",
+        "kisa": "İyi bir pergola teklifi beş soruya cevap verir: ne yapılacak, hangi ölçüde, ne dahil değil, ne zaman biter, ödeme nasıl? Sistemi, cepheleri, motoru ve montajı ayrı satır yazın; elektrik, zemin ve izin gibi size ait olmayan işleri de açıkça belirtin.",
+        "govde": """
+<h2>Örnek iş</h2>
+<p>Villa bahçesine, duvara bağlı bioklimatik pergola: en 6 m, açılım 4 m, alt yükseklik 2,50 m. Ön cephe zip perde, çevre LED, antrasit profil. Aşağıdaki miktarlar bu ölçülerden hesaplanmıştır; fiyat sütununu kendi maliyetinizle doldurun.</p>
+<h2>Doldurulmuş kalem listesi</h2>
+<table><thead><tr><th>Kalem</th><th>Miktar</th><th>Açıklamaya ne yazılır?</th></tr></thead><tbody>
+<tr><td>Bioklimatik pergola</td><td>6 × 4 m = 24 m²</td><td>Sistem adı, lamel yönü, RAL kodu ve yüzey (mat, dokulu)</td></tr>
+<tr><td>Ön cephe zip perde</td><td>6 × 2,5 m = 15 m²</td><td>Tek parça mı iki parça mı, kumaş serisi ve kodu</td></tr>
+<tr><td>Motor ve kumanda</td><td>Adet</td><td>Tavan ve perde motoru ayrı; kumanda kaç kanallı</td></tr>
+<tr><td>LED aydınlatma</td><td>6 + 4 + 6 + 4 = 20 m</td><td>Işık rengi, kısılabilir mi</td></tr>
+<tr><td>Yağmur ve rüzgâr sensörü</td><td>Adet</td><td>İstenmediyse "dahil değildir" yazın</td></tr>
+<tr><td>Nakliye ve montaj</td><td>1 iş</td><td>Vinç ya da iskele gerekiyorsa ayrı satır</td></tr>
+</tbody></table>
+<p>6 metrelik perdenin tek parça yapılıp yapılamayacağını üreticinin tablosundan kontrol edin. İki parçaya bölünecekse ara dikmeyi hem kaleme hem çizime ekleyin.</p>
+<h2>"Dahil değildir" bölümü</h2>
+<p>Anlaşmazlıkların çoğu yazılan kalemden değil, yazılmayan işten çıkar. Örnek metin:</p>
+<blockquote><p>Elektrik hattının pergola noktasına getirilmesi, zemin betonu ve kaplama onarımı, yağmur suyu hattının bağlanması ile belediye ve site yönetimi izinleri teklife dahil değildir.</p></blockquote>
+<h2>Teslim, ödeme ve geçerlilik için hazır cümleler</h2>
+<ul><li><strong>Ölçü:</strong> "Teklif ön ölçüye göre hazırlanmıştır. Kesin ölçü yerinde alınacak, fark oluşursa tutar birim fiyat üzerinden güncellenecektir."</li><li><strong>Süre:</strong> "Üretim süresi, kesin ölçü ve renk onayı ile ön ödemenin alındığı gün başlar."</li><li><strong>Ödeme:</strong> "Siparişte %…, malzeme sahaya geldiğinde %…, teslimde %…"</li><li><strong>Geçerlilik:</strong> "Bu teklif … tarihine kadar geçerlidir."</li><li><strong>KDV:</strong> Tutarın KDV dahil mi hariç mi olduğunu toplamın hemen yanına yazın.</li></ul>
+<h2>İki seçenek verin</h2>
+<p>Müşteri tek fiyatta "pahalı mı?" diye düşünür, iki seçenekte "hangisi bana uygun?" diye. Birinci seçenek yalnız pergola, ikincisi pergola + zip perde + LED olabilir. Ölçü ve renk aynı kalsın ki fark yalnızca eklenen kalemlerden gelsin.</p>
+<h2>Göndermeden önce son kontrol</h2>
+<ol><li>Müşteri adı, adres ve tarih doğru mu?</li><li>Çizimdeki ölçü ile kalemdeki ölçü aynı mı?</li><li>RAL kodu yazıyor mu? (<a href="/blog/antrasit-ral-kodu-profil-renkleri.html">"Antrasit" tek başına yetmez</a>)</li><li>Hariç işler listelendi mi?</li><li>Geçerlilik tarihi ve KDV durumu var mı?</li></ol>
+<p>Boş listeyi Excel olarak indirmek için <a href="/sektor/pergola-golgelendirme-teklifi.html">pergola teklif şablonuna</a>, fiyatı neyin değiştirdiğini görmek için <a href="/blog/bioklimatik-pergola-m2-fiyati-neye-gore-degisir.html">m² fiyatı yazısına</a> bakın. <a href="/ozellikler.html">Anında Teklif</a>'te ölçüyü girince kalem tutarı kurduğunuz fiyat kuralına göre hesaplanır, teklif PDF olarak WhatsApp'tan gider.</p>
+""",
+        "sss": [
+            ("Pergola teklifinde m² nasıl hesaplanır?", "En ile açılım çarpılır: 6 × 4 m pergola 24 m²'dir. Yan cepheler tavana eklenmez; her biri kendi en × yükseklik ölçüsüyle ayrı satır olur."),
+            ("Pergola teklifi WhatsApp'tan mesajla verilebilir mi?", "İlk fiyat aralığı için olabilir. Sipariş öncesinde ölçü, kapsam, hariç işler ve ödeme planını içeren bir PDF gönderin; iki tarafın da elinde aynı metin olur."),
+            ("Müşteri teklifi kabul edince ne yapılmalı?", "Yazılı onay alın, kesin ölçüyü yerinde yapın ve renk kodunu teyit edin. Üretimi bu üçü tamamlanınca başlatın."),
+        ],
+    },
+    {
+        "slug": "cam-tavan-egimi-nasil-hesaplanir",
+        "tarih": "2026-12-20",
+        "etiket": "Hesaplama",
+        "gorsel": ("blog-cam-tavan-egim.jpg", "Eğimli cam tavanın 3B çizimi"),
+        "baslik": "Cam Tavan Eğimi Nasıl Hesaplanır? Derece ve Yüzde Tablosu",
+        "h1": "Cam tavan eğimi nasıl hesaplanır?",
+        "aciklama": "Cam tavan eğimi hesabı: derece, yüzde ve santimetre karşılığı, 2–5 metre derinlik için yükseklik farkı tablosu, cam boyu formülü ve keşifte dikkat edilecek noktalar.",
+        "kisa": "Yükseklik farkı = derinlik × tan(açı). Örneğin 4 metre derinlikte 10 derece eğim, duvar tarafı ile ön taraf arasında yaklaşık 71 cm fark demektir. Yüzde ile derece aynı şey değildir: 10 derece yaklaşık %17,6 eğimdir. Kullanılacak en düşük eğimi sistem ve cam üreticisinden alın.",
+        "govde": """
+<h2>Önce birimi netleştirin: derece mi, yüzde mi?</h2>
+<p>Sahada en sık karışan konu budur. "Yüzde 10 eğim", her 1 metrede 10 cm düşüş demektir ve yaklaşık 5,7 derecedir. "10 derece" ise her 1 metrede yaklaşık 17,6 cm düşüştür. Aradaki fark 4 metrelik tavanda 30 cm'yi geçer.</p>
+<h2>Yükseklik farkı tablosu</h2>
+<table><thead><tr><th>Derinlik</th><th>5° (%8,7)</th><th>10° (%17,6)</th><th>15° (%26,8)</th></tr></thead><tbody>
+<tr><td>2 m</td><td>17 cm</td><td>35 cm</td><td>54 cm</td></tr>
+<tr><td>3 m</td><td>26 cm</td><td>53 cm</td><td>80 cm</td></tr>
+<tr><td>4 m</td><td>35 cm</td><td>71 cm</td><td>107 cm</td></tr>
+<tr><td>5 m</td><td>44 cm</td><td>88 cm</td><td>134 cm</td></tr>
+</tbody></table>
+<p>Derinlik, duvardan ön kirişe kadar <strong>yatay</strong> ölçüdür. Değerler yuvarlanmıştır.</p>
+<h2>Örnek hesap: duvar yüksekliği yetiyor mu?</h2>
+<p>Derinlik 4 m, ön tarafta istenen alt yükseklik 2,30 m, eğim 10 derece olsun:</p>
+<ul><li>Yükseklik farkı: 4 × 0,176 = 0,71 m</li><li>Duvar tarafı: 2,30 + 0,71 = <strong>3,01 m</strong></li></ul>
+<p>Duvarda bu yükseklikte saçak, balkon altı ya da pencere varsa üç seçeneğiniz kalır: derinliği azaltmak, ön yüksekliği düşürmek veya üretici izin veriyorsa eğimi azaltmak. Bağlantı profilinin yüksekliğini de bu hesaba ekleyin.</p>
+<h2>Cam boyu derinlikten uzundur</h2>
+<p>Cam eğimli durduğu için boyu yatay derinlikten fazladır: <strong>eğimli boy = derinlik ÷ cos(açı)</strong>. 4 m derinlikte boy 10 derecede yaklaşık 4,06 m, 15 derecede yaklaşık 4,14 m olur. Saçak payı ve profil payı ayrıca hesaplanır. Siparişte "yatay ölçü" mü "eğimli boy" mu verdiğinizi yazın.</p>
+<h2>Eğim az olursa ne olur?</h2>
+<ul><li>Su yavaş akar, birleşim yerlerinde bekler.</li><li>Toz ve yaprak yıkanıp gitmez, cam çabuk kirlenir.</li><li>Cam ya da taşıyıcı yük altında esnerse ortada su birikebilir.</li></ul>
+<p>Eğimi artırmak da bedelsiz değildir: duvarda yer ister, yan camlar üçgen ya da yamuk olur, dışarıdan görünüm değişir.</p>
+<h2>En az kaç derece olmalı?</h2>
+<p>Tek bir doğru sayı yoktur. Sınırı sistemin conta ve profil detayı, camın boyu ve bölgenin kar yükü belirler. Üreticinin teknik föyündeki en düşük eğimi esas alın ve teklife "eğim, sistem üreticisinin şartına göre" diye yazın. Cam kalınlığı ile taşıyıcıyı tahminle vermeyin; hesabı üretici ya da yetkili mühendis yapar. Baş üstünde kullanılan camda kırıldığında parçaları tutan lamine cam konusunu da üreticiyle netleştirin.</p>
+<h2>Yağmur suyu nereye gidecek?</h2>
+<p>Suyun aktığı kenara oluk, oluğun ucuna iniş borusu gerekir. 6 × 4 m'lik bir tavana 1 mm yağmur düştüğünde yaklaşık 24 litre su toplanır. İniş noktası komşuya, yürüyüş yoluna ya da kapı önüne gelmemelidir.</p>
+<h2>Keşifte not edin</h2>
+<ol><li>Yatay derinlik ve en</li><li>Duvarda kullanılabilecek en yüksek nokta</li><li>Ön tarafta istenen net geçiş yüksekliği</li><li>Zemin eğimi ve kot farkı</li><li>Suyun ineceği yer</li><li>Üstte kar ya da buz düşürebilecek başka bir çatı var mı?</li></ol>
+<p>Ölçüleri <a href="/3b-tasarim.html">3B çizimde</a> girip ön ve yan görünüşe bakmak, duvara sığmayan eğimi siparişten önce gösterir. Kış bahçesi planlıyorsanız <a href="/blog/kis-bahcesi-olculeri.html">ölçü rehberine</a> de bakın.</p>
+""",
+        "sss": [
+            ("Yüzde 10 eğim kaç derecedir?", "Yaklaşık 5,7 derecedir. Yüzde eğim, yükseklik farkının yatay mesafeye bölünüp 100 ile çarpılmasıdır."),
+            ("Cam tavan düz yapılabilir mi?", "Su birikme riski nedeniyle tamamen düz bırakılmaz; düz görünen sistemlerde de su tahliyesi için bir eğim verilir. En düşük değeri sistem üreticisi bildirir."),
+            ("Cam tavanın eğimi hangi yöne verilir?", "Genellikle binadan dışarıya doğru verilir; böylece su duvara değil ön taraftaki oluğa akar. İniş borusunun yeri baştan planlanmalıdır."),
+        ],
+    },
+    {
+        "slug": "motorlu-zip-perde-kesif-formu",
+        "tarih": "2026-12-20",
+        "etiket": "Keşif",
+        "gorsel": ("blog-zip-kesif.jpg", "Motorlu zip perdeli pergolanın 3B çizimi"),
+        "baslik": "Motorlu Zip Perde Keşif Formu: Kopyalanabilir Liste",
+        "h1": "Motorlu zip perde keşif formunda neler olmalı?",
+        "aciklama": "Motorlu zip perde keşfi için kopyalanabilir form: ölçü, motor yönü, elektrik hattı, kumanda, rüzgâr sensörü, kumaş, kasa ve montaj yüzeyi soruları tek listede.",
+        "kisa": "Formda altı bölüm bulunsun: müşteri, açıklık ölçüsü, montaj yüzeyi, motor ve elektrik, kumanda ve sensör, kumaş ve renk. Her perdeye ayrı numara verin. İkinci kez gidilen keşiflerin sık nedeni ölçü değil, sorulmamış elektrik hattı ve motor yönüdür.",
+        "govde": """
+<h2>Kopyalayıp kullanın</h2>
+<p>Her perde için bir form doldurun. Birden fazla cephe varsa numaralandırın: P1 ön, P2 sol, P3 sağ. Yön her zaman <strong>dışarıdan bakışa göre</strong> yazılsın.</p>
+<table><thead><tr><th>Bölüm</th><th>Sorulacak bilgi</th></tr></thead><tbody>
+<tr><td>Müşteri</td><td>Ad, telefon, adres, keşif tarihi, kat bilgisi</td></tr>
+<tr><td>Perde no</td><td>P1, P2…; cephe adı ve fotoğraf numarası</td></tr>
+<tr><td>Ölçü</td><td>En (üst / orta / alt), yükseklik (sol / orta / sağ), iki köşegen; hepsi mm</td></tr>
+<tr><td>Montaj</td><td>Niş içi ya da cephe üstü; ölçü net açıklık mı, bitmiş ürün mü</td></tr>
+<tr><td>Yüzey</td><td>Alüminyum, çelik, beton, tuğla, ahşap ya da mantolama</td></tr>
+<tr><td>Kasa</td><td>Kasa için kullanılabilir yükseklik ve derinlik, rengi (RAL)</td></tr>
+<tr><td>Motor</td><td>Sağ / sol, kablo çıkış yönü</td></tr>
+<tr><td>Elektrik</td><td>Hat var mı, hangi köşede, sigorta ayrı mı</td></tr>
+<tr><td>Kumanda</td><td>El kumandası, duvar butonu, telefon; tek tek mi grup hâlinde mi</td></tr>
+<tr><td>Sensör</td><td>Rüzgâr, güneş ya da yağmur; yok</td></tr>
+<tr><td>Kumaş</td><td>Seri, renk kodu, açıklık oranı; şeffaf bölüm isteniyor mu</td></tr>
+<tr><td>Erişim</td><td>Merdiven, iskele ya da platform; park ve taşıma mesafesi</td></tr>
+<tr><td>Onay</td><td>Müşterinin gördüğü renk ve seçenek, tarih</td></tr>
+</tbody></table>
+<h2>Motor yönü neden ayrıca yazılır?</h2>
+<p>"Sağ" içeriden bakan için başka, dışarıdan bakan için başkadır. Motor yanlış taraftaysa kablo kasanın öbür ucuna taşınır ya da görünür kalır. Formun başına bakış yönünü yazın ve motor köşesini fotoğrafta işaretleyin.</p>
+<h2>Elektrik: kim, neyi yapacak?</h2>
+<ul><li>Perdenin kasasına kadar hat var mı? Yoksa hattı kim çekecek?</li><li>Dış ortama uygun kablo ve bağlantı kutusu kullanılacak mı?</li><li>Kaç motor var, aynı hatta başka cihaz bağlı mı?</li></ul>
+<p>Hat kesiti, sigorta ve kaçak akım koruması için kararı elektrikçi vermelidir. Teklifte "perde noktasına kadar elektrik hattı işverene aittir" ya da "dahildir" diye açıkça yazın.</p>
+<h2>Kumanda ve sensörde üç karar</h2>
+<ol><li><strong>Gruplama:</strong> Dört perde birlikte mi inecek, tek tek mi? Kumandanın kanal sayısını bu belirler.</li><li><strong>Rüzgâr sensörü:</strong> Kafe, teras katı ve açık arazide konuşulmadan geçilmemeli. Perdenin hangi rüzgârda toplanacağı üreticinin sınırına göre ayarlanır.</li><li><strong>Elektrik kesilirse:</strong> Perde kapalıyken çıkış kapısı önünde kalıyor mu? Elle kumandalı motor seçeneği var mı, sorun.</li></ol>
+<h2>Çekilecek 5 fotoğraf</h2>
+<ul><li>Cephe, tam karşıdan</li><li>Sol ve sağ üst köşe, yakından</li><li>Kasanın oturacağı yüzey</li><li>Etek profilinin ineceği zemin</li><li>Elektrik çıkışı ya da en yakın pano</li></ul>
+<h2>Formdan teklife</h2>
+<p>Perde, motor, kumanda, sensör ve montajı ayrı satır yazın; hangi kalemin hangi perdeye ait olduğunu numarayla belirtin. Ölçünün nasıl alınacağı için <a href="/blog/zip-perde-olcusu-nasil-alinir.html">zip perde ölçü rehberine</a>, kalem listesi ve Excel için <a href="/sektor/perde-teklif-formu.html">perde teklif formuna</a> bakın. <a href="/3b-tasarim.html">3B çizimde</a> perdeyi indirip kaldırarak kumaş rengini müşteriyle yerinde seçebilirsiniz.</p>
+""",
+        "sss": [
+            ("Motorlu zip perde için elektrik hattı şart mı?", "Çoğu sistem şebeke elektriğiyle çalışır ve kasa yakınında hat ister. Bazı üreticilerde şarjlı ya da güneş panelli motor seçeneği bulunur; perde ölçüsüne uygun olup olmadığını üreticiye sorun."),
+            ("Rüzgâr sensörü gerekli mi?", "Zorunlu değildir ama rüzgâr alan teras ve işletmelerde perdeyi korur. Sensör, ayarlanan rüzgâr değerinde perdeyi toplar; değer üreticinin sınırına göre seçilir."),
+            ("Bir kumandayla kaç perde yönetilir?", "Kumandanın kanal sayısına bağlıdır. Çok kanallı kumandalarla perdeler tek tek ya da grup hâlinde hareket eder; keşifte gruplamayı yazın."),
+        ],
+    },
 ]

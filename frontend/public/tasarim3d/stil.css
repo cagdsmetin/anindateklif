@@ -743,3 +743,6 @@ html:not([lang=tr]) .hubCevreB { font-size: 12px; }
 .boslukAlan .ikili .etiket { white-space: normal; }
 .boslukAlan { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .boslukAlan .sayac input { min-width: 0; padding-right: 26px; }
+
+/* müşteri linki: başlık firma çubuğunun altındayken sağdaki fiyat kutusuna ve küpe yer bırakır */
+@media (min-width:601px){ body.izleAlt #baslik { max-width: calc(100% - 356px); } }

@@ -807,10 +807,11 @@ function konumDenetim() {
   i.onchange = () => arayuz();
   l.append(KONUM_AD[k], i, y); return l;
 }
+const urunYazi = () => [[...new Set(yalnizMi(spec) ? model.bilgi.bosluklar.filter((x) => x.dolgu !== 'bos').map((x) => DOLGULAR[x.dolgu]) : moduller(spec).map((x) => ORTULER[x.ortu]))].join(' + '), spec.renkAd].filter(Boolean).join(' · ');
 function arayuz() {
   if (!model) return;
   $('#baslik strong').textContent = `${baslikYazi()} ${olcuYazi()}`;
-  $('#baslik span').textContent = [[...new Set(yalnizMi(spec) ? model.bilgi.bosluklar.filter((x) => x.dolgu !== 'bos').map((x) => DOLGULAR[x.dolgu]) : moduller(spec).map((x) => ORTULER[x.ortu]))].join(' + '), spec.renkAd].filter(Boolean).join(' · ');
+  $('#baslik span').textContent = urunYazi();
   $('#gorunumler').replaceChildren(...(adim === 1 && !MISAFIR ? [dugme('Plan', planAcik, () => planGoster(true))] : []), ...GOR.filter(([k]) => k !== 'arka' || spec.montaj !== 'duvar').map(([k, y]) => dugme(y, !planGorunur() && gorunum === k, () => { planGoster(false); git(k); })));
   $('#ackapa').hidden = planGorunur(); $('#baslik').hidden = planGorunur();
   kupYap(); $('#kup').hidden = planGorunur() || !!foto;
@@ -1848,7 +1849,7 @@ function sahneUygula(sc, u, oran, cek) {
   }
   geceAyarla(sc.ad === 'gece');
   model.olcu.visible = sc.ad === 'acilis';
-  if (sc.ad === 'acilis') { animAyarla(null, 0); uygula(turBakis(-0.55 + u * 0.05, oran)); alt1 = `${baslikYazi()} ${olcuYazi()}`; alt2 = `${ORTULER[spec.ortu]} · ${spec.renkAd}`; }
+  if (sc.ad === 'acilis') { animAyarla(null, 0); uygula(turBakis(-0.55 + u * 0.05, oran)); alt1 = `${baslikYazi()} ${olcuYazi()}`; alt2 = urunYazi(); }
   else if (sc.ad === 'tur') {
     animAyarla(null, 0);
     if (!cek.length) { uygula(turBakis(-0.4 + (u / sc.sure) * Math.PI * 2, oran)); alt1 = '360° tur'; }
@@ -2321,7 +2322,7 @@ async function izleBaslat() {
     spec = hazirSpec(d.spec?.sistem || 'camTavan', d.spec || {}); firma = d.firma || ''; logo = d.logo || '';
     document.title = `${d.baslik || baslikYazi()} · 3B tasarım`;
     ozgun($('#izleFirma')).textContent = firma; $('#izleFirma').hidden = !firma; $('#izleBar').hidden = false;
-    izleTeklif(d);
+    izleYerlesim(); izleTeklif(d);
     for (const k in acik) acik[k] = hedef[k] = 0;
     kur(); boyut(); git('3d', true); adimGit(1); requestAnimationFrame(dongu);
     if (d.canli) canliDinle();
@@ -2331,6 +2332,20 @@ async function izleBaslat() {
   }
 }
 
+// Başlık kutusu firma çubuğunun soluna sığıyorsa yanında, sığmıyorsa altında durur
+function izleYerlesim() {
+  const bar = $('#izleBar'), b = $('#baslik');
+  const olc = () => {
+    const g = bar.offsetWidth, bos = $('#sahne').clientWidth - g - 36, alt = g > 0 && bos < 300;
+    document.body.classList.toggle('izleAlt', alt);
+    b.style.maxWidth = g > 0 && !alt ? `${bos}px` : '';
+    b.style.top = alt ? `${bar.offsetTop + bar.offsetHeight + 8}px` : '';
+    // görünüm küpü geniş ekranda fiyat kutusunun, telefonda başlığın altına iner
+    const ust = $('#sahne').clientWidth > 600 ? $('#izleTeklif') : alt ? b : null;
+    $('#kup').style.top = ust?.offsetHeight ? `${ust.offsetTop + ust.offsetHeight + 12}px` : '';
+  };
+  const o = new ResizeObserver(olc); o.observe(bar); o.observe($('#sahne')); o.observe($('#izleTeklif')); o.observe(b); olc();
+}
 
 function izleTeklif(d) {
   const para = (v, pb) => !DIL.tr ? ph(v, pb) : `${Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${pb === 'TL' ? '₺' : pb}`;

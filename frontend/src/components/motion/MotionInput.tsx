@@ -25,7 +25,8 @@ const MotionInput = forwardRef<TextInput, TextInputProps>(function MotionInput(
     <AnimatedTextInput
       ref={ref as any}
       {...rest}
-      style={[style, aStyle, focused ? { boxShadow: `0 0 0 3px ${alpha(theme.colors.primary, 0.14)}` } : null]}
+      // Tarayıcıda input kendi varsayılan genişliğinin altına inmez; yan yana alanlar dar telefonda taşardı.
+      style={[{ minWidth: 0 }, style, aStyle, focused ? { boxShadow: `0 0 0 3px ${alpha(theme.colors.primary, 0.14)}` } : null]}
       onFocus={(e) => {
         focus.value = withTiming(1, { duration: 180 });
         setFocused(true);

@@ -41,6 +41,7 @@ import {
   useScrollScene,
   useViewportProgress,
 } from '@/src/components/motion';
+import FigurArka from '@/src/components/asistan-figur/FigurArka';
 import { api, QuoteT, RatesT, ServiceT, StaffMemberT } from '@/src/lib/api';
 import { sumToTRY, RatesLike, computeCustomerDebtSummaries } from '@/src/lib/tahsilat-utils';
 import { useLanguage, orderedAmounts, statusLabel, Lang, upper } from '@/src/lib/i18n';
@@ -807,6 +808,7 @@ function PanelHero({
     <View style={s.heroShadow}>
       <BorderBeam radius={26} width={1.5} background={HERO_BASE} baseBorder="rgba(148,163,184,0.18)">
         <Aurora colors={['#6366F1', '#A855F7', '#22D3EE']} base={[HERO_BASE, '#141C3C']}>
+          <FigurArka height={isWide ? 270 : 250} style={[s.heroFigur, isWide && s.heroFigurWide]} />
           <Animated.View style={drift}>
             <HeroPager width={width} extraPages={extraPages}>
           <View style={[s.heroInner, isWide && s.heroInnerWide]}>
@@ -1942,6 +1944,9 @@ const styles = themedSheet(() => {
 
     // HERO
     heroShadow: { marginBottom: 16, borderRadius: 26, ...shadow(16, 38, '#312E81', 0.3, 8) },
+    // Arkadaki veri akan figür: yazılar okunur kalsın diye sağda ve soluk.
+    heroFigur: { position: 'absolute', top: -6, right: -34, width: 230, opacity: 0.5 },
+    heroFigurWide: { top: 0, right: 330, width: 300, opacity: 0.85 },
     heroInner: { padding: 18 },
     heroInnerWide: { flexDirection: 'row', alignItems: 'center', gap: 28, padding: 24 },
     heroMain: { flex: 1 },

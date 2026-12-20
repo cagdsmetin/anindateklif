@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,12 +13,13 @@ import KasaRecurring from '@/src/components/kasa/KasaRecurring';
 import KasaRaporlar from '@/src/components/kasa/KasaRaporlar';
 import HizliKayit, { RehberKisi, Taslak, yeniIstekId } from '@/src/components/kasa/HizliKayit';
 import KisiDetay from '@/src/components/kasa/KisiDetay';
-import { Cip, ISLEMLER, islemRenk, para, paralar, SilDugme, trGun } from '@/src/components/kasa/ortak';
-import { sesVar, soyle, sus, useSes } from '@/src/components/kasa/ses';
+import SesBalon from '@/src/components/kasa/SesBalon';
+import { Cip, para, paralar, SilDugme, trGun } from '@/src/components/kasa/ortak';
+import { soyle, sus } from '@/src/components/kasa/ses';
 import { accountBalances, entryTRY, inRange, sumTRY } from '@/src/lib/finance';
 import { convertToTRY } from '@/src/lib/tahsilat-utils';
 import { adNorm, Bakiye, bugunIso, Hareket, Kisi, kisileriHesapla, toplamlar } from '@/src/lib/kasa/cari';
-import { Islem, komutCoz, Soru } from '@/src/lib/kasa/komut';
+import { komutCoz, Soru } from '@/src/lib/kasa/komut';
 import { openWhatsAppChat } from '@/src/lib/whatsapp';
 import { fill, statusLabel, useLanguage } from '@/src/lib/i18n';
 import { hashColor, MotionInput, MotionScrollView, readableOn, ScreenHero, themedStyles } from '@/src/components/motion';
@@ -36,8 +37,8 @@ function tl(l: Bakiye[], rates: RatesT | null) {
   return { toplam, eksik };
 }
 
-// Kasa & Cari: para hareketleri (Kasa) ile kişilerin hesapları (Alacak –
-// Verecek) tek ekranda. Geniş ekranda iki sütun, telefonda iki sekme.
+// Kasa & Cari: üstte Kasa ya da Alacak – Verecek seçilir. Elle giriş formu her
+// iki bölümde de açık durur; sesle giriş köşedeki ayrı baloncuktadır.
 export default function KasaScreen() {
   const { t, lang } = useLanguage();
   const { kasa, tahsilat, customers, quotes, activeCompany, showToast, reloadKasa, reloadTahsilat } = useApp();
@@ -62,8 +63,8 @@ export default function KasaScreen() {
   const [rates, setRates] = useState<RatesT | null>(null);
   const [son, setSon] = useState<{ r: HizliKayitSonuc; ozet: string } | null>(null);
   const [cevap, setCevap] = useState('');
-  const [metin, setMetin] = useState('');
-  const girdi = useRef<TextInput>(null);
+  // Sayfada açık duran elle giriş formunun taslağı; kayıttan sonra yenilenir.
+  const [elle, setElle] = useState<Taslak>(() => ({ istekId: yeniIstekId() }));
 
   const [yontemF, setYontemF] = useState('');
   const [hesapF, setHesapF] = useState('');
@@ -93,18 +94,18 @@ export default function KasaScreen() {
   }, []);
   useEffect(() => {
     // Firma değişince önceki firmanın verisi bir an bile görünmesin.
-    setTedler([]); setTedHareket([]); setSettings(null); setSon(null); setCevap(''); setTaslak(null); setAcikKisi('');
+    setTedler([]); setTedHareket([]); setSettings(null); setSon(null); setCevap(''); setTaslak(null); setAcikKisi(''); setElle({ istekId: yeniIstekId() });
     if (!companyId) return;
     let canli = true;
     api.getKasaSettings(companyId).then((x) => { if (canli) setSettings(x); }).catch(() => {});
     return () => { canli = false; };
   }, [companyId]);
 
-  const ac = useCallback((x: Partial<Taslak>) => { sus(); setCevap(''); setMetin(''); setTaslak({ ...x, istekId: yeniIstekId() }); }, []);
+  const ac = useCallback((x: Partial<Taslak>) => { sus(); setCevap(''); setTaslak({ ...x, istekId: yeniIstekId() }); }, []);
 
   useEffect(() => { if (params.bolum === 'cari' || params.bolum === 'kasa') setBolum(params.bolum); }, [params.bolum]);
   useEffect(() => { setYontemF(params.yontem || ''); }, [params.yontem]);
-  useEffect(() => { if (params.tur === 'gider') setBolum('kasa'); }, [params.tur]);
+  useEffect(() => { if (params.tur === 'gider') { setBolum('kasa'); setElle({ istekId: yeniIstekId(), islem: 'verdim' }); } }, [params.tur]);
 
   const gelirKat = useMemo(() => [...new Set([...GELIR_KATEGORILER, ...(settings?.gelirKategorileri || []), 'Diğer Gelir'])], [settings]);
   const giderKat = useMemo(() => [...new Set([...GIDER_KATEGORILER, ...(settings?.giderKategorileri || []), 'Diğer Gider'])], [settings]);
@@ -151,8 +152,13 @@ export default function KasaScreen() {
 
   // ---- işlemler ----
   const kaydedildi = (r: HizliKayitSonuc, ozet: string) => {
-    setTaslak(null); setSon({ r, ozet }); setMetin('');
+    setTaslak(null); setSon({ r, ozet });
     if (r.defter !== 'kasa' && !r.kasaId) setBolum('cari');
+    yenile().catch((e: any) => showToast(t('kc.hata') + (e?.message || '')));
+  };
+  // Elle giriş: form boşalır, seçili işlem ve bölüm değişmez.
+  const elleBitti = (r: HizliKayitSonuc, ozet: string, islem: Taslak['islem']) => {
+    setElle({ istekId: yeniIstekId(), islem }); setSon({ r, ozet });
     yenile().catch((e: any) => showToast(t('kc.hata') + (e?.message || '')));
   };
   const kayitSil = async (defter: HizliKayitSonuc['defter'], id: string) => {
@@ -197,24 +203,23 @@ export default function KasaScreen() {
     if (x.soru === 'ay' || kisitli) return `Bu ay ${para(ayT.gelir)} girdi, ${para(ayT.gider)} çıktı.`;
     return `Kasada ${kasada < 0 ? 'eksi ' : ''}${para(Math.round(kasada))} var.`;
   };
-  const isle = (m: string, sesli: boolean) => {
+  const isle = (m: string, sesli: boolean): boolean | 'kapat' => {
     const r = komutCoz(m, rehber, { gelirKategorileri: gelirKat, giderKategorileri: giderKat });
     setCevap('');
     if (r.tip === 'kayit') {
       // Borç yazmak yöneticiye açık; personelde verecek sözü harcama olarak sorulur.
       ac({ ...r, islem: kisitli && r.islem === 'verecek' ? 'verdim' : r.islem, onay: true });
-      return;
+      return 'kapat';
     }
-    if (r.tip === 'soru') { const c = cevapla(r); setCevap(c); setMetin(''); if (sesli) soyle(c.replace(/₺([\d.,]*\d)/g, '$1 lira').replace(/\$([\d.,]*\d)/g, '$1 dolar').replace(/€([\d.,]*\d)/g, '$1 euro')); return; }
-    if (r.tip === 'emir' && r.emir === 'geriAl') { setMetin(''); geriAl(); return; }
+    if (r.tip === 'soru') { const c = cevapla(r); setCevap(c); if (sesli) soyle(c.replace(/₺([\d.,]*\d)/g, '$1 lira').replace(/\$([\d.,]*\d)/g, '$1 dolar').replace(/€([\d.,]*\d)/g, '$1 euro')); return true; }
+    if (r.tip === 'emir' && r.emir === 'geriAl') { geriAl(); return true; }
     if (r.tip === 'emir' && r.emir === 'hatirlat') {
       const k = kisiler.find((a) => a.key === r.kisiKey);
-      if (k) { setMetin(''); setAcikKisi(k.key); return; }
+      if (k) { setAcikKisi(k.key); return 'kapat'; }
     }
-    setMetin(m); setCevap(t('kc.anlasilmadi'));
+    setCevap(t('kc.anlasilmadi'));
+    return false;
   };
-  const ses = useSes((m) => isle(m, true), setCevap);
-  const gonder = () => { if (metin.trim()) isle(metin, false); };
 
   if (!activeCompany) {
     return (
@@ -229,15 +234,12 @@ export default function KasaScreen() {
   const doviz = (l: Bakiye[]) => (l.some((b) => b.paraBirimi !== 'TRY') ? l.filter((b) => b.paraBirimi !== 'TRY').map((b) => para(b.tutar, b.paraBirimi)).join(' · ') : null);
   const kisi = acikKisi ? kisiler.find((k) => k.key === acikKisi) : undefined;
 
-  const buyukDugme = (i: Islem) => {
-    const r = islemRenk(i), x = ISLEMLER.find((a) => a.key === i)!;
-    return (
-      <TouchableOpacity key={i} style={[s.buyuk, { backgroundColor: r.zemin, borderColor: r.ana }]} onPress={() => ac({ islem: i })} accessibilityRole="button" testID={`kasa-${i}`}>
-        <Ionicons name={x.ikon} size={20} color={r.yazi} />
-        <View style={{ flexShrink: 1 }}><Text style={[s.buyukAd, { color: r.yazi }]}>{t(`kc.${i}`)}</Text><Text style={[s.buyukAlt, { color: r.yazi }]} numberOfLines={1}>{t(`kc.${i}Alt`)}</Text></View>
-      </TouchableOpacity>
-    );
-  };
+  const kasaIslemi = elle.islem === 'aldim' || elle.islem === 'verdim';
+  const form = (
+    <HizliKayit key={`${bolum}-${elle.istekId}`} bolum={bolum} taslak={{ istekId: `${elle.istekId}-${bolum}`, islem: elle.islem && kasaIslemi === (bolum === 'kasa') ? elle.islem : bolum === 'kasa' ? 'aldim' : 'alacak' }}
+      companyId={activeCompany.id} rehber={rehber} kisiler={kisiler} rates={rates} gelirKategorileri={gelirKat} giderKategorileri={giderKat} hesaplar={hesaplar} kisitli={kisitli}
+      onKapat={(belirsiz) => { setElle({ istekId: yeniIstekId(), islem: elle.islem }); if (belirsiz) yenile().catch(() => {}); }} onKaydedildi={elleBitti} onAdEkle={adEkle} mesaj={showToast} />
+  );
   const arama = (v: string, set: (x: string) => void, yer: string, id: string) => (
     <View style={s.ara}><Ionicons name="search" size={16} color={theme.colors.textMuted} /><MotionInput style={s.araGirdi} value={v} onChangeText={set} placeholder={yer} placeholderTextColor="#94a3b8" accessibilityLabel={yer} testID={id} /></View>
   );
@@ -264,8 +266,7 @@ export default function KasaScreen() {
 
   const kasaBolumu = (
     <View style={s.sutun} testID="bolum-kasa">
-      {genis ? <Text style={s.bolumAd}>{t('kc.kasa')}</Text> : null}
-      <View style={s.ikiliDugme}>{buyukDugme('aldim')}{buyukDugme('verdim')}</View>
+      <Text style={s.bolumAd}>{t('kc.kasaListe')}</Text>
       <View style={s.kart}>
         {ikili(t('kc.bugunOzet'), gunT)}
         {ikili(t('kc.ayOzet'), ayT)}
@@ -299,8 +300,7 @@ export default function KasaScreen() {
 
   const cariBolumu = (
     <View style={s.sutun} testID="bolum-cari">
-      {genis ? <Text style={s.bolumAd}>{t('kc.cari')}</Text> : null}
-      <View style={s.ikiliDugme}>{buyukDugme('alacak')}{kisitli ? null : buyukDugme('verecek')}</View>
+      <Text style={s.bolumAd}>{t('kc.cariListe')}</Text>
       {tedHata ? <View style={s.uyari}><Text style={s.uyariYazi}>{t('kc.tedHata')}</Text><Cip ad={t('kc.tekrarDene')} onPress={tedYukle} /></View> : null}
       <View style={s.cipler}>
         <Cip ad={t('kc.hepsi')} secili={suzgec === 'hepsi'} onPress={() => setSuzgec('hepsi')} testID="cari-hepsi" />
@@ -339,7 +339,21 @@ export default function KasaScreen() {
   return (
     <SafeAreaView style={s.kap} edges={['top']}>
       <TopHeader title={t('kc.baslik')} />
-      <MotionScrollView contentMaxWidth={genis ? 1240 : undefined} contentContainerStyle={{ padding: 14, paddingBottom: insets.bottom + 110 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <View style={s.secim}>
+        <View style={s.sekmeler} accessibilityRole="tablist">
+          {(['kasa', 'cari'] as const).map((b) => {
+            const on = bolum === b;
+            return (
+              <TouchableOpacity key={b} style={[s.sekme, on && { backgroundColor: theme.colors.primary }]} onPress={() => { setBolum(b); setArac(''); }} accessibilityRole="tab" accessibilityState={{ selected: on }} testID={`sekme-${b}`}>
+                <Ionicons name={b === 'kasa' ? 'wallet' : 'people'} size={18} color={on ? '#fff' : theme.colors.textMuted} />
+                <Text style={[s.sekmeYazi, on && { color: '#fff' }]}>{t(`kc.${b}`)}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <MotionScrollView contentMaxWidth={genis ? 1240 : undefined} contentContainerStyle={{ padding: 14, paddingTop: 10, paddingBottom: insets.bottom + 160 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <ScreenHero
           icon="wallet" title={t('kc.baslik')} subtitle={activeCompany.sirketAdi} color={theme.colors.modules.kasa}
           stats={[
@@ -349,19 +363,6 @@ export default function KasaScreen() {
           ]}
         />
 
-        {lang === 'tr' ? (
-          <View style={s.sesKap}>
-            <View style={[s.sesBar, ses.acik && { borderColor: '#DC2626' }]}>
-              <TextInput ref={girdi} style={s.sesGirdi} value={ses.acik ? ses.ara : metin} onChangeText={setMetin} editable={!ses.acik} onSubmitEditing={gonder} returnKeyType="go" placeholder={ses.acik ? t('kc.dinliyor') : t('kc.sesYer')} placeholderTextColor={theme.colors.textMuted} accessibilityLabel={t('kc.sesYer')} testID="komut-girdi" />
-              {metin.trim() && !ses.acik ? (
-                <TouchableOpacity style={[s.mik, { backgroundColor: theme.colors.primary }]} onPress={gonder} accessibilityRole="button" accessibilityLabel={t('kc.yeniKayit')} testID="komut-gonder"><Ionicons name="arrow-forward" size={22} color="#fff" /></TouchableOpacity>
-              ) : (
-                <TouchableOpacity style={[s.mik, { backgroundColor: ses.acik ? '#DC2626' : theme.colors.primary }]} onPress={() => { if (sesVar) { setCevap(''); ses.bas(); } else { girdi.current?.focus(); setCevap(t('kc.klavyeMik')); } }} accessibilityRole="button" accessibilityLabel={ses.acik ? t('kc.dinliyor') : 'Konuş'} testID="komut-mik"><Ionicons name={ses.acik ? 'stop' : 'mic'} size={22} color="#fff" /></TouchableOpacity>
-              )}
-            </View>
-            {cevap ? <Text style={s.cevap} accessibilityLiveRegion="polite" testID="komut-cevap">{cevap}</Text> : null}
-          </View>
-        ) : null}
         {son ? (
           <View style={s.sonKayit} testID="son-kayit">
             <Ionicons name="checkmark-circle" size={18} color={theme.colors.greenText} />
@@ -378,21 +379,15 @@ export default function KasaScreen() {
             {arac === 'analiz' ? <KasaAnaliz kasa={kasa} quotes={quotes} rates={rates} /> : null}
             {arac === 'raporlar' ? <KasaRaporlar firma={activeCompany.sirketAdi} kasa={kasa} quotes={quotes} rates={rates} hesaplar={hesaplar} showToast={showToast} /> : null}
           </View>
-        ) : genis ? (
-          <View style={s.iki}>{kasaBolumu}{cariBolumu}</View>
         ) : (
-          <>
-            <View style={s.sekmeler} accessibilityRole="tablist">
-              {(['kasa', 'cari'] as const).map((b) => (
-                <TouchableOpacity key={b} style={[s.sekme, bolum === b && s.sekmeAcik]} onPress={() => setBolum(b)} accessibilityRole="tab" accessibilityState={{ selected: bolum === b }} testID={`sekme-${b}`}>
-                  <Text style={[s.sekmeYazi, bolum === b && { color: theme.colors.text }]}>{t(`kc.${b}`)}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+          <View style={genis ? s.iki : null}>
+            <View style={genis ? s.formSutun : { marginTop: 12 }}>{form}</View>
             {bolum === 'kasa' ? kasaBolumu : cariBolumu}
-          </>
+          </View>
         )}
       </MotionScrollView>
+      </KeyboardAvoidingView>
+      {lang === 'tr' ? <SesBalon onSoz={isle} cevap={cevap} setCevap={setCevap} /> : null}
 
       {kisi && !taslak ? (
         <KisiDetay kisi={kisi} firma={activeCompany} kisitli={kisitli} onKapat={() => setAcikKisi('')} onIslem={(i) => ac({ islem: i, kisi: kisi.ad, kisiKey: kisi.key })}
@@ -408,27 +403,19 @@ const s = themedStyles(() => StyleSheet.create({
   kap: { flex: 1, backgroundColor: theme.colors.bg },
   bos: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   bosYazi: { color: theme.colors.textMuted },
-  sesKap: { marginTop: 12 },
-  sesBar: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderColor: theme.colors.primaryBorder, borderRadius: 30, backgroundColor: theme.colors.surface, paddingLeft: 18, paddingRight: 5, paddingVertical: 5 },
-  sesGirdi: { flex: 1, minWidth: 0, fontSize: 16, color: theme.colors.text, paddingVertical: 8, outlineStyle: 'none' } as any,
-  mik: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  cevap: { fontSize: 14.5, fontWeight: '700', lineHeight: 20, color: theme.colors.text, backgroundColor: theme.colors.primarySoft, borderRadius: 12, padding: 12, marginTop: 8, overflow: 'hidden' },
   sonKayit: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: theme.colors.greenSoft, borderRadius: 12, paddingLeft: 12, marginTop: 10 },
   sonYazi: { flex: 1, fontSize: 13.5, fontWeight: '700', color: theme.colors.greenText, paddingVertical: 8 },
   geri: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   geriYazi: { fontSize: 13.5, fontWeight: '800', color: theme.colors.greenText, textDecorationLine: 'underline' },
   kapat: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
   iki: { flexDirection: 'row', gap: 20, alignItems: 'flex-start', marginTop: 4 },
+  formSutun: { width: 460, marginTop: 12 },
   sutun: { flex: 1, minWidth: 0, gap: 10, marginTop: 12 },
   bolumAd: { fontSize: 17, fontWeight: '800', color: theme.colors.text },
-  sekmeler: { flexDirection: 'row', backgroundColor: theme.colors.surfaceSoft, borderRadius: 14, padding: 4, marginTop: 14, borderWidth: 1, borderColor: theme.colors.line },
-  sekme: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
-  sekmeAcik: { backgroundColor: theme.colors.surface, ...theme.shadow.sm },
+  secim: { paddingHorizontal: 14, paddingTop: 10, width: '100%', maxWidth: 1240, alignSelf: 'center' },
+  sekmeler: { flexDirection: 'row', backgroundColor: theme.colors.surface, borderRadius: 16, padding: 4, gap: 4, borderWidth: 1, borderColor: theme.colors.line },
+  sekme: { flex: 1, flexDirection: 'row', gap: 8, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   sekmeYazi: { fontSize: 14.5, fontWeight: '800', color: theme.colors.textMuted },
-  ikiliDugme: { flexDirection: 'row', gap: 10 },
-  buyuk: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 64, borderRadius: 16, borderWidth: 1.5, paddingHorizontal: 8 },
-  buyukAd: { fontSize: 17, fontWeight: '800' },
-  buyukAlt: { fontSize: 12, fontWeight: '600' },
   kart: { backgroundColor: theme.colors.surface, borderRadius: 16, borderWidth: 1, borderColor: theme.colors.line, paddingHorizontal: 12, paddingVertical: 10 },
   ozet: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 30 },
   ozetAd: { flex: 1, fontSize: 13.5, fontWeight: '700', color: theme.colors.textSoft },

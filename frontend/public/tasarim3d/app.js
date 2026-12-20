@@ -450,7 +450,21 @@ function gunesPaneli() {
 
 
 // ---------- Anlat, biz çizelim: sesle ya da yazıyla tarif → tasarım ----------
-const SesTanima = !RN && (window.SpeechRecognition || window.webkitSpeechRecognition); // uygulama içinde klavyenin mikrofonu kullanılır
+let SesTanima = !RN && (window.SpeechRecognition || window.webkitSpeechRecognition);
+// Telefon uygulamasında (1.2.0+) mikrofonu uygulama dinler, yazıyı buraya yollar; arayüzü tarayıcınınkiyle aynıdır.
+// Daha eski uygulamada 'ses' özelliği gelmez, klavyenin mikrofonu kullanılır.
+let uygSes = null, uygSesNo = 0;
+class UygulamaSesi {
+  start() { uygSes = this; this.no = ++uygSesNo; gonder({ type: 'ses', is: 'basla', no: this.no, dil: this.lang }); }
+  stop() { gonder({ type: 'ses', is: 'dur', no: this.no }); }
+  abort() { if (uygSes !== this) return; uygSes = null; gonder({ type: 'ses', is: 'kes', no: this.no }); }
+}
+window.tasarimSes = (v) => {
+  const s = uygSes; if (!s || v?.no !== s.no) return;
+  if (v.metin) s.onresult?.({ results: [[{ transcript: String(v.metin) }]] });
+  if (v.hata) s.onerror?.({ error: v.hata });
+  if (v.bitti) { uygSes = null; s.onend?.(); }
+};
 function anlatUygulaHepsi(r) {
   if (hub.hidden) surumAl('Anlatmadan önce');
   degisti(() => { spec = anlatUygula(r, spec, hazirSpec); if (r.cevre) { spec = normalize(spec); cevreKur(r.cevre); } });
@@ -463,10 +477,10 @@ function mikrofon(i, durum, degis, bitti) { // i: yazının düştüğü alan
   const mik = dugme('🎤 Konuş', false, () => {
     if (tan) { tan.stop(); return; }
     tan = new SesTanima(); tan.lang = YEREL; tan.interimResults = true; tan.continuous = false;
-    const bas = i.value ? i.value.trim() + ' ' : '';
+    const bas = i.value ? i.value.trim() + ' ' : ''; let hatali = false; // uyarı, ardından gelen 'bitti' yazısıyla silinmesin
     tan.onresult = (e) => { i.value = bas + [...e.results].map((x) => x[0].transcript).join(' '); degis(); };
-    tan.onerror = (e) => { durum.textContent = e.error === 'not-allowed' ? 'Mikrofon izni verilmedi. Tarayıcı ayarından izin verin ya da yazın.' : 'Ses anlaşılamadı, tekrar deneyin ya da yazın.'; };
-    tan.onend = () => { tan = null; mik.textContent = '🎤 Konuş'; mik.classList.remove('dinliyor'); bitti?.(); };
+    tan.onerror = (e) => { hatali = true; durum.textContent = e.error === 'not-allowed' ? RN ? 'Mikrofon izni kapalı. Telefon ayarlarından Anında Teklif için açın ya da yazın.' : 'Mikrofon izni verilmedi. Tarayıcı ayarından izin verin ya da yazın.' : 'Ses anlaşılamadı, tekrar deneyin ya da yazın.'; };
+    tan.onend = () => { tan = null; mik.textContent = '🎤 Konuş'; mik.classList.remove('dinliyor'); if (!hatali) bitti?.(); };
     tan.start(); mik.textContent = '■ Durdur'; mik.classList.add('dinliyor'); durum.textContent = 'Dinliyorum…';
   });
   mik.className = 'mikDugme'; if (!SesTanima) mik.hidden = true;
@@ -491,7 +505,7 @@ function figurKur() {
 function anlatAc() {
   const d = document.createElement('dialog'); d.className = 'arDialog linkDialog anlatDialog';
   const i = document.createElement('textarea'); i.rows = 3; i.maxLength = 400; i.setAttribute('aria-label', 'Tasarımı anlatın');
-  i.placeholder = RN ? 'Yazın ya da klavyedeki 🎤 tuşuna basıp konuşun…' : 'Yazın ya da mikrofona basıp konuşun…';
+  i.placeholder = !SesTanima && RN ? 'Yazın ya da klavyedeki 🎤 tuşuna basıp konuşun…' : 'Yazın ya da mikrofona basıp konuşun…';
   const anladim = et('div', 'anladim'), durum = et('p', 'not', SesTanima ? 'Mikrofona basın ve tasarımı tarif edin.' : RN ? 'Klavyedeki 🎤 tuşuyla konuşarak yazdırabilirsiniz.' : 'Bu tarayıcı sesi tanımıyor; yazarak anlatın.');
   const figur = figurKur();
   const goster = () => { const r = anlat(i.value); figur.ayarla(r.bos ? (i.value.trim() || mik.classList.contains('dinliyor') ? 'listening' : 'idle') : 'flow'); anladim.replaceChildren(...(r.bos ? (i.value.trim() ? [et('span', 'anlBos', 'Henüz bir şey anlayamadım. Sistem, ölçü, cephe ya da renk söyleyin.')] : []) : [et('b', '', 'Anladığım:'), ...r.ozet.map((o) => et('span', 'anlCip', o))])); ciz.disabled = r.bos; ciz.textContent = r.teklif && gomulu ? (r.cizim ? 'Çiz ve teklif hazırla' : 'Teklif hazırla') : 'Çiz'; return r; };
@@ -2662,6 +2676,7 @@ window.tasarimBasla = (v) => {
   adimGit(1); sonFoto = null; sonRender = null; gecmis.length = 0; ileri.length = 0; mi = 0;
   firma = v.firma || ''; logo = v.logo || '';
   ozellik = Array.isArray(v.ozellik) ? v.ozellik : [];
+  if (RN) SesTanima = ozellik.includes('ses') ? UygulamaSesi : null;
   modeller = null; modelBekler = null; sablonlar = null; sablonBekle = false; fiyat = null; fiyatBekle = false; // uygulama sunucu şablonlarını destekliyorsa oradan yeniden alınır
   acilar = (Array.isArray(v.acilar) ? v.acilar : []).filter((a) => a && /^data:image\/jpeg;base64,/.test(a.src)).slice(0, 8).map((a) => ({ ad: String(a.ad || 'Görünüm').slice(0, 60), src: a.src }));
   if (v.spec?.sistem) { const { surumler: S, ...sp } = v.spec; spec = hazirSpec(sp.sistem, sp); surumYaz(surumOku(S)); surumSon = Date.now(); }

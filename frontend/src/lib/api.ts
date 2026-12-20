@@ -51,6 +51,18 @@ export async function getSessionToken(): Promise<string | null> {
   return tokenCache;
 }
 
+// 401 alan token'ı bırakır. Web'de localStorage bütün sekmelerin ortağıdır: eski
+// bir sekmenin geçersiz token'ı, başka sekmede yapılmış yeni girişi silmemeli.
+export async function dropSessionToken(kullanilan: string | null) {
+  if (Platform.OS === 'web' && window.localStorage.getItem(SESSION_TOKEN_KEY) !== kullanilan) {
+    if (tokenCache === kullanilan) tokenCache = null;
+    return;
+  }
+  // Native: istek sürerken yeniden giriş yapıldıysa yeni token'a dokunma.
+  if (tokenCache && tokenCache !== kullanilan) return;
+  await setSessionToken(null);
+}
+
 // Admin "Müşteri olarak gir" (impersonation) akışında, admin kendi oturum
 // token'ını kaybetmesin diye buraya geçici olarak saklanır -- müşteri
 // hesabından "Kendi hesabına dön" dendiğinde buradan geri okunup asıl
@@ -129,7 +141,7 @@ async function req(path: string, opts: RequestInit = {}, timeoutMs: number = 200
   }
 
   if (res.status === 401) {
-    await setSessionToken(null);
+    await dropSessionToken(token);
     throw new ApiError('Oturum süreniz doldu', 'http', 401);
   }
   if (!res.ok) {

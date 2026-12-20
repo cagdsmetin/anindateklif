@@ -1,6 +1,6 @@
 // Yaklaşık ağırlık. Bioklimatik ve giyotin: Albert Genau listesindeki metre ağırlıkları ve aynı metraj kuralları.
 // Listede ağırlığı olmayan sistemler (kutu karkas, sürme, katlanır, zip): aşağıdaki kabuller. Cam: mm başına 2,5 kg/m².
-import { catiH, moduller, doluTavan, coz } from './model.js';
+import { catiH, moduller, doluTavan, coz, koseIsin, koseCam } from './model.js';
 
 const AG = { kiris: 5.02, oluk: 3.467, ray: 2.332 + 0.455, lamel: 3.622, hazne: 2.82 + 0.695, dikme: 4.293 + 2 * 0.779, destek: 3.138, birlesim: 5.332, boru: 2.0, led: 0.797 + 0.025, tavanKayit: 1.561 + 0.438 };
 const kutuKg = (a, b) => 2 * (a + b) * 0.003 * 2700; // 3 mm etli alüminyum kutu (150×150×3 = 4,9; listede 4,78 kg/m)
@@ -41,7 +41,11 @@ export function agirlikHesap(s, b) {
     const P = mb?.P || 0.12, BH = mb?.BH || 0.15, dilim = md.cati === 'besik' ? 2 : 1;
     const egik = md.cati === 'duz' ? D : dilim * Math.hypot(D / dilim, md.h2 - md.h1);
     if (bio) ekle(biokl(W, D, mb?.lamel, String(s.isik || '').includes('serit')), 0);
-    else {
+    else if (md.cati === 'kose') { // köşe: çevre kirişi, köşegen, yelpaze kayıtları, üçgen levhalar
+      const { tepe, P: U, hip } = koseIsin(md), boy = (u) => Math.hypot(u[0] - tepe[0], u[1] - tepe[1], md.h2 - md.h1), alan = koseCam(md).reduce((t, c) => t + c.a, 0);
+      alu += kutuKg(P, BH) * (W + D + Math.hypot(W, md.h2 - md.h1) + Math.hypot(D, md.h2 - md.h1) + boy(U[hip]));
+      if (doluTavan(md.ortu)) diger += alan * (md.ortu === 'panel' ? 11 : 8.5); else { alu += AG.tavanKayit * U.reduce((t, u) => t + boy(u), 0); cam += alan * kgC; }
+    } else {
       alu += kutuKg(P, BH) * ((md.cati === 'besik' ? 3 : 2) * W + 2 * egik);
       const nr = Math.max(2, Math.ceil(W / 0.75));
       if (doluTavan(md.ortu)) diger += W * egik * (md.ortu === 'panel' ? 11 : 8.5);
@@ -72,8 +76,8 @@ export function agirlikHesap(s, b) {
     if (x.ust) { alu += x.ustAlu; cam += x.ust.reduce((t, c) => t + (c.a ?? (c.w * (c.h + c.h2)) / 2), 0) * kgC; }
   }
   for (const [x, z] of b?.dikmeler || []) { // dikmeler modüller arasında ortak: modeldeki gerçek adet
-    const md = mods.find((v) => { const [a, b] = coz(v, [x, z]); return a >= v.x - 0.2 && a <= v.x + v.en + 0.2 && b >= v.z - 0.2 && b <= v.z + v.derinlik + 0.2; }) || mods[0], kz = coz(md, [x, z])[1];
-    if (md.ortu === 'lamel') { alu += AG.dikme * md.h1; diger += 3; } else alu += kutuKg(b.P || 0.12, b.P || 0.12) * catiH(md, Math.min(md.derinlik, Math.max(0, kz - md.z)));
+    const md = mods.find((v) => { const [a, b] = coz(v, [x, z]); return a >= v.x - 0.2 && a <= v.x + v.en + 0.2 && b >= v.z - 0.2 && b <= v.z + v.derinlik + 0.2; }) || mods[0], [kx, kz] = coz(md, [x, z]);
+    if (md.ortu === 'lamel') { alu += AG.dikme * md.h1; diger += 3; } else alu += kutuKg(b.P || 0.12, b.P || 0.12) * catiH(md, Math.min(md.derinlik, Math.max(0, kz - md.z)), kx - md.x);
   }
   return { alu, cam, diger, toplam: alu + cam + diger };
 }

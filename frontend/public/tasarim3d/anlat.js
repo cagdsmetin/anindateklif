@@ -14,6 +14,9 @@ const SAYI_RE = Object.keys(SAYI).join('|');
 // sistem: önce uzun/özgül ifadeler
 const SISTEM_KELIME = [
   ['duvar', /(?:yaln[ıi]z(?:ca)?|sadece|tek|d[üu]z) (?:bir )?duvar(?![a-zçğıöşü]| kenar| dib| bitiş| üst| önü)|duvar tasar[ıi]m/],
+  ['lkose', /k[öo][şs]e(?:yi|li|den)? d[öo]n|k[öo][şs]eli (?:sabit |a[çc][ıi]l[ıi]r )?(?:cam )?(?:tavan|pergola)|(?<![a-zçğıöşü])l (?:[şs]ekl[a-zıi]* |tipi |bi[çc]im[a-zıi]* |k[öo][şs]e )?(?:cam )?tavan|evin k[öo][şs]esi/],
+  ['pergolaKompozit', /kompozit (?:tavanl[ıi] )?pergola|pergola[^,]{0,12} kompozit/],
+  ['pergolaCam', /(?<![a-zçğıöşü])cam (?:tavanl[ıi] )?pergola|pergola[^,]{0,12} cam tavan/],
   ['bioklimatik', /bi(y?o|yo?)klimatik|lamel/],
   ['pavyon', /pavyon|k[ıi]ş bah[çc]esi|kis bahcesi/],
   ['sabitCamTavan', /sabit cam tavan/],
@@ -209,7 +212,7 @@ export function anlatUygula(r, spec, hazirSpec) {
     if (r.renk) { s.renk = r.renk.hex; s.renkAd = r.renk.ad; }
     return s;
   }
-  if (r.sistem && r.sistem !== spec.sistem) s = hazirSpec(r.sistem, { musteri: spec.musteri, ad: spec.ad });
+  if (r.sistem && r.sistem !== spec.sistem) s = hazirSpec(r.sistem, { musteri: spec.musteri, ad: spec.ad, ekler: [] });
   else s = structuredClone(spec);
   if (r.olcu.en) s.en = r.olcu.en; if (r.olcu.derinlik) s.derinlik = r.olcu.derinlik;
   if (r.olcu.h) { const fark = Math.max(0, s.h2 - s.h1); s.h1 = r.olcu.h; s.h2 = r.olcu.h + fark; }
@@ -220,6 +223,7 @@ export function anlatUygula(r, spec, hazirSpec) {
   if (s.montaj === 'duvar' && s.cephe.arka && s.cephe.arka !== 'bos' && !r.cephe.arka) s.cephe.arka = 'bos';
   if (r.renk) { s.renk = r.renk.hex; s.renkAd = r.renk.ad; }
   if (r.isik) s.isik = r.isik;
+  if (r.sistem === 'lkose' && !s.ekler.length) { const { ekler, ...a } = s; return hazirSpec('lkose', a); } // kanat ve köşe son ölçülerle kurulur
   return s;
 }
 

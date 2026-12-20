@@ -46,6 +46,9 @@ const para = (s, dil) => { s = String(s); if (dil === 'de') return /^\d{1,3}(\.\
 
 const SISTEM = [ // güçlü: cümlenin her yerinde sistem adıdır
   ['duvar', /(?:nur|only|just)(?: eine?| a)? (?:wand|mauer|wall)(?![a-zäöüß])|(?:wand|mauer|wall) only/],
+  ['lkose', /(?:eck|ecke)[a-zäöüß-]*(?:dach|überdachung|verglasung)|über(?:s| das)? eck|(?:^|[^a-z])l-?(?:form|förmig|shaped?)|corner (?:glass )?(?:roof|veranda|canopy)|around the corner/],
+  ['pergolaKompozit', /pergola (?:mit|with)(?: a| an| einem)? (?:verbund|composite|compositedach)|(?:composite|verbund)[a-z-]* ?pergola/],
+  ['pergolaCam', /pergola (?:mit|with)(?: a| einem)? gla(?:s|ss)(?:dach| roof)|gla(?:s|ss) ?(?:roof )?pergola/],
   ['sabitCamTavan', /fest(?:es|e|er)? (?:glasdach|terrassendach)|glasdach fest|fixed glass roof/],
   ['camTavan', /glasdach|glass (?:roof|veranda|canopy)|terrassendach|terrassenüberdachung|veranda|patio (?:roof|cover)|glazed roof/],
   ['bioklimatik', /lamell?en|bioklimati|louv(?:er|re)|lourve|bioclimatic|adjustable slats?/],

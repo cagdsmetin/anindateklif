@@ -1,6 +1,6 @@
 // Üstten plan editörü: modül, bina, duvar ve obje çizme / taşıma / boyutlandırma, açılı köşe, yakalama.
 // Dünya: x sağdan sola (sol cephe x = en tarafı), z önden arkaya. Ekranda ön altta, dıştan bakış gibi aynalı.
-import { moduller, modulPoligon, acikAraliklar, yuzNokta, pahNoktalar, ORTULER, doluTavan, aksSayisi, kavisIz, yalnizMi, SISTEMLER, SISTEM_TIP, sistemModul, sistemDegis, ilkSistem, modulCikar, modulSabitle, dondur, coz, cerceveKose, cercevede, ayniAci, modulCakis, ustUste, modulGrup, ogeAci, ogeDondur, aciNorm } from './model.js';
+import { moduller, modulPoligon, acikAraliklar, yuzNokta, pahNoktalar, ORTULER, doluTavan, aksSayisi, kavisIz, yalnizMi, SISTEMLER, SISTEM_TIP, sistemModul, sistemDegis, ilkSistem, modulCikar, modulSabitle, dondur, coz, cerceveKose, cercevede, ayniAci, modulCakis, ustUste, modulGrup, koseIsin, koseEsle, dikAci, ogeAci, ogeDondur, aciNorm } from './model.js';
 import { OBJELER, objeBilgi } from './objeler.js';
 
 const ARAC = [['sec', 'Seç'], ['modul', 'Sistem'], ['bina', 'Bina'], ['duvar', 'Duvar'], ['obje', 'Obje']];
@@ -136,6 +136,8 @@ export function planKur(kap, api) {
     for (const d of s.duvarlar) { d.x1 += dx; d.x2 += dx; d.z1 += dz; d.z2 += dz; }
     for (const o of s.objeler) { o.x += dx; o.z += dz; }
   };
+  const kayGor = ([x, z]) => { gor.cx -= x * gor.sc; gor.cz -= z * gor.sc; };
+  const esle = (s, once) => kayGor(koseEsle(s, once)); // evin köşesini dönen L'de öbür kanat ve köşe uyar
   const modulVeri = (s, i) => (i ? s.ekler[i - 1] : s);
   /** Modülü dünyada bir dikdörtgene oturtur; ana modül hep (0,0)'da kalır, onun yerine diğerleri kayar. */
   function dikdortgen(s, i, x, z, en, d, g0) {
@@ -149,9 +151,9 @@ export function planKur(kap, api) {
   const boyutla = (s, i, en, d) => { const m = moduller(s)[i], k = cerceveKose(m, m.x, m.z, en, d); dikdortgen(s, i, k.x, k.z, en, d); };
   // yakalama adayları (taşınan öğe hariç)
   function adaylar(s, haric, cer) { // cer: dönmüş modül; yalnız aynı açıdakiler, onun ekseninde
-    if (cer?.aci) { const L = moduller(s).filter((m) => m.i !== cer.i && ayniAci(m, cer)).map((m) => cercevede(cer, m)); return { xs: L.flatMap((m) => [m.x, m.x + m.en]), zs: L.flatMap((m) => [m.z, m.z + m.derinlik]) }; }
+    if (cer?.aci) { const L = moduller(s).filter((m) => m.i !== cer.i && dikAci(m, cer)).map((m) => cercevede(cer, m)); return { xs: L.flatMap((m) => [m.x, m.x + m.en]), zs: L.flatMap((m) => [m.z, m.z + m.derinlik]) }; }
     const xs = [0], zs = [0];
-    moduller(s).forEach((m) => { if (haric?.tur === 'modul' && haric.i === m.i || m.aci) return; xs.push(m.x, m.x + m.en); zs.push(m.z, m.z + m.derinlik); });
+    moduller(s).forEach((m) => { if (haric?.tur === 'modul' && haric.i === m.i || m.aci % 90) return; if (m.aci) m = cercevede({ ...m, aci: 0 }, m); xs.push(m.x, m.x + m.en); zs.push(m.z, m.z + m.derinlik); });
     s.binalar.forEach((b, i) => { if (haric?.tur === 'bina' && haric.i === i) return; xs.push(b.x, b.x + b.en); zs.push(b.z, b.z + b.derinlik); });
     s.duvarlar.forEach((d, i) => {
       if (haric?.tur === 'duvar' && haric.i === i) return;
@@ -205,7 +207,7 @@ export function planKur(kap, api) {
     return `<path d="${p1}" stroke="#1d140c" stroke-width="1"/><path d="${p2}" stroke="#2c2016" stroke-width="1"/>`;
   }
   const pts = (L) => L.map(([x, z]) => `${X(x).toFixed(1)},${Y(z).toFixed(1)}`).join(' ');
-  const yz = (x, y, t, o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.s || 12}" text-anchor="${o.a || 'middle'}" fill="${o.c || '#ffedd7'}" font-weight="${o.b ? 650 : 500}"${o.r ? ` transform="rotate(${o.r} ${x.toFixed(1)} ${y.toFixed(1)})"` : ''}${o.d ? ` ${o.d}` : ''}>${t}</text>`;
+  const yz = (x, y, t, o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.s || 12}" text-anchor="${o.a || 'middle'}" fill="${o.c || '#ffedd7'}" font-weight="${o.b ? 650 : 500}"${o.r ? ` transform="rotate(${o.r} ${x.toFixed(1)} ${(o.m ?? y).toFixed(1)})"` : ''}${o.d ? ` ${o.d}` : ''}>${t}</text>`;
   let cizAci = 0; // içinde çizilen çerçevenin açısı: yazılar ters durmasın
   const cerceve = (m, ic) => { if (!m.aci) return ic(); cizAci = m.aci; const g = ic(); cizAci = 0; return `<g transform="rotate(${-m.aci} ${X(m.x + m.en / 2)} ${Y(m.z + m.derinlik / 2)})">${g}</g>`; };
   const sec = (t, i) => secim && secim.tur === t && secim.i === i;
@@ -219,7 +221,7 @@ export function planKur(kap, api) {
     const yazi = `${cm(deger)}`;
     return `<path d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}M${x1} ${y1}L${a[0] + nx * 4} ${a[1] + ny * 4}M${x2} ${y2}L${b[0] + nx * 4} ${b[1] + ny * 4}" stroke="#ffedd7" stroke-width="1"/>` +
       `<g class="olcu" ${d}><rect x="${mx - 4 - yazi.length * 3.6}" y="${my - 10}" width="${8 + yazi.length * 7.2}" height="19" rx="5" fill="#100904" stroke="#ffedd7" transform="rotate(${ang} ${mx} ${my})"/>` +
-      yz(mx, my + 4.5, yazi, { s: 12, c: '#ffedd7', b: 1, r: ang }) + '</g>';
+      yz(mx, my + 4.5, yazi, { s: 12, c: '#ffedd7', b: 1, r: ang, m: my }) + '</g>';
   }
 
   function ciz() {
@@ -247,7 +249,8 @@ export function planKur(kap, api) {
       g += `<g data-t="modul" data-i="${m.i}"${m.aci ? ` transform="rotate(${-m.aci} ${X(m.x + m.en / 2)} ${Y(m.z + m.derinlik / 2)})"` : ''}><clipPath id="kp${m.i}"><polygon points="${pts(poly)}"/></clipPath>`;
       g += `<polygon points="${pts(poly)}" fill="${hatali && sel ? '#5a1d12' : ORTU_RENK[o] || '#2a1d12'}"/>`;
       let ic = '';
-      if (o === 'lamel') { const n = Math.max(3, Math.round((m.yon === 'x' ? m.en : m.derinlik) / 0.23)); for (let k = 1; k < n; k++) ic += m.yon === 'x' ? `M${X(m.x + (m.en * k) / n)} ${Y(m.z)}V${Y(m.z + m.derinlik)}` : `M${X(m.x)} ${Y(m.z + (m.derinlik * k) / n)}H${X(m.x + m.en)}`; }
+      if (m.cati === 'kose') { const { tepe, P: U } = koseIsin(m); for (const u of U) ic += `M${X(tepe[0])} ${Y(tepe[1])}L${X(u[0])} ${Y(u[1])}`; }
+      else if (o === 'lamel') { const n = Math.max(3, Math.round((m.yon === 'x' ? m.en : m.derinlik) / 0.23)); for (let k = 1; k < n; k++) ic += m.yon === 'x' ? `M${X(m.x + (m.en * k) / n)} ${Y(m.z)}V${Y(m.z + m.derinlik)}` : `M${X(m.x)} ${Y(m.z + (m.derinlik * k) / n)}H${X(m.x + m.en)}`; }
       else if (o === 'camSabit' || o === 'camSurme') { const n = Math.max(2, Math.ceil(m.en / 0.75)); for (let k = 1; k < n; k++) ic += `M${X(m.x + (m.en * k) / n)} ${Y(m.z)}V${Y(m.z + m.derinlik)}`; }
       else if (dolu) { const n = Math.max(1, Math.round(m.en / 1.25)); for (let k = 1; k < n; k++) ic += `M${X(m.x + (m.en * k) / n)} ${Y(m.z)}V${Y(m.z + m.derinlik)}`; }
       if (ic) g += `<path d="${ic}" stroke="${dolu ? '#8d7c69' : '#5a4a3b'}" stroke-width="1" clip-path="url(#kp${m.i})"/>`;
@@ -267,7 +270,7 @@ export function planKur(kap, api) {
       if (m.aci) g += `<g transform="rotate(${m.aci} ${cx} ${cy})">`; // ad düz okunur
       if (m.en * sc > 70 && m.derinlik * sc > 34) {
         const c = dolu ? '#ffedd7' : '#ffedd7';
-        g += yz(cx, cy - 2, `${mods.length > 1 ? `M${m.i + 1} · ` : ''}${KISA[o] || ''}`, { s: Math.max(9.5, fs), c, b: 1 });
+        g += yz(cx, cy - 2, `${mods.length > 1 ? `M${m.i + 1} · ` : ''}${m.cati === 'kose' ? 'Köşe' : KISA[o] || ''}`, { s: Math.max(9.5, fs), c, b: 1 });
         g += yz(cx, cy + fs + 2, `${cm(m.en)} × ${cm(m.derinlik)}`, { s: Math.max(9, fs - 1.5), c: dolu ? '#e6d3bc' : '#a8957f' });
       }
       if (m.aci) g += '</g>';
@@ -325,7 +328,7 @@ export function planKur(kap, api) {
       g += olcuEtiket(x0, y1, x1, y1, m.en, 'data-o="en"', -26) + olcuEtiket(x0, y0, x0, y1, m.derinlik, 'data-o="derinlik"', 26);
       for (const [h, x, y] of [['e-on', (x0 + x1) / 2, y1], ['e-arka', (x0 + x1) / 2, y0], ['e-sol', x0, (y0 + y1) / 2], ['e-sag', x1, (y0 + y1) / 2]]) g += nokta(x, y, h);
       if (secim.tur === 'modul') { const mx = (x0 + x1) / 2; g += `<path d="M${mx} ${y0 - 9}V${y0 - 34}" stroke="#ffedd7" stroke-dasharray="3 3"/><circle data-h="don" cx="${mx}" cy="${y0 - 42}" r="11" fill="#ffedd7" stroke="#100904" stroke-width="1.5" class="tut"/><path d="M${mx - 4.5} ${y0 - 41}a4.8 4.8 0 1 0 2 -4.6M${mx - 4.6} ${y0 - 48}l2 2.6l-3 1.2" fill="none" stroke="#100904" stroke-width="1.5" pointer-events="none"/>`; }
-      if (secim.tur === 'modul' && m.ortu !== 'lamel') {
+      if (secim.tur === 'modul' && m.cati !== 'kose' && m.ortu !== 'lamel') {
         const pn = pahNoktalar(m);
         for (const [k, x, z] of [['onSag', m.x, m.z], ['onSol', m.x + m.en, m.z], ['arkaSol', m.x + m.en, m.z + m.derinlik], ['arkaSag', m.x, m.z + m.derinlik]]) {
           if (pn && m.pah.kose === k) { g += nokta(X((pn.p1[0] + pn.p2[0]) / 2), Y((pn.p1[1] + pn.p2[1]) / 2), 'k-' + k, 'kare'); g += olcuEtiket(X(pn.p1[0]), Y(pn.p1[1]), X(pn.p2[0]), Y(pn.p2[1]), Math.hypot(m.pah.a, m.pah.b), 'data-o="pah"', 0); }
@@ -369,7 +372,7 @@ export function planKur(kap, api) {
   // ---------- seçim çubuğu: ölçü yaz, çoğalt, kopyala / yapıştır, oklarla kaydır ----------
   const MOD_ALAN = [['en', 'En', 0.5, 40], ['derinlik', 'Derinlik', 0.5, 20], ['h', 'Yükseklik', 1.8, 8]];
   const BINA_ALAN = [['en', 'En', 1, 200], ['derinlik', 'Derinlik', 1, 200], ['h', 'Yükseklik', 2, 60]];
-  const MOD_ALANLAR = ['en', 'derinlik', 'h1', 'h2', 'cati', 'ortu', 'yon', 'cephe', 'pah', 'tavanZip', 'aci'];
+  const MOD_ALANLAR = ['en', 'derinlik', 'h1', 'h2', 'cati', 'kk', 'ortu', 'yon', 'cephe', 'pah', 'tavanZip', 'aci'];
   const modKopya = (v) => { const o = {}; for (const k of MOD_ALANLAR) if (v[k] !== undefined) o[k] = structuredClone(v[k]); return o; };
   const sm = (v) => `${cm(v)}`;
   // yön: ekranda sol/sağ/yukarı(arka)/aşağı(ön). Dünyada ekran solu = +x, ekran üstü = +z.
@@ -490,6 +493,7 @@ export function planKur(kap, api) {
       if (sisteml) c.push(b('▶ Çalıştır', () => api.calistir(secim), '3B’de aç, kapat'));
       if (secim) c.push(b('↻ Döndür', panel('don'), 'İstediğiniz açıya döndür', acikPanel === 'don' ? 'acik' : ''));
       if (sisteml) c.push(b('⇄ Değiştir', panel('sistem'), 'Sistemi değiştir', acikPanel === 'sistem' ? 'acik' : ''));
+      if (sisteml && moduller(api.spec())[secim.i]?.cati !== 'kose') c.push(b('◣ Köşe', panel('kose'), 'Evin köşesini dön', acikPanel === 'kose' ? 'acik' : ''));
       if (secim) c.push(b('✥ Kaydır', () => { acikPanel = acikPanel === 'kay' ? null : 'kay'; secimCubugu(); }, 'Oklarla kaydır', acikPanel === 'kay' ? 'acik' : ''));
       if (kutu) c.push(b('⧉ Çoğalt', () => { acikPanel = acikPanel === 'cog' ? null : 'cog'; secimCubugu(); }, 'Aynısından yanına ekle', acikPanel === 'cog' ? 'acik' : ''));
       if (kutu) c.push(b('Kopyala', kopyala, 'Kopyala (Ctrl+C)'));
@@ -511,6 +515,10 @@ export function planKur(kap, api) {
     }
     if (!secim || cizimAraci || !acikPanel || (acikPanel === 'cog' && !kutu)) { secAlt.hidden = true; return; }
     if (acikPanel === 'don') { secAlt.replaceChildren(donPanel(secim, api.spec(), (v, son) => dondurSecili(v, son), birlikte, (v) => { birlikte = v; secimCubugu(); })); secAlt.hidden = false; return; }
+    if (acikPanel === 'kose') {
+      secAlt.replaceChildren(...[['sol', '◣ Sola dön'], ['sag', 'Sağa dön ◢']].map(([k, y]) => b(y, () => { const i = secim.i; acikPanel = null; api.koseDon(i, k); secim = { tur: 'modul', i }; api.sec(secim); guncelle(); }, 'Evin köşesini dön: sabit köşe parçası ve yan kanat eklenir')));
+      secAlt.hidden = false; return;
+    }
     const adimlar = el('div', 'adimlar'), oklar = el('div', 'oklar');
     if (acikPanel === 'kay') {
       for (const n of [1, 5, 10, 50]) { const d = b(`${n} cm`, () => { adimCm = n; secimCubugu(); }, `Adım ${n} cm`); d.setAttribute('aria-pressed', adimCm === n); adimlar.append(d); }
@@ -543,9 +551,9 @@ export function planKur(kap, api) {
   }
   // ---------- değişiklik ----------
   function degis(fn, yeniSecim = secim) {
-    const s = mutlak(structuredClone(api.spec()));
-    fn(s);
-    if (ustuste(s)) { api.bildir('Modüller üst üste biniyor.'); ciz(); return; }
+    const s = mutlak(structuredClone(api.spec())), once = structuredClone(s), g = { ...gor };
+    fn(s); esle(s, once);
+    if (ustuste(s)) { gor = g; api.bildir('Modüller üst üste biniyor.'); ciz(); return; }
     secim = yeniSecim; api.kaydet(s, secim);
   }
   function secimYap(sc) { secim = sc; api.sec(sc); }
@@ -597,6 +605,7 @@ export function planKur(kap, api) {
       ciz(); return;
     }
     if (!sur) return;
+    if (sur.tip === 'tasi' || sur.tip === 'tut') gor = { ...sur.g0 }; // ana modül kayınca dünya da kayar; ölçüm hep başlangıca göre
     const w = dunya(e);
     if (sur.tip === 'kay') { gor.cx = sur.g0.cx + e.clientX - sur.e0[0]; gor.cz = sur.g0.cz + e.clientY - sur.e0[1]; sur.oynadi ||= Math.hypot(e.clientX - sur.e0[0], e.clientY - sur.e0[1]) > 4; ciz(); return; }
     if (sur.tip === 'ciz') {
@@ -617,7 +626,7 @@ export function planKur(kap, api) {
     const s = structuredClone(sur.s0); rehber = [];
     if (sur.tip === 'tasi') tasi(s, dx, dz);
     else tutamak(s, w);
-    taslak = s; hatali = secim?.tur === 'modul' && ustuste(s);
+    esle(s, sur.s0); taslak = s; hatali = secim?.tur === 'modul' && ustuste(s);
     ciz();
   });
   const birak = (e) => {
@@ -653,7 +662,7 @@ export function planKur(kap, api) {
   function acikYer(s, m, x, z) {
     const t = { ...m, x, z }, D = moduller(s).filter((o) => o.i !== m.i && !o.gizli), bos = (p) => !D.some((o) => modulCakis(o, { ...t, ...p }));
     if (bos(t)) return { x, z };
-    const uz = (p) => Math.hypot(p.x - x, p.z - z), C = D.filter((o) => ayniAci(o, t)).flatMap((o) => {
+    const uz = (p) => Math.hypot(p.x - x, p.z - z), C = D.filter((o) => dikAci(o, t)).flatMap((o) => {
       const q = cercevede(t, o); return [[q.x - m.en, z], [q.x + q.en, z], [x, q.z - m.derinlik], [x, q.z + q.derinlik]].map((p) => cerceveKose(t, p[0], p[1], m.en, m.derinlik));
     });
     for (let r = 0.2; r < 12; r += 0.2) for (let k = 0; k < 16; k++) C.push({ x: x + Math.cos((k * Math.PI) / 8) * r, z: z + Math.sin((k * Math.PI) / 8) * r });
@@ -805,7 +814,7 @@ export function planKur(kap, api) {
     ciz: () => { if (!kap.hidden) { araclar(); ciz(); } },
     sigdir, goster(v) { kap.hidden = !v; if (v) { araclar(); if (ilk) { ilk = false; requestAnimationFrame(sigdir); } else ciz(); } },
     sec(sc) { secim = sc; if (!kap.hidden) { araclar(); ciz(); } },
-    tasiDene, sabitle: (s) => mutlak(structuredClone(s)), kucult() { if (genisMi()) genisAyarla(false); },
+    kay: kayGor, tasiDene, sabitle: (s) => mutlak(structuredClone(s)), kucult() { if (genisMi()) genisAyarla(false); },
     get secim() { return secim; },
   };
 }

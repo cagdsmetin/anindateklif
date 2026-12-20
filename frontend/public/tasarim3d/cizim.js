@@ -1,6 +1,6 @@
 // Ölçülü teknik çizimler (SVG) ve A4 teknik föy. Sayılar modelle aynı kaynaktan (bilgi) gelir.
 import { ustYuk } from './bosluk.js';
-import { catiH, moduller, kapsam, ortaklar, serbestler, yuzNokta, doluTavan, aksSayisi, kavisIz, yalnizMi, duvarListe, duvarUc, coz } from './model.js';
+import { catiH, moduller, kapsam, ortaklar, serbestler, yuzNokta, doluTavan, aksSayisi, kavisIz, yalnizMi, duvarListe, duvarUc, coz, koseIsin } from './model.js';
 
 const K = '#172f42', G = '#5b7280', T = '#14808a', C = '#e0f0f3';
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -41,11 +41,12 @@ function plan(s, b) {
     g += `<rect x="${n(rx)}" y="${n(ry)}" width="${n(rw)}" height="${n(rh)}" fill="${dolu ? KOYU : '#fff'}" stroke="${K}" stroke-width="1.3"/>`;
     if (md.ortu === 'lamel') { const nl = b.moduller?.[md.i]?.lamel?.nl || Math.max(4, Math.round((md.yon === 'x' ? md.en : md.derinlik) / 0.23)); for (let i = 1; i < nl; i++) g += md.yon === 'x' ? ln(rx + (rw * i) / nl, ry + 6, rx + (rw * i) / nl, ry + rh - 6, '#b9cfd6', 0.8) : ln(rx + 6, ry + (rh * i) / nl, rx + rw - 6, ry + (rh * i) / nl, '#b9cfd6', 0.8); }
     if (md.ortu === 'lamel') { const nb = b.moduller?.[md.i]?.lamel?.nb || 1; for (let i = 1; i < nb; i++) g += md.yon === 'x' ? ln(rx, ry + (rh * i) / nb, rx + rw, ry + (rh * i) / nb, K, 1.2) : ln(rx + (rw * i) / nb, ry, rx + (rw * i) / nb, ry + rh, K, 1.2); }
-    if (dolu) { const nd = Math.max(1, Math.round(md.en / (md.ortu === 'kompozit' ? 1.25 : 1))); for (let i = 1; i < nd; i++) g += ln(rx + (rw * i) / nd, ry, rx + (rw * i) / nd, ry + rh, '#7d8992', 0.7); }
+    if (md.cati === 'kose') { const { tepe, P, hip } = koseIsin(md); P.forEach((u, i) => { if (i && i < P.length - 1) g += ln(X(tepe[0]), Y(tepe[1]), X(u[0]), Y(u[1]), dolu ? '#7d8992' : i === hip ? K : '#b9cfd6', i === hip ? 1.6 : 0.8); }); }
+    else if (dolu) { const nd = Math.max(1, Math.round(md.en / (md.ortu === 'kompozit' ? 1.25 : 1))); for (let i = 1; i < nd; i++) g += ln(rx + (rw * i) / nd, ry, rx + (rw * i) / nd, ry + rh, '#7d8992', 0.7); }
     const yc = dolu ? '#fff' : T;
     if (md.cati === 'besik') g += ln(rx, ry + rh / 2, rx + rw, ry + rh / 2, yc, 1.1, 'stroke-dasharray="6 4"') + yz(rx + rw / 2, ry + rh / 2 - 7, 'MAHYA', { b: 1, c: yc, s: 10 });
     if (md.cati === 'tek' && md.h2 > md.h1) g += ok(rx + rw / 2, ry + rh * 0.3, rx + rw / 2, ry + rh * 0.62, yc) + (cok ? '' : yz(rx + rw / 2 + 8, ry + rh * 0.48, 'EĞİM YÖNÜ', { c: yc, b: 1, s: 10, a: 'start' }));
-    if (cok) g += yz(rx + rw / 2, ry + rh / 2 + (md.cati === 'tek' ? rh * 0.3 : 4), `M${md.i + 1} • ${mm(md.en)}×${mm(md.derinlik)}`, { b: 1, c: yc, s: 9.5 });
+    if (cok) g += yz(rx + rw / 2, ry + rh / 2 + (md.cati === 'tek' || md.cati === 'kose' ? rh * 0.3 : 4), `M${md.i + 1} • ${mm(md.en)}×${mm(md.derinlik)}`, { b: 1, c: yc, s: 9.5 });
     else if (md.cati === 'duz') g += yz(rx + rw / 2, ry + rh / 2 + 4, md.ortu === 'lamel' ? 'DÖNER LAMEL' : dolu ? (md.ortu === 'panel' ? 'SANDVİÇ PANEL' : 'KOMPOZİT PANEL') : 'TAVAN', { b: 1, c: yc });
     // cephe bantları ve duvarlar (yalnız bitişik olmayan kısımlar)
     for (const f of ['on', 'arka', 'sol', 'sag']) {

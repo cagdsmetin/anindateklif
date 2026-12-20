@@ -96,6 +96,10 @@ SISTEMLER: Dict[str, Dict[str, Any]] = {
     "katlanir": {"ad": "Katlanır sistemler", **_T, "cephe": {"on": "katlanir", "sol": "sabit", "sag": "sabit"}},
     "pavyon": {"ad": "Cam pavyon / kış bahçesi", **_T, "cati": "besik", "montaj": "serbest", "en": 20, "derinlik": 10,
                "h1": 3, "h2": 5, "cephe": {"on": "surme", "arka": "sabit", "sol": "giyotin", "sag": "giyotin"}},
+    "pergolaCam": {"ad": "Cam tavanlı pergola", **_T, "cati": "duz", "montaj": "serbest", "h1": 2.7, "h2": 2.7},
+    "pergolaKompozit": {"ad": "Kompozit tavanlı pergola", **_T, "ortu": "kompozit", "cati": "duz", "montaj": "serbest", "h1": 2.7, "h2": 2.7},
+    # evin dış köşesini saran L: kanat ve sabit köşe parçasını sayfa kurar (model.js koseDon)
+    "lkose": {"ad": "Köşe (L) tavan", **_T, "en": 5, "derinlik": 3, "cephe": {"on": "surme", "sol": "sabit", "sag": "sabit"}},
     "duvar": {"ad": "Yalnız duvar (tavansız)", **_T, "ortu": "yok", "cati": "duz", "montaj": "serbest", "en": 5, "derinlik": 3, "h1": 2.7, "h2": 2.7,
               "cephe": {"on": "c60kapi"}},
 }
@@ -175,6 +179,8 @@ def cizim_spec(args: Dict[str, Any], temel: Optional[Dict[str, Any]] = None) -> 
             s["h2"] = round(s["h1"] + 0.4, 3)
     if s["ortu"] == "lamel" or (s["ortu"] == "kumas" and s["cati"] == "besik"):
         s["cati"] = "duz"
+    if sistem == "lkose" and s["cati"] == "besik":
+        raise ToolError("Köşe (L) tavanda çatı tek eğim ya da düz olabilir.")
     if s["cati"] == "duz":
         s["h2"] = s["h1"]
     if s["h2"] < s["h1"]:
@@ -242,6 +248,11 @@ def _duvar_kur(s: Dict[str, Any], args: Dict[str, Any], bicim: Optional[str]) ->
     s["duvarBicimi"], s["duvarYuzleri"] = bicim, list(yuzler)
 
 
+def _taban(s: Dict[str, Any]) -> float:
+    W, D = s["en"], s["derinlik"]
+    return D * (W + D + max(3, min(W, 5))) if s["sistem"] == "lkose" else W * D
+
+
 def cizim_satirlar(s: Dict[str, Any]) -> List[List[str]]:
     if s["sistem"] == "duvar":
         if "duvarBicimi" not in s:  # ilk surumde cizilmis tek duvar
@@ -253,7 +264,7 @@ def cizim_satirlar(s: Dict[str, Any]) -> List[List[str]]:
         return L
     L = [["Sistem", SISTEMLER[s["sistem"]]["ad"]], ["Ölçü (en × derinlik)", f"{_m(s['en'])} × {_m(s['derinlik'])} m"],
          ["Yükseklik", f"{_m(s['h1'])} m" if s["cati"] == "duz" else f"{_m(s['h1'])} / {_m(s['h2'])} m"],
-         ["Taban alanı", f"{_m(s['en'] * s['derinlik'])} m²"], ["Çatı", CATILAR[s["cati"]]],
+         ["Taban alanı", f"{_m(_taban(s))} m²"], ["Çatı", CATILAR[s["cati"]]],
          ["Montaj", "Duvara bitişik" if s["montaj"] == "duvar" else "Serbest duran"], ["Renk", s["renkAd"]],
          ["Aydınlatma", ISIKLAR[s["isik"]]]]
     for k, ad in CEPHELER.items():
@@ -305,7 +316,7 @@ TOOLS: List[Dict[str, Any]] = [
             "properties": {
                 "temelCizimId": {"type": "string", "description": "Değiştirilecek önceki çizim"},
                 "sistem": {"type": "string", "enum": list(SISTEMLER),
-                           "description": "; ".join(f"{k}: {v['ad']}" for k, v in SISTEMLER.items()) + ". duvar sisteminde en ön duvarın, derinlik yan duvarların boyudur; on/sol/sag/arka o duvara konan üründür (kapı, pencere, cam), biçimi duvarBicimi belirler. temelCizimId yoksa zorunlu."},
+                           "description": "; ".join(f"{k}: {v['ad']}" for k, v in SISTEMLER.items()) + ". lkose evin dış köşesini L biçiminde döner: en ön kanadın boyu, derinlik evden çıkma; köşe parçası ve yan kanat kendiliğinden eklenir. duvar sisteminde en ön duvarın, derinlik yan duvarların boyudur; on/sol/sag/arka o duvara konan üründür (kapı, pencere, cam), biçimi duvarBicimi belirler. temelCizimId yoksa zorunlu."},
                 "duvarBicimi": {"type": "string", "enum": list(DUVAR_BICIM),
                                 "description": "Yalnız duvar sistemi için. duz: tek duvar; L: ön + bir yan (sol, sag'a ürün verilirse sağ); U: ön + iki yan; oda: 4 duvar"},
                 "en": {"type": "number", "description": "Ön cephe genişliği, metre (1-40)"},

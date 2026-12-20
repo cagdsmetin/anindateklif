@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
+import SayfaZemin from '@/src/components/asistan-figur/SayfaZemin';
 import { theme } from '@/src/lib/theme';
 import { api, StaffInviteInfoT } from '@/src/lib/api';
 import { useAuth } from '@/src/state/AuthContext';
@@ -74,6 +75,7 @@ export default function JoinScreen() {
 
   return (
     <SafeAreaView style={s.container} edges={['top', 'bottom']}>
+      <SayfaZemin />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <MotionScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
           <View style={s.logoWrap}>

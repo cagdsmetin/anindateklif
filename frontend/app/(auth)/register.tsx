@@ -18,6 +18,7 @@ import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { authTheme, authRadius, authSpacing } from '@/src/lib/auth-theme';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { LanguageFlagSwitcher } from '@/src/components/LanguageFlagSwitcher';
+import SayfaZemin from '@/src/components/asistan-figur/SayfaZemin';
 import BlackHoleBackground from '@/src/components/BlackHoleBackground';
 import { CAMPAIGN_STORAGE_KEY, useAuth } from '@/src/state/AuthContext';
 import { storage } from '@/src/utils/storage';
@@ -131,6 +132,7 @@ function RegisterScreenInner() {
       <View style={s.bgWrap} pointerEvents="none">
         <BlackHoleBackground centerX={0.5} spread={1.4} />
       </View>
+      <SayfaZemin acik={false} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <MotionScrollView
           contentContainerStyle={[s.scroll, isDesktopWeb && s.scrollDesktop]}

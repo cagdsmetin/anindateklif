@@ -285,7 +285,7 @@ export default function AiBaglantiScreen() {
 }
 
 const s = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.surfaceSoft },
+  container: { flex: 1, backgroundColor: 'transparent' },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10,
     borderBottomWidth: 1, borderBottomColor: theme.colors.line,

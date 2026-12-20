@@ -11,6 +11,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import SayfaZemin from '@/src/components/asistan-figur/SayfaZemin';
 import { theme } from '@/src/lib/theme';
 import { useApp } from '@/src/state/AppContext';
 import { api } from '@/src/lib/api';
@@ -95,6 +96,7 @@ export default function CustomerAddScreen() {
 
   return (
     <SafeAreaView style={s.container} edges={['top']}>
+      <SayfaZemin />
       {/* Local toast overlay — this screen uses a custom header instead of TopHeader,
           so we render the toast pill locally to keep validation/success feedback visible. */}
       {toast ? (

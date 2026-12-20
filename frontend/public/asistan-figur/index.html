@@ -4,30 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Asistan figürü</title>
+<title>Zemin şekli</title>
 <style>html,body{margin:0;height:100%;background:#0B1220;overflow:hidden}canvas{display:block;width:100%;height:100%}</style>
 </head>
 <body>
 <canvas aria-hidden="true"></canvas>
 <script type="module">
-import { createFigure, fitFigure } from '/asistan-figur/motor.js?v=2';
 const ayar = new URLSearchParams(location.search);
 if (ayar.has('saydam')) document.documentElement.style.background = document.body.style.background = 'transparent';
 const el = document.querySelector('canvas');
-const figur = createFigure(el, {
-  reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+const ev = ayar.has('ev'); // pergolalı ev; yoksa insan figürü
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const { createFigure, fitFigure, sekilKur } = await import(ev ? '/asistan-figur/sekil.js?v=1' : '/asistan-figur/motor.js?v=2');
+const figur = ev ? sekilKur(el, { reduced, acik: ayar.has('acik') }) : createFigure(el, {
+  reduced,
   pointer: { current: { x: 0, y: 0, on: false } },
   level: { current: 0 },
   zemin: ayar.has('zemin'),
   acik: ayar.has('acik'),
 });
 if (figur) {
-  const olc = () => fitFigure(figur, el);
+  const olc = () => (ev ? figur.setFrame(el.clientWidth, el.clientHeight) : fitFigure(figur, el));
   new ResizeObserver(olc).observe(el);
   olc();
   let son = '';
   window.durum = (d) => {
-    if (d === son) return;
+    if (ev || d === son) return;
     son = d;
     figur.setState(d);
     if (d === 'listening' || d === 'speaking') figur.ripple(1);

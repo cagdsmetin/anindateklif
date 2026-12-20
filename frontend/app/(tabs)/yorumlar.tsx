@@ -110,7 +110,7 @@ export default function ReviewReplyScreen() {
 }
 
 const s = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.bg },
+  container: { flex: 1, backgroundColor: 'transparent' },
   page: { padding: 14, width: '100%', maxWidth: 880, alignSelf: 'center' },
   card: { backgroundColor: theme.colors.surface, borderRadius: 12, borderWidth: 1, borderColor: theme.colors.line, padding: 14, marginTop: 10, ...theme.shadow.sm },
   label: { fontSize: 10.5, fontWeight: '800', color: theme.colors.textSoft, marginTop: 12, marginBottom: 6, letterSpacing: 0.4 },

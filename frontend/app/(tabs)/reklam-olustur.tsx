@@ -700,7 +700,7 @@ const Satir = ({ ad, deger }: { ad: string; deger: string }) => (
 );
 
 const s = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.bg },
+  container: { flex: 1, backgroundColor: 'transparent' },
   ortala: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 6 },
   headerBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

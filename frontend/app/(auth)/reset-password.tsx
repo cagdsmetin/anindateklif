@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { authTheme, authRadius } from '@/src/lib/auth-theme';
 import { BrandLogo } from '@/src/components/BrandLogo';
+import SayfaZemin from '@/src/components/asistan-figur/SayfaZemin';
 import BlackHoleBackground from '@/src/components/BlackHoleBackground';
 import { useAuth } from '@/src/state/AuthContext';
 import { useLanguage } from '@/src/lib/i18n';
@@ -73,6 +74,7 @@ export default function ResetPasswordScreen() {
       <View style={s.bgWrap} pointerEvents="none">
         <BlackHoleBackground centerX={0.5} />
       </View>
+      <SayfaZemin acik={false} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <MotionScrollView contentContainerStyle={[s.scroll, isDesktopWeb && s.scrollDesktop]} keyboardShouldPersistTaps="handled">
           <View style={isDesktopWeb ? s.desktopCard : undefined}>

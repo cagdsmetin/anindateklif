@@ -344,7 +344,7 @@ export default function TedarikcilerScreen() {
 }
 
 const s = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.bg },
+  container: { flex: 1, backgroundColor: 'transparent' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   muted: { color: theme.colors.textMuted, fontSize: 12.5, textAlign: 'center' },
   miniRow: { flexDirection: 'row', gap: 8, marginTop: 12 },

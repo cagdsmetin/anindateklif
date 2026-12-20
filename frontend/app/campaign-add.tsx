@@ -11,6 +11,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import SayfaZemin from '@/src/components/asistan-figur/SayfaZemin';
 import { theme } from '@/src/lib/theme';
 import { useApp } from '@/src/state/AppContext';
 import { useLanguage } from '@/src/lib/i18n';
@@ -60,6 +61,7 @@ export default function CampaignAddScreen() {
 
   return (
     <SafeAreaView style={s.container} edges={['top']}>
+      <SayfaZemin />
       {toast ? (
         <View style={s.toast} testID="toast-msg" pointerEvents="none">
           <Ionicons name="checkmark-circle" size={16} color="#fff" />

@@ -30,19 +30,21 @@ type Props = {
   hesaplar: string[];
   kisitli: boolean;
   onKapat: (belirsiz?: boolean) => void; // belirsiz: yanıt gelmedi, kayıt yazılmış olabilir
-  onKaydedildi: (r: HizliKayitSonuc, ozet: string) => void;
+  onKaydedildi: (r: HizliKayitSonuc, ozet: string, islem: Islem) => void;
   onAdEkle: (tur: 'gelir' | 'gider' | 'hesap', ad: string) => Promise<void>;
   mesaj: (m: string) => void;
+  /** Sayfada hep açık duran elle giriş formu: yalnız kasa hareketi ya da kişi hesabı. */
+  bolum?: 'kasa' | 'cari';
 };
 
-// Dört işlemin tek giriş paneli. Ses de düğme de buraya dolu bir taslak
+// Dört işlemin giriş formu: `bolum` verilirse sayfada açık durur, yoksa pencerede açılır. Ses de düğme de buraya dolu bir taslak
 // getirir; kayıt yalnız "Kaydet" ile (ya da "kaydet" denince) yapılır.
 export default function HizliKayit(p: Props) {
   if (!p.taslak) return null;
   return <Panel key={p.taslak.istekId} {...p} taslak={p.taslak} />;
 }
 
-function Panel({ taslak, companyId, rehber, kisiler, rates, gelirKategorileri, giderKategorileri, hesaplar, kisitli, onKapat: kapat, onKaydedildi, onAdEkle, mesaj }: Props & { taslak: Taslak }) {
+function Panel({ taslak, companyId, rehber, kisiler, rates, gelirKategorileri, giderKategorileri, hesaplar, kisitli, onKapat: kapat, onKaydedildi, onAdEkle, mesaj, bolum }: Props & { taslak: Taslak }) {
   const { t, lang } = useLanguage();
   const bugun = bugunIso();
   const sayiYaz = (n?: number) => (n ? String(n).replace('.', ',') : '');
@@ -71,6 +73,9 @@ function Panel({ taslak, companyId, rehber, kisiler, rates, gelirKategorileri, g
   const hataOldu = useRef(false);
   const onKapat = () => kapat(hataOldu.current);
 
+  const ad = (i: Islem) => t(`kc.${i}`);
+  // Açık formda her bölüm kendi iki işlemini gösterir; pencerede dördü de vardır.
+  const secenekler = ISLEMLER.filter((x) => (!kisitli || x.key !== 'verecek') && (!bolum || (bolum === 'kasa') === (x.key === 'aldim' || x.key === 'verdim')));
   const paraHareketi = islem === 'aldim' || islem === 'verdim';
   const adas = useMemo(() => (kisi.trim() ? rehber.filter((r) => adNorm(r.ad) === adNorm(kisi)) : []), [kisi, rehber]);
   const secili = useMemo(() => {
@@ -117,7 +122,7 @@ function Panel({ taslak, companyId, rehber, kisiler, rates, gelirKategorileri, g
     return Object.entries(m).map(([paraBirimi, x]) => ({ paraBirimi, tutar: Math.round(x * 100) / 100 })).filter((b) => Math.abs(b.tutar) >= 0.01);
   }, [cariyle, tutarSayi, hesabi, karsilik, cur, islem]);
 
-  const ozet = () => [t(`kc.${islem}`), para(tutarSayi, cur), kisi.trim() || (kategori ? statusLabel(lang, kategori) : '')].filter(Boolean).join(' · ');
+  const ozet = () => [ad(islem), para(tutarSayi, cur), kisi.trim() || (kategori ? statusLabel(lang, kategori) : '')].filter(Boolean).join(' · ');
 
   const kaydet = async () => {
     if (kilit.current) return;
@@ -136,7 +141,7 @@ function Panel({ taslak, companyId, rehber, kisiler, rates, gelirKategorileri, g
         kategori: paraHareketi ? kategori : '', yontem, hesap, tarih: tIso, vadeTarihi: paraHareketi ? '' : vIso, notlar: notlar.trim(),
         kurTRY: currentRateFor(cur, rates), kdvOrani: islem === 'verdim' ? kdv : 0,
       });
-      onKaydedildi(r, ozet());
+      onKaydedildi(r, ozet(), islem);
     } catch (e: any) {
       hataOldu.current = true;
       setHata(t('kc.hata') + (e?.message || ''));
@@ -164,10 +169,10 @@ function Panel({ taslak, companyId, rehber, kisiler, rates, gelirKategorileri, g
   const kategoriler = islem === 'aldim' ? gelirKategorileri : giderKategorileri;
   const renk = islemRenk(islem).ana;
   const adEkle = async () => {
-    const ad = yeniAd.trim();
-    if (ad && ekleAlan) {
-      await onAdEkle(ekleAlan === 'hesap' ? 'hesap' : islem === 'aldim' ? 'gelir' : 'gider', ad);
-      if (ekleAlan === 'hesap') setHesap(ad); else setKategori(ad);
+    const yeni = yeniAd.trim();
+    if (yeni && ekleAlan) {
+      await onAdEkle(ekleAlan === 'hesap' ? 'hesap' : islem === 'aldim' ? 'gelir' : 'gider', yeni);
+      if (ekleAlan === 'hesap') setHesap(yeni); else setKategori(yeni);
     }
     setYeniAd(''); setEkleAlan('');
   };
@@ -178,45 +183,38 @@ function Panel({ taslak, companyId, rehber, kisiler, rates, gelirKategorileri, g
     </View>
   );
 
-  return (
-    <SheetModal
-      visible onClose={onKapat} title={taslak.onay ? t('kc.onayBaslik') : t('kc.yeniKayit')} scroll maxHeightPct={0.92} accent={renk} testID="hizli"
-      footer={
-        <View style={{ gap: 8 }}>
-          {hata ? <Text style={s.hata} accessibilityRole="alert" testID="hizli-hata">{hata}</Text> : null}
-          <View style={s.satir}>
-            {sesVar && lang === 'tr' ? (
-              <TouchableOpacity style={[s.mik, ses.acik && s.mikAcik]} onPress={ses.bas} accessibilityRole="button" accessibilityLabel={ses.acik ? t('kc.dinliyor') : tx('Sesle düzelt ya da kaydet de')} testID="hizli-mik">
-                <Ionicons name={ses.acik ? 'stop' : 'mic'} size={22} color={ses.acik ? '#fff' : theme.colors.primary} />
-              </TouchableOpacity>
-            ) : null}
-            <BubbleButton icon="checkmark" label={mesgul ? t('common.saving') : t('kc.kaydet')} color={renk} size="lg" loading={mesgul} onPress={kaydet} style={{ flex: 1 }} testID="hizli-kaydet" />
-          </View>
-          {ses.acik ? <Text style={s.soluk}>{ses.ara || t('kc.dinliyor')}</Text> : null}
-        </View>
-      }
-    >
+  const notAlani = (
+    <>
+      <Text style={s.etiket}>{t('kc.not')}</Text>
+      <MotionInput style={s.input} value={notlar} onChangeText={setNotlar} maxLength={500} accessibilityLabel={t('kc.not')} testID="hizli-not" />
+    </>
+  );
+  const govde = (
+    <>
+      {bolum ? <Text style={s.soru}>{t('kc.neOldu')}</Text> : null}
       <View style={s.dortlu}>
-        {ISLEMLER.map((x) => {
+        {secenekler.map((x) => {
           const on = yonBelli && x.key === islem, r = islemRenk(x.key);
-          if (kisitli && x.key === 'verecek') return null;
           return (
-            <TouchableOpacity key={x.key} style={[s.yon, on && { backgroundColor: r.zemin, borderColor: r.ana }]} onPress={() => { setIslem(x.key); setYonBelli(true); setHata(''); if (x.key !== islem) setKategori(''); }} accessibilityRole="button" accessibilityState={{ selected: on }} testID={`hizli-${x.key}`}>
-              <Text style={[s.yonAd, on && { color: r.yazi }]}>{t(`kc.${x.key}`)}</Text>
-              <Text style={[s.yonAlt, on && { color: r.yazi }]} numberOfLines={1}>{t(`kc.${x.key}Alt`)}</Text>
+            <TouchableOpacity key={x.key} style={[s.yon, bolum && s.yonBuyuk, on && { backgroundColor: r.zemin, borderColor: r.ana }]} onPress={() => { setIslem(x.key); setYonBelli(true); setHata(''); if (x.key !== islem) setKategori(''); }} accessibilityRole="button" accessibilityState={{ selected: on }} testID={`hizli-${x.key}`}>
+              {bolum ? <Ionicons name={x.ikon} size={20} color={on ? r.yazi : theme.colors.textMuted} /> : null}
+              <View style={{ alignItems: bolum ? 'flex-start' : 'center', flexShrink: 1 }}>
+                <Text style={[s.yonAd, bolum && { fontSize: 17 }, on && { color: r.yazi }]}>{ad(x.key)}</Text>
+                <Text style={[s.yonAlt, bolum && { fontSize: 12.5 }, on && { color: r.yazi }]} numberOfLines={1}>{t(`kc.${x.key}${bolum ? 'Uzun' : 'Alt'}`)}</Text>
+              </View>
             </TouchableOpacity>
           );
         })}
       </View>
       {!yonBelli ? <Text style={[s.soluk, { color: theme.colors.goldText }]}>{t('kc.yonSec')}</Text> : null}
 
-      <Text style={s.etiket}>{t('kc.kacPara')}</Text>
+      <Text style={s.etiket}>{bolum ? t(`kc.kac_${islem}`) : t('kc.kacPara')}</Text>
       <View style={s.satir}>
-        <TextInput style={[s.tutar, { color: theme.colors.text }]} value={tutar} onChangeText={(v) => { setTutar(v.replace(/[^\d.,]/g, '')); setHata(''); }} keyboardType="decimal-pad" inputMode="decimal" placeholder="0" placeholderTextColor="#94a3b8" autoFocus={!taslak.tutar} onSubmitEditing={kaydet} accessibilityLabel={t('kc.kacPara')} testID="hizli-tutar" />
+        <TextInput style={[s.tutar, { color: theme.colors.text }]} value={tutar} onChangeText={(v) => { setTutar(v.replace(/[^\d.,]/g, '')); setHata(''); }} keyboardType="decimal-pad" inputMode="decimal" placeholder="0" placeholderTextColor="#94a3b8" autoFocus={!bolum && !taslak.tutar} onSubmitEditing={kaydet} accessibilityLabel={t('kc.kacPara')} testID="hizli-tutar" />
         {(['TRY', 'USD', 'EUR'] as const).map((c) => <Cip key={c} ad={c === 'TRY' ? '₺' : c === 'USD' ? '$' : '€'} secili={cur === c} onPress={() => setCur(c)} testID={`hizli-cur-${c}`} renk={renk} />)}
       </View>
 
-      <Text style={s.etiket}>{paraHareketi ? t('kc.kim') : t('kc.kimZorunlu')}</Text>
+      <Text style={s.etiket}>{bolum ? t(`kc.kim_${islem}`) : paraHareketi ? t('kc.kim') : t('kc.kimZorunlu')}</Text>
       <MotionInput style={s.input} value={kisi} onChangeText={(v) => { setKisi(v); setKisiKey(''); setAdaylar([]); setHata(''); setOdak(true); }} onFocus={() => setOdak(true)} onBlur={() => setTimeout(() => setOdak(false), 180)} placeholder={t('kc.kisiYer')} placeholderTextColor="#94a3b8" accessibilityLabel={t('kc.kimZorunlu')} testID="hizli-kisi" />
       {adaylar.length ? <Text style={[s.soluk, { color: theme.colors.goldText }]}>{t('kc.hangisi')}</Text> : null}
       {adaylar.length || oneriler.length ? (
@@ -292,10 +290,31 @@ function Panel({ taslak, companyId, rehber, kisiler, rates, gelirKategorileri, g
               <View style={s.cipler}>{KDV.map((k) => <Cip key={k} ad={k ? `%${k}` : t('kasaX.noVat')} secili={kdv === k} onPress={() => setKdv(k)} renk={renk} />)}</View>
             </>
           ) : null}
-          <Text style={s.etiket}>{t('kc.not')}</Text>
-          <MotionInput style={s.input} value={notlar} onChangeText={setNotlar} maxLength={500} accessibilityLabel={t('kc.not')} testID="hizli-not" />
+          {notAlani}
         </>
       ) : null}
+    </>
+  );
+  const altKisim = (
+    <View style={{ gap: 8 }}>
+      {hata ? <Text style={s.hata} accessibilityRole="alert" testID="hizli-hata">{hata}</Text> : null}
+      <View style={s.satir}>
+        {!bolum && sesVar && lang === 'tr' ? (
+          <TouchableOpacity style={[s.mik, ses.acik && s.mikAcik]} onPress={ses.bas} accessibilityRole="button" accessibilityLabel={ses.acik ? t('kc.dinliyor') : tx('Sesle düzelt ya da kaydet de')} testID="hizli-mik">
+            <Ionicons name={ses.acik ? 'stop' : 'mic'} size={22} color={ses.acik ? '#fff' : theme.colors.primary} />
+          </TouchableOpacity>
+        ) : null}
+        <BubbleButton icon="checkmark" label={mesgul ? t('common.saving') : t('kc.kaydet')} color={renk} size="lg" loading={mesgul} onPress={kaydet} style={{ flex: 1 }} testID="hizli-kaydet" />
+      </View>
+      {bolum && hata && hataOldu.current ? <TouchableOpacity style={s.temizle} onPress={onKapat} accessibilityRole="button" testID="hizli-temizle"><Text style={s.ayrintiYazi}>{t('kc.temizle')}</Text></TouchableOpacity> : null}
+      {ses.acik ? <Text style={s.soluk}>{ses.ara || t('kc.dinliyor')}</Text> : null}
+    </View>
+  );
+
+  if (bolum) return <View style={s.kart} testID={`elle-${bolum}`}>{govde}<View style={{ marginTop: 16 }}>{altKisim}</View></View>;
+  return (
+    <SheetModal visible onClose={onKapat} title={taslak.onay ? t('kc.onayBaslik') : t('kc.yeniKayit')} scroll maxHeightPct={0.92} accent={renk} testID="hizli" footer={altKisim}>
+      {govde}
     </SheetModal>
   );
 }
@@ -303,6 +322,10 @@ function Panel({ taslak, companyId, rehber, kisiler, rates, gelirKategorileri, g
 const s = themedStyles(() => StyleSheet.create({
   dortlu: { flexDirection: 'row', gap: 6 },
   yon: { flex: 1, minHeight: 54, borderRadius: 12, borderWidth: 1.5, borderColor: theme.colors.line, backgroundColor: theme.colors.surfaceSoft, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  yonBuyuk: { flexDirection: 'row', gap: 9, minHeight: 66, paddingHorizontal: 8 },
+  soru: { fontSize: 17, fontWeight: '800', color: theme.colors.text, marginBottom: 10 },
+  kart: { backgroundColor: theme.colors.surface, borderRadius: 18, borderWidth: 1, borderColor: theme.colors.line, padding: 14, ...theme.shadow.sm },
+  temizle: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   yonAd: { fontSize: 14, fontWeight: '800', color: theme.colors.textSoft },
   yonAlt: { fontSize: 10.5, fontWeight: '600', color: theme.colors.textMuted, marginTop: 1 },
   etiket: { fontSize: 13, fontWeight: '700', color: theme.colors.textSoft, marginTop: 16, marginBottom: 7 },

@@ -46,7 +46,7 @@ const SEO_LINKS: [string, string][] = [
 ];
 
 // Üyeliksiz 3B deneme: yer → ölçü → sistem; ekleme yapmak isteyen üyeliğe geçer.
-const DENE_URL = '/tasarim3d/index.html?dene=1';
+const deneUrl = (lang: string) => `/tasarim3d/index.html?dene=1${lang === 'tr' ? '' : `&dil=${lang}`}`;
 const openStatic = (path: string) => {
   if (Platform.OS === 'web') window.location.assign(path);
   else Linking.openURL(SITE_URL + path);
@@ -80,7 +80,7 @@ const SAHNE_ADIM: [string, number, number][] = [
 ];
 
 function Hero3D() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const sahne = useRef<SahneVideoRef>(null);
   const [adim, setAdim] = useState(0);
   const izle = useCallback((sn: number) => setAdim(SAHNE_ADIM.findIndex(([, bas, son]) => sn >= bas && sn < son)), []);
@@ -105,7 +105,7 @@ function Hero3D() {
         ))}
       </View>
       {!IOS_STORE_MODE && (
-        <TouchableOpacity style={m.dene} onPress={() => openStatic(DENE_URL)} activeOpacity={0.85} testID="landing-hero-3d-try">
+        <TouchableOpacity style={m.dene} onPress={() => openStatic(deneUrl(lang))} activeOpacity={0.85} testID="landing-hero-3d-try">
           <Ionicons name="cube-outline" size={17} color="#fff" />
           <Text style={m.deneYazi}>{t('landing.s081')}</Text>
           <Ionicons name="arrow-forward" size={15} color="#fff" />
@@ -171,7 +171,7 @@ function AiConnectSection({ isDesktop, onStart }: { isDesktop: boolean; onStart:
 }
 
 export default function LandingScreen() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const router = useRouter();
   const isDesktop = useIsDesktop();
   // Çok dar telefonda üst menüdeki ikinci düğme sığmıyor; aynısı hemen altta var.
@@ -275,7 +275,7 @@ export default function LandingScreen() {
                 </TouchableOpacity>
                 {/* Giriş üst menüde; web'de ikinci düğme üyeliksiz denemeye gider. */}
                 {!IOS_STORE_MODE && (
-                  <TouchableOpacity style={s.secondaryCta} onPress={Platform.OS === 'web' ? () => openStatic(DENE_URL) : goLogin} activeOpacity={0.85} testID="landing-hero-try">
+                  <TouchableOpacity style={s.secondaryCta} onPress={Platform.OS === 'web' ? () => openStatic(deneUrl(lang)) : goLogin} activeOpacity={0.85} testID="landing-hero-try">
                     <Text style={s.secondaryCtaText}>{t(Platform.OS === 'web' ? 'landing.s081' : 'landing.s009')}</Text>
                   </TouchableOpacity>
                 )}
@@ -303,7 +303,7 @@ export default function LandingScreen() {
                     <TouchableOpacity style={s.primaryCta} onPress={() => openStatic('/3b-tasarim.html')} activeOpacity={0.9} testID="landing-3d-cta">
                       <Text style={s.primaryCtaText}>{t('landing.s070')}</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity style={s.secondaryCta} onPress={() => openStatic(DENE_URL)} activeOpacity={0.85}>
+                    <TouchableOpacity style={s.secondaryCta} onPress={() => openStatic(deneUrl(lang))} activeOpacity={0.85}>
                       <Text style={s.secondaryCtaText}>{t('landing.s071')}</Text>
                     </TouchableOpacity>
                   </View>

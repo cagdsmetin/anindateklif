@@ -8,6 +8,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import type { Tasarim3dModeli } from '@/src/lib/tasarim3d';
 import { api, type AlbertGenauCalculateInputT } from '@/src/lib/api';
 import { useApp } from '@/src/state/AppContext';
+import { useLanguage } from '@/src/lib/i18n';
 
 // 3B yapılandırıcı statik bir sayfadır (public/tasarim3d). Web'de aynı
 // kökten iframe, telefonda WebView ile açılır; iki yönde de mesajla konuşur.
@@ -50,6 +51,10 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
   onHata: (mesaj: string) => void;
 }) {
   const { activeCompany } = useApp();
+  // Sayfanın dili adresle gider; müşteriye verilen linkler de aynı dilde açılır.
+  const { lang } = useLanguage();
+  const dilRef = useRef(lang);
+  dilRef.current = lang;
   // Fiyat: Albert Genau modülü açık firmada 3B ölçüleri AG hesabına gider; profil/aksesuar listesi AG'nin kendisidir.
   const agAcik = !!activeCompany?.albertGenauEnabled;
   const firmaRef = useRef<string | undefined>(undefined);
@@ -71,6 +76,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
       if (Platform.OS === 'web') frameRef.current?.contentWindow?.postMessage({ kaynak: 'anindateklif', type: 'cagri', fn, v }, window.location.origin);
       else cagir(fn, v);
     };
+    const dilli = (url: string) => (dilRef.current === 'tr' ? url : `${url}${url.includes('?') ? '&' : '?'}dil=${dilRef.current}`);
     try {
       if (m.type === 'hazir') {
         if (Platform.OS === 'web') {
@@ -89,10 +95,10 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
         await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: 'Teknik çizim', UTI: 'com.adobe.pdf' });
       } else if (m.type === 'paylas') {
         let sonuc: { url: string } | null = null;
-        try { sonuc = await api.tasarim3dPaylas(m.veri); }
+        try { sonuc = await api.tasarim3dPaylas(m.veri); sonuc = { ...sonuc, url: dilli(sonuc.url) }; }
         catch (e: any) { geri('tasarimLink', { hata: e?.message || 'Link oluşturulamadı' }); return; }
         geri('tasarimLink', { url: sonuc.url });
-        if (Platform.OS !== 'web') await Share.share({ message: `${m.veri.baslik || '3B tasarım'}: ${sonuc.url}` });
+        if (Platform.OS !== 'web') await Share.share({ message: `${m.veri.baslik || { tr: '3B tasarım', en: '3D design', it: 'Progetto 3D' }[dilRef.current]}: ${sonuc.url}` });
       } else if (m.type === 'sablonlar' || m.type === 'sablonKaydet' || m.type === 'sablonSil') {
         try {
           if (m.type === 'sablonKaydet') await api.tasarim3dSablonKaydet({ ad: m.ad, spec: m.spec, gorsel: m.gorsel });
@@ -129,7 +135,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
       } else if (m.type === 'ar') {
         // Model sunucuya yüklenir; AR sayfası telefonda tarayıcıda açılır (iPhone Quick Look / Android Scene Viewer).
         let r: { url: string } | null = null;
-        try { r = await api.tasarim3dAr({ glb: m.glb, usdz: m.usdz, ad: m.ad }); }
+        try { r = await api.tasarim3dAr({ glb: m.glb, usdz: m.usdz, ad: m.ad }); r = { url: dilli(r.url) }; }
         catch (e: any) { geri('tasarimAr', { hata: e?.message || 'AR modeli yüklenemedi' }); return; }
         geri('tasarimAr', { url: r.url });
         // web'de açılır pencere engellenmesin diye bağlantıyı sayfa gösterir
@@ -157,7 +163,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
   if (Platform.OS === 'web') {
     return React.createElement('iframe', {
       ref: frameRef,
-      src: '/tasarim3d/index.html',
+      src: `/tasarim3d/index.html${lang === 'tr' ? '' : `?dil=${lang}`}`,
       title: '3B Tasarım',
       allow: 'web-share; microphone',
       style: { flex: 1, width: '100%', height: '100%', border: 'none', background: '#ffffff' },
@@ -167,7 +173,7 @@ export default function Tasarim3D({ spec, render, acilar, firma, logo, musteri, 
     <View style={st.kap}>
       <WebView
         ref={webRef}
-        source={{ uri: NATIVE_URL }}
+        source={{ uri: lang === 'tr' ? NATIVE_URL : `${NATIVE_URL}?dil=${lang}` }}
         originWhitelist={['https://www.anindateklif.co']}
         onMessage={(e: WebViewMessageEvent) => { try { isle(JSON.parse(e.nativeEvent.data)); } catch {} }}
         onError={() => onHata('3B Tasarım açılamadı. İnternet bağlantınızı kontrol edin.')}

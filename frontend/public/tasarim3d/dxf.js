@@ -1,10 +1,11 @@
 // Teknik çizimi AutoCAD'in açtığı DXF'e (R12, düz metin) çevirir. Çizgiler SVG ile aynı kaynaktan gelir; 1 birim = 1 mm.
 import { teknikCizimler, NOT_METNI } from './cizim.js';
+import { cevir } from './dil.js';
 
 const KAT = { YAPI: 7, TASIYICI: 5, CAM: 4, DUVAR: 8, AYIRIM: 9, ISARET: 3, OLCU: 1, YAZI: 7, KUNYE: 7 };
 const s3 = (v) => String(Math.round(v * 1000) / 1000 || 0);
 // Türkçe harfler \U+XXXX ile yazılır: dosya düz ASCII kalır, hangi dilde AutoCAD olursa olsun doğru okunur
-const metin = (t) => String(t ?? '').replace(/[\r\n]+/g, ' ').replace(/[^\x20-\x7e]/g, (c) => (c.charCodeAt(0) < 32 ? ' ' : `\\U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`));
+const metin = (t) => cevir(String(t ?? '')).replace(/[\r\n]+/g, ' ').replace(/[^\x20-\x7e]/g, (c) => (c.charCodeAt(0) < 32 ? ' ' : `\\U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`));
 
 export function dxfUret({ spec, bilgi, satir = [], baslik = '', firma = '', tarih = '' }) {
   const E = []; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

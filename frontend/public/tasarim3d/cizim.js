@@ -3,7 +3,7 @@ import { catiH, moduller, kapsam, ortaklar, serbestler, yuzNokta, doluTavan } fr
 
 const K = '#172f42', G = '#5b7280', T = '#14808a', C = '#e0f0f3';
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const mm = (v) => Math.round(v * 1000).toLocaleString('tr-TR').replace(/\./g, ' ');
+const mm = (v) => Math.round(v * 1000).toLocaleString('tr-TR').replace(/[.,]/g, ' ');
 const n = (v) => Math.round(v * 1000) / 1000;
 let hassas = false; // DXF: küçük ölçekte okunsun diye kalınlaştırma yapılmaz, parça gerçek ölçüsünde kalır
 const enAz = (v, g) => (hassas ? g : Math.max(v, g));

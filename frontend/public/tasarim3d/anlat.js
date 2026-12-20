@@ -4,6 +4,7 @@
 import { SISTEMLER, DOLGULAR } from './model.js';
 import { RAL } from './renkler.js';
 import { giderCoz, giderOzet } from './gider.js';
+import { girdiTr } from './dil.js';
 
 const SAYI = { bir: 1, iki: 2, üç: 3, dört: 4, beş: 5, altı: 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10, yirmi: 20, otuz: 30 };
 const SAYI_RE = Object.keys(SAYI).join('|');
@@ -65,7 +66,7 @@ const N = '(\\d+(?:[.,]\\d+)?)', B = '\\s*(mm|milim(?:etre)?|cm|santim(?:etre)?|
 
 /** metni çözer: { sistem, olcu:{en,derinlik,h1,h2}, cephe:{}, renk, isik, montaj, cati, cevre, ozet:[], bos } */
 export function anlat(metin) {
-  const gd = giderCoz(metin); // montaj, imalat, kâr ve müşteri önce ayıklanır
+  const gd = giderCoz(girdiTr(metin)); // montaj, imalat, kâr ve müşteri önce ayıklanır
   let t = ' ' + sayilastir(gd.kalan.toLocaleLowerCase('tr').replace(/[’`´]/g, "'").replace(/\s+/g, ' ')) + ' ';
   const r = { olcu: {}, cephe: {}, ozet: [], gider: gd.gider, musteri: gd.musteri, teklif: gd.teklif };
 

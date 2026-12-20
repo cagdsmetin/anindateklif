@@ -793,7 +793,7 @@ export default function CatalogScreen() {
               <Ionicons name="cube" size={22} color="#fff" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={s.agTitle}>3B Tasarım</Text>
+              <Text style={s.agTitle}>{t('nav.tasarim3d')}</Text>
               <Text style={s.agDesc}>Yapıyı çizin, fotoğrafa yerleştirin, video ve teknik PDF alın</Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />

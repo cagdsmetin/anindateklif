@@ -105,7 +105,7 @@ let tween = null;
 
 try { const k = JSON.parse(localStorage.getItem('tasarim3d_son')); if (k?.sistem) spec = hazirSpec(k.sistem, k); } catch {}
 
-let filmCizT = 0;
+let filmCizT = 0, surumCizT = 0;
 function kur() {
   if (model) {
     sahne.remove(model.root);
@@ -134,6 +134,7 @@ function kur() {
   arayuz();
   if (foto) fotoCoz();
   editor?.ciz();
+  if (!$('#surumPanel').hidden) { clearTimeout(surumCizT); surumCizT = setTimeout(surumCiz, 200); }
   if (!$('#filmPanel').hidden) { clearTimeout(filmCizT); filmCizT = setTimeout(filmCiz, 400); }
   kirli = true;
 }
@@ -438,6 +439,7 @@ function gunesPaneli() {
 // ---------- Anlat, biz çizelim: sesle ya da yazıyla tarif → tasarım ----------
 const SesTanima = !RN && (window.SpeechRecognition || window.webkitSpeechRecognition); // uygulama içinde klavyenin mikrofonu kullanılır
 function anlatUygulaHepsi(r) {
+  if (hub.hidden) surumAl('Anlatmadan önce');
   degisti(() => { spec = anlatUygula(r, spec, hazirSpec); if (r.cevre) { spec = normalize(spec); cevreKur(r.cevre); } });
   if (!hub.hidden) hubKapat();
   if (adim !== 1) adimGit(1);
@@ -718,6 +720,7 @@ function arayuz() {
     ...(foto ? [] : [dugme('✂ Kesit', !!kesit, kesitPaneli, 'Modeli yatay ya da dikey kes')]),
     ...(foto ? [] : [dugme('Beyaz maket', maket, maketDegis, 'Beyaz maket görünümü: renksiz, kenar çizgili')]),
     ...(foto || IZLE ? [] : [dugme('🎬 Filmim', !!spec.film, () => filmPaneli(), 'Kendi sahnelerinden tanıtım filmi')]),
+    ...(foto || MISAFIR ? [] : [dugme('🕘 Geçmiş', false, surumPaneli, 'Tasarımın eski halleri')]),
     dugme(sunum ? '■ Durdur' : '▶ Sunum', !!sunum, () => (sunum ? sunumBitir() : sunumOyna())),
     ...(MISAFIR ? [] : [dugme('📷 Fotoğraf', false, aciEkleSimdi, 'Bu görünümü teklife fotoğraf olarak ekle'), dugme('✨ Gerçekçi render', false, renderPenceresi, 'Bu açıdan gerçekçi render al')]));
   $('#ozet').replaceChildren(...sec().satir.flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
@@ -732,7 +735,7 @@ const imza = () => JSON.stringify({ ...spec, ad: '', musteri: '', cam: '', film:
 const gecerli = () => (sonRender?.imza === imza() ? sonRender : null); // tasarım değiştiyse eski render kullanılmaz
 function adimGit(n) {
   if (kayitta) return;
-  if (n !== 1) $('#filmPanel').hidden = true;
+  if (n !== 1) $('#filmPanel').hidden = $('#surumPanel').hidden = true;
   if (foto && n !== 2) fotoCik();
   vurgula(null);
   adim = n;
@@ -818,6 +821,7 @@ function modulSil(k) {
   spec.ekler = yeni.map((e) => ({ ...e, ana: harita[e.ana] })); mi = 0;
 }
 function degisti(fn) {
+  if (Date.now() - surumSon > 3e5) surumAl('Otomatik');
   const once = structuredClone(spec); fn(); spec = normalize(spec);
   if (cakisir(spec)) { spec = once; bildir('Modüller üst üste biniyor. Ölçüyü küçültün ya da hizayı değiştirin.'); cizimKur(); return; }
   if (JSON.stringify(once) !== JSON.stringify(spec)) { gecmis.push(once); ileri.length = 0; if (gecmis.length > 40) gecmis.shift(); }
@@ -828,6 +832,67 @@ function degisti(fn) {
 function yinele() { const s = ileri.pop(); if (!s) return; gecmis.push(spec); spec = filmTasi(s); if (mi > spec.ekler.length) mi = 0; kur(); git(gorunum === 'arka' && spec.montaj === 'duvar' ? '3d' : gorunum); cizimKur(); }
 const filmTasi = (s) => { s = { ...s }; if (spec.film) s.film = spec.film; else delete s.film; return s; }; // geri al film sahnelerine dokunmaz
 function geriAl() { const s = gecmis.pop(); if (!s) return; ileri.push(spec); spec = filmTasi(s); if (mi > spec.ekler.length) mi = 0; kur(); git(gorunum === 'arka' && spec.montaj === 'duvar' ? '3d' : gorunum); cizimKur(); }
+// ---------- sürüm geçmişi: tasarımın eski halleri; teklife eklenince kalemle birlikte saklanır ----------
+// Önemli anlarda (teklif, müşteri linki, sistem değişimi) ve 5 dakikada bir kendiliğinden, istenince elle alınır.
+const SURUM_KAYIT = 'tasarim3d_surumler', SURUM_EN = 20;
+const surumOku = (L) => (Array.isArray(L) ? L : []).filter((x) => x?.spec?.sistem && Number.isFinite(x.t)).slice(-SURUM_EN).map((x) => ({
+  t: x.t, neden: String(x.neden || '').slice(0, 60), ad: String(x.ad || '').slice(0, 60), spec: x.spec, satir: (Array.isArray(x.satir) ? x.satir : []).slice(0, 40).map(([a, b]) => [String(a), String(b)]),
+  img: /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.img || '') ? x.img : '' }));
+let surumler = (() => { try { return surumOku(JSON.parse(localStorage.getItem(SURUM_KAYIT))); } catch { return []; } })(), surumSon = Date.now();
+const surumImza = (s) => JSON.stringify({ ...s, musteri: '' });
+function surumYaz(L) {
+  surumler = L; if (MISAFIR) return;
+  try { localStorage.setItem(SURUM_KAYIT, JSON.stringify(L)); } catch { try { localStorage.setItem(SURUM_KAYIT, JSON.stringify(L.slice(-5))); } catch {} }
+  if (!$('#surumPanel').hidden) surumCiz();
+}
+function surumAl(neden, ad = '') { // aynı hal ikinci kez saklanmaz
+  if (MISAFIR || !model || kayitta) return false;
+  surumSon = Date.now();
+  const im = surumImza(spec), son = surumler[surumler.length - 1];
+  if (son && surumImza(son.spec) === im) { if (ad || son.neden === 'Otomatik') surumYaz([...surumler.slice(0, -1), { ...son, neden, ad: ad || son.ad }]); return !!ad; }
+  let img = ''; if (!foto) try { img = modelGorseli(220, 144, 0.6); } catch {}
+  const L = [...surumler, { t: Date.now(), neden, ad, spec: { ...structuredClone(spec), musteri: '' }, satir: sec().satir, img }];
+  while (L.length > SURUM_EN) { const i = L.findIndex((x) => x.neden === 'Otomatik' && !x.ad); L.splice(i < 0 ? 0 : i, 1); }
+  surumYaz(L); return true;
+}
+function surumDon(x) {
+  surumAl('Geri dönmeden önce');
+  degisti(() => { const { musteri } = spec; spec = hazirSpec(x.spec.sistem, { ...structuredClone(x.spec), musteri }); if (!x.spec.film) delete spec.film; mi = 0; planSec = null; for (const k in acik) acik[k] = hedef[k] = 0; });
+  editor?.sigdir(); git('3d'); bildir('Tasarım o haline döndü. Önceki hali de geçmişte duruyor.'); surumCiz();
+}
+function surumFark(x) { // o halden bugüne değişen satırlar
+  const a = new Map(x.satir), b = new Map(sec().satir), L = [];
+  for (const [k, v] of a) if (b.get(k) !== v) L.push([k, v, b.get(k) ?? 'yok']);
+  for (const [k, v] of b) if (!a.has(k)) L.push([k, 'yok', v]);
+  return L;
+}
+function surumPaneli() {
+  const p = $('#surumPanel'); if (!p.hidden) { p.hidden = true; return; }
+  if (adim !== 1) adimGit(1); if (planGorunur()) planGoster(false);
+  for (const k of ['#kesitPanel', '#gunesPanel', '#filmPanel']) $(k).hidden = true;
+  p.hidden = false; surumCiz();
+}
+function surumCiz() {
+  const p = $('#surumPanel'); if (p.hidden) return;
+  const simdi = surumImza(spec), gun = new Date().toDateString();
+  const zaman = (t) => { const d = new Date(t), s = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === gun ? `Bugün ${s}` : `${d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} ${s}`; };
+  const kisa = (v, o) => { const O = o.split(' · '), L = v.split(' · ').filter((p) => !O.includes(p)); return (L.length ? L : [v]).slice(0, 2).join(' · '); }; // yalnız değişen kısım
+  const kart = (x) => {
+    const ayni = surumImza(x.spec) === simdi, F = ayni ? [] : surumFark(x), im = et(x.img ? 'img' : 'span'); if (x.img) { im.src = x.img; im.alt = ''; }
+    const fark = et('ul', 'surumFark'); for (const [k, e, y] of F.slice(0, 4)) { const li = et('li', '', et('b', '', k)); li.append(` ${kisa(e, y)} → ${kisa(y, e)}`); fark.append(li); }
+    if (F.length > 4) fark.append(et('li', '', `ve ${F.length - 4} fark daha`)); if (!ayni && !F.length) fark.append(et('li', '', 'Küçük yerleşim ya da görünüm farkı'));
+    const don = dugme(ayni ? 'Şu anki hal' : 'Bu hale dön', false, () => surumDon(x)); don.disabled = ayni;
+    const sil = dugme('✕', false, () => surumYaz(surumler.filter((y) => y !== x)), 'Bu sürümü sil'); sil.className = 'surumSil';
+    return et('li', 'surumKart', et('div', 'surumResim', im), et('div', 'filmOrta', et('b', '', x.ad || x.neden), et('span', 'kucuk', x.ad ? `${zaman(x.t)} · ${x.neden}` : zaman(x.t)), ...(ayni ? [] : [fark]), don), sil);
+  };
+  const kapat = dugme('✕', false, () => { p.hidden = true; }, 'Kapat'); kapat.className = 'gunesKapat';
+  const ad = et('input'); ad.placeholder = 'İsim (ör. müşterinin ilk seçimi)'; ad.maxLength = 60; ad.setAttribute('aria-label', 'Sürüm adı');
+  const al = dugme('Bu hali sakla', false, () => { if (!surumAl('Elle saklandı', ad.value.trim())) bildir('Bu hal zaten saklı.'); });
+  p.replaceChildren(et('div', 'gunesUst', et('b', '', `Sürüm geçmişi${surumler.length ? ` · ${surumler.length}` : ''}`), kapat), et('div', 'surumYeni', ad, al),
+    ...(surumler.length ? [et('ol', 'filmListe', ...[...surumler].reverse().map(kart))] : [et('p', 'kucuk', 'Tasarım teklife eklenince, müşteri linki çıkınca, sistem değişince ve çalışırken 5 dakikada bir kendiliğinden saklanır.')]),
+    et('p', 'kucuk', 'Eski hale dönmek teklifteki fiyatı değiştirmez; fiyatı yeniden hesaplayın.'));
+}
+
 // ---------- aynala: yerleşimi sol ↔ sağ çevirir (modüller, cepheler, bina, duvar, obje) ----------
 function aynala() {
   const W0 = spec.en, L = moduller(spec), ters = { sol: 'sag', sag: 'sol' };
@@ -928,6 +993,7 @@ function sablonSil(id) {
   const L = yerelSablonlar().filter((x) => x.id !== id); localStorage.setItem('tasarim3d_sablonlar', JSON.stringify(L)); sablonlar = L; cizimKur();
 }
 function sablonAc(x) {
+  if (hub.hidden) surumAl('Şablon açılmadan önce');
   degisti(() => { const { musteri, ad } = spec; spec = hazirSpec(x.spec.sistem || 'camTavan', { ...x.spec, musteri, ad: ad || x.spec.ad }); mi = 0; planSec = null; for (const j in acik) acik[j] = hedef[j] = 0; });
   editor?.sigdir(); bildir(`“${x.ad}” açıldı. Geri al ile önceki tasarıma dönebilirsiniz.`);
 }
@@ -951,10 +1017,10 @@ function cizimKur() {
   const modSec = () => (cok ? et('div', 'alan', et('span', 'etiket', 'Modül'), et('div', 'sar', ...[0, ...spec.ekler.map((_, j) => j + 1)].map((k) => d('m' + k, k ? `Modül ${k + 1}` : 'Ana modül', mi === k, () => { mi = k; planSec = { tur: 'modul', i: k }; editor.sec(planSec); cizimKur(); vurgula(null, true); })))) : '');
 
   $('#bolumSec').replaceChildren(...BOLUM.map(([k, y]) => dugme(y, bolum === k, () => { bolum = k; cizimKur(); $('#dock').scrollTop = 0; if (k === 'cephe') vurgula(yuz); if (k === 'yerlesim' || k === 'olcu') vurgula(null, true); })));
-  const sistemler = et('div', 'kartlar', ...Object.entries(SISTEMLER).map(([k, v]) => d('s' + k, simge(v.p) + `<span>${v.ad}</span>`, spec.sistem === k, () => degisti(() => {
+  const sistemler = et('div', 'kartlar', ...Object.entries(SISTEMLER).map(([k, v]) => d('s' + k, simge(v.p) + `<span>${v.ad}</span>`, spec.sistem === k, () => { if (k !== spec.sistem) surumAl('Sistem değişmeden önce'); degisti(() => {
     const { renk, renkAd, cam, ad, musteri, doku, camTip, tavanCam, zipRenk } = spec;
     spec = hazirSpec(k, { renk, renkAd, cam, ad, musteri, doku, camTip, tavanCam, zipRenk }); mi = 0; for (const j in acik) acik[j] = hedef[j] = 0;
-  }))));
+  }); })));
 
   // şablonlarım
   if (sablonlar === null) sablonlariAl();
@@ -1670,7 +1736,8 @@ function filmHazir() { // başlangıç taslağı: otomatik videonun sahneleri d�
 function filmPaneli(ac) {
   const p = $('#filmPanel'); if (!p.hidden && !ac) { p.hidden = true; return; }
   if (adim !== 1) adimGit(1); if (planGorunur()) planGoster(false);
-  $('#kesitPanel').hidden = true; $('#gunesPanel').hidden = true; p.hidden = false; filmCiz();
+  for (const k of ['#kesitPanel', '#gunesPanel', '#surumPanel']) $(k).hidden = true;
+  p.hidden = false; filmCiz();
 }
 function filmCiz() {
   const p = $('#filmPanel'); if (p.hidden) return;
@@ -1809,6 +1876,7 @@ function linkIste() {
     const logoOk = /^data:image\/(jpeg|png|webp);base64,/.test(logo) && logo.length < 700000;
     bildir('Link hazırlanıyor…', 8000);
     canliAday = { anahtar: canliAnahtar(), ad: [`${spec.ad || baslikYazi()} ${olcuYazi()}`, spec.musteri].filter(Boolean).join(' · ') };
+    surumAl('Müşteri linki oluşturuldu');
     gonder({ type: 'paylas', veri: {
       canli: canliAday.anahtar, spec, baslik: `${spec.ad || baslikYazi()} ${olcuYazi()}`, firma, logo: logoOk ? logo : null, gorsel: modelGorseli(800, 520, 0.72), musteri: spec.musteri || '',
       fiyat: fGoster.checked && fiyat > 0 ? fiyat : null, paraBirimi: pb.value, kdvDahil: kdv.checked, not: notI.value.trim(),
@@ -2031,11 +2099,12 @@ function pdf() {
   Promise.all([...w.document.images].map((i) => i.decode().catch(() => {}))).then(() => { w.focus(); w.print(); });
 }
 function ekle(ust) { // ust: hızlı teklif penceresinden gelen fiyat ve müşteri
+  surumAl('Teklife eklendi');
   const p = paket();
   gonder({
     type: 'ekle', ...(ust?.hizli ? { hizli: ust.hizli } : {}),
     kalem: { urunAdi: spec.ad || baslikYazi(), aciklama: p.aciklama, ...(ust?.kalem || fiyatKalem()) },
-    cizim: { kind: '3d', spec, satirlar: p.satirlar, svg: p.svg, gorsel: modelGorseli(), render: gecerli()?.kucuk || null, acilar },
+    cizim: { kind: '3d', spec: { ...spec, surumler: surumler.slice(-12) }, satirlar: p.satirlar, svg: p.svg, gorsel: modelGorseli(), render: gecerli()?.kucuk || null, acilar },
   });
 }
 
@@ -2399,14 +2468,14 @@ function hubListe() {
   if (hub.hidden) return;
   const q = ($('#hubAra').value || '').toLocaleLowerCase('tr'), son = sonKayit(), L = [];
   if (son) L.push({ ad: `Son tasarım · ${SISTEMLER[son.sistem]?.ad || ''} ${sy(son.en)} × ${sy(son.derinlik)} m`, ac: () => hubDevam() });
-  for (const x of sablonlar || []) L.push({ ad: x.ad, ac: () => { hubKapat(); sablonAc(x); gecmis.length = 0; } });
+  for (const x of sablonlar || []) L.push({ ad: x.ad, ac: () => { surumYaz([]); sablonAc(x); hubKapat(); surumSon = Date.now(); gecmis.length = 0; } });
   const F = L.filter((x) => x.ad.toLocaleLowerCase('tr').includes(q)).slice(0, 6);
   $('#hubListe').replaceChildren(...(F.length ? F.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hubSatir'; b.textContent = x.ad; b.onclick = x.ac; return et('li', '', b); })
     : [et('li', 'hubBos', sablonlar === null ? 'Yükleniyor…' : q ? 'Eşleşen tasarım yok.' : 'Henüz kayıtlı şablon yok. Tasarımı Çizim adımında “Kaydet” ile saklayın.')]));
 }
 function yeniTasarim(sistem, cevre) {
   const musteri = spec.musteri || '';
-  spec = hazirSpec(sistem, { musteri }); gecmis.length = 0; ileri.length = 0; mi = 0; planSec = null; for (const k in acik) acik[k] = hedef[k] = 0;
+  surumYaz([]); surumSon = Date.now(); spec = hazirSpec(sistem, { musteri }); gecmis.length = 0; ileri.length = 0; mi = 0; planSec = null; for (const k in acik) acik[k] = hedef[k] = 0;
   if (cevre) cevreKur(cevre);
   hubKapat(); adimGit(1); kur(); git('3d', true); cizimKur(); editor?.sigdir();
   if (cevre) bildir('Çevre eklendi. Planda sürükleyip yerini değiştirebilirsiniz.');
@@ -2524,7 +2593,7 @@ window.tasarimBasla = (v) => {
   ozellik = Array.isArray(v.ozellik) ? v.ozellik : [];
   sablonlar = null; sablonBekle = false; fiyat = null; fiyatBekle = false; // uygulama sunucu şablonlarını destekliyorsa oradan yeniden alınır
   acilar = (Array.isArray(v.acilar) ? v.acilar : []).filter((a) => a && /^data:image\/jpeg;base64,/.test(a.src)).slice(0, 8).map((a) => ({ ad: String(a.ad || 'Görünüm').slice(0, 60), src: a.src }));
-  if (v.spec?.sistem) spec = hazirSpec(v.spec.sistem, v.spec);
+  if (v.spec?.sistem) { const { surumler: S, ...sp } = v.spec; spec = hazirSpec(sp.sistem, sp); surumYaz(surumOku(S)); surumSon = Date.now(); }
   if (v.musteri && !spec.musteri) spec.musteri = v.musteri;
   for (const k in acik) acik[k] = hedef[k] = 0;
   planSec = null; kur(); git('3d', true); cizimKur(); editor.sigdir();

@@ -678,9 +678,9 @@ body.canliIzle #canliBar{top:62px}
 .citaIki { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .citaAlan p { margin: 0; }
 /* Paket 9: kendi filmim */
-#filmPanel { position: absolute; left: 12px; top: 72px; z-index: 7; width: 430px; max-width: calc(100% - 24px); max-height: calc(100% - 150px); display: flex; flex-direction: column; gap: 10px; background: rgba(16,9,4,.94); border: 1px solid var(--cizgi); border-radius: 16px; padding: 12px 14px; color: var(--metin); font-size: 13px; }
-#filmPanel[hidden] { display: none; }
-#filmPanel p { margin: 0; }
+:is(#filmPanel, #surumPanel) { position: absolute; left: 12px; top: 72px; z-index: 7; width: 430px; max-width: calc(100% - 24px); max-height: calc(100% - 150px); display: flex; flex-direction: column; gap: 10px; background: rgba(16,9,4,.94); border: 1px solid var(--cizgi); border-radius: 16px; padding: 12px 14px; color: var(--metin); font-size: 13px; }
+:is(#filmPanel, #surumPanel)[hidden] { display: none; }
+:is(#filmPanel, #surumPanel) p { margin: 0; }
 .filmListe { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; overflow-y: auto; min-height: 0; }
 .filmSahne { display: grid; grid-template-columns: 84px 1fr 30px; gap: 8px; align-items: start; padding: 8px; border: 1px solid var(--cizgi); border-radius: 12px; }
 .filmBak { position: relative; padding: 0; min-height: 0; border-radius: 8px; overflow: hidden; border: 0; }
@@ -690,11 +690,20 @@ body.canliIzle #canliBar{top:62px}
 .filmOrta input, .filmAyar select { width: 100%; min-width: 0; min-height: 32px; padding: 4px 8px; font: inherit; font-size: 12px; color: inherit; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); border-radius: 8px; }
 .filmAyar select option { color: #1a120b; }
 .filmAyar { display: grid; grid-template-columns: minmax(0, 1fr) 82px; gap: 6px; }
-#filmPanel .filmAyar select { padding-right: 4px; }
+:is(#filmPanel, #surumPanel) .filmAyar select { padding-right: 4px; }
 .filmAyar .tam { grid-column: 1 / -1; }
 .filmTasi { display: grid; gap: 4px; }
 .filmTasi button { width: 30px; min-height: 28px; padding: 0; border-radius: 8px; font-size: 12px; }
 #vFilm { width: 100%; margin-top: 8px; }
-@media (max-width:600px){ #filmPanel { position: fixed; z-index: 60; top: auto; bottom: 0; left: 0; right: 0; width: auto; max-width: none; height: 46dvh; max-height: none; border-radius: 16px 16px 0 0; background: #140d07; padding-bottom: calc(12px + env(safe-area-inset-bottom)); } .filmListe { flex: 1; align-content: start; }
+@media (max-width:600px){ :is(#filmPanel, #surumPanel) { position: fixed; z-index: 60; top: auto; bottom: 0; left: 0; right: 0; width: auto; max-width: none; height: 46dvh; max-height: none; border-radius: 16px 16px 0 0; background: #140d07; padding-bottom: calc(12px + env(safe-area-inset-bottom)); } .filmListe { flex: 1; align-content: start; }
   .filmSahne { grid-template-columns: 84px 1fr 36px; } .filmTasi button { width: 36px; } .filmTasi button { min-height: 34px; } .filmOrta input, .filmAyar select { min-height: 38px; font-size: 16px; } }
 @media (max-width:600px){ .filmAyar { grid-template-columns: 1fr 1fr; } .filmAyar select[aria-label="Hareket"], .filmAyar select[aria-label="Kamera"] { grid-column: 1 / -1; order: -1; } }
+/* Paket 10: sürüm geçmişi */
+.surumYeni { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.surumYeni input { min-width: 0; min-height: 38px; padding: 4px 10px; font: inherit; color: inherit; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); border-radius: 10px; }
+.surumKart { display: grid; grid-template-columns: 110px 1fr 30px; gap: 10px; align-items: start; padding: 8px; border: 1px solid var(--cizgi); border-radius: 12px; }
+.surumResim img { display: block; width: 100%; border-radius: 8px; }
+.surumFark { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 12px; opacity: .85; overflow-wrap: anywhere; }
+.surumKart .filmOrta button { min-height: 34px; justify-self: start; }
+.surumSil { width: 30px; min-height: 30px; padding: 0; border-radius: 8px; }
+@media (max-width:600px){ .surumKart { grid-template-columns: 84px 1fr 34px; } .surumYeni input { font-size: 16px; } }

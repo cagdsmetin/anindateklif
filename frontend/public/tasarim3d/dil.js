@@ -38,7 +38,7 @@ function coz(k, d = 0) {
   const a = KUCUK.get(kucuk(k)); if (a !== undefined) return k === kucuk(k) ? (dil === 'de' || /^.[A-Z]/.test(a) ? a : a[0].toLowerCase() + a.slice(1)) : k === buyuk(k) ? a.toUpperCase() : a;
   if (d > 5 || !/[A-Za-zÇĞİÖŞÜçğıöşüâÂ]{2}/.test(k)) return k;
   // "Cam pavyon 2 modül", "M1 Sağ yan": ad ve sayı ayrı çevrilir
-  const mo = /^(\D+?) (\d+ modül)$/.exec(k) || /^(M\d+) (\D+)$/.exec(k); if (mo) return `${coz(mo[1], d + 1)} ${coz(mo[2], d + 1)}`;
+  const mo = /^(\D+?) (\d+ (?:modül|duvar))$/.exec(k) || /^(M\d+) (\D+)$/.exec(k); if (mo) return `${coz(mo[1], d + 1)} ${coz(mo[2], d + 1)}`;
   for (const p of KALIP) {
     const m = p.re.exec(k); if (!m) continue;
     const parca = {}; p.sira.forEach((n, i) => { const g = m[i + 1], b = g.trim(); parca[n] = b ? g.replace(b, () => coz(b, d + 1)) : g; });

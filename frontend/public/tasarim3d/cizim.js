@@ -1,6 +1,6 @@
 // Ölçülü teknik çizimler (SVG) ve A4 teknik föy. Sayılar modelle aynı kaynaktan (bilgi) gelir.
 import { ustYuk } from './bosluk.js';
-import { catiH, moduller, kapsam, ortaklar, serbestler, yuzNokta, doluTavan, aksSayisi, kavisIz } from './model.js';
+import { catiH, moduller, kapsam, ortaklar, serbestler, yuzNokta, doluTavan, aksSayisi, kavisIz, yalnizMi, duvarListe, duvarUc } from './model.js';
 
 const K = '#172f42', G = '#5b7280', T = '#14808a', C = '#e0f0f3';
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -175,14 +175,56 @@ function yanGorunus(s, b) {
   return svg(W, y0 + 54, g, o, x, y0);
 }
 
-// boşluklu duvarların önden görünüşü: ölçü zinciri, yerden yükseklik, içindeki ürün
-function duvarGorunus(b) {
-  const duv = [...new Set(b.bosluklar.map((x) => x.ad))].map((ad) => b.bosluklar.filter((x) => x.ad === ad));
-  const ara = 1.2, top = duv.reduce((t, L) => t + L[0].boy, 0) + ara * (duv.length - 1), yuk = Math.max(...duv.map((L) => L[0].duv));
-  const W = 560, sol = 70, o = Math.min((W - 140) / top, 200 / yuk), x0 = sol + (W - 140 - top * o) / 2, y0 = 20 + yuk * o;
-  let g = '', kay = x0, no = 0; const liste = [];
-  for (const L of duv) {
-    const { boy, duv: H, solda0, ad } = L[0], bx = kay, X = (u) => (solda0 ? bx + u * o : bx + (boy - u) * o), Y = (v) => y0 - v * o;
+// yalnız duvar tasarımının planı: duvarlar, boşluklar ve duvar numaraları
+function planDuvar(s, b) {
+  const k = kapsam(s), W = 560, pay = 70, o = Math.min((W - 2 * pay) / Math.max(k.W, 0.5), 300 / Math.max(k.D, 0.5)), w = k.W * o, d = k.D * o, x = (W - w) / 2, y = 68;
+  const X = (v) => x + (k.x1 - v) * o, Y = (v) => y + (k.z1 - v) * o, cx = (k.x0 + k.x1) / 2, cz = (k.z0 + k.z1) / 2;
+  let g = '';
+  s.duvarlar.forEach((v, i) => {
+    const L = Math.hypot(v.x2 - v.x1, v.z2 - v.z1) || 1, ux = (v.x2 - v.x1) / L, uz = (v.z2 - v.z1) / L, t = v.k / 2;
+    const P = (u, n_) => [v.x1 + ux * u + uz * n_, v.z1 + uz * u - ux * n_], S = (u, n_) => { const [a, c] = P(u, n_); return [X(a), Y(c)]; };
+    const B = [...(v.bosluk || [])].sort((a, c) => a.u - c.u); const [e0, e1] = duvarUc(s, v); let bas = -e0;
+    const dolu = (a, c) => { if (c - a > 0.005) g += pg([S(a, t), S(c, t), S(c, -t), S(a, -t)], '#d5d0c6'); };
+    for (const q of B) {
+      dolu(bas, q.u); bas = Math.max(bas, q.u + q.en);
+      for (const n_ of [t, -t]) g += ln(...S(q.u, n_), ...S(q.u + q.en, n_), G, 0.7); // eşik / denizlik
+      if (q.dolgu === 'kavis') { for (const L_ of kavisIz(P(q.u, 0), P(q.u + q.en, 0), [uz, -ux], Math.max(1, Math.ceil(q.en / s.maxAks - 1e-6)), s.kavis)) for (let j = 1; j < L_.length; j++) g += ln(X(L_[j - 1][0]), Y(L_[j - 1][1]), X(L_[j][0]), Y(L_[j][1]), K, 2.4); }
+      else if (q.dolgu !== 'bos') g += ln(...S(q.u, 0), ...S(q.u + q.en, 0), q.dolgu === 'zip' ? '#9aa6ad' : K, 2.4);
+    }
+    dolu(bas, L + e1);
+    let yon = uz * ((v.x1 + v.x2) / 2 - cx) - ux * ((v.z1 + v.z2) / 2 - cz); yon = Math.abs(yon) < 0.01 ? (ux >= 0 ? 1 : -1) : Math.sign(yon); // ölçü dış tarafta
+    const u_ = (px, n_) => { const [a, c] = S(px, yon * t); return [a - uz * yon * n_, c + ux * yon * n_]; }, a = u_(0, 22), c = u_(L, 22), e = u_(L / 2, 22);
+    let aci = (Math.atan2(c[1] - a[1], c[0] - a[0]) * 180) / Math.PI; if (aci > 89.5) aci -= 180; if (aci < -90.5) aci += 180;
+    const r = (aci * Math.PI) / 180;
+    g += grup('OLCU', ok(...e, ...a, G) + ok(...e, ...c, G) + yz(e[0] + 5 * Math.sin(r), e[1] - 5 * Math.cos(r), mm(L), { b: 1, c: G, r: Math.round(aci) }));
+    const m_ = u_(L / 2, 53); g += `<circle cx="${n(m_[0])}" cy="${n(m_[1])}" r="9" fill="#fff" stroke="${T}" stroke-width="1.2"/>` + yz(m_[0], m_[1] + 3.6, String(i + 1), { s: 10, b: 1, c: T });
+  });
+  g += yz(W / 2, y + d + 80, 'ÖN', { b: 1, c: T, s: 10 });
+  return svg(W, y + d + 90, g, o, x, y + d);
+}
+// yalnız duvar: kalınlık ve yükseklik kesiti (aynı ölçüdeki duvarlar bir kez)
+function duvarKesit(liste) {
+  const g_ = new Map(); for (const d of liste) { const a = `${mm(d.k)}x${mm(d.duv)}`; if (g_.has(a)) g_.get(a).no.push(d.ad.slice(6)); else g_.set(a, { ...d, no: [d.ad.slice(6)] }); }
+  const L = [...g_.values()].slice(0, 4), W = 560, ara = (W - 60) / L.length, o = 210 / Math.max(...L.map((d) => d.duv)), y0 = 230;
+  let g = '';
+  L.forEach((d, i) => {
+    const x = 30 + ara * (i + 0.5) - (d.k * o) / 2, w = d.k * o, h = d.duv * o;
+    g += `<rect x="${n(x)}" y="${n(y0 - h)}" width="${n(w)}" height="${n(h)}" fill="#d5d0c6" stroke="${K}" stroke-width="1.3"/>` + olcuD(x - 20, y0 - h, y0, mm(d.duv)) + grup('OLCU', yz(x + w / 2, y0 + 18, mm(d.k), { b: 1, c: G }));
+    g += yz(x + w / 2, y0 + 36, `Duvar ${d.no.join('+')}`, { c: G, s: 10, b: 1 });
+  });
+  return svg(W, y0 + 48, g + ln(20, y0, W - 20, y0, K, 1.6), o, 30 + ara / 2 - (L[0].k * o) / 2, y0);
+}
+
+// boşluklu duvarların önden görünüşü: ölçü zinciri, yerden yükseklik, içindeki ürün. hep: yalnız duvar tasarımında bütün duvarlar, üçerli sıralar
+function duvarGorunus(b, hep) {
+  const duv = hep || [...new Set(b.bosluklar.map((x) => x.ad))].map((ad) => { const L = b.bosluklar.filter((x) => x.ad === ad); return { ...L[0], ad, L }; });
+  const sira = []; for (let i = 0; i < duv.length; i += hep ? 3 : 99) sira.push(duv.slice(i, i + (hep ? 3 : 99)));
+  const ara = 1.2, boyu = (S) => S.reduce((t, d) => t + d.boy, 0) + ara * (S.length - 1), top = Math.max(...sira.map(boyu)), yuk = Math.max(...duv.map((d) => d.duv));
+  const W = 560, sol = 70, o = Math.min((W - 140) / top, 200 / yuk), x0 = sol + (W - 140 - top * o) / 2, ilk = 20 + yuk * o; let y0 = ilk;
+  let g = '', no = 0; const liste = [];
+  sira.forEach((S, si) => { let kay = x0; if (si) y0 += 60 + yuk * o;
+  for (const { L, boy, duv: H, solda0, ad } of S) {
+    const bx = kay, X = (u) => (solda0 ? bx + u * o : bx + (boy - u) * o), Y = (v) => y0 - v * o;
     g += `<rect x="${n(bx)}" y="${n(Y(H))}" width="${n(boy * o)}" height="${n(H * o)}" fill="#d5d0c6" stroke="${K}" stroke-width="1.3"/>`;
     const uc = new Set([0, boy]);
     for (const x of L) {
@@ -199,17 +241,17 @@ function duvarGorunus(b) {
     }
     const us = [...uc].sort((p, q) => p - q);
     for (let i = 1; i < us.length; i++) if (us[i] - us[i - 1] > 0.02) { const a = X(us[i - 1]), c = X(us[i]), p = Math.min(a, c), q = Math.max(a, c); g += grup('OLCU', ln(p, y0 + 8, p, y0 + 18, G, 0.8) + ln(q, y0 + 8, q, y0 + 18, G, 0.8) + ln(p, y0 + 13, q, y0 + 13, G, 0.8) + (q - p > 22 ? yz((p + q) / 2, y0 + 27, mm(us[i] - us[i - 1]), { s: 8.5, c: G }) : '')); }
-    g += yz(bx + (boy * o) / 2, y0 + 44, ad, { c: G, s: 10, b: 1 });
+    g += yz(bx + (boy * o) / 2, y0 + 44, hep ? `${ad} • ${mm(H)}` : ad, { c: G, s: 10, b: 1 });
     kay += (boy + ara) * o;
   }
-  g += ln(x0 - 16, y0, x0 + top * o + 16, y0, K, 1.6) + olcuD(x0 - 22, y0 - duv[0][0].duv * o, y0, mm(duv[0][0].duv));
+  g += ln(x0 - 16, y0, x0 + boyu(S) * o + 16, y0, K, 1.6) + olcuD(x0 - 22, y0 - S[0].duv * o, y0, mm(S[0].duv)); });
   liste.forEach(([a, b], i) => { g += yz(20, y0 + 70 + i * 15, a, { s: 10, a: 'start', b: 1 }) + yz(W - 20, y0 + 70 + i * 15, b, { s: 10, a: 'end', c: G }); });
-  return svg(W, y0 + 66 + liste.length * 15, g, o, x0, y0);
+  return svg(W, y0 + 66 + liste.length * 15, g, o, x0, ilk);
 }
 
 export function teknikCizimler(s, b, gercek = false) {
   hassas = gercek;
-  try { return { plan: plan(s, b), on: onGorunus(s, b), yan: yanGorunus(s, b), ...(b.bosluklar?.length ? { duvar: duvarGorunus(b) } : {}) }; } finally { hassas = false; }
+  try { if (yalnizMi(s)) { const L = duvarListe(s, b); return { plan: planDuvar(s, b), on: duvarGorunus(b, L), yan: duvarKesit(L) }; } return { plan: plan(s, b), on: onGorunus(s, b), yan: yanGorunus(s, b), ...(b.bosluklar?.length ? { duvar: duvarGorunus(b) } : {}) }; } finally { hassas = false; }
 }
 
 export const NOT_METNI = 'Ön tasarım çizimidir, imalat çizimi değildir. Ölçü, kesit, ankraj ve cam seçimi yerinde ölçü ve statik kontrol sonrası kesinleşir.';
@@ -244,7 +286,7 @@ export function teknikFoy({ spec: s, baslik, satir, svg: c, gorsel, render, acil
   .ant .af{padding:2.5mm 2mm;font-size:10.5pt}.ant .af img{max-height:9mm;max-width:40mm;display:block;margin-bottom:1.5mm}.ant .no{font-size:10pt;font-weight:800}
   .ant .uy{background:${K};color:#fff;text-align:center;font-weight:800;font-size:6.3pt;letter-spacing:.08em;border:0}
   </style></head><body>
-  <div class="s"><div class="cer"><div class="sol">${hucre(1, '3B TASARIM', gorsel ? `<img src="${gorsel}">` : '')}${hucre(2, 'KAT PLANI', c.plan)}${hucre(3, 'ÖN CEPHE', c.on)}${hucre(4, 'YAN CEPHE', c.yan)}</div>
+  <div class="s"><div class="cer"><div class="sol">${hucre(1, '3B TASARIM', gorsel ? `<img src="${gorsel}">` : '')}${hucre(2, 'KAT PLANI', c.plan)}${hucre(3, yalnizMi(s) ? 'DUVAR GÖRÜNÜŞÜ' : 'ÖN CEPHE', c.on)}${hucre(4, yalnizMi(s) ? 'DUVAR KESİTİ' : 'YAN CEPHE', c.yan)}</div>
     <div class="sag"><div class="bilgi"><h2>TEKNİK BİLGİLER</h2><table>${tablo}</table><div class="not">${esc(NOT_METNI)}</div></div>${antet(1)}</div></div></div>
   ${G4.length ? `<div class="s"><div class="cer"><div class="sol">${G4.map((g, i) => hucre(i + 5, g.ad, g.svg || `<img src="${g.src}">`)).join('')}${'<section></section>'.repeat(4 - G4.length)}</div>
     <div class="sag"><div class="bilgi"><h2>GÖRSELLER</h2><div class="not">Görseller temsilidir; renk ve doku ekran ve baskıya göre farklı görünebilir.</div></div>${antet(2)}</div></div></div>` : ''}

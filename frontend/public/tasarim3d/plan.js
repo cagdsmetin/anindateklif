@@ -1,6 +1,6 @@
 // Üstten plan editörü: modül, bina, duvar ve obje çizme / taşıma / boyutlandırma, açılı köşe, yakalama.
 // Dünya: x sağdan sola (sol cephe x = en tarafı), z önden arkaya. Ekranda ön altta, dıştan bakış gibi aynalı.
-import { moduller, modulPoligon, acikAraliklar, yuzNokta, pahNoktalar, ORTULER, doluTavan, aksSayisi, kavisIz } from './model.js';
+import { moduller, modulPoligon, acikAraliklar, yuzNokta, pahNoktalar, ORTULER, doluTavan, aksSayisi, kavisIz, yalnizMi } from './model.js';
 import { OBJELER, objeBilgi } from './objeler.js';
 
 const ARAC = [['sec', 'Seç'], ['modul', 'Modül'], ['bina', 'Bina'], ['duvar', 'Duvar'], ['obje', 'Obje']];
@@ -172,7 +172,7 @@ export function planKur(kap, api) {
     s.duvarlar.forEach((d) => { at(d.x1, d.z1); at(d.x2, d.z2); });
     s.objeler.forEach((o) => { at(o.x - 1, o.z - 1); at(o.x + 1, o.z + 1); });
     const w = Math.max(2, x1 - x0), d = Math.max(2, z1 - z0);
-    const pw = W() - 70, ph = H() - 64 - (W() < 600 ? 72 : 130);
+    const pw = W() - (yalnizMi(s) ? (W() < 600 ? 150 : 210) : 70), ph = H() - 64 - (W() < 600 ? 72 : 130);
     gor.sc = kis(Math.min(pw / w, ph / d), 300) || 40; gor.sc = Math.max(6, gor.sc);
     gor.cx = W() / 2 + ((x0 + x1) / 2) * gor.sc; gor.cz = 64 + ph / 2 + ((z0 + z1) / 2) * gor.sc;
     ciz();
@@ -221,6 +221,7 @@ export function planKur(kap, api) {
     s.binalar.forEach((b) => { for (const k in b.bosluk || {}) g += yuzBosluk(b, k, b.bosluk[k]); });
     // modüller
     mods.forEach((m) => {
+      if (m.gizli) return; // yalnız duvar: ana yapı çizilmez
       const poly = modulPoligon(m), o = m.ortu, dolu = doluTavan(o), sel = sec('modul', m.i);
       g += `<g data-t="modul" data-i="${m.i}"><clipPath id="kp${m.i}"><polygon points="${pts(poly)}"/></clipPath>`;
       g += `<polygon points="${pts(poly)}" fill="${hatali && sel ? '#5a1d12' : ORTU_RENK[o] || '#2a1d12'}"/>`;
@@ -265,6 +266,8 @@ export function planKur(kap, api) {
     // rehber çizgileri
     for (const r of rehber) g += r.eksen === 'x' ? `<path d="M${X(r.v)} 0V${H()}" stroke="#dc5000" stroke-dasharray="5 4" stroke-width="1"/>` : `<path d="M0 ${Y(r.v)}H${W()}" stroke="#dc5000" stroke-dasharray="5 4" stroke-width="1"/>`;
     // seçimin tutamakları ve ölçüleri
+    if (secim?.tur === 'modul' && mods[secim.i]?.gizli) secim = null;
+    if (yalnizMi(s)) s.duvarlar.forEach((d, i) => { if (!sec('duvar', i)) g += olcuEtiket(X(d.x1), Y(d.z1), X(d.x2), Y(d.z2), Math.hypot(d.x2 - d.x1, d.z2 - d.z1), 'pointer-events="none"', 20); });
     if (secim) g += tutamaklar(s, mods);
     // çizim önizlemesi
     if (sur?.tip === 'ciz' && sur.b) {
@@ -322,7 +325,7 @@ export function planKur(kap, api) {
   function araclar() {
     const b = (k, ad, basili, fn, ek = '') => { const d = el('button', ek, `<svg viewBox="0 0 20 20" aria-hidden="true">${SIMGE[k]}</svg><span>${ad}</span>`); d.setAttribute('aria-pressed', !!basili); d.title = ad; d.onclick = fn; return d; };
     const g1 = el('div', 'planGrup'); g1.setAttribute('role', 'group'); g1.setAttribute('aria-label', 'Çizim aracı');
-    for (const [k, ad] of ARAC) g1.append(b(k, ad, arac === k, () => { arac = k; if (k !== 'sec') secimYap(null); guncelle(); }));
+    for (const [k, ad] of ARAC) if (k !== 'modul' || !yalnizMi(api.spec())) g1.append(b(k, ad, arac === k, () => { arac = k; if (k !== 'sec') secimYap(null); guncelle(); }));
     const g2 = el('div', 'planGrup');
     g2.append(b('miknatis', 'Mıknatıs', miknatis, () => { miknatis = !miknatis; guncelle(); }, 'ikon'), b('sigdir', 'Sığdır', false, sigdir, 'ikon'), b(genisMi() ? 'dar' : 'genis', genisMi() ? 'Küçült' : 'Tam ekran', genisMi(), () => genisAyarla(!genisMi()), 'ikon'));
     if (secim?.tur === 'obje') g2.append(b('dondur', 'Döndür', false, () => degis((s) => { const o = s.objeler[secim.i]; o.aci = (o.aci + 45) % 360; }), 'ikon'));
@@ -330,7 +333,7 @@ export function planKur(kap, api) {
     ust.replaceChildren(g1, g2);
     alt.hidden = arac !== 'obje';
     if (arac === 'obje') alt.replaceChildren(...Object.entries(OBJELER).map(([k, v]) => { const d = el('button', '', v.ad); d.setAttribute('aria-pressed', objeTip === k); d.onclick = () => { objeTip = k; guncelle(); }; return d; }));
-    ipucu.textContent = IPUCU[arac]; ipucu.classList.remove('gizli');
+    ipucu.textContent = yalnizMi(api.spec()) && arac === 'sec' ? 'Duvara dokunup seçin, sürükleyip taşıyın. Ucundaki yuvarlaktan uzatın ya da döndürün. Ölçü yazısına dokunup santim yazabilirsiniz.' : IPUCU[arac]; ipucu.classList.remove('gizli');
     secimCubugu();
   }
   function genisAyarla(v) {

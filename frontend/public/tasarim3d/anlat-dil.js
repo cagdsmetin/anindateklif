@@ -45,6 +45,7 @@ const ond = (s) => Number(String(s).replace(',', '.'));
 const para = (s, dil) => { s = String(s); if (dil === 'de') return /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s) ? Number(s.replace(/\./g, '').replace(',', '.')) : ond(s); return /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) ? Number(s.replace(/,/g, '')) : ond(s); };
 
 const SISTEM = [ // güçlü: cümlenin her yerinde sistem adıdır
+  ['duvar', /(?:nur|only|just)(?: eine?| a)? (?:wand|mauer|wall)(?![a-zäöüß])|(?:wand|mauer|wall) only/],
   ['sabitCamTavan', /fest(?:es|e|er)? (?:glasdach|terrassendach)|glasdach fest|fixed glass roof/],
   ['camTavan', /glasdach|glass (?:roof|veranda|canopy)|terrassendach|terrassenüberdachung|veranda|patio (?:roof|cover)|glazed roof/],
   ['bioklimatik', /lamell?en|bioklimati|louv(?:er|re)|lourve|bioclimatic|adjustable slats?/],
@@ -147,6 +148,8 @@ export function anlatDil(metin, dil) {
     if (d) { for (const k of [...bekle, ...y]) r.cephe[k] = d; bekle = []; sonDolgu = d; } else if (sonDolgu) for (const k of y) r.cephe[k] = sonDolgu; else bekle.push(...y);
   }
   if (r.cephe.arka === 'duvar') { r.montaj ||= 'duvar'; delete r.cephe.arka; }
+  if (!Object.keys(r.cephe).length) r.dolgu = dolgu(t);
+  if (r.sistem === 'duvar' && !r.olcu.en) { const u = t.match(new RegExp(`${N}\\s*(mm|cm|meters?|metres?|m)(?![a-zäöüß])`)); if (u) r.olcu.en = metre(ond(u[1]), u[2]); }
   return r;
 }
 

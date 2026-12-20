@@ -36,6 +36,7 @@ export function agirlikHesap(s, b) {
   const ekle = (r, kg) => { alu += r.alu || 0; diger += r.diger || 0; cam += (r.cam || 0) * kg; };
   const kgC = camKgM2(s), mods = moduller(s);
   mods.forEach((md, j) => {
+    if (md.gizli) return; // yalnız duvar: ana yapı yok
     const mb = b?.moduller?.[j] || (j === 0 ? b : null), bio = md.ortu === 'lamel', W = md.en, D = md.derinlik;
     const P = mb?.P || 0.12, BH = mb?.BH || 0.15, dilim = md.cati === 'besik' ? 2 : 1;
     const egik = md.cati === 'duz' ? D : dilim * Math.hypot(D / dilim, md.h2 - md.h1);

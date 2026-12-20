@@ -72,9 +72,49 @@ export const SISTEMLER = {
   surme: { ad: 'Sürme sistemler', p: { ortu: 'camSabit', cephe: { on: 'surme', arka: 'bos', sol: 'surme', sag: 'surme' } } },
   katlanir: { ad: 'Katlanır sistemler', p: { ortu: 'camSabit', cephe: { on: 'katlanir', arka: 'bos', sol: 'sabit', sag: 'sabit' } } },
   pavyon: { ad: 'Cam pavyon / kış bahçesi', p: { ortu: 'camSabit', cati: 'besik', montaj: 'serbest', en: 20, derinlik: 10, h1: 3, h2: 5, cephe: { on: 'surme', arka: 'sabit', sol: 'giyotin', sag: 'giyotin' } } },
+  duvar: { ad: 'Yalnız duvar', p: { simge: 'duvar', cati: 'duz', montaj: 'serbest' } },
 };
 
+// ---------- yalnız duvar: ana yapı yoktur; duvarlar (s.duvarlar) ve içlerindeki kapı, pencere, camlar tasarımın kendisidir ----------
+export const yalnizMi = (s) => s?.sistem === 'duvar';
+export const duvarBoy = (d) => Math.hypot(d.x2 - d.x1, d.z2 - d.z1);
+/** Ürüne göre hazır boşluk ölçüsü (konumu hariç); H: duvar yüksekliği. */
+export function duvarBosluk(dolgu, L, H) {
+  const [en, h, alt] = ['c60kapi', 'alukapi'].includes(dolgu) ? [1, 2.2, 0] : ['alupencere', 'c60sabit', 'c60dograma', 'aldox'].includes(dolgu) ? [1.5, 1.3, 0.9] : [Math.min(3, L - 0.6), 2.3, 0];
+  const e = Math.max(0.4, Math.min(en, L - 0.2)), a = Math.min(alt, Math.max(0, H - 1));
+  return { en: e, alt: a, h: Math.max(0.4, Math.min(h, H - a - 0.2)), dolgu };
+}
+/** Tek düz duvar. dolgu verilmezse örnek pencere + kapı, 'yok' ise boşluksuz. */
+export function duvarKur(en = 5, h = 2.7, dolgu) {
+  const d = { x1: 0, z1: 0, x2: en, z2: 0, h, k: 0.2 }, orta = (t, p) => { const b = duvarBosluk(t, en, h); return { ...b, u: Math.max(0, en * p - b.en / 2) }; };
+  if (!dolgu) d.bosluk = en >= 4 ? [orta('alupencere', 0.7), orta('c60kapi', 0.25)] : [orta('c60kapi', 0.5)];
+  else if (dolgu !== 'yok') d.bosluk = [orta(dolgu, 0.5)];
+  return d;
+}
+function duvarKutu(L) {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, h = 0;
+  for (const d of L || []) {
+    const b = duvarBoy(d) || 1, px = (Math.abs(d.z2 - d.z1) / b) * d.k / 2, pz = (Math.abs(d.x2 - d.x1) / b) * d.k / 2;
+    x0 = Math.min(x0, d.x1 - px, d.x2 - px); x1 = Math.max(x1, d.x1 + px, d.x2 + px); z0 = Math.min(z0, d.z1 - pz, d.z2 - pz); z1 = Math.max(z1, d.z1 + pz, d.z2 + pz); h = Math.max(h, d.h);
+  }
+  return Number.isFinite(x0) ? { x0, x1, z0, z1, h } : { x0: 0, x1: 1, z0: 0, z1: 0.2, h: 2.5 };
+}
+/** Yalnız duvarda uç, yalnız başka bir duvarla birleştiği köşede yarım kalınlık uzar. */
+export const duvarUc = (s, d) => [[d.x1, d.z1], [d.x2, d.z2]].map(([x, z]) => { const o = s.duvarlar.find((w) => w !== d && [[w.x1, w.z1], [w.x2, w.z2]].some(([a, b]) => Math.hypot(a - x, b - z) < 0.03)); return o ? o.k / 2 : 0; });
+function duvarNorm(s) {
+  if (!s.duvarlar.length) s.duvarlar = [{ x1: 0, z1: 0, x2: 4, z2: 0, h: 2.7, k: 0.2 }];
+  const k = duvarKutu(s.duvarlar);
+  Object.assign(s, { en: k.x1 - k.x0, derinlik: k.z1 - k.z0, h1: k.h, h2: k.h, cati: 'duz', montaj: 'serbest', ortu: 'yok', ekler: [], isik: 'yok', cephe: { on: 'bos', arka: 'bos', sol: 'bos', sag: 'bos', pah: 'bos' } });
+  for (const a of ['bosluk', 'pah', 'cita', 'tavanZip', 'zeminY']) delete s[a];
+  return s;
+}
+/** Toplam duvar boyu × en yüksek duvar: "12 × 2,7 m". */
+export const duvarOlcu = (s) => { const f = (v) => v.toLocaleString('tr-TR', { maximumFractionDigits: 2 }); return `${f((s.duvarlar || []).reduce((t, d) => t + duvarBoy(d), 0))} × ${f(Math.max(0, ...(s.duvarlar || []).map((d) => d.h)))} m`; };
+/** Bütün duvarlar, içindeki ürünlerle: teknik çizim ve özet için. */
+export const duvarListe = (s, b) => s.duvarlar.map((d, i) => ({ ad: `Duvar ${i + 1}`, boy: duvarBoy(d), duv: d.h, k: d.k, solda0: duvarSolda0(s, d), L: (b?.bosluklar || []).filter((x) => x.ad === `Duvar ${i + 1}`) }));
+
 export function hazirSpec(sistem, ust = {}) {
+  if (sistem === 'duvar' && !ust.duvarlar?.length) ust = { ...ust, duvarlar: [duvarKur(ust.en, ust.h1)] };
   const tanim = SISTEMLER[sistem] || SISTEMLER.camTavan;
   const s = { ...TABAN, ...tanim.p, sistem, cephe: { ...TABAN.cephe, ...(tanim.p.cephe || {}) } };
   return normalize({ ...s, ...ust, cephe: { ...s.cephe, ...(ust.cephe || {}) }, ekler: structuredClone(ust.ekler || []) });
@@ -172,12 +212,13 @@ export function normalize(s) {
     if (!['bas', 'son', 'orta'].includes(e.hiza)) e.hiza = 'bas';
     return e;
   });
-  return s;
+  return yalnizMi(s) ? duvarNorm(s) : s;
 }
 
 /** Modüllerin dünyadaki yerleri. bag: ana modülün hangi kenarına; hiza: bas = küçük koordinat ucu, son = büyük, orta = ortalı. */
 export function moduller(s) {
-  const L = [{ i: 0, x: 0, z: 0, en: s.en, derinlik: s.derinlik, h1: s.h1, h2: s.h2, cati: s.cati, cephe: s.cephe, yon: s.yon, ortu: s.ortu, pah: s.pah, tavanZip: s.tavanZip, cita: s.cita, bosluk: s.bosluk }];
+  const dk = yalnizMi(s) ? duvarKutu(s.duvarlar) : null; // yalnız duvarda modül yalnızca kaplanan alandır, çizilmez
+  const L = [{ i: 0, x: dk ? dk.x0 : 0, z: dk ? dk.z0 : 0, ...(dk ? { gizli: true } : {}), en: dk ? dk.x1 - dk.x0 : s.en, derinlik: dk ? dk.z1 - dk.z0 : s.derinlik, h1: dk ? dk.h : s.h1, h2: dk ? dk.h : s.h2, cati: s.cati, cephe: s.cephe, yon: s.yon, ortu: s.ortu, pah: s.pah, tavanZip: s.tavanZip, cita: s.cita, bosluk: s.bosluk }];
   const hz = (e, a, b) => (e.hiza === 'son' ? a + b : e.hiza === 'orta' ? a + b / 2 : a);
   for (const e of s.ekler || []) {
     const p = L[Math.min(e.ana, L.length - 1)];
@@ -505,6 +546,24 @@ function olculer(s, m, mods) {
   return g;
 }
 const m_ = (v) => m(v);
+// yalnız duvar: her duvarın boyu dışarıdan, yüksekliği ucundan
+function duvarOlculer(s) {
+  const g = new THREE.Group(), K = duvarKutu(s.duvarlar), cx = (K.x0 + K.x1) / 2, cz = (K.z0 + K.z1) / 2;
+  const sc = Math.max(0.6, Math.min(1.4, Math.max(K.x1 - K.x0, K.z1 - K.z0) * 0.115)), o = 0.35 + sc * 0.4;
+  const mat = new THREE.LineBasicMaterial({ color: 0x24323a, depthTest: false });
+  const cizgi = (...p) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(p.map((q) => new THREE.Vector3(...q))), mat); l.renderOrder = 9; g.add(l); };
+  s.duvarlar.forEach((d, i) => {
+    const L = duvarBoy(d) || 1, ux = (d.x2 - d.x1) / L, uz = (d.z2 - d.z1) / L; let nx = uz, nz = -ux;
+    const yon = nx * ((d.x1 + d.x2) / 2 - cx) + nz * ((d.z1 + d.z2) / 2 - cz); if (yon < -0.01 || (Math.abs(yon) <= 0.01 && nz > 0)) { nx = -nx; nz = -nz; }
+    const a = [d.x1 + nx * o, 0.03, d.z1 + nz * o], b = [d.x2 + nx * o, 0.03, d.z2 + nz * o];
+    cizgi(a, b); for (const p of [a, b]) cizgi([p[0] - nx * 0.2, 0.03, p[2] - nz * 0.2], [p[0] + nx * 0.2, 0.03, p[2] + nz * 0.2]);
+    let e = etiket(m_(L), sc); e.position.set((a[0] + b[0]) / 2, 0.3, (a[2] + b[2]) / 2); g.add(e);
+    if (i && Math.abs(s.duvarlar[i - 1].h - d.h) < 0.005) return; // aynı yükseklik yinelenmez
+    const hx = d.x1 - ux * 0.35 + nx * 0.2, hz = d.z1 - uz * 0.35 + nz * 0.2;
+    cizgi([hx, 0, hz], [hx, d.h, hz]); e = etiket(m_(d.h), sc); e.position.set(hx, d.h / 2, hz); g.add(e);
+  });
+  return g;
+}
 
 /** Duvara ön taraftan (yan duvarda dışarıdan) bakınca yerel başlangıç solda mı? Ekranda sol, x'in büyük ucudur. */
 export function duvarSolda0(s, d) {
@@ -570,6 +629,11 @@ export function olustur(s, M) {
   let P0 = 0.12, BH0 = 0.16;
 
   for (const md of mods) {
+    if (md.gizli) {
+      olcu.add(duvarOlculer(s));
+      bilgiler.push({ i: 0, x: md.x, z: md.z, en: md.en, derinlik: md.derinlik, aks: {}, cepheBilgi: {}, ortak: {}, engel: {}, P: P0, BH: BH0, montaj: 'serbest' });
+      continue;
+    }
     const ms = { ...s, en: md.en, derinlik: md.derinlik, h1: md.h1, h2: md.h2, cati: md.cati, cephe: md.cephe, yon: md.yon, ortu: md.ortu, pah: md.pah, tavanZip: md.tavanZip, cita: md.cita, bosluk: md.bosluk };
     ms.montaj = (md.cephe.arka === 'duvar' && !ortaklar(mods, md, 'arka').length) || kapali(md.en, engeller(s, md, 'arka')) ? 'duvar' : 'serbest';
     const W = ms.en, D = ms.derinlik;
@@ -959,14 +1023,16 @@ export function olustur(s, M) {
   if (Y0 > 0 && !(s.binalar || []).some((b) => Math.abs(b.h - Y0) < 0.25 && b.x <= K.x0 + 0.05 && b.x + b.en >= K.x1 - 0.05 && b.z <= K.z0 + 0.05 && b.z + b.derinlik >= K.z1 - 0.05)) {
     cevre.add(kutu(K.W + 0.3, 0.22, K.D + 0.15, M.doseme || M.pad, (K.x0 + K.x1) / 2, Y0 - 0.11, (K.z0 + K.z1) / 2 - 0.075));
   }
+  const yalniz = yalnizMi(s), duvarG = yalniz ? tasarim : cevre; // yalnız duvarda duvarlar tasarımın kendisidir: fotoğrafta ve AR'de de görünür
   (s.duvarlar || []).forEach((d, di) => {
-    const L = Math.hypot(d.x2 - d.x1, d.z2 - d.z1), a = -Math.atan2(d.z2 - d.z1, d.x2 - d.x1);
+    const L = Math.hypot(d.x2 - d.x1, d.z2 - d.z1), a = -Math.atan2(d.z2 - d.z1, d.x2 - d.x1), [u0, u1] = yalniz ? duvarUc(s, d) : [d.k / 2, d.k / 2];
     if (d.bosluk) {
-      const dg = delikliDuvar(-d.k / 2, L + d.k / 2, d.h, -d.k / 2, d.k / 2, d.bosluk, M.wall), ug = new THREE.Group();
+      const dg = delikliDuvar(-u0, L + u1, d.h, -d.k / 2, d.k / 2, d.bosluk, M.wall), ug = new THREE.Group();
       for (const g of [dg, ug]) { g.position.set(d.x1, 0, d.z1); g.rotation.y = a; }
-      cevre.add(dg); urunG.add(ug);
+      duvarG.add(dg); urunG.add(ug);
       boslukKur(ug, d.bosluk, 0, `Duvar ${di + 1}`, L, d.h, duvarSolda0(s, d), true);
-    } else { const w = kutu(L + d.k, d.h, d.k, M.wall, (d.x1 + d.x2) / 2, d.h / 2, (d.z1 + d.z2) / 2); w.rotation.y = a; cevre.add(w); }
+    } else { const o = (u1 - u0) / 2 / (L || 1), w = kutu(L + u0 + u1, d.h, d.k, M.wall, (d.x1 + d.x2) / 2 + (d.x2 - d.x1) * o, d.h / 2, (d.z1 + d.z2) / 2 + (d.z2 - d.z1) * o); w.rotation.y = a; duvarG.add(w); }
+    if (yalniz) return;
     const c = kutu(L + d.k + 0.04, 0.05, d.k + 0.04, M.pad, (d.x1 + d.x2) / 2, d.h + 0.025, (d.z1 + d.z2) / 2); c.rotation.y = a; cevre.add(c);
   });
   if (urunG.children.length) yapi.add(urunG);
@@ -1040,10 +1106,35 @@ function cepheHesap(ms, mb, sat, on, tumu) {
 export const citaYazi = (c) => `${[c.y && `${c.y} yatay`, c.d && `${c.d} dikey`].filter(Boolean).join(' + ')} · ${Math.round(c.en * 1000)} mm`;
 /** Cam çıtası metresi (tek yüz): kanat eni ve yüksekliği yaklaşık cephe bilgisinden. */
 const citaMetre = (cb) => cb.cita.y * cb.L + cb.cita.d * cb.kanat * cb.H;
+/** Duvar boşluklarındaki ürünleri özete yazar, cam alanını döndürür. */
+function boslukSatir(bsl, satir) {
+  let cam = 0;
+  bsl.forEach((x, i) => {
+    const b = x.b, kk = x.parca.length ? x.parca.filter((c) => c.tip !== 'sabit').length : x.kanat;
+    satir.push([`Duvar boşluğu ${i + 1}`, `${x.ad} · ${DOLGULAR[x.dolgu]} · ${f2(b.en)} × ${b.h2 != null ? `${f2(x.solda0 ? b.h : b.h2)} / ${f2(x.solda0 ? b.h2 : b.h)}` : f2(b.h)} m${b.kemer ? ' · kemerli' : ''}${b.alt ? ` · yerden ${f2(b.alt)} m` : ''}${kk && x.dolgu !== 'sabit' && x.dolgu !== 'zip' ? ` · ${kk} kanatlı` : ''}`]);
+    if (x.dolgu !== 'zip') cam += x.parca.length ? parcaAlan(x.parca) : x.L * x.H;
+    if (x.ust) cam += parcaAlan(x.ust);
+  });
+  return cam;
+}
+function duvarHesap(s, bilgi) {
+  const satir = [], L = duvarListe(s, bilgi), top = L.reduce((t, d) => t + d.boy, 0), alan = L.reduce((t, d) => t + d.boy * d.duv, 0);
+  if (L.length === 1) satir.push(['Ölçü', `${m(L[0].boy)} × ${m(L[0].duv)} · ${f2(alan)} m²`], ['Duvar kalınlığı', `${Math.round(L[0].k * 100)} cm`]);
+  else { satir.push(['Ölçü', `${L.length} duvar · toplam ${m(top)} · ${f2(alan)} m²`]); for (const d of L) satir.push([d.ad, `${m(d.boy)} × ${m(d.duv)} · ${Math.round(d.k * 100)} cm`]); }
+  const bsl = (bilgi?.bosluklar || []).filter((x) => x.dolgu !== 'bos'), cam = boslukSatir(bsl, satir);
+  if (bsl.length) satir.push(['Profil rengi', `${s.renkAd} · ${DOKULAR[s.doku].ad.toLocaleLowerCase('tr')} boya`]);
+  if (bsl.some((x) => x.dolgu === 'zip')) { const z = ZIP_RENK[s.zipRenk]; satir.push(['Zip kumaş', z.marka ? `${z.marka} ${ZIP_SERI[z.seri]} · ${z.ad}` : z.ad]); }
+  if (cam > 0) satir.push(['Cam', `${s.cam} · ${CAMLAR[s.camTip].ad.toLocaleLowerCase('tr')} · toplam ≈ ${f2(cam)} m²`]);
+  if (bsl.length) satir.push(['Ağırlık', agirlikYazi(s, bilgi)]);
+  const say = new Map(); for (const x of bsl) say.set(x.dolgu, (say.get(x.dolgu) || 0) + 1);
+  const aciklama = [duvarOlcu(s), ...[...say].map(([k, n]) => (n > 1 ? `${n} × ${DOLGULAR[k]}` : DOLGULAR[k])), s.renkAd].join(' · ');
+  return { satir, aciklama, alan, catiAlan: 0, camM2: cam, egim: 0 };
+}
 export function hesapla(s, bilgi) {
   s = normalize(s);
   const mods = moduller(s), cok = mods.length > 1;
   const satir = [];
+  if (yalnizMi(s)) return duvarHesap(s, bilgi);
   const alan = mods.reduce((t, md) => t + modulAlan(md), 0);
   const yuk = (md) => (md.cati === 'duz' ? `${m(md.h1)}` : md.cati === 'besik' ? `saçak ${m(md.h1)} · mahya ${m(md.h2)}` : `ön ${m(md.h1)} · arka ${m(md.h2)}`);
   if (!cok) {
@@ -1067,12 +1158,7 @@ export function hesapla(s, bilgi) {
     camM2 += cepheHesap(ms, mb, satir, cok ? `M${j + 1} ` : '', !cok);
   });
   const bsl = (bilgi?.bosluklar || []).filter((x) => x.dolgu !== 'bos');
-  bsl.forEach((x, i) => {
-    const b = x.b, kk = x.parca.length ? x.parca.filter((c) => c.tip !== 'sabit').length : x.kanat;
-    satir.push([`Duvar boşluğu ${i + 1}`, `${x.ad} · ${DOLGULAR[x.dolgu]} · ${f2(b.en)} × ${b.h2 != null ? `${f2(x.solda0 ? b.h : b.h2)} / ${f2(x.solda0 ? b.h2 : b.h)}` : f2(b.h)} m${b.kemer ? ' · kemerli' : ''}${b.alt ? ` · yerden ${f2(b.alt)} m` : ''}${kk && x.dolgu !== 'sabit' && x.dolgu !== 'zip' ? ` · ${kk} kanatlı` : ''}`]);
-    if (x.dolgu !== 'zip') camM2 += x.parca.length ? parcaAlan(x.parca) : x.L * x.H;
-    if (x.ust) camM2 += parcaAlan(x.ust);
-  });
+  camM2 += boslukSatir(bsl, satir);
   if (mods.some((md) => md.ortu === 'camSabit' || md.ortu === 'camSurme')) satir.push(['Tavan camı', CAMLAR[s.tavanCam].ad]);
   const zipli = mods.some((md) => Object.values(md.cephe).some((t) => t.includes('zip'))) || bsl.some((x) => x.dolgu === 'zip');
   const tz = mods.filter((md) => md.tavanZip);

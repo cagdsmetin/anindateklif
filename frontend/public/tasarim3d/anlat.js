@@ -1,7 +1,8 @@
 // "Anlat, biz çizelim": Türkçe cümleyi (sesli ya da yazılı) tasarım değişikliğine çevirir.
 // Kural tabanlıdır, internet ve yapay zekâ gerektirmez; ücretsizdir ve cihazda çalışır.
 // Örnek: "6'ya 4 bioklimatik pergola, önü zip perde, yanları sabit cam, antrasit, LED olsun"
-import { SISTEMLER, DOLGULAR, DOGRAMALAR } from './model.js';
+import { SISTEMLER, DOLGULAR, DOGRAMALAR, yalnizMi, duvarKur, duvarBosluk, duvarBoy } from './model.js';
+import { BOSLUK_DOLGU, yerBul } from './bosluk.js';
 import { RAL } from './renkler.js';
 import { giderCoz, giderOzet } from './gider.js';
 import { anlatDil, ORNEK_DIL } from './anlat-dil.js';
@@ -12,6 +13,7 @@ const SAYI_RE = Object.keys(SAYI).join('|');
 
 // sistem: önce uzun/özgül ifadeler
 const SISTEM_KELIME = [
+  ['duvar', /(?:yaln[ıi]z(?:ca)?|sadece|tek|d[üu]z) (?:bir )?duvar(?![a-zçğıöşü]| kenar| dib| bitiş| üst| önü)|duvar tasar[ıi]m/],
   ['bioklimatik', /bi(y?o|yo?)klimatik|lamel/],
   ['pavyon', /pavyon|k[ıi]ş bah[çc]esi|kis bahcesi/],
   ['sabitCamTavan', /sabit cam tavan/],
@@ -76,11 +78,11 @@ function sayilastir(t) {
 const N = '(\\d+(?:[.,]\\d+)?)', B = '\\s*(mm|milim(?:etre)?|cm|santim(?:etre)?|santi|metre(?:lik)?|mt|m)?';
 
 /** metni çözer: { sistem, olcu:{en,derinlik,h1,h2}, cephe:{}, renk, isik, montaj, cati, cevre, ozet:[], bos } */
-export function anlat(metin) {
-  if (DIL.soz) { const r = ozetle(anlatDil(metin, DIL.kod)); if (!r.bos) return r; } // anlaşılmazsa Türkçe karşılığıyla denenir
+export function anlat(metin, mevcut) { // mevcut: açık tasarımın sistemi
+  if (DIL.soz) { const r = ozetle(duvarSoz(anlatDil(metin, DIL.kod), mevcut)); if (!r.bos) return r; } // anlaşılmazsa Türkçe karşılığıyla denenir
   const gd = giderCoz(girdiTr(metin)); // montaj, imalat, kâr ve müşteri önce ayıklanır
   let t = ' ' + sayilastir(gd.kalan.toLocaleLowerCase('tr').replace(/[’`´]/g, "'").replace(/\s+/g, ' ')) + ' ';
-  const r = { olcu: {}, cephe: {}, ozet: [], gider: gd.gider, musteri: gd.musteri, teklif: gd.teklif };
+  const r = { olcu: {}, cephe: {}, ozet: [], gider: gd.gider, musteri: gd.musteri, teklif: gd.teklif }, duyulan = t.trim();
 
   // ölçüler
   let m = t.match(new RegExp(`${N}${B}\\s*(?:x|×|\\*|çarpı|'?y?[ea](?![a-zçğıöşü])|e|a)\\s*${N}${B}`));
@@ -146,7 +148,25 @@ export function anlat(metin) {
   if (/be[şs]ik/.test(t)) r.cati = 'besik'; else if (/d[üu]z [çc]at[ıi]|e[ğg]imsiz/.test(t)) r.cati = 'duz'; else if (/tek e[ğg]im|e[ğg]imli/.test(t)) r.cati = 'tek';
   for (const [k, re] of CEVRE) if (re.test(t)) { r.cevre = k; break; }
 
-  return ozetle(r);
+  if (!yanlar.length) r.dolgu = dolguBul(t.replace(/duvar[a-zçğıöşü]*/g, ' '));
+  // "duvar 5 metre": başka bir tavan sistemi söylenmediyse duvarın kendisidir
+  if ((!r.sistem || ['giyotin', 'surme', 'katlanir', 'zip'].includes(r.sistem)) && /(?:^\s*|(?:metre(?:lik)?|\dm?) )duvar(?![a-zçğıöşü]| kenar| dib| bitiş| üst| önü)/.test(duyulan)) { if (r.sistem) r.dolgu ||= r.sistem; r.sistem = 'duvar'; }
+  const duvarda = r.sistem === 'duvar' || (mevcut === 'duvar' && !r.sistem);
+  if (duvarda && r.olcu.derinlik && !r.olcu.en && /boy|uzunlu/.test(duyulan)) { r.olcu.en = r.olcu.derinlik; delete r.olcu.derinlik; } // duvarın boyu uzunluğudur
+  if (!r.olcu.en && (r.sistem === 'duvar' || (duvarda && /uzunlu/.test(duyulan)))) { const u = t.match(new RegExp(`${N}\\s*(mm|cm|santim|metre(?:lik)?|mt|m)(?![a-zçğıöşü])`)); if (u) r.olcu.en = metre(ondalik(u[1]), u[2]); }
+  return ozetle(duvarSoz(r, mevcut));
+}
+/** yalnız duvar tasarımında cümle: boy, yükseklik ve duvara konacak ürün */
+function duvarSoz(r, mevcut) {
+  if (mevcut === 'duvar' && ['giyotin', 'surme', 'katlanir', 'zip'].includes(r.sistem) && !(r.olcu.en && r.olcu.derinlik)) { r.dolgu ||= r.sistem; delete r.sistem; } // "sürme ekle" duvara eklenir
+  const duvar = r.sistem === 'duvar' || (!r.sistem && mevcut === 'duvar');
+  if (!duvar) { delete r.dolgu; return r; }
+  r.dolgu ||= Object.values(r.cephe)[0];
+  if (r.olcu.derinlik) { if (!r.olcu.h && r.olcu.derinlik <= 8) r.olcu.h = r.olcu.derinlik; delete r.olcu.derinlik; } // "5'e 2,7 duvar"
+  r.dolgu = String(r.dolgu || '').split('+')[0];
+  if (!BOSLUK_DOLGU.includes(r.dolgu) || r.dolgu === 'bos') delete r.dolgu;
+  r.cephe = {}; for (const k of ['montaj', 'cati', 'isik']) delete r[k];
+  return r;
 }
 
 /** anlaşılanların özeti: ekrandaki çipler (Türkçe yazılır, dil.js çevirir) */
@@ -158,6 +178,7 @@ function ozetle(r) {
   if (r.olcu.h) r.ozet.push(`Yükseklik ${f(r.olcu.h)} m`);
   if (r.olcu.h1) r.ozet.push(`Alçak taraf ${f(r.olcu.h1)} m`); if (r.olcu.h2) r.ozet.push(`Yüksek taraf ${f(r.olcu.h2)} m`);
   for (const k of ['on', 'sol', 'sag', 'arka']) if (r.cephe[k]) r.ozet.push(`${YAZI[k]}: ${DOLGULAR[r.cephe[k]]}`);
+  if (r.dolgu) r.ozet.push(DOLGULAR[r.dolgu]);
   if (r.renk) r.ozet.push(r.renk.ad);
   if (r.isik) r.ozet.push({ yok: 'Aydınlatma yok', serit: 'LED şerit', spot: 'Gömme spot', 'serit+spot': 'LED şerit + spot' }[r.isik]);
   if (r.montaj) r.ozet.push(r.montaj === 'duvar' ? 'Duvara bitişik' : 'Serbest duran');
@@ -172,6 +193,22 @@ function ozetle(r) {
 /** çözülen sonucu spec'e uygular (yeni sistem söylendiyse sıfırdan kurar) */
 export function anlatUygula(r, spec, hazirSpec) {
   let s = spec;
+  if (r.sistem === 'duvar' || (!r.sistem && yalnizMi(spec))) {
+    if (yalnizMi(spec)) {
+      s = structuredClone(spec); const d = s.duvarlar[0], L = duvarBoy(d);
+      if (r.olcu.en) { d.x2 = d.x1 + ((d.x2 - d.x1) * r.olcu.en) / L; d.z2 = d.z1 + ((d.z2 - d.z1) * r.olcu.en) / L; }
+      if (r.olcu.h) for (const w of s.duvarlar) w.h = r.olcu.h;
+      if (r.dolgu) { // ilk boş yere konur; geniş ürün sığmazsa daralır, hiç yer yoksa son duvar uzar
+        const yer = (w, en) => { const L_ = duvarBoy(w), b = duvarBosluk(r.dolgu, L_, w.h); b.en = Math.min(b.en, en); const u = yerBul(w.bosluk || [], L_, b.en, b.alt, b.h); if (u == null) return false; w.bosluk = [...(w.bosluk || []), { ...b, u }]; return true; };
+        if (![9, 2.4, 1.8].some((en) => s.duvarlar.some((w) => yer(w, en)))) {
+          const w = s.duvarlar[s.duvarlar.length - 1], L_ = duvarBoy(w), b = duvarBosluk(r.dolgu, 9, w.h), y = L_ + b.en + 0.6;
+          w.x2 = w.x1 + ((w.x2 - w.x1) * y) / L_; w.z2 = w.z1 + ((w.z2 - w.z1) * y) / L_; w.bosluk = [...(w.bosluk || []), { ...b, u: L_ + 0.3 }];
+        }
+      }
+    } else s = hazirSpec('duvar', { musteri: spec.musteri, ad: spec.ad, duvarlar: [duvarKur(r.olcu.en, r.olcu.h, r.dolgu)] });
+    if (r.renk) { s.renk = r.renk.hex; s.renkAd = r.renk.ad; }
+    return s;
+  }
   if (r.sistem && r.sistem !== spec.sistem) s = hazirSpec(r.sistem, { musteri: spec.musteri, ad: spec.ad });
   else s = structuredClone(spec);
   if (r.olcu.en) s.en = r.olcu.en; if (r.olcu.derinlik) s.derinlik = r.olcu.derinlik;
@@ -190,6 +227,7 @@ export const ORNEKLER = ORNEK_DIL[DIL.kod] || [
   "6'ya 4 bioklimatik pergola, önü zip perde, antrasit, LED olsun",
   '5 metreye 3 cam tavan, duvara bitişik, yanları sabit cam, beyaz',
   'Giyotin cam 7 x 3,5 yükseklik 2,6, önü giyotin ve zip',
+  'Yalnız duvar 5 metre, C60 kapı',
   'Rengi siyah olsun, eni 8 metre',
   'Montaj 15 bin, imalat 20 bin, kâr yüzde 25, müşteri Ahmet Yılmaz',
 ];

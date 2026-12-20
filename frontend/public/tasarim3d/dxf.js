@@ -16,7 +16,7 @@ export function dxfUret({ spec, bilgi, satir = [], baslik = '', firma = '', tari
 
   const svg = teknikCizimler(spec, bilgi, true);
   let sag = 0, alt = 0;
-  for (const [ad, baslikG] of [['plan', 'KAT PLANI'], ['on', 'ÖN CEPHE'], ['yan', 'YAN CEPHE'], ...(svg.duvar ? [['duvar', 'DUVAR BOŞLUKLARI']] : [])]) {
+  for (const [ad, baslikG] of [['plan', 'KAT PLANI'], ['on', spec.sistem === 'duvar' ? 'DUVAR GÖRÜNÜŞÜ' : 'ÖN CEPHE'], ['yan', spec.sistem === 'duvar' ? 'DUVAR KESİTİ' : 'YAN CEPHE'], ...(svg.duvar ? [['duvar', 'DUVAR BOŞLUKLARI']] : [])]) {
     const kok = new DOMParser().parseFromString(svg[ad], 'image/svg+xml').documentElement;
     const o = +kok.dataset.o / 1000, sx = +kok.dataset.x, sy = +kok.dataset.y; // sx, sy: yapının sol alt köşesi (px)
     const gen = +kok.getAttribute('width'), boy = +kok.getAttribute('height');

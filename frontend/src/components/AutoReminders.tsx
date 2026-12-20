@@ -7,6 +7,7 @@ import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
 import { MotionInput, themedStyles } from '@/src/components/motion';
 import { fill, useLanguage } from '@/src/lib/i18n';
+import { yerelTarih } from '@/src/lib/quote-utils';
 
 // Hatırlatmalar > Otomatik e-postalar: vadesi yaklaşan/geçen borçlar, yaklaşan
 // bakımlar ve cevapsız teklifler için müşteriye; firma sahibine de günlük
@@ -53,10 +54,10 @@ export default function AutoReminders() {
   };
 
   // Vadesi yaklaşan ama müşterisinin e-postası olmayan borçlar: WhatsApp kısayolu.
-  const today = new Date().toISOString().slice(0, 10);
-  const soon = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  const today = yerelTarih();
+  const soon = yerelTarih(7);
   const emailOf = (cid: string, name: string) => customers.find((c) => c.id === cid || (c.firma || '').trim().toLowerCase() === (name || '').trim().toLowerCase())?.email;
-  const waDue = (tahsilat || []).filter((x) => x.tur === 'borc' && x.vadeTarihi && x.vadeTarihi <= soon && x.vadeTarihi >= new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)
+  const waDue = (tahsilat || []).filter((x) => x.tur === 'borc' && x.vadeTarihi && x.vadeTarihi <= soon && x.vadeTarihi >= yerelTarih(-30)
     && x.musteriTelefon && !emailOf(x.customerId, x.musteriAdi)).slice(0, 5);
   const openWa = (x: any) => {
     const phone = String(x.musteriTelefon).replace(/\D/g, '').replace(/^0/, '90');

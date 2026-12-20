@@ -21,6 +21,7 @@ import QuickSearchBar from '@/src/components/QuickSearchBar';
 import { matchesQuery } from '@/src/lib/search';
 import { api, QuoteT } from '@/src/lib/api';
 import { ImportCustomer, pickCustomerFile } from '@/src/lib/customer-import';
+import { yerelTarih } from '@/src/lib/quote-utils';
 
 const currencySymbol = (code: string) => (code === 'USD' ? '$' : code === 'EUR' ? '€' : '₺');
 const formatMoney = (n: number) =>
@@ -42,7 +43,7 @@ const rangeCutoff = (range: DateRange): string | null => {
   if (range === '3m') d.setMonth(d.getMonth() - 3);
   else if (range === '6m') d.setMonth(d.getMonth() - 6);
   else if (range === 'year') { d.setMonth(0); d.setDate(1); }
-  return d.toISOString().slice(0, 10);
+  return yerelTarih(0, d);
 };
 
 export default function CustomersScreen() {

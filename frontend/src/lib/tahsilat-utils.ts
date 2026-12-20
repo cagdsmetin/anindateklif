@@ -1,4 +1,5 @@
 import type { TahsilatEntryT } from './api';
+import { yerelTarih } from '@/src/lib/quote-utils';
 
 // Ödeme/tahsilat yöntemleri -- Tahsilat ekranı ve müşteri bazlı cari hesap
 // (customer-ledger) ekranı ile paylaşılan tek liste, ikisi de aynı seçenekleri
@@ -34,7 +35,7 @@ export type CustomerBalance = {
 // Artık her para birimi kendi içinde toplanıyor, hiçbir kayıt atlanmıyor.
 export function computeCustomerBalances(tahsilat: TahsilatEntryT[]): CustomerBalance[] {
   const map: Record<string, CustomerBalance & { _sums: Record<string, number> }> = {};
-  const today = new Date().toISOString().slice(0, 10);
+  const today = yerelTarih();
 
   tahsilat.forEach((t) => {
     const key = customerKey(t);

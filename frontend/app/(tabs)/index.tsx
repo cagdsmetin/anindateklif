@@ -521,7 +521,7 @@ export default function PanelScreen() {
   ];
   // 3B Tasarım: ücretli ek; paketi açık firmada Teklif'in hemen arkasında.
   if (activeCompany?.tasarim3dPaketi) {
-    modules.splice(1, 0, { key: 'tasarim3d', icon: 'cube', label: '3B Tasarım', color: '#1F7F7C', onPress: () => router.push('/(tabs)/tasarim-3d' as any) });
+    modules.splice(1, 0, { key: 'tasarim3d', icon: 'cube', label: t('nav.tasarim3d'), color: '#1F7F7C', onPress: () => router.push('/(tabs)/tasarim-3d' as any) });
   }
   // Tedarikçi carisi alış maliyetlerini gösterir: yalnız yöneticilere, Tahsilat'ın yanına.
   if (!user?.is_staff || user?.staff_role === 'admin') {

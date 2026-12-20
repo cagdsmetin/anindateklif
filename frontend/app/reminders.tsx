@@ -19,6 +19,7 @@ import { useLanguage, upper } from '@/src/lib/i18n';
 import TopHeader from '@/src/components/TopHeader';
 import AutoReminders from '@/src/components/AutoReminders';
 import { BeamRow, IconBadge, MotionInput, MotionScrollView, Reveal, ScreenHero, SoftIcon, TracingBeam, themedStyles } from '@/src/components/motion';
+import { yerelTarih } from '@/src/lib/quote-utils';
 
 const HIDDEN_KEY = 'hiddenReminders';
 
@@ -55,7 +56,7 @@ export default function RemindersScreen() {
   const [editingReminder, setEditingReminder] = useState<ManualReminderT | null>(null);
   const [formBaslik, setFormBaslik] = useState('');
   const [formNotu, setFormNotu] = useState('');
-  const [formTarih, setFormTarih] = useState(() => new Date().toISOString().slice(0, 10));
+  const [formTarih, setFormTarih] = useState(() => yerelTarih());
   const [savingReminder, setSavingReminder] = useState(false);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [loaded, setLoaded] = useState(false);
@@ -136,7 +137,7 @@ export default function RemindersScreen() {
     setEditingReminder(null);
     setFormBaslik('');
     setFormNotu('');
-    setFormTarih(new Date().toISOString().slice(0, 10));
+    setFormTarih(yerelTarih());
     setShowAdd(true);
   };
   const openEdit = (r: ManualReminderT) => {

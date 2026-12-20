@@ -5,16 +5,25 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/src/state/AppContext';
 import { theme } from '@/src/lib/theme';
+import { useLanguage } from '@/src/lib/i18n';
 import { buildTeklifNo, countQuotesToday, yerelTarih } from '@/src/lib/quote-utils';
 import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { useAuth } from '@/src/state/AuthContext';
 import { bekleyenDenemeyiAl } from '@/src/lib/tasarim3d-deneme';
 import Tasarim3D, { type Tasarim3dSonuc } from '@/src/components/tasarim/Tasarim3D';
 
+const YAZI = {
+  tr: { hazir: 'Teklif hazırlanıyor…', hak: 'Teklif hakkınız doldu. Paketinizi yükseltin.', hata: 'Teklif kaydedilemedi: ', bitti: '7 günlük ücretsiz 3B Tasarım denemeniz doldu. Devam etmek için destekten ek paketi açtırın.', kapali: '3B Tasarım bu firma için açık değil.', gun: (n: number) => `3B Tasarım ücretsiz deneme: ${n} gün kaldı` },
+  en: { hazir: 'Preparing the quote…', hak: 'You have used all your quotes. Please upgrade your plan.', hata: 'The quote could not be saved: ', bitti: 'Your 7-day free 3D Design trial has ended. Ask support to turn on the add-on to continue.', kapali: '3D Design is not enabled for this company.', gun: (n: number) => `3D Design free trial: ${n} ${n === 1 ? 'day' : 'days'} left` },
+  it: { hazir: 'Preparazione del preventivo…', hak: 'Hai esaurito i preventivi. Passa a un piano superiore.', hata: 'Impossibile salvare il preventivo: ', bitti: 'La prova gratuita di 7 giorni di Progetto 3D è terminata. Chiedi al supporto di attivare il pacchetto per continuare.', kapali: 'Progetto 3D non è attivo per questa azienda.', gun: (n: number) => `Prova gratuita Progetto 3D: ${n === 1 ? 'resta 1 giorno' : `restano ${n} giorni`}` },
+};
+
 export default function Tasarim3dScreen() {
   const router = useRouter();
   const { activeCompany, addPendingAlbertGenauItem, showToast, quotes, customers, saveQuote } = useApp();
   const { user } = useAuth();
+  const { t, lang } = useLanguage();
+  const y = YAZI[lang];
   const kaydediliyor = useRef(false);
   // Sekmeler bellekte kalır; ekrandan çıkınca WebGL bağlamı bırakılsın.
   const [odakta, setOdakta] = useState(false);
@@ -33,7 +42,7 @@ export default function Tasarim3dScreen() {
   const hizliKaydet = async (ad: string, { cizim, kalem }: Tasarim3dSonuc) => {
     if (kaydediliyor.current) return;
     kaydediliyor.current = true;
-    showToast('Teklif hazırlanıyor…');
+    showToast(y.hazir);
     try {
       const kucuk = (v?: string) => (v || '').trim().toLocaleLowerCase('tr');
       // Kayıtlı müşteri bulunursa telefonu, adresi boş değerle ezilmesin diye birlikte gönderilir.
@@ -49,7 +58,7 @@ export default function Tasarim3dScreen() {
       });
       router.push({ pathname: '/preview', params: { quoteId: saved.id } });
     } catch (e: any) {
-      showToast(e?.status === 402 && !IOS_STORE_MODE ? 'Teklif hakkınız doldu. Paketinizi yükseltin.' : 'Teklif kaydedilemedi: ' + (e?.message || ''), 'error');
+      showToast(e?.status === 402 && !IOS_STORE_MODE ? y.hak : y.hata + (e?.message || ''), 'error');
     } finally { kaydediliyor.current = false; }
   };
   const hizliRef = useRef(hizliKaydet);
@@ -68,7 +77,7 @@ export default function Tasarim3dScreen() {
         <TouchableOpacity onPress={() => router.back()} style={s.headerBtn} accessibilityRole="button" accessibilityLabel="Geri" hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
           <Ionicons name="arrow-back" size={22} color={theme.colors.text} />
         </TouchableOpacity>
-        <Text style={s.title}>3B Tasarım</Text>
+        <Text style={s.title}>{t('nav.tasarim3d')}</Text>
         <TouchableOpacity onPress={() => router.push('/(tabs)/ai-baglanti' as any)} style={s.headerBtn} accessibilityRole="button" accessibilityLabel="Claude ile çizdir" testID="tasarim3d-claude" hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
           <Ionicons name="sparkles-outline" size={20} color={theme.colors.primary} />
         </TouchableOpacity>
@@ -76,11 +85,11 @@ export default function Tasarim3dScreen() {
       {!activeCompany?.tasarim3dPaketi ? (
         <View style={s.center}>
           <Ionicons name="lock-closed-outline" size={28} color={theme.colors.textMuted} />
-          <Text style={s.muted}>{denemeBitti ? '7 günlük ücretsiz 3B Tasarım denemeniz doldu. Devam etmek için destekten ek paketi açtırın.' : '3B Tasarım bu firma için açık değil.'}</Text>
+          <Text style={s.muted}>{denemeBitti && !IOS_STORE_MODE ? y.bitti : y.kapali}</Text>
         </View>
       ) : odakta ? (
         <>
-          {denemeGun > 0 && <Text style={s.deneme} testID="tasarim3d-deneme">3B Tasarım ücretsiz deneme: {denemeGun} gün kaldı</Text>}
+          {denemeGun > 0 && !IOS_STORE_MODE && <Text style={s.deneme} testID="tasarim3d-deneme">{y.gun(denemeGun)}</Text>}
           <Tasarim3D spec={deneme} firma={activeCompany.sirketAdi} logo={activeCompany.logoBase64} hizliTeklif onEkle={onEkle} onHata={showToast} />
         </>
       ) : null}

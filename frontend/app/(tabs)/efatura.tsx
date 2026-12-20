@@ -16,6 +16,7 @@ import { api, EFaturaConfigT, IncomingInvoiceT, InvoiceT, QuoteT } from '@/src/l
 import InvoiceModal from '@/src/components/InvoiceModal';
 import { saveBase64Pdf } from '@/src/lib/pdf-b64';
 import { MotionInput, MotionScrollView, ScreenHero, themedStyles } from '@/src/components/motion';
+import { yerelTarih } from '@/src/lib/quote-utils';
 
 // ============================================================================
 // e-Fatura -- sağlayıcı Nilvera (GİB lisanslı özel entegratör; faturalar
@@ -172,7 +173,7 @@ export default function EFaturaScreen() {
     const kdvOrani = x.matrah > 0 ? Math.round((x.kdv / x.matrah) * 100) : 0;
     await api.createKasaEntry({
       companyId, tur: 'gider', kategori: 'Fatura', tutar: x.toplam, paraBirimi: x.paraBirimi || 'TRY',
-      yontem: 'Havale/EFT', tarih: x.tarih || new Date().toISOString().slice(0, 10), kdvOrani,
+      yontem: 'Havale/EFT', tarih: x.tarih || yerelTarih(), kdvOrani,
       notlar: `${x.gonderen} – fatura ${x.faturaNo}`,
     });
     await reloadKasa().catch(() => {});

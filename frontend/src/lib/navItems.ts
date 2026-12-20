@@ -28,6 +28,7 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
       'nav.raporlar': 'Raporlar', 'nav.musteriOlarakGir': 'Musteri Olarak Gir', 'nav.personelTeklifleri': 'Personel Teklifleri',
       'nav.reklamIstihbarati': 'Reklam Merkezi', 'nav.eFatura': 'e-Fatura', 'nav.sozlesmeler': 'Sozlesmeler',
       'nav.kuponlar': 'Kuponlar', 'nav.prim': 'Personel Primi', 'nav.tedarikci': 'Tedarikciler', 'nav.yorumlar': 'Yorum Yanitla',
+      'nav.tasarim3d': '3B Tasarım', 'nav.aiBaglanti': 'Yapay Zekâ Bağlantısı',
     };
     return fallback[k] || k;
   });
@@ -35,8 +36,8 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
     { name: 'index', title: tt('nav.panel'), icon: 'grid', color: theme.colors.primary },
     { name: 'teklif', title: tt('nav.teklif'), icon: 'create', color: m.teklif },
     // 3B Tasarım: ücretli ek; yalnız paketi açık firmada, Teklif'in hemen altında.
-    ...(opts?.tasarim3d ? [{ name: 'tasarim-3d', title: '3B Tasarım', icon: 'cube', color: '#1F7F7C' }] : []),
-    { name: 'ai-baglanti', title: 'Yapay Zekâ Bağlantısı', icon: 'sparkles', color: '#6D28D9' },
+    ...(opts?.tasarim3d ? [{ name: 'tasarim-3d', title: tt('nav.tasarim3d'), icon: 'cube', color: '#1F7F7C' }] : []),
+    { name: 'ai-baglanti', title: tt('nav.aiBaglanti'), icon: 'sparkles', color: '#6D28D9' },
     { name: 'catalog', title: tt('nav.katalog'), icon: 'library', color: m.katalog },
     { name: 'history', title: tt('nav.gecmis'), icon: 'time', color: m.gecmis },
     { name: 'customers', title: tt('nav.musteri'), icon: 'people', color: m.musteri },

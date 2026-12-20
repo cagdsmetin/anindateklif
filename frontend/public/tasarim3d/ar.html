@@ -32,12 +32,13 @@
   <small>Model 7 gün saklanır. AR, ARKit (iPhone) ya da ARCore (Android) destekleyen telefonlarda çalışır.</small>
 </main>
 <script src="./vendor/qrcode.js"></script>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","./dil.js":"./dil.js?v=20261220x","./dil-veri.js":"./dil-veri.js?v=20261220x"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 
+import { cevir } from './dil.js';
 const API = 'https://anindateklif-production.up.railway.app/api';
 const id = new URLSearchParams(location.search).get('id') || '';
 const $ = (q) => document.querySelector(q);
@@ -54,7 +55,7 @@ if (!/^[A-Za-z0-9_-]{6,32}$/.test(id)) {
     $('#arAndroid').hidden = false;
   } else {
     const q = qrcode(0, 'M'); q.addData(location.href); q.make();
-    $('#qrKod').innerHTML = q.createImgTag(5, 0, 'Bu sayfanın QR kodu');
+    $('#qrKod').innerHTML = q.createImgTag(5, 0, cevir('Bu sayfanın QR kodu'));
     $('#qr').style.display = 'flex';
   }
   // önizleme: aynı GLB dosyası döndürülebilir 3B olarak

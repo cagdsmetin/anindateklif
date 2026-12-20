@@ -9,6 +9,7 @@ import TopHeader from '@/src/components/TopHeader';
 import { api, CouponT } from '@/src/lib/api';
 import { BubbleButton, MotionInput, MotionScrollView, ScreenHero, themedStyles } from '@/src/components/motion';
 import { fill, useLanguage } from '@/src/lib/i18n';
+import { yerelTarih } from '@/src/lib/quote-utils';
 
 // Müşteriye verilen kampanya / indirim kodları. Teklif ekranındaki "Kupon"
 // alanına yazılan kod doğrulanıp iskontoya çevrilir, kullanım sayısı artar.
@@ -43,7 +44,7 @@ export default function CouponsScreen() {
     return <SafeAreaView style={s.container} edges={['top']}><TopHeader title={tk('title')} /></SafeAreaView>;
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = yerelTarih();
   const statusOf = (c: CouponT): { label: string; color: string } => {
     if (!c.aktif) return { label: tk('stPassive'), color: theme.colors.textMuted };
     if (c.bitis && today > c.bitis) return { label: tk('stExpired'), color: theme.colors.red };

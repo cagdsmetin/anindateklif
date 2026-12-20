@@ -24,6 +24,10 @@ export interface ParticleAgentProps {
   height: number;
   /** Telefonda WebView zemini çizilmesin (web'de tuval zaten saydam). */
   saydam?: boolean;
+  /** Sayfa zemini: akış yavaştır, `nabiz()` çağrıldıkça hızlanır. */
+  zemin?: boolean;
+  /** Açık renkli zeminde koyu tanecik. */
+  acik?: boolean;
   /** WebGL yoksa ve yerel uygulamada bunun yerine çizilen öğe. */
   fallback?: ReactNode;
 }

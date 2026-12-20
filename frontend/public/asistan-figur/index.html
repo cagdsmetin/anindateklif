@@ -10,13 +10,16 @@
 <body>
 <canvas aria-hidden="true"></canvas>
 <script type="module">
-import { createFigure, fitFigure } from '/asistan-figur/motor.js';
-if (location.search === '?saydam') document.documentElement.style.background = document.body.style.background = 'transparent';
+import { createFigure, fitFigure } from '/asistan-figur/motor.js?v=2';
+const ayar = new URLSearchParams(location.search);
+if (ayar.has('saydam')) document.documentElement.style.background = document.body.style.background = 'transparent';
 const el = document.querySelector('canvas');
 const figur = createFigure(el, {
   reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
   pointer: { current: { x: 0, y: 0, on: false } },
   level: { current: 0 },
+  zemin: ayar.has('zemin'),
+  acik: ayar.has('acik'),
 });
 if (figur) {
   const olc = () => fitFigure(figur, el);
@@ -29,6 +32,7 @@ if (figur) {
     figur.setState(d);
     if (d === 'listening' || d === 'speaking') figur.ripple(1);
   };
+  window.hareket = (guc) => figur.hareket(guc);
   window.durum(location.hash.slice(1) || 'idle');
   el.addEventListener('webglcontextlost', (e) => e.preventDefault());
   el.addEventListener('webglcontextrestored', () => location.reload());

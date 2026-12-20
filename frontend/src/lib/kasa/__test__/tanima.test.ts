@@ -16,7 +16,7 @@ const soz = (transcript: string, isFinal = false) => ({ isFinal, results: [{ tra
 const baslat = async (k: ReturnType<typeof kur>) => {
   const t = new k.T(), o: string[] = [];
   t.onresult = (e) => o.push(e.results.map((x) => x[0].transcript).join(' ')); t.onerror = (e) => o.push(`hata:${e.error}`); t.onend = () => o.push('bitti');
-  t.start(); await bekle();
+  t.start(); await bekle(); k.yay('start');
   return { t, o };
 };
 
@@ -48,4 +48,18 @@ test('iptalde sonuç gelmez, ikinci konuşma birincisine yazılmaz', async () =>
 test('izin beklerken kapanırsa dinleme açılmaz', async () => {
   const k = kur(), t = new k.T(); t.start(); t.abort(); await bekle();
   assert.deepEqual(k.cagri, []);
+});
+test('iPhone aynı cümleyi iki kez kesin bildirirse söz iki kez yazılmaz', async () => {
+  const k = kur(), { o } = await baslat(k);
+  k.yay('result', soz('Ahmet\'ten 5 bin', true)); k.yay('result', soz('Ahmet\'ten 5 bin aldım', true)); k.yay('result', soz('Ahmet\'ten 5 bin aldım.', true)); k.yay('result', { isFinal: true, results: [] }); k.yay('end');
+  assert.equal(o.at(-2), "Ahmet'ten 5 bin aldım."); assert.equal(o.at(-1), 'bitti');
+});
+test('önceki konuşmanın geciken iptali ve bitişi yenisini kapatmaz', async () => {
+  const k = kur(), t = new k.T(), o: string[] = []; t.onend = () => o.push('bitti'); t.onerror = (e) => o.push(e.error);
+  t.start(); await bekle(); k.yay('error', { error: 'aborted' }); k.yay('end');
+  assert.deepEqual(o, []);
+});
+test('hiç söz duyulmazsa kullanıcıya söylenir', async () => {
+  const k = kur(), { o } = await baslat(k); k.yay('end');
+  assert.deepEqual(o, ['hata:no-speech', 'bitti']);
 });

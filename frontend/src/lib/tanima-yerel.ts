@@ -9,6 +9,8 @@ export type Modul = {
   addListener(ad: string, f: (e: any) => void): { remove(): void };
 };
 
+const sade = (m: string) => m.toLocaleLowerCase('tr-TR').replace(/[.,!?…]/g, '').replace(/\s+/g, ' ').trim();
+
 export function yerelTanima(modul: Modul) {
   return class YerelTanima {
     lang = 'tr-TR'; continuous = false; interimResults = true; maxAlternatives = 1;
@@ -18,6 +20,9 @@ export function yerelTanima(modul: Modul) {
     private abone: { remove(): void }[] = [];
     private bitti = false;
     private basladi = false;
+    private durduruldu = false;
+    private acildi = false;
+    private duyuldu = false;
 
     start() { this.basla().catch(() => this.hata('audio-capture')); }
 
@@ -29,12 +34,24 @@ export function yerelTanima(modul: Modul) {
       this.abone = [
         modul.addListener('result', (e: { isFinal: boolean; results: { transcript: string }[] }) => {
           const metin = (e.results?.[0]?.transcript || '').trim();
+          // iPhone (iOS 18+) aynı cümleyi birden çok kez "kesin" diye bildirebilir
+          // ya da baştan tekrar gönderebilir; ikinci kez eklenirse söz bozulur.
+          const onceki = sade(parcalar.join(' ')), yeni = sade(metin);
+          if (onceki && yeni.startsWith(onceki)) parcalar.length = 0;
+          else if (yeni && (onceki === yeni || onceki.endsWith(` ${yeni}`))) return;
           const hepsi = metin ? [...parcalar, metin] : [...parcalar];
           if (e.isFinal && metin) parcalar.push(metin);
+          if (metin) this.duyuldu = true;
           if (hepsi.length) this.onresult?.({ results: hepsi.map((transcript) => [{ transcript }]) });
         }),
-        modul.addListener('error', (e: { error: string }) => this.hata(e.error)),
-        modul.addListener('end', () => this.bitir()),
+        // İptal bildirimi gecikmeli gelir; kendi iptalimizde dinleyici zaten
+        // kaldırılmıştır, yani buraya düşen önceki konuşmanındır.
+        modul.addListener('error', (e: { error: string }) => { if (e.error !== 'aborted') this.hata(e.error); }),
+        modul.addListener('start', () => { this.acildi = true; }),
+        modul.addListener('end', () => {
+          if (!this.acildi && !this.durduruldu) return; // önceki konuşmanın bitişi
+          if (!this.duyuldu) this.hata('no-speech'); else this.bitir();
+        }),
       ];
       this.basladi = true;
       modul.start({ lang: this.lang, continuous: this.continuous, interimResults: this.interimResults, maxAlternatives: this.maxAlternatives });
@@ -55,7 +72,7 @@ export function yerelTanima(modul: Modul) {
       this.onend?.();
     }
 
-    stop() { if (this.basladi) modul.stop(); else this.bitir(); }
+    stop() { this.durduruldu = true; if (this.basladi) modul.stop(); else this.bitir(); }
     abort() { if (this.bitti) return; this.onresult = null; if (this.basladi) modul.abort(); this.bitir(); }
   };
 }

@@ -25,5 +25,6 @@ export const SES_HATA: Record<string, string> = {
   'audio-capture': 'Mikrofon bulunamadı.',
   'language-not-supported': 'Telefonunuzda Türkçe ses tanıma yok.',
   busy: 'Mikrofon meşgul, birazdan tekrar deneyin.',
+  interrupted: 'Dinleme yarıda kesildi, tekrar basıp konuşun.',
   network: 'Ses tanıma için internet gerekiyor.',
 };

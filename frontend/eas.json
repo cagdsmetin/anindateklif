@@ -17,9 +17,22 @@
         "buildType": "app-bundle"
       },
       "autoIncrement": true
+    },
+    "simulator": {
+      "extends": "production",
+      "distribution": "internal",
+      "autoIncrement": false,
+      "ios": {
+        "simulator": true
+      }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "appleTeamId": "MDR7AB4ZZW",
+        "ascAppId": "6818953431"
+      }
+    }
   }
 }

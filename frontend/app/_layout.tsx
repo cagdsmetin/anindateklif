@@ -57,7 +57,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
     const g = segments[0] as string | undefined;
     const inAuth = g === '(auth)';
     const inSetup = g === '(setup)';
-    const isPublic = g === 'privacy' || g === '+not-found' || g === 'join' || g === 'verify-email' || g === 'hediye' || g === 'subscription-result' || g === 'mcp-onay'; // Play/App Store review + Data Safety form, the staff-invite join page, and the e-mail verification link must all load without login
+    const isPublic = g === 'privacy' || g === '+not-found' || g === 'join' || g === 'verify-email' || g === 'hediye' || g === 'subscription-result' || g === 'mcp-onay' || g === 'google-auth'; // Play/App Store review + Data Safety form, the staff-invite join page, and the e-mail verification link must all load without login
 
     if (isPublic) return;
 

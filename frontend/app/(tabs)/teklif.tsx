@@ -45,7 +45,6 @@ import { downloadFileWeb } from '@/src/lib/web-download';
 import { htmlToPdfObjectUrlWeb } from '@/src/lib/pdf-web';
 import * as DocumentPicker from 'expo-document-picker';
 import { fill, useLanguage, statusLabel, upper } from '@/src/lib/i18n';
-import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { BorderBeam, BubbleButton, ChoiceChip, CountUp, IconBadge, MotionInput, MotionScrollView, Reveal, SheetEmpty, SheetModal, SheetPick, SheetRow, alpha, readableOn, themedStyles, useViewportProgress } from '@/src/components/motion';
 import Reanimated, { useAnimatedRef, useAnimatedStyle } from 'react-native-reanimated';
 
@@ -833,8 +832,9 @@ export default function EditorScreen() {
       return saved;
     } catch (e: any) {
       if (e?.status === 402) {
-        showToast(IOS_STORE_MODE ? t('teklifPage.s017') : t('teklifPage.s016'), 'error');
-        if (!IOS_STORE_MODE) router.push('/subscription');
+        showToast(Platform.OS === 'ios' ? t('teklifPage.s017') : t('teklifPage.s016'), 'error');
+        // Mobil uygulamada abonelik satın alınmadığı için yönlendirme yalnız web'de.
+        if (Platform.OS === 'web') router.push('/subscription');
         return null;
       }
       showToast(t('teklifPage.s017') + (e?.message || ''), 'error');

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -44,6 +45,8 @@ type StatusT = {
   promo_days_total?: number | null;
   promo_code?: string | null;
   renewal_due_soon?: boolean;
+  auto_renew?: boolean;
+  next_renewal_tier?: string | null;
   plan_price_try: number;
   plans: PlanT[];
   seat_count?: number;
@@ -54,6 +57,11 @@ type StatusT = {
 };
 
 const BILLING_INFO_KEY = 'sub_billing_info_v1';
+
+// Android/iOS uygulamasında abonelik satın alınmaz (mağazalar dijital
+// abonelikte kendi ödeme sistemlerini şart koşuyor); burada yalnız durum,
+// ve otomatik yenilemeyi kapatma gösterilir. Satın alma ve hediye kodu web'de.
+const PURCHASE_ENABLED = Platform.OS === 'web';
 
 const FALLBACK_PLANS: PlanT[] = [
   { id: 'weekly', label: 'Haftalık Abonelik', price_try: 50, price_usd: 10, price_eur: 10, duration_days: 7 },
@@ -262,6 +270,30 @@ function SubscriptionScreenInner() {
     }
   };
 
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const autoRenew = !!(status?.subscription_active && status?.auto_renew);
+  const onCancelAutoRenew = () => {
+    const run = async () => {
+      setCancelBusy(true);
+      try {
+        await api.subscriptionCancel();
+        const st = await api.subscriptionStatus();
+        setStatus(st as StatusT);
+        refreshProBanner();
+      } catch (e: any) {
+        setError(e?.message || 'Otomatik yenileme kapatılamadı');
+      } finally {
+        setCancelBusy(false);
+      }
+    };
+    const msg = 'Otomatik yenileme kapatılacak. Ödenmiş dönemin sonuna kadar Pro kullanmaya devam edersiniz. Onaylıyor musunuz?';
+    if (Platform.OS === 'web') { if (window.confirm(msg)) run(); return; }
+    Alert.alert('Otomatik yenilemeyi kapat', msg, [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Kapat', style: 'destructive', onPress: run },
+    ]);
+  };
+
   const remaining = status?.subscription_active ? null : status?.remaining_free ?? 0;
   const usedUp = !status?.subscription_active && (status?.remaining_free ?? 0) <= 0;
   const dueSoon = !!(status?.subscription_active && status?.renewal_due_soon);
@@ -282,7 +314,8 @@ function SubscriptionScreenInner() {
     const d = new Date(raw);
     return isNaN(d.getTime()) ? '' : d.toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' });
   })();
-  const showPlanSection = !status?.subscription_active || dueSoon;
+  const wantsPlanSection = !status?.subscription_active || dueSoon;
+  const showPlanSection = wantsPlanSection && PURCHASE_ENABLED;
 
   return (
     <SafeAreaView style={s.container} edges={['top']}>
@@ -360,11 +393,17 @@ function SubscriptionScreenInner() {
                 ) : null}
                 <Text style={s.subHeroText}>
                   {status?.subscription_active
-                    ? dueSoon
-                      ? 'Otomatik çekim yapılmaz — kesintisiz devam etmek için aşağıdan yenileyin.'
-                      : 'Sınırsız teklif oluşturabilirsiniz.'
+                    ? autoRenew
+                      ? `Otomatik yenileme açık${expiryLabel ? ` — ${expiryLabel} tarihinde kartınızdan tahsil edilir.` : '.'}`
+                      : dueSoon
+                        ? PURCHASE_ENABLED
+                          ? 'Otomatik çekim yapılmaz — kesintisiz devam etmek için aşağıdan yenileyin.'
+                          : 'Otomatik çekim yapılmaz.'
+                        : 'Sınırsız teklif oluşturabilirsiniz.'
                     : usedUp
-                      ? 'Devam etmek için bir plan seçin; teklifleriniz ve müşterileriniz olduğu gibi kalır.'
+                      ? PURCHASE_ENABLED
+                        ? 'Devam etmek için bir plan seçin; teklifleriniz ve müşterileriniz olduğu gibi kalır.'
+                        : 'Teklifleriniz ve müşterileriniz olduğu gibi kalır.'
                       : `Bu ay ${status?.quotes_used_this_month ?? 0} / ${status?.free_limit ?? 5} ücretsiz teklif kullandınız.`}
                 </Text>
                 {!status?.subscription_active && (
@@ -393,7 +432,10 @@ function SubscriptionScreenInner() {
                 küçük ve soluk bir metin linki olarak duruyordu; kolayca
                 atlanıyordu. Şimdi status kartının hemen altında, plan
                 seçiminden önce, kendi dikkat çekici (altın renkli) kartı
-                içinde gösteriliyor. */}
+                içinde gösteriliyor.
+                App Store kuralı 3.1.1: uygulama içinde kodla özellik açılamaz;
+                bu yüzden mobil uygulamada gösterilmez, yalnız web'de. */}
+            {PURCHASE_ENABLED && (
             <TouchableOpacity
               style={s.promoToggle}
               onPress={() => setPromoOpen((v) => !v)}
@@ -406,7 +448,8 @@ function SubscriptionScreenInner() {
               <Text style={s.promoToggleText}>Hediye kodunuz mu var?</Text>
               <Ionicons name={promoOpen ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.goldDark} />
             </TouchableOpacity>
-            {promoOpen && (
+            )}
+            {PURCHASE_ENABLED && promoOpen && (
               <View style={s.promoBox}>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <MotionInput
@@ -429,6 +472,47 @@ function SubscriptionScreenInner() {
                 </View>
                 {promoError ? <Text style={s.errorText}>{promoError}</Text> : null}
                 {promoSuccess ? <Text style={s.promoSuccess}>{promoSuccess}</Text> : null}
+              </View>
+            )}
+
+            {autoRenew && (
+              <View style={s.card} testID="sub-auto-renew">
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 }}>
+                  <Ionicons name="repeat" size={18} color={theme.colors.green} />
+                  <Text style={{ flex: 1, fontSize: 13.5, color: theme.colors.textSoft }}>
+                    Aboneliğiniz her dönem otomatik yenilenir. İstediğiniz zaman kapatabilirsiniz.
+                  </Text>
+                </View>
+                {status?.next_renewal_tier ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingBottom: 12 }} testID="sub-next-tier">
+                    <Ionicons name="people-outline" size={18} color={theme.colors.primary} />
+                    <Text style={{ flex: 1, fontSize: 13, color: theme.colors.textSoft }}>
+                      Ekibinizin büyüklüğü değişti: bir sonraki yenilemede {status.next_renewal_tier} fiyatı uygulanacak.
+                    </Text>
+                  </View>
+                ) : null}
+                <TouchableOpacity
+                  onPress={onCancelAutoRenew}
+                  disabled={cancelBusy}
+                  style={{ paddingHorizontal: 14, paddingBottom: 14 }}
+                  testID="sub-cancel-auto-renew"
+                >
+                  {cancelBusy ? (
+                    <ActivityIndicator color={theme.colors.redText} />
+                  ) : (
+                    <Text style={{ color: theme.colors.redText, fontWeight: '800', fontSize: 13 }}>Otomatik yenilemeyi kapat</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            )}
+            {autoRenew && error ? <Text style={s.errorText}>{error}</Text> : null}
+
+            {wantsPlanSection && !PURCHASE_ENABLED && (
+              <View style={[s.card, { flexDirection: 'row', gap: 10, padding: 14, alignItems: 'center' }]} testID="sub-native-note">
+                <Ionicons name="information-circle-outline" size={18} color={theme.colors.textMuted} />
+                <Text style={{ flex: 1, fontSize: 13, color: theme.colors.textSoft }}>
+                  Bu uygulamada abonelik satın alınamaz. Mevcut aboneliğiniz bu ekranda görünür.
+                </Text>
               </View>
             )}
 

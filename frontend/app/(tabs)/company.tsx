@@ -382,8 +382,10 @@ export default function CompanyScreen() {
           {/* Abonelik: kisayol karolarindan once, kendi kartiyla. Kalan sure
               ve hediye kodu durumu burada goruunur -- eskiden sadece kucuk
               bir karoydu ve "sonuk" kaliyordu. */}
-          {/* iOS'ta abonelik kartı gösterilmez (App Store 3.1.1). */}
-          {!IOS_STORE_MODE && (
+          {/* Mobil uygulamada abonelik satın alınmadığı için kart yalnızca
+              zaten aktif bir abonelik varken (durum/iptal için) görünür.
+              iOS'ta hiç gösterilmez (App Store 3.1.1). */}
+          {!IOS_STORE_MODE && (Platform.OS === 'web' || subStatus?.subscription_active) && (
           <Reveal variant="up" distance={18}>
             <AnimatedPressable style={s.subCard} onPress={() => router.push('/subscription')} testID="subscription-btn" scaleTo={0.985}>
               <LinearGradient

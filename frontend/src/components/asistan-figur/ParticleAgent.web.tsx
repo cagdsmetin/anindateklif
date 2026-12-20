@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createFigure, fitFigure, type FigureEngine, type PointerState } from './motor';
+import { sekilKur } from './sekil';
 import { nabizDinle } from './nabiz';
 import type { ParticleAgentProps } from './types';
 
@@ -20,7 +21,7 @@ function useReducedMotion(): boolean {
   );
 }
 
-export default function ParticleAgent({ state = 'idle', followCursor = true, height, zemin = false, acik = false, fallback = null }: ParticleAgentProps) {
+export default function ParticleAgent({ state = 'idle', followCursor = true, height, zemin = false, acik = false, sekil = 'insan', fallback = null }: ParticleAgentProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<FigureEngine | null>(null);
   const pointer = useRef<PointerState>({ x: 0, y: 0, on: false });
@@ -34,6 +35,29 @@ export default function ParticleAgent({ state = 'idle', followCursor = true, hei
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
+    if (sekil === 'ev') {
+      const ev = sekilKur(el, { reduced, acik });
+      if (!ev) {
+        setFailed(true);
+        return;
+      }
+      const birak = nabizDinle((guc) => ev.hareket(guc));
+      const olc = () => ev.setFrame(el.clientWidth, el.clientHeight);
+      const izle = new ResizeObserver(olc);
+      izle.observe(el);
+      olc();
+      const kayip = (event: Event) => event.preventDefault();
+      const geldi = () => setRound((n) => n + 1);
+      el.addEventListener('webglcontextlost', kayip);
+      el.addEventListener('webglcontextrestored', geldi);
+      return () => {
+        birak();
+        izle.disconnect();
+        el.removeEventListener('webglcontextlost', kayip);
+        el.removeEventListener('webglcontextrestored', geldi);
+        ev.destroy();
+      };
+    }
     const figure = createFigure(el, { reduced, pointer, level: loudness, zemin, acik });
     if (!figure) {
       setFailed(true);
@@ -58,7 +82,7 @@ export default function ParticleAgent({ state = 'idle', followCursor = true, hei
       figure.destroy();
       engine.current = null;
     };
-  }, [reduced, round, zemin, acik]);
+  }, [reduced, round, zemin, acik, sekil]);
 
   useEffect(() => (zemin ? nabizDinle((guc) => engine.current?.hareket(guc)) : undefined), [zemin]);
 

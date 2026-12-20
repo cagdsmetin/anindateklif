@@ -10,6 +10,8 @@ import { useAuth } from '@/src/state/AuthContext';
 import { useLanguage } from '@/src/lib/i18n';
 import { useApp } from '@/src/state/AppContext';
 import BlinkingDot from '@/src/components/BlinkingDot';
+import SayfaZemin from '@/src/components/asistan-figur/SayfaZemin';
+import { AG } from '@/src/components/albert/ag-kit';
 import FloatingTabBar from '@/src/components/FloatingTabBar';
 import { themedStyles } from '@/src/components/motion';
 import { api } from '@/src/lib/api';
@@ -182,6 +184,11 @@ const ib = themedStyles(() => StyleSheet.create({
   btnText: { color: '#fff', fontSize: 11.5, fontWeight: '800' },
 }));
 
+// Yapay zekâ ve sesli komut bölümlerinin zemininde insan figürü, öbür sayfalarda
+// pergolalı ev durur. Asistan ekranı kendi figürünü çizer, 3B ekranı tam sayfa kaplıdır.
+const INSANLI = ['/kasa', '/reklam-olustur', '/ai-baglanti'];
+const ZEMINSIZ = ['/assistant', '/tasarim-3d'];
+
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -221,6 +228,9 @@ export default function TabsLayout() {
       router.push('/(tabs)/tasarim-3d' as any);
     }).catch(() => {});
   }, [activeCompany, user, reloadCompanies, router]);
+  const yol = usePathname();
+  // Albert Genau ekranları açık temada da koyudur.
+  const koyuSayfa = yol === '/albert-genau';
   const onNotifTap = useCallback((link: string, id: string) => {
     if (id) api.readNotification(id).then(refreshUnread).catch(() => {});
     router.push((link || '/bildirimler') as any);
@@ -228,6 +238,8 @@ export default function TabsLayout() {
   useNativeNotificationTaps(onNotifTap);
 
   const tabs = (
+    <View style={{ flex: 1, backgroundColor: koyuSayfa ? AG.ink : theme.colors.surfaceSoft }}>
+    {!ZEMINSIZ.includes(yol) && <SayfaZemin sekil={INSANLI.includes(yol) ? 'insan' : 'ev'} acik={koyuSayfa ? false : undefined} />}
     <Tabs
       initialRouteName="index"
       // Masaüstünde alt bar hiç render edilmiyor (sol sidebar var); mobilde
@@ -236,6 +248,7 @@ export default function TabsLayout() {
       tabBar={isDesktopWeb ? () => null : (props) => (['reklam-olustur', 'yonetim'].includes(props.state.routes[props.state.index]?.name) ? null : <FloatingTabBar {...props} />)}
       screenOptions={{
         headerShown: false,
+        sceneStyle: { backgroundColor: 'transparent' },
         tabBarShowLabel: false,
         tabBarItemStyle: { paddingHorizontal: 0 },
       }}
@@ -287,6 +300,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="admin-customers" options={{ href: null }} />
       <Tabs.Screen name="yonetim" options={{ href: null }} />
     </Tabs>
+    </View>
   );
 
   if (!isDesktopWeb) {

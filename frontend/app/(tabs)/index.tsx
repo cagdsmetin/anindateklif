@@ -42,8 +42,6 @@ import {
   useScrollScene,
   useViewportProgress,
 } from '@/src/components/motion';
-import FigurZemin from '@/src/components/asistan-figur/FigurZemin';
-import { nabiz } from '@/src/components/asistan-figur/nabiz';
 import { api, QuoteT, RatesT, ServiceT, StaffMemberT } from '@/src/lib/api';
 import { sumToTRY, RatesLike, computeCustomerDebtSummaries } from '@/src/lib/tahsilat-utils';
 import { useLanguage, orderedAmounts, statusLabel, Lang, upper } from '@/src/lib/i18n';
@@ -595,8 +593,7 @@ export default function PanelScreen() {
     <SafeAreaView style={s.container} edges={['top']}>
       <TopHeader title={t('panel.s003')} />
 
-      <View style={s.govde} onTouchStart={Platform.OS === 'web' ? undefined : () => nabiz(0.45)}>
-      <FigurZemin scene={sahne} />
+      <View style={s.govde}>
       <MotionScrollView
         scene={sahne}
         contentContainerStyle={[s.scroll, { paddingBottom: insets.bottom + 48 }]}
@@ -1954,7 +1951,7 @@ const styles = themedSheet(() => {
   // Kartsız başlıkların arkasında figürün çizgileri yazıya karışmasın.
   const yazi = { backgroundColor: alpha(c.surfaceSoft, 0.75), borderRadius: 8, paddingHorizontal: 4 };
   return StyleSheet.create({
-    container: { flex: 1, backgroundColor: c.surfaceSoft },
+    container: { flex: 1, backgroundColor: 'transparent' },
     govde: { flex: 1 },
     empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     emptyText: { color: c.textMuted },

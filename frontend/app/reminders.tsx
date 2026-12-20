@@ -9,8 +9,9 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useSegments } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import SayfaZemin from '@/src/components/asistan-figur/SayfaZemin';
 import { theme } from '@/src/lib/theme';
 import { useApp } from '@/src/state/AppContext';
 import { CustomerT, ManualReminderT, QuoteT, ServiceT } from '@/src/lib/api';
@@ -48,6 +49,7 @@ function urgency(t: (k: string) => string, days: number) {
 }
 
 export default function RemindersScreen() {
+  const sekmede = (useSegments()[0] as string) === '(tabs)';
   const { t } = useLanguage();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -168,8 +170,10 @@ export default function RemindersScreen() {
 
   const sirketAdi = activeCompany?.sirketAdi || '';
 
+  // Sekme olarak açılınca zemini sekme yerleşimi çizer.
   return (
     <SafeAreaView style={s.container} edges={['top']}>
+      {!sekmede && <SayfaZemin />}
       {/* Diğer ana tab ekranlarıyla (Panel/Teklif/Geçmiş vb.) tutarlı olsun diye
           burada da TopHeader kullanılıyor -- hamburger menüsü (mobil/dar web'de
           yan açılır-kapanır NavDrawer'ı açar) ve firma seçici/avatar bu sayede
@@ -446,7 +450,7 @@ function ReminderRow({
 }
 
 const s = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.surfaceSoft },
+  container: { flex: 1, backgroundColor: 'transparent' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(8,11,20,0.58)', alignItems: 'center', justifyContent: 'center', padding: 20 },
   modalCard: { width: '100%', maxWidth: 420, backgroundColor: theme.colors.surface, borderRadius: 22, borderWidth: 1, borderColor: theme.colors.line, padding: 20, boxShadow: '0 24px 60px rgba(2,6,23,0.4)' },
   modalTitle: { fontSize: 15, fontWeight: '900', color: theme.colors.text, marginBottom: 14 },

@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
 
+/** Zemin şekli: yapay zekâ ve sesli bölümlerde insan, öbür sayfalarda pergolalı ev. */
+export type ZeminSekli = 'ev' | 'insan';
+
 /** Figürün gösterebildiği durumlar. */
 export type ParticleAgentState =
   | 'idle'
@@ -28,6 +31,7 @@ export interface ParticleAgentProps {
   zemin?: boolean;
   /** Açık renkli zeminde koyu tanecik. */
   acik?: boolean;
+  sekil?: ZeminSekli;
   /** WebGL yoksa ve yerel uygulamada bunun yerine çizilen öğe. */
   fallback?: ReactNode;
 }

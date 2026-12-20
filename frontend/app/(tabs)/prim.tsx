@@ -163,7 +163,7 @@ export default function CommissionScreen() {
 }
 
 const s = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.bg },
+  container: { flex: 1, backgroundColor: 'transparent' },
   page: { padding: 14, width: '100%', maxWidth: 880, alignSelf: 'center' },
   card: { backgroundColor: theme.colors.surface, borderRadius: 12, borderWidth: 1, borderColor: theme.colors.line, padding: 14, marginTop: 10, ...theme.shadow.sm },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },

@@ -187,7 +187,7 @@ export default function NotificationsScreen() {
 }
 
 const s = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.bg },
+  container: { flex: 1, backgroundColor: 'transparent' },
   page: { padding: 14, width: '100%', maxWidth: 720, alignSelf: 'center' },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
   h1: { flex: 1, fontSize: 20, fontWeight: '900', color: theme.colors.text },

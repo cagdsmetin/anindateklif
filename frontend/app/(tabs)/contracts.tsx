@@ -574,7 +574,7 @@ export default function ContractsScreen() {
 }
 
 const s = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.bg },
+  container: { flex: 1, backgroundColor: 'transparent' },
   page: { padding: 14, width: '100%', maxWidth: 880, alignSelf: 'center' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   emptyText: { color: theme.colors.textMuted, fontSize: 12.5, textAlign: 'center' },

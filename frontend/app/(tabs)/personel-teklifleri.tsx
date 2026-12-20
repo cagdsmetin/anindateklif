@@ -217,7 +217,7 @@ export default function PersonelTekliflerScreen() {
 }
 
 const s = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.surfaceSoft },
+  container: { flex: 1, backgroundColor: 'transparent' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   emptyText: { color: theme.colors.textMuted, textAlign: 'center' },
   personChip: {

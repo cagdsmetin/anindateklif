@@ -2324,7 +2324,7 @@ function TotRow({ label, value, negative }: { label: string; value: string; nega
 }
 
 const s = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.surface },
+  container: { flex: 1, backgroundColor: 'transparent' },
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   totalBanner: { flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 14, marginBottom: 10, gap: 12, ...theme.shadow.md },
   totalLabel: { color: '#94a3b8', fontSize: 10.5, fontWeight: '700', letterSpacing: 0.6 },

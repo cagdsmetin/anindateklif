@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import SayfaZemin from '@/src/components/asistan-figur/SayfaZemin';
 import { theme } from '@/src/lib/theme';
 import { api } from '@/src/lib/api';
 import { useApp } from '@/src/state/AppContext';
@@ -84,6 +85,7 @@ export default function TrashScreen() {
 
   return (
     <SafeAreaView style={s.container} edges={['top']}>
+      <SayfaZemin />
       <View style={s.header}>
         <TouchableOpacity onPress={() => router.back()} style={s.headerBtn} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} testID="trash-back">
           <Ionicons name="arrow-back" size={22} color={theme.colors.text} />

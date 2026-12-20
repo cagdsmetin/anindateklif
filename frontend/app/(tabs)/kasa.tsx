@@ -406,7 +406,7 @@ export default function KasaScreen() {
 }
 
 const s = themedStyles(() => StyleSheet.create({
-  kap: { flex: 1, backgroundColor: theme.colors.bg },
+  kap: { flex: 1, backgroundColor: 'transparent' },
   bos: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   bosYazi: { color: theme.colors.textMuted },
   sesKap: { marginTop: 12 },

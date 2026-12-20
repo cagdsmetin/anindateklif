@@ -1332,7 +1332,7 @@ function FieldGroup({ label, children, flex }: { label: string; children: React.
 }
 
 const s = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.bg },
+  container: { flex: 1, backgroundColor: 'transparent' },
   agCard: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1017,7 +1017,7 @@ export default function HistoryScreen() {
 }
 
 const s = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.surfaceSoft },
+  container: { flex: 1, backgroundColor: 'transparent' },
   headBlock: { paddingHorizontal: 14, paddingTop: 12 },
   stickyBar: { backgroundColor: theme.colors.surfaceSoft, paddingHorizontal: 14, paddingTop: 4, zIndex: 10 },
   listWrap: { paddingHorizontal: 14, paddingTop: 4 },

@@ -2687,7 +2687,7 @@ function ToggleRow({ label, value, onChange, testID }: { label: string; value: b
 }
 
 const s = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: AG.ink },
+  container: { flex: 1, backgroundColor: 'transparent' },
   duzenBant: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, marginBottom: 14, borderRadius: 12, borderWidth: 1, borderColor: AG_RED_LIGHT, backgroundColor: alpha(AG_RED, 0.18) },
   duzenBantYazi: { flex: 1, color: '#fff', fontSize: 12.5, lineHeight: 17, fontWeight: '600' },
   duzenBantVazgec: { color: AG_RED_LIGHT, fontSize: 12, fontWeight: '800' },

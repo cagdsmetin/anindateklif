@@ -1,3 +1,4 @@
+import { nabiz } from '@/src/components/asistan-figur/nabiz';
 import { Stack, useRouter, useSegments, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -147,7 +148,10 @@ export default function RootLayout() {
           <LanguageProvider>
             <AppProvider>
               <RouteGuard>
-                <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.surface } }} />
+                {/* Telefonda her dokunuş zemindeki veri akışını hızlandırır; web'de SayfaZemin dinler. */}
+                <View style={{ flex: 1 }} onTouchStart={Platform.OS === 'web' ? undefined : () => nabiz(0.5)}>
+                  <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.surface } }} />
+                </View>
               </RouteGuard>
             </AppProvider>
           </LanguageProvider>

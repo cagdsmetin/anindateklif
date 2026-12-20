@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import SayfaZemin from '@/src/components/asistan-figur/SayfaZemin';
 import {
   ActivityIndicator,
   Image,
@@ -176,6 +177,7 @@ export default function SetupWizard() {
 
   return (
     <SafeAreaView style={s.container} edges={['top', 'bottom']}>
+      <SayfaZemin acik={false} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {/* Header */}
         <View style={s.header}>

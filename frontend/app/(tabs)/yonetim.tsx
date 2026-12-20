@@ -81,7 +81,7 @@ export default function YonetimScreen() {
 }
 
 const s = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.surfaceSoft },
+  container: { flex: 1, backgroundColor: 'transparent' },
   yok: { color: theme.colors.textMuted, textAlign: 'center', marginTop: 80 },
   bas: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 16, minHeight: 54, paddingTop: 10, paddingBottom: 4 },
   geri: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

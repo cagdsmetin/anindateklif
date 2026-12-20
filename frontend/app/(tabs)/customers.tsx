@@ -444,7 +444,7 @@ const s = themedStyles(() => StyleSheet.create({
   importAction: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 13, borderRadius: 12 },
   importCancel: { backgroundColor: theme.colors.surfaceSoft, borderWidth: 1, borderColor: theme.colors.line },
   importActionText: { color: '#fff', fontWeight: '900', fontSize: 14 },
-  container: { flex: 1, backgroundColor: theme.colors.surfaceSoft },
+  container: { flex: 1, backgroundColor: 'transparent' },
   contentWrap: { width: '100%', maxWidth: 760, alignSelf: 'center' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   emptyText: { color: theme.colors.textMuted },

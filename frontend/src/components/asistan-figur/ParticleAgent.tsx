@@ -7,7 +7,7 @@ import type { ParticleAgentProps } from './types';
 
 // Telefon uygulaması: aynı motor, sitedeki küçük sayfadan (public/asistan-figur)
 // WebView içinde çalışır. İnternet yoksa yedek öğe çizilir.
-export default function ParticleAgent({ state = 'idle', height, saydam = false, zemin = false, acik = false, fallback = null }: ParticleAgentProps) {
+export default function ParticleAgent({ state = 'idle', height, saydam = false, zemin = false, acik = false, sekil = 'insan', fallback = null }: ParticleAgentProps) {
   const web = useRef<WebView>(null);
   const [ilk] = useState(state);
   const [failed, setFailed] = useState(false);
@@ -19,7 +19,7 @@ export default function ParticleAgent({ state = 'idle', height, saydam = false, 
   useEffect(gonder, [state]);
   useEffect(() => (zemin ? nabizDinle((guc) => web.current?.injectJavaScript(`window.hareket && window.hareket(${guc}); true;`)) : undefined), [zemin]);
 
-  const ayar = [saydam && 'saydam', zemin && 'zemin', acik && 'acik'].filter(Boolean).join('&');
+  const ayar = [saydam && 'saydam', zemin && 'zemin', acik && 'acik', sekil === 'ev' && 'ev'].filter(Boolean).join('&');
 
   if (failed) return <>{fallback}</>;
   return (

@@ -73,7 +73,7 @@ export const SISTEMLER = {
   zip: { ad: 'Zip perde', p: { ortu: 'lamel', cati: 'duz', montaj: 'serbest', h1: 2.8, h2: 2.8, en: 5, derinlik: 4, cephe: { on: 'zip', arka: 'zip', sol: 'zip', sag: 'zip' } } },
   surme: { ad: 'Sürme sistemler', p: { ortu: 'camSabit', cephe: { on: 'surme', arka: 'bos', sol: 'surme', sag: 'surme' } } },
   katlanir: { ad: 'Katlanır sistemler', p: { ortu: 'camSabit', cephe: { on: 'katlanir', arka: 'bos', sol: 'sabit', sag: 'sabit' } } },
-  pavyon: { ad: 'Cam pavyon / kış bahçesi', p: { ortu: 'camSabit', cati: 'besik', montaj: 'serbest', en: 20, derinlik: 10, h1: 3, h2: 5, cephe: { on: 'surme', arka: 'sabit', sol: 'giyotin', sag: 'giyotin' } } },
+  pavyon: { ad: 'Cam tavan (beşik çatı)', p: { ortu: 'camSabit', cati: 'besik', montaj: 'serbest', en: 20, derinlik: 10, h1: 3, h2: 5, cephe: { on: 'surme', arka: 'sabit', sol: 'giyotin', sag: 'giyotin' } } },
   pergolaCam: { ad: 'Cam tavanlı pergola', p: { ortu: 'camSabit', cati: 'duz', montaj: 'serbest', h1: 2.7, h2: 2.7 } },
   pergolaKompozit: { ad: 'Kompozit tavanlı pergola', p: { ortu: 'kompozit', cati: 'duz', montaj: 'serbest', h1: 2.7, h2: 2.7 } },
   lkose: { ad: 'Köşe (L) tavan', p: { simge: 'lkose', ortu: 'camSabit', en: 5, derinlik: 3, h1: 2.5, h2: 3, cephe: { on: 'surme', arka: 'bos', sol: 'sabit', sag: 'sabit' } } },
@@ -102,12 +102,13 @@ function duvarKutu(L) {
     const b = duvarBoy(d) || 1, px = (Math.abs(d.z2 - d.z1) / b) * d.k / 2, pz = (Math.abs(d.x2 - d.x1) / b) * d.k / 2;
     x0 = Math.min(x0, d.x1 - px, d.x2 - px); x1 = Math.max(x1, d.x1 + px, d.x2 + px); z0 = Math.min(z0, d.z1 - pz, d.z2 - pz); z1 = Math.max(z1, d.z1 + pz, d.z2 + pz); h = Math.max(h, d.h);
   }
-  return Number.isFinite(x0) ? { x0, x1, z0, z1, h } : { x0: 0, x1: 1, z0: 0, z1: 0.2, h: 2.5 };
+  return Number.isFinite(x0) ? { x0, x1, z0, z1, h } : { x0: 0, x1: 6, z0: 0, z1: 4, h: 2.5 };
 }
 /** Yalnız duvarda uç, yalnız başka bir duvarla birleştiği köşede yarım kalınlık uzar. */
 export const duvarUc = (s, d) => [[d.x1, d.z1], [d.x2, d.z2]].map(([x, z]) => { const o = s.duvarlar.find((w) => w !== d && [[w.x1, w.z1], [w.x2, w.z2]].some(([a, b]) => Math.hypot(a - x, b - z) < 0.03)); return o ? o.k / 2 : 0; });
 function duvarNorm(s) {
-  if (!s.duvarlar.length) s.duvarlar = [{ x1: 0, z1: 0, x2: 4, z2: 0, h: 2.7, k: 0.2 }];
+  if (s.duvarlar.length) delete s.bos;
+  else if (!s.bos) s.duvarlar = [{ x1: 0, z1: 0, x2: 4, z2: 0, h: 2.7, k: 0.2 }];
   const k = duvarKutu(s.duvarlar);
   Object.assign(s, { en: k.x1 - k.x0, derinlik: k.z1 - k.z0, h1: k.h, h2: k.h, cati: 'duz', montaj: 'serbest', ortu: 'yok', ekler: [], isik: 'yok', cephe: { on: 'bos', arka: 'bos', sol: 'bos', sag: 'bos', pah: 'bos' } });
   for (const a of ['bosluk', 'pah', 'cita', 'tavanZip', 'zeminY']) delete s[a];
@@ -119,7 +120,7 @@ export const duvarOlcu = (s) => { const f = (v) => v.toLocaleString('tr-TR', { m
 export const duvarListe = (s, b) => s.duvarlar.map((d, i) => ({ ad: `Duvar ${i + 1}`, boy: duvarBoy(d), duv: d.h, k: d.k, solda0: duvarSolda0(s, d), L: (b?.bosluklar || []).filter((x) => x.ad === `Duvar ${i + 1}`) }));
 
 export function hazirSpec(sistem, ust = {}) {
-  if (sistem === 'duvar' && !ust.duvarlar?.length) ust = { ...ust, duvarlar: [duvarKur(ust.en, ust.h1)] };
+  if (sistem === 'duvar' && !ust.bos && !ust.duvarlar?.length) ust = { ...ust, duvarlar: [duvarKur(ust.en, ust.h1)] };
   const tanim = SISTEMLER[sistem] || SISTEMLER.camTavan;
   const s = { ...TABAN, ...tanim.p, sistem, cephe: { ...TABAN.cephe, ...(tanim.p.cephe || {}) } };
   const y = normalize({ ...s, ...ust, cephe: { ...s.cephe, ...(ust.cephe || {}) }, ekler: structuredClone(ust.ekler || []) });
@@ -224,7 +225,8 @@ export function normalize(s) {
     if (!['bas', 'son', 'orta'].includes(e.hiza)) e.hiza = 'bas';
     return e;
   });
-  return yalnizMi(s) ? duvarNorm(s) : s;
+  if (yalnizMi(s)) return duvarNorm(s);
+  delete s.bos; return s; // bos: üstünde henüz hiçbir şey olmayan plan
 }
 
 /** Modüllerin dünyadaki yerleri. bag: ana modülün hangi kenarına; hiza: bas = küçük koordinat ucu, son = büyük, orta = ortalı. */
@@ -415,8 +417,8 @@ export function modulCikar(s, i) {
     for (const k of MODUL_ALAN) if (e[k] === undefined) delete s[k]; else s[k] = e[k];
     s.montaj = s.cephe.arka === 'duvar' ? 'duvar' : 'serbest'; return true;
   }
-  if (!s.duvarlar?.length) return false;
-  s.sistem = 'duvar'; return true;
+  s.sistem = 'duvar'; if (!s.duvarlar?.length) s.bos = true; // hepsi silindi: boş plan
+  return true;
 }
 
 // kenarın dünya doğrusu ve kenar boyu koordinatı u (yuzler() ile aynı yönler)

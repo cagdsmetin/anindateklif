@@ -37,26 +37,3 @@ const tara = () => { if (bekleyen) return; bekleyen = requestAnimationFrame(() =
 new MutationObserver(tara).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden', 'class'] });
 addEventListener('resize', () => { for (const s of document.querySelectorAll('.sekme')) sekmeKonum.delete(s); tara(); });
 tara();
-
-// 3 · büyüyen alt çubuk: imlece yakın düğmeler büyür, komşular kademeli izler
-const cubuk = document.getElementById('cubuk');
-if (cubuk) {
-  cubuk.addEventListener('pointermove', (e) => {
-    if (!inceImlec.matches || azHareket.matches) return;
-    for (const b of cubuk.querySelectorAll('button')) {
-      const r = b.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2));
-      b.style.scale = String(1 + 0.22 * Math.max(0, 1 - d / 110));
-    }
-  });
-  cubuk.addEventListener('pointerleave', () => { for (const b of cubuk.querySelectorAll('button')) b.style.scale = ''; });
-}
-
-// 4 · eğilen balon: imleç balonun üstünde gezerken hafif 3B eğim
-addEventListener('pointermove', (e) => {
-  const b = document.querySelector('.balon:not(.git)');
-  if (!b || !inceImlec.matches || azHareket.matches) return;
-  const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  const dx = (e.clientX - cx) / (r.width / 2 + 80), dy = (e.clientY - cy) / (r.height / 2 + 80);
-  if (Math.abs(dx) > 1 || Math.abs(dy) > 1) { b.style.transform = ''; return; }
-  b.style.transform = `perspective(700px) rotateX(${(-dy * 9).toFixed(2)}deg) rotateY(${(dx * 11).toFixed(2)}deg)`;
-}, { passive: true });

@@ -7,6 +7,7 @@ import { RAL } from './renkler.js';
 import { giderCoz, giderOzet } from './gider.js';
 import { anlatDil, ORNEK_DIL } from './anlat-dil.js';
 import { DIL, girdiTr } from './dil.js';
+import { duzelt } from './duzelt.js';
 
 const SAYI = { bir: 1, iki: 2, üç: 3, dört: 4, beş: 5, altı: 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10, yirmi: 20, otuz: 30 };
 const SAYI_RE = Object.keys(SAYI).join('|');
@@ -17,8 +18,8 @@ const SISTEM_KELIME = [
   ['lkose', /k[öo][şs]e(?:yi|li|den)? d[öo]n|k[öo][şs]eli (?:sabit |a[çc][ıi]l[ıi]r )?(?:cam )?(?:tavan|pergola)|(?<![a-zçğıöşü])l (?:[şs]ekl[a-zıi]* |tipi |bi[çc]im[a-zıi]* |k[öo][şs]e )?(?:cam )?tavan|evin k[öo][şs]esi/],
   ['pergolaKompozit', /kompozit (?:tavanl[ıi] )?pergola|pergola[^,]{0,12} kompozit/],
   ['pergolaCam', /(?<![a-zçğıöşü])cam (?:tavanl[ıi] )?pergola|pergola[^,]{0,12} cam tavan/],
-  ['bioklimatik', /bi(y?o|yo?)klimatik|lamel/],
-  ['pavyon', /pavyon|k[ıi]ş bah[çc]esi|kis bahcesi/],
+  ['bioklimatik', /bi(y?o|yo?)klimatik|lamel|panjur|a[çc][ıi]l[ıi]r(?: kapan[ıi]r)? (?:pergola|tavan)/],
+  ['pavyon', /pavyon|be[şs]ik (?:[çc]at[ıi]l[ıi] )?cam|cam tavan[^,]{0,8} be[şs]ik|k[ıi]ş bah[çc]esi|kis bahcesi/],
   ['sabitCamTavan', /sabit cam tavan/],
   ['camTavan', /(a[çc][ıi]l[ıi]r|kayar|s[üu]rme|hareketli)? ?cam tavan|cam [çc]at[ıi]/],
   ['sabitTavan', /sabit tavan|panel tavan|sandvi[çc]|kompozit|kapal[ıi] tavan/],
@@ -84,7 +85,7 @@ const N = '(\\d+(?:[.,]\\d+)?)', B = '\\s*(mm|milim(?:etre)?|cm|santim(?:etre)?|
 export function anlat(metin, mevcut) { // mevcut: açık tasarımın sistemi
   if (DIL.soz) { const r = ozetle(duvarSoz(anlatDil(metin, DIL.kod), mevcut)); if (!r.bos) return r; } // anlaşılmazsa Türkçe karşılığıyla denenir
   const gd = giderCoz(girdiTr(metin)); // montaj, imalat, kâr ve müşteri önce ayıklanır
-  let t = ' ' + sayilastir(gd.kalan.toLocaleLowerCase('tr').replace(/[’`´]/g, "'").replace(/\s+/g, ' ')) + ' ';
+  let t = ' ' + sayilastir((DIL.tr ? duzelt(gd.kalan) : gd.kalan).toLocaleLowerCase('tr').replace(/[’`´]/g, "'").replace(/\s+/g, ' ')) + ' ';
   const r = { olcu: {}, cephe: {}, ozet: [], gider: gd.gider, musteri: gd.musteri, teklif: gd.teklif }, duyulan = t.trim();
 
   // ölçüler
@@ -194,7 +195,8 @@ function ozetle(r) {
 }
 
 /** çözülen sonucu spec'e uygular (yeni sistem söylendiyse sıfırdan kurar) */
-export function anlatUygula(r, spec, hazirSpec) {
+export function anlatUygula(r, spec, hazirSpec, yeni = false) { // yeni: açık çizime bakmadan boş sayfadan
+  if (yeni || spec.bos) spec = hazirSpec(r.sistem && r.sistem !== 'duvar' ? r.sistem : 'bioklimatik', { musteri: spec.musteri });
   let s = spec;
   if (r.sistem === 'duvar' || (!r.sistem && yalnizMi(spec))) {
     if (yalnizMi(spec)) {

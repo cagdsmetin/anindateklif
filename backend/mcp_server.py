@@ -94,7 +94,7 @@ SISTEMLER: Dict[str, Dict[str, Any]] = {
     "zip": {"ad": "Zip perde", **_T, **_LAMEL, "cephe": {"on": "zip", "arka": "zip", "sol": "zip", "sag": "zip"}},
     "surme": {"ad": "Sürme sistemler", **_T, "cephe": {"on": "surme", "sol": "surme", "sag": "surme"}},
     "katlanir": {"ad": "Katlanır sistemler", **_T, "cephe": {"on": "katlanir", "sol": "sabit", "sag": "sabit"}},
-    "pavyon": {"ad": "Cam pavyon / kış bahçesi", **_T, "cati": "besik", "montaj": "serbest", "en": 20, "derinlik": 10,
+    "pavyon": {"ad": "Cam tavan (beşik çatı)", **_T, "cati": "besik", "montaj": "serbest", "en": 20, "derinlik": 10,
                "h1": 3, "h2": 5, "cephe": {"on": "surme", "arka": "sabit", "sol": "giyotin", "sag": "giyotin"}},
     "pergolaCam": {"ad": "Cam tavanlı pergola", **_T, "cati": "duz", "montaj": "serbest", "h1": 2.7, "h2": 2.7},
     "pergolaKompozit": {"ad": "Kompozit tavanlı pergola", **_T, "ortu": "kompozit", "cati": "duz", "montaj": "serbest", "h1": 2.7, "h2": 2.7},

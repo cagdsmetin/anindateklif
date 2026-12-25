@@ -11,7 +11,8 @@ import { bioflexYapi, bioflexDikme, agModul } from './sistem-bioflex.js';
 import { dolguGiyotin } from './sistem-giyotin.js';
 import { dolguSurme, dolguSabit } from './sistem-surme.js';
 import { dolguEgik, dolguKemer, dolguKavis, dolguDograma, DOGRAMA, alan as cokgenAlan } from './sistem-dograma.js';
-import { boslukNorm, yuzluNorm, delikliDuvar, ustYuk } from './bosluk.js';
+import { boslukNorm, yuzluNorm, delikliDuvar, ustYuk, kapiNorm } from './bosluk.js';
+export { kapiNorm };
 import { agirlikYazi } from './agirlik.js';
 import { RAL_POPULER, CAMLAR, DOKULAR, ZIP_RENK, ZIP_SERI } from './renkler.js';
 
@@ -33,7 +34,7 @@ export const DOLGULAR = {
   c60kapi: 'C60 kapı',
   c60dograma: 'C60 doğrama',
   aldox: 'Aldox doğrama',
-  alukapi: 'Alüminyum kapı',
+  alukapi: 'Aldox kapı',
   alupencere: 'Alüminyum pencere',
   duvar: 'Mevcut duvar',
 };
@@ -142,6 +143,8 @@ function modulNorm(m, ortu) {
   m.cephe = { on: 'bos', arka: 'bos', sol: 'bos', sag: 'bos', pah: 'bos', ...(m.cephe || {}) };
   for (const k of ['on', 'arka', 'sol', 'sag', 'pah']) if (!DOLGULAR[m.cephe[k]]) m.cephe[k] = 'bos';
   if (m.cephe.pah === 'duvar') m.cephe.pah = 'bos';
+  if (m.kapi) { const k = {}; for (const y of ['on', 'arka', 'sol', 'sag', 'pah']) { const v = kapiNorm(m.kapi[y]); if (v) k[y] = v; } if (Object.keys(k).length) m.kapi = k; else delete m.kapi; }
+  if (m.ayak) { const t = (L) => (Array.isArray(L) ? L : []).filter((q) => ['on', 'arka', 'sol', 'sag', 'pah'].includes(q?.y) && Number.isFinite(q.u)).slice(0, 60).map((q) => ({ y: q.y, u: Math.round(q.u * 1000) / 1000 })); const a = { sil: t(m.ayak.sil), ek: t(m.ayak.ek) }; if (a.sil.length || a.ek.length) m.ayak = a; else delete m.ayak; } // elle eklenen / kaldırılan ayaklar
   const egimli = m.cati !== 'duz' && m.cati !== 'kose' && m.h2 - m.h1 > 0.04; // eğim yoksa eğimli cam düz sabit cama, üçgen boşluğa döner
   for (const k of ['on', 'arka', 'sol', 'sag', 'pah']) if (EGIMLI.includes(m.cephe[k]) && (!egimli || !['sol', 'sag'].includes(k))) m.cephe[k] = m.cephe[k] === 'egik' ? 'sabit' : 'bos';
   const yb = m.h1 - 0.25, bs = yuzluNorm(m.bosluk, { on: m.en, arka: m.en, sol: m.derinlik, sag: m.derinlik }, { on: yb, arka: m.cati === 'tek' ? m.h2 - 0.25 : yb, sol: yb, sag: yb });
@@ -198,6 +201,7 @@ export function normalize(s) {
   const zl = s.zipLogo;
   if (zl && /^data:image\/(png|jpeg|webp);base64,/.test(zl.img) && zl.img.length < 60000) s.zipLogo = { img: zl.img, oran: sayi(zl.oran, 0.05, 8, 0.5), en: sayi(zl.en, 0.1, 0.95, 0.5), y: sayi(zl.y, 0, 1, 0.5), yuz: zl.yuz === 'hepsi' ? 'hepsi' : 'on', renk: LOGO_RENK[zl.renk] ? zl.renk : 'renkli' };
   else delete s.zipLogo;
+  { const u = s.ustDolgu || {}; s.ustDolgu = { tip: ['cam', 'kompozit', 'yok'].includes(u.tip) ? u.tip : 'cam', profil: u.profil === 'aldox' ? 'aldox' : 'c60' }; } // yüksek modülün alçak komşusu üstünde kalan üçgen / yamuk boşluk
   s.objeler = dizi(s.objeler, 60).filter((o) => OBJELER[o.tip] || (o.tip === 'model' && MODEL_KIMLIK.test(o.m))).map((o) => ({ tip: o.tip, x: sayi(o.x, -300, 300, 0), z: sayi(o.z, -300, 300, 0), aci: sayi(o.aci, -720, 720, 0),
     ...(o.tip === 'model' ? { m: o.m, ad: String(o.ad || '').slice(0, 60), en: sayi(o.en, 0.01, 60, 1), derinlik: sayi(o.derinlik, 0.01, 60, 1), h: sayi(o.h, 0.01, 60, 1) } : {}) }));
   for (const [k, L] of [['zeminD', DOSEMELER], ['duvarD', DUVARLAR], ['yerD', YERLER]]) if (s[k] === 'duz' || !Object.hasOwn(L, s[k] ?? '')) delete s[k];
@@ -232,7 +236,7 @@ export function normalize(s) {
 /** Modüllerin dünyadaki yerleri. bag: ana modülün hangi kenarına; hiza: bas = küçük koordinat ucu, son = büyük, orta = ortalı. */
 export function moduller(s) {
   const dk = yalnizMi(s) ? duvarKutu(s.duvarlar) : null; // yalnız duvarda modül yalnızca kaplanan alandır, çizilmez
-  const L = [{ i: 0, x: dk ? dk.x0 : 0, z: dk ? dk.z0 : 0, ...(dk ? { gizli: true } : {}), en: dk ? dk.x1 - dk.x0 : s.en, derinlik: dk ? dk.z1 - dk.z0 : s.derinlik, h1: dk ? dk.h : s.h1, h2: dk ? dk.h : s.h2, cati: s.cati, kk: s.kk, cephe: s.cephe, yon: s.yon, ortu: s.ortu, pah: s.pah, tavanZip: s.tavanZip, cita: s.cita, bosluk: s.bosluk, aci: dk ? undefined : s.aci }];
+  const L = [{ i: 0, x: dk ? dk.x0 : 0, z: dk ? dk.z0 : 0, ...(dk ? { gizli: true } : {}), en: dk ? dk.x1 - dk.x0 : s.en, derinlik: dk ? dk.z1 - dk.z0 : s.derinlik, h1: dk ? dk.h : s.h1, h2: dk ? dk.h : s.h2, cati: s.cati, kk: s.kk, cephe: s.cephe, yon: s.yon, ortu: s.ortu, pah: s.pah, tavanZip: s.tavanZip, cita: s.cita, bosluk: s.bosluk, aci: dk ? undefined : s.aci, ayak: s.ayak, kapi: s.kapi }];
   const hz = (e, a, b) => (e.hiza === 'son' ? a + b : e.hiza === 'orta' ? a + b / 2 : a);
   for (const e of s.ekler || []) {
     const p = L[Math.min(e.ana, L.length - 1)];
@@ -245,7 +249,7 @@ export function moduller(s) {
       z = e.bag === 'arka' ? p.z + p.derinlik : p.z - e.derinlik;
       x = hz(e, p.x, p.en - e.en) - (e.kay || 0);
     }
-    L.push({ i: L.length, x, z, en: e.en, derinlik: e.derinlik, h1: e.h1, h2: e.h2, cati: e.cati, kk: e.kk, cephe: e.cephe, yon: e.yon, ortu: e.ortu || s.ortu, pah: e.pah, tavanZip: e.tavanZip, cita: e.cita, bosluk: e.bosluk, aci: e.aci });
+    L.push({ i: L.length, x, z, en: e.en, derinlik: e.derinlik, h1: e.h1, h2: e.h2, cati: e.cati, kk: e.kk, cephe: e.cephe, yon: e.yon, ortu: e.ortu || s.ortu, pah: e.pah, tavanZip: e.tavanZip, cita: e.cita, bosluk: e.bosluk, aci: e.aci, ayak: e.ayak, kapi: e.kapi });
   }
   return L;
 }
@@ -286,7 +290,7 @@ export function kapsam(s) {
 }
 
 // ---------- modül ekleme / değiştirme / silme (plan ve 3B ortak kullanır) ----------
-const MODUL_ALAN = ['en', 'derinlik', 'h1', 'h2', 'cati', 'kk', 'ortu', 'yon', 'cephe', 'pah', 'tavanZip', 'cita', 'bosluk', 'aci'];
+const MODUL_ALAN = ['en', 'derinlik', 'h1', 'h2', 'cati', 'kk', 'ortu', 'yon', 'cephe', 'pah', 'tavanZip', 'cita', 'bosluk', 'aci', 'ayak', 'kapi'];
 const ORTU_SISTEM = { lamel: 'bioklimatik', camSurme: 'camTavan', camSabit: 'sabitCamTavan', panel: 'sabitTavan', kompozit: 'sabitTavan', kumas: 'pergola' };
 export const SISTEM_TIP = Object.keys(SISTEMLER).filter((k) => k !== 'duvar' && k !== 'lkose');
 /** Bağlı modülleri planda sabit konuma çevirir. */
@@ -807,7 +811,7 @@ export function olustur(s, M) {
       boslukBilgi.push(kayit);
       if (b.dolgu === 'bos') return;
       const g = new THREE.Group(); g.position.set(b.u + 0.005, b.alt, zc); grup.add(g);
-      M.cita = citaVar(b.dolgu, b.cita); M.logoBu = b.dolgu === 'zip' && (s.zipLogo?.yuz === 'hepsi' || on); M.logoTers = solda0;
+      M.cita = citaVar(b.dolgu, b.cita); M.kapi = b.kapi; M.logoBu = b.dolgu === 'zip' && (s.zipLogo?.yuz === 'hepsi' || on); M.logoTers = solda0;
       const ust = (x) => ustYuk(b, x) - b.alt - 0.005;
       const koy = (d, x0) => { d.g.position.set(x0, 0, !d.orta && b.dolgu === 'giyotin' ? -d.derinlik / 2 : 0); g.add(d.g); kayit.kanat += d.k; kayit.alu += d.alu || 0; if (d.upd) animEkle(ANIM_AD[b.dolgu], d.upd); for (const p of d.parca || []) kayit.parca.push({ ...p, p: p.p.map(([x, y]) => [x + x0, y]) }); };
       if (egimli && b.dolgu === 'sabit') koy(dolguEgik(W, ust, M), 0);
@@ -818,8 +822,34 @@ export function olustur(s, M) {
         if (b.kemer) { const d = dolguKemer(W, b.h - 0.005, b.kemer, M, H); g.add(d.g); kayit.ust = d.parca; kayit.alu += d.alu; kayit.ustAlu = d.alu; }
         if (hMax - hMin > 0.1) { const d = dolguEgik(W, ust, M, { taban: H }); g.add(d.g); kayit.ust = d.parca; kayit.alu += d.alu; kayit.ustAlu = d.alu; }
       }
-      M.cita = null; M.logoBu = false; M.logoTers = false;
+      M.cita = null; M.kapi = null; M.logoBu = false; M.logoTers = false;
     });
+  };
+  // ---------- yüksek modülün alçak komşusu üstündeki boşluk: üçgen / yamuk sabit dolgu (cam ya da kompozit, C60 / Aldox kasa) ----------
+  const ustBilgi = [];
+  const ustBosluk = (fg, md, y, a, b) => {
+    const komsuH = (u) => { const p = dondur(md, yuzNokta(md, y.ad, u)); let h = 0; for (const o of mods) { if (o === md || o.gizli) continue; const [lx, lz] = coz(o, p); if (lx < o.x - 0.03 || lx > o.x + o.en + 0.03 || lz < o.z - 0.03 || lz > o.z + o.derinlik + 0.03) continue; h = Math.max(h, catiH(o, Math.min(o.derinlik, Math.max(0, lz - o.z)), Math.min(o.en, Math.max(0, lx - o.x))) + 0.06); } return h; };
+    const n = Math.max(2, Math.ceil((b - a) / 0.25)), U = Array.from({ length: n + 1 }, (_, k) => a + ((b - a) * k) / n);
+    const alt = U.map(komsuH), ust = U.map((u) => y.top(u) - 0.16);
+    if (!alt.some((h, k) => ust[k] - h > 0.08) || alt.every((h) => h <= 0.1)) return;
+    const PR = s.ustDolgu.profil === 'aldox' ? { f: 0.0425, d: 0.0454 } : { f: 0.0492, d: 0.06 }, kompozit = s.ustDolgu.tip === 'kompozit';
+    const grp = new THREE.Group(); grp.name = 'ustDolgu'; fg.add(grp);
+    const cub = (p, q, w, mat) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 0.01) return; const m = kutu(L, w, PR.d, mat, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0); m.rotation.z = Math.atan2(q[1] - p[1], q[0] - p[0]); grp.add(m); };
+    const P = U.map((u, k) => [u, alt[k], Math.max(alt[k], ust[k])]);
+    for (let k = 1; k < P.length; k++) { cub([P[k - 1][0], P[k - 1][1] + PR.f / 2], [P[k][0], P[k][1] + PR.f / 2], PR.f, M.frame); cub([P[k - 1][0], P[k - 1][2] - PR.f / 2], [P[k][0], P[k][2] - PR.f / 2], PR.f, M.frame); }
+    const nd = Math.max(1, Math.round((b - a) / 0.9)), dik = [];
+    for (let k = 0; k <= nd; k++) { const u = a + ((b - a) * k) / nd, h0 = komsuH(u), h1 = y.top(u) - 0.16; dik.push(u); if (h1 - h0 > PR.f * 2) cub([u + (k === 0 ? PR.f / 2 : k === nd ? -PR.f / 2 : 0), h0], [u + (k === 0 ? PR.f / 2 : k === nd ? -PR.f / 2 : 0), h1], PR.f, M.frame); }
+    let alan_ = 0;
+    for (let k = 1; k < dik.length; k++) { // her gözde dolgu levhası
+      const u0 = dik[k - 1] + PR.f / 2, u1 = dik[k] - PR.f / 2, ic = U.filter((u) => u > u0 && u < u1), xs = [u0, ...ic, u1];
+      const alttan = xs.map((u) => [u, komsuH(u) + PR.f]), usten = xs.map((u) => [u, y.top(u) - 0.16 - PR.f]).reverse();
+      const pts = [...alttan, ...usten].filter((q, j, A) => j === 0 || Math.hypot(q[0] - A[j - 1][0], q[1] - A[j - 1][1]) > 1e-4);
+      const yuk = xs.map((u) => y.top(u) - 0.16 - komsuH(u) - 2 * PR.f); if (Math.max(...yuk) < 0.03) continue;
+      const sh = new THREE.Shape(pts.map(([x, yy]) => new THREE.Vector2(x, Math.max(yy, komsuH(x) + PR.f))));
+      const mesh = new THREE.Mesh(new THREE.ShapeGeometry(sh), kompozit ? M.kompozit || M.panel : M.glass); mesh.renderOrder = 2; mesh.material.side = THREE.DoubleSide; grp.add(mesh);
+      alan_ += xs.slice(1).reduce((t, u, j) => t + ((u - xs[j]) * (Math.max(0, yuk[j]) + Math.max(0, yuk[j + 1]))) / 2, 0);
+    }
+    ustBilgi.push({ i: md.i, yuz: y.ad, L: b - a, hMax: Math.max(...P.map((q) => q[2] - q[1])), alan: alan_, tip: s.ustDolgu.tip, profil: s.ustDolgu.profil });
   };
   const delikler = []; // modül duvarındaki boşluklar, dünya: binaya yaslı duvarda bina da delinir
   const urunG = new THREE.Group(); // serbest duvar ve binadaki ürünler: fotoğraf modunda da görünür
@@ -832,7 +862,7 @@ export function olustur(s, M) {
       bilgiler.push({ i: 0, x: md.x, z: md.z, en: md.en, derinlik: md.derinlik, aks: {}, cepheBilgi: {}, ortak: {}, engel: {}, P: P0, BH: BH0, montaj: 'serbest' });
       continue;
     }
-    const ms = { ...s, en: md.en, derinlik: md.derinlik, h1: md.h1, h2: md.h2, cati: md.cati, kk: md.kk, cephe: md.cephe, yon: md.yon, ortu: md.ortu, pah: md.pah, tavanZip: md.tavanZip, cita: md.cita, bosluk: md.bosluk };
+    const ms = { ...s, ayak: md.ayak, kapi: md.kapi, en: md.en, derinlik: md.derinlik, h1: md.h1, h2: md.h2, cati: md.cati, kk: md.kk, cephe: md.cephe, yon: md.yon, ortu: md.ortu, pah: md.pah, tavanZip: md.tavanZip, cita: md.cita, bosluk: md.bosluk };
     const [gx, gz] = dondur(md, [md.x, md.z]), ga = ((md.aci || 0) * Math.PI) / 180;
     ms.montaj = (md.cephe.arka === 'duvar' && !ortaklar(mods, md, 'arka').length) || kapali(md.en, engeller(s, md, 'arka')) ? 'duvar' : 'serbest';
     const W = ms.en, D = ms.derinlik;
@@ -865,6 +895,7 @@ export function olustur(s, M) {
       fg.position.set(...y.org); fg.rotation.y = y.rot;
       g.add(fg);
       if (y.pah) pahFg = fg;
+      if (!y.pah && s.ustDolgu?.tip !== 'yok') for (const [a, b] of ortak[y.ad]) ustBosluk(fg, md, y, a, b);
       if (tip === 'duvar') {
         for (const [a, b] of aralik) {
           const uz = tek ? b - a + 2.4 : b - a, hW = maxH + 0.9, bl = (ms.bosluk?.[y.ad] || []).filter((o) => o.u > a - 1e-3 && o.u + o.en < b + 1e-3);
@@ -889,12 +920,11 @@ export function olustur(s, M) {
         gozler += na; n += nd; Ls += len;
         // dikmeler
         const araDikme = y.ad === 'on' || y.ad === 'arka' || tip !== 'bos' || (!pergolaMi(ms) && D > 6.5);
-        for (let i = 0; i <= na; i++) {
-          if (!araDikme && i > 0 && i < na) continue;
-          const u = a + (i * len) / na;
+        // dikme koy: u kenar boyu konumu; ek = kullanıcının eklediği ayak
+        const ayakKoy = (u, ek) => {
           let lx = y.org[0] + Math.cos(y.rot) * u, lz = y.org[2] - Math.sin(y.rot) * u;
           if (y.pah) { lx += Math.sin(y.rot) * P * 0.5; lz += Math.cos(y.rot) * P * 0.5; } // açılı kenarda dikme içeri
-          if (duvarUstu(...dondur(md, [md.x + lx, md.z + lz]))) continue;
+          if (duvarUstu(...dondur(md, [md.x + lx, md.z + lz]))) return;
           const cx = Math.min(W - P / 2, Math.max(P / 2, lx)), cz = Math.min(D - P / 2, Math.max(P / 2, lz));
           const [wx, wz] = dondur(md, [md.x + cx, md.z + cz]);
           const h = catiH(ms, cz, cx) - 0.02;
@@ -905,7 +935,7 @@ export function olustur(s, M) {
               const [vx, vz] = coz(var_.md, [var_.x, var_.z]);
               var_.mesh.position.x = vx - var_.md.x; var_.mesh.position.z = vz - var_.md.z;
             }
-            continue;
+            return;
           }
           let mesh;
           if (bio) {
@@ -913,8 +943,16 @@ export function olustur(s, M) {
             mesh.position.set(cx, 0.04, cz); mesh.scale.y = (ms.h1 - BH - 0.04) / (ms.h1 - BH);
           } else { mesh = kutu(P, h, P, M.frame, cx, h / 2, cz); }
           g.add(mesh);
-          dikmeler.push({ x: wx, z: wz, md, mesh, P });
+          dikmeler.push({ x: wx, z: wz, md, mesh, P, i: md.i, y: y.ad, u: +u.toFixed(3), ek });
+        };
+        const silinen = (u) => (ms.ayak?.sil || []).some((q) => q.y === y.ad && Math.abs(q.u - u) < 0.05);
+        for (let i = 0; i <= na; i++) {
+          if (!araDikme && i > 0 && i < na) continue;
+          const u = a + (i * len) / na;
+          if (silinen(u)) continue;
+          ayakKoy(u, false);
         }
+        for (const q of ms.ayak?.ek || []) if (q.y === y.ad && q.u > a - 1e-3 && q.u < b + 1e-3) ayakKoy(q.u, true);
         if (tip === 'bos') continue;
         // cephe dolgusu
         const H = Math.min(y.top(a), y.top(b)) - BH - 0.04; // 4 cm zemin döşemesi
@@ -923,11 +961,11 @@ export function olustur(s, M) {
         for (let i = 0; i < nd; i++) {
           const u0 = a + (i * len) / nd - (i % bol ? P / 2 : 0), u1 = a + ((i + 1) * len) / nd + ((i + 1) % bol ? P / 2 : 0);
           const Lb = u1 - u0 - P - 0.01;
-          M.cita = citaVar(ana, ms.cita?.[y.ad]);
+          M.cita = citaVar(ana, ms.cita?.[y.ad]); M.kapi = ms.kapi?.[y.ad];
           M.logoBu = logoVar(y.ad);
           const xb = u0 + P / 2 + 0.005;
           const d = egimliDolgu ? dolguEgik(Lb, (x) => tepe(xb + x) - 0.04, M, { kir: ms.cati === 'besik' ? [y.L / 2 - xb] : [], taban: ana === 'ucgen' ? H : 0 }) : DOLGU_FN[ana](Lb, H, M);
-          M.cita = null;
+          M.cita = null; M.kapi = null;
           d.g.position.set(xb, 0.04, d.orta ? P / 2 : d.derinlik ? Math.max(0, (P - d.derinlik) / 2) : P / 2);
           for (const p of d.parca || []) parca.push({ ...p, p: p.p.map(([x, yy]) => [x + xb, yy + 0.04]) });
           alu += d.alu || 0;
@@ -1257,7 +1295,7 @@ export function olustur(s, M) {
   const b0 = bilgiler[0];
   return {
     root, anim, olcu, spec: s, lambalar,
-    bilgi: { aks: b0.aks, cepheBilgi: b0.cepheBilgi, P: P0, BH: BH0, lamel: b0.lamel, dikmeler: dikmeler.map((d) => [d.x, d.z]), moduller: bilgiler, isik: isikBilgi, bosluklar: boslukBilgi },
+    bilgi: { aks: b0.aks, cepheBilgi: b0.cepheBilgi, P: P0, BH: BH0, lamel: b0.lamel, dikmeler: dikmeler.map((d) => Object.assign([d.x, d.z], { i: d.i, y: d.y, u: d.u, ek: d.ek })), moduller: bilgiler, isik: isikBilgi, bosluklar: boslukBilgi, ustDolgu: ustBilgi },
   };
 }
 
@@ -1366,7 +1404,7 @@ export function hesapla(s, bilgi) {
   satir.push(['Taşıyıcı', `${mods.every((md) => md.ortu === 'lamel') ? 'Alüminyum · dikme 16 × 16 cm, kiriş 5,9 × 22,7 cm' : 'Alüminyum / çelik takviyeli'} · ${s.renkAd} · ${rk(DOKULAR[s.doku])} boya`]);
   let camM2 = 0, catiAlan = 0, egim = 0;
   mods.forEach((md, j) => {
-    const ms = { ...s, en: md.en, derinlik: md.derinlik, h1: md.h1, h2: md.h2, cati: md.cati, kk: md.kk, cephe: md.cephe, yon: md.yon, ortu: md.ortu, pah: md.pah, tavanZip: md.tavanZip, cita: md.cita, bosluk: md.bosluk };
+    const ms = { ...s, ayak: md.ayak, kapi: md.kapi, en: md.en, derinlik: md.derinlik, h1: md.h1, h2: md.h2, cati: md.cati, kk: md.kk, cephe: md.cephe, yon: md.yon, ortu: md.ortu, pah: md.pah, tavanZip: md.tavanZip, cita: md.cita, bosluk: md.bosluk };
     const mb = bilgi?.moduller?.[j] || (j === 0 ? bilgi : null);
     const c = catiHesap(s, ms, mb);
     satir.push([cok ? `M${j + 1} çatı` : 'Çatı', c.yazi]);

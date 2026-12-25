@@ -91,6 +91,10 @@ export function bioflexYapi({ W, D: Dp, H, montaj }, M) {
     cevre(BIOFLEX.oluk, OLUK, k);
     cevre(BIOFLEX.led, LEDP, k, { mat: ledM });
   }
+  // oluk kapağı: önde kirişle ilk lamel arasındaki kanal yukarıdan açık görünmesin (içerisi görünmesin)
+  const levhaP = (w, h) => ({ w, h, dis: [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]] });
+  add(yerles(cubukGeo(levhaP(158, 4), 58, -121, W, true), 'on', [W / 2, ys, 0], frame));
+  for (const k of ['sol', 'sag']) add(yerles(cubukGeo(levhaP(96, 4), 56, -124, Dp - 2 * QK, false), k, [k === 'sol' ? 0 : W, ys, Dp / 2], frame)); // yan ray üstü
   cevre(BIOFLEX.hazne, HAZNE, 'arka');
   cevre(BIOFLEX.motorKapak, MKAPAK, 'arka');
   // yan raylar (mitresiz, köşelerdeki oluk bölgesi dışında)
@@ -131,6 +135,12 @@ export function bioflexYapi({ W, D: Dp, H, montaj }, M) {
   const im = new THREE.InstancedMesh(lgeo, lamelM, nl * nb);
   im.castShadow = im.receiveShadow = true; im.frustumCulled = false;
   g.add(im);
+  // alttan bakınca lamel birleşimleri görünsün: her lamelin alt kenarında koyu fitil çizgisi ve altta hafif oluk
+  const fitilM = M.lamelFitil || (M.lamelFitil = new THREE.MeshStandardMaterial({ color: '#15181c', roughness: 0.8 }));
+  const fgeo = new THREE.BoxGeometry(0.007, 0.004, Lm); fgeo.translate(0.258, -0.0088, 0);
+  const fg = new THREE.BoxGeometry(0.004, 0.003, Lm); fg.translate(0.132, -0.0082, 0);
+  const im2 = new THREE.InstancedMesh(fgeo, fitilM, nl * nb), im3 = new THREE.InstancedMesh(fg, fitilM, nl * nb);
+  for (const m of [im2, im3]) { m.frustumCulled = false; m.receiveShadow = true; g.add(m); }
   const xp = new THREE.Vector3(0, 0, -1), yp = new THREE.Vector3(0, 1, 0), zp = new THREE.Vector3().crossVectors(xp, yp);
   const baz = new THREE.Matrix4().makeBasis(xp, yp, zp);
   const R = new THREE.Matrix4(), T = new THREE.Matrix4(), Mx = new THREE.Matrix4();
@@ -144,10 +154,10 @@ export function bioflexYapi({ W, D: Dp, H, montaj }, M) {
         const s = PIV.s / 1000 + i * adim;
         T.makeTranslation(cx, ys + PIV.v / 1000, Dp - s);
         Mx.copy(T).multiply(baz).multiply(R);
-        im.setMatrixAt(b * nl + i, Mx);
+        im.setMatrixAt(b * nl + i, Mx); im2.setMatrixAt(b * nl + i, Mx); im3.setMatrixAt(b * nl + i, Mx);
       }
     }
-    im.instanceMatrix.needsUpdate = true;
+    im.instanceMatrix.needsUpdate = im2.instanceMatrix.needsUpdate = im3.instanceMatrix.needsUpdate = true;
   };
   upd(0);
   return { g, upd, bilgi: { P: 0.16, BH: 0.227, nb, nl } };

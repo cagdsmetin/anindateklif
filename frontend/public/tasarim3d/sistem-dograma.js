@@ -168,7 +168,15 @@ export function dolguDograma(tur, Lb, H, M) {
   const kasa = (x0, x1, y0, y1) => { bar(g, x0, x1, y0, y1, dis, D / 2); alu += Math.max(x1 - x0, y1 - y0) * K.kg[0]; };
   // dikey bölümler: [genişlik, tür]
   let sutun;
-  if (tip === 'kapi') {
+  // kapı seçenekleri: kanat oto|tek|cift, yon = menteşe tarafı (sol|sag), acilis ic|dis, h = kapı yüksekliği (üstü sabit doğrama)
+  const KP = tip === 'kapi' ? { kanat: 'oto', yon: 'sol', acilis: 'ic', h: 2.2, ...(M.kapi || {}) } : null;
+  if (tip === 'kapi' && KP.kanat === 'tek') {
+    if (Lb <= 1.3) sutun = [[Lb, 'kapi']];
+    else { const kw = 1.0, yan = Lb - kw, n = Math.max(1, Math.round(yan / 2 / 1.1)); sutun = [...Array(n).fill([yan / 2 / n, 'sabit']), [kw, 'kapi'], ...Array(n).fill([yan / 2 / n, 'sabit'])]; }
+  } else if (tip === 'kapi' && KP.kanat === 'cift') {
+    if (Lb <= 2.4) sutun = [[Lb / 2, 'kapi'], [Lb / 2, 'kapi']];
+    else { const yan = (Lb - 1.9) / 2, n = Math.max(1, Math.round(yan / 1.1)); sutun = [...Array(n).fill([yan / n, 'sabit']), [0.95, 'kapi'], [0.95, 'kapi'], ...Array(n).fill([yan / n, 'sabit'])]; }
+  } else if (tip === 'kapi') {
     if (Lb <= 1.3) sutun = [[Lb, 'kapi']];
     else if (Lb <= 2.4) sutun = [[Lb / 2, 'kapi'], [Lb / 2, 'kapi']];
     else { const yan = (Lb - 1.9) / 2, n = Math.max(1, Math.round(yan / 1.1)); sutun = [...Array(n).fill([yan / n, 'sabit']), [0.95, 'kapi'], [0.95, 'kapi'], ...Array(n).fill([yan / n, 'sabit'])]; }
@@ -177,7 +185,7 @@ export function dolguDograma(tur, Lb, H, M) {
     sutun = Array.from({ length: n }, (_, i) => [Lb / n, tip !== 'sabit' && i % 2 === 0 ? 'kanat' : 'sabit']);
   }
   // yatay kayıt: kapıda 2,2 m üstü sabit; yüksek pencerede altı 90 cm sabit; çok yüksek doğramada üstü sabit
-  const kayit = tip === 'kapi' ? (H > 2.55 ? [2.2] : []) : tip === 'pencere' ? (H > 1.75 ? [0.9, ...(H > 2.6 ? [2.2] : [])] : []) : H > 2.6 ? [tip === 'sabit' ? H / 2 : 2.2] : [];
+  const kayit = tip === 'kapi' ? (H > KP.h + 0.12 ? [Math.max(1.8, KP.h)] : []) /* kapı boyu cepheden kısaysa üstü sabit doğrama */ : tip === 'pencere' ? (H > 1.75 ? [0.9, ...(H > 2.6 ? [2.2] : [])] : []) : H > 2.6 ? [tip === 'sabit' ? H / 2 : 2.2] : [];
   const hareketli = tip === 'pencere' && H > 1.75 ? 1 : 0, ys = [0, ...kayit, H];
   const altK = (x0, x1) => kasa(x0, x1, 0, f);
   kasa(0, Lb, H - f, H); kasa(0, f, 0, H - f); kasa(Lb - f, Lb, 0, H - f);
@@ -193,7 +201,7 @@ export function dolguDograma(tur, Lb, H, M) {
       if (r === 1 && !kapi) altK(R[0], R[1]);
       const [x0, x1, y0, y1] = R, pk = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
       if (!kan) { const o = cam(g, R); if (o) parca.push({ p: pk, tip: 'sabit', ...o }); continue; }
-      const sol = cift ? !ikinci : kapi ? true : sira++ % 2 === 0, oL = cift && ikinci, oR = cift && !ikinci;
+      const sol = cift ? !ikinci : kapi ? KP.yon !== 'sag' : sira++ % 2 === 0, oL = cift && ikinci, oR = cift && !ikinci;
       // kasanın dıştaki bini (kanat buna dayanır); çift kanatta orta bini ikinci kanattadır
       halka(g, R, [oL ? 0 : dud, oR ? 0 : dud, kapi ? 0 : dud, dud], dis, dis + dz); alu += (K.d === 60 ? 0.48 : 0) * 2 * (x1 - x0 + y1 - y0);
       const kg = new THREE.Group(), icG = new THREE.Group(), Kk = [x0 + (oL ? orta / 2 : ara), x1 - (oR ? orta / 2 : ara), y0 + (kapi ? 0.01 : ara), y1 - ara]; // kanat kutusunun dış çizgisi
@@ -214,7 +222,7 @@ export function dolguDograma(tur, Lb, H, M) {
       const ky = kapi ? Math.min(1.02, kh * 0.5) : kh * 0.5, kx = sol ? KR[1] - kf / 2 : KR[0] + kf / 2, kol = M.fitil || M.frame; // kol
       for (const z of [1, -1]) { const zz = z * (D / 2); icG.add(kutu(0.028, kapi ? 0.2 : 0.07, 0.012, kol, kx, ky, zz + z * 0.006), kutu(0.12, 0.02, 0.02, kol, kx + (sol ? -0.05 : 0.05), ky + 0.02, zz + z * 0.04)); if (!kapi) break; }
       for (const q of kapi ? [0.12, 0.5, 0.9] : [0.15, 0.85]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.075, 12), M.frame); m.position.set(sol ? 0.002 : -0.002, kh * q, D / 2 + 0.007); icG.add(m); } // menteşe
-      icG.position.z = -D / 2; kg.add(icG); kg.position.set(mx, y0, D / 2 + kc); g.add(kg); kanatlar.push([kg, sol ? -1 : 1]); // menteşe ekseni iç yüzde
+      const disa = kapi && KP.acilis === 'dis'; icG.position.z = disa ? D / 2 : -D / 2; kg.add(icG); kg.position.set(mx, y0, disa ? -D / 2 - kc : D / 2 + kc); g.add(kg); kanatlar.push([kg, (sol ? -1 : 1) * (disa ? -1 : 1)]); // menteşe ekseni iç (dışa açılanda dış) yüzde
       parca.push({ p: pk, tip: tur_, sol, ...o });
     }
     x += w;

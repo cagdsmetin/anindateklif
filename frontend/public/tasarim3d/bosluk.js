@@ -6,6 +6,12 @@ export const BOSLUK_DOLGU = ['bos', 'sabit', 'surme', 'giyotin', 'katlanir', 'ka
 const YUZLER = ['on', 'arka', 'sol', 'sag'];
 const sayi = (v, a, b, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(Math.max(a, b), Math.max(a, v)) : d; };
 
+/** Kapı seçenekleri: kanat oto|tek|cift, yon sol|sag (menteşe), acilis ic|dis, h kapı yüksekliği (m). */
+export function kapiNorm(k) {
+  if (!k || typeof k !== 'object') return null;
+  const v = { kanat: ['tek', 'cift'].includes(k.kanat) ? k.kanat : 'oto', yon: k.yon === 'sag' ? 'sag' : 'sol', acilis: k.acilis === 'dis' ? 'dis' : 'ic', h: sayi(k.h, 1.8, 3.2, 2.2) };
+  return v.kanat === 'oto' && v.yon === 'sol' && v.acilis === 'ic' && v.h === 2.2 ? null : v;
+}
 export function boslukNorm(L, boy, H) {
   return (Array.isArray(L) ? L : []).slice(0, 12).filter((b) => b && typeof b === 'object').map((b) => {
     const y = { en: sayi(b.en, 0.4, boy, 1.5) };
@@ -17,6 +23,7 @@ export function boslukNorm(L, boy, H) {
     if (egik) { y.h2 = sayi(b.h2, en, ust, y.h); if (Math.max(y.h, y.h2) < 0.4) y.h = 0.4; if (Math.abs(y.h2 - y.h) < 0.004) delete y.h2; }
     if (!y.h2 && !egik && +b.kemer > 0.02) y.kemer = sayi(b.kemer, 0.05, Math.min(y.en / 2, y.h - (['bos', 'sabit'].includes(y.dolgu) ? 0.02 : 0.4)), 0.3);
     const c = b.cita; if (c && typeof c === 'object') { const a = Math.round(sayi(c.y, 0, 6, 0)), d = Math.round(sayi(c.d, 0, 6, 0)); if (a || d) y.cita = { y: a, d, en: sayi(c.en, 0.01, 0.08, 0.03) }; }
+    const kp = kapiNorm(b.kapi); if (kp) y.kapi = kp;
     return y;
   });
 }

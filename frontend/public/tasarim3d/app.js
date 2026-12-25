@@ -439,6 +439,13 @@ function isaretTik(e) {
   tuval.addEventListener('pointerdown', (e) => { b0 = [e.clientX, e.clientY]; });
   tuval.addEventListener('pointerup', (e) => { if (isaretArac && b0 && Math.hypot(e.clientX - b0[0], e.clientY - b0[1]) <= 6) isaretTik(e); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && isaretArac) isaretKapat(); });
+  addEventListener('keydown', (e) => { // 3B görünümde de Ctrl+Z / Ctrl+Y ve Delete (plan açıkken planın kendi tuşları çalışır)
+    if (!$('#plan')?.hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
+    const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    if (ctrl && k === 'z') { e.preventDefault(); e.shiftKey ? yinele() : geriAl(); return; }
+    if (ctrl && k === 'y') { e.preventDefault(); yinele(); return; }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && kart) { e.preventDefault(); ogeSil(kart); }
+  });
 }
 function isaretAc(arac) {
   if (isaretArac === arac) { isaretKapat(); return; }
@@ -897,6 +904,16 @@ const YUZ = { on: 'Ön', sol: 'Sol', sag: 'Sağ', arka: 'Arka' };
 let mi = 0; // seçili modül (0 = ana)
 const modul = () => (mi === 0 ? spec : spec.ekler[mi - 1]);
 const et = (ad, sinif, ...c) => { const e = document.createElement(ad); if (sinif) e.className = sinif; e.append(...c); return e; };
+const KAPI_DOLGU = ['c60kapi', 'alukapi'];
+/** Kapı ayarı: kanat, menteşe, açılış yönü, kapı yüksekliği. yaz(yeni) değişikliği uygular. H = boşluk / cephe yüksekliği. */
+function kapiAyar(k0, H, yaz) {
+  const k = { kanat: 'oto', yon: 'sol', acilis: 'ic', h: 2.2, ...(k0 || {}) }, sec_ = (ad, L, alan) => et('div', 'kIs kapiSatir', et('span', 'kapiAd', ad), ...L.map(([v, y]) => dugme(y, k[alan] === v, () => yaz({ ...k, [alan]: v }))));
+  const i = et('input'); Object.assign(i, { type: 'number', min: 180, max: 320, step: 1, value: Math.round(k.h * 100), inputMode: 'numeric' }); i.setAttribute('aria-label', 'Kapı yüksekliği, santim');
+  i.onchange = () => yaz({ ...k, h: Math.min(3.2, Math.max(1.8, (+i.value || 220) / 100)) });
+  const ust = H > k.h + 0.12;
+  return et('div', 'kapiAyar', sec_('Kanat', [['oto', 'Otomatik'], ['tek', 'Tek kanat'], ['cift', 'Çift kanat']], 'kanat'), sec_('Menteşe', [['sol', 'Solda'], ['sag', 'Sağda']], 'yon'), sec_('Açılış', [['ic', 'İçe açılır'], ['dis', 'Dışa açılır']], 'acilis'),
+    et('label', 'kapiBoy', et('span', 'kapiAd', 'Kapı yüksekliği (cm)'), i), et('p', 'kucuk', ust ? `Üstte ${Math.round((H - k.h) * 100)} cm sabit doğrama otomatik eklenir.` : 'Kapı boşluk yüksekliğinde: üstte sabit doğrama yok.'));
+}
 function simge(p) { // sistemin küçük ön/çapraz çizimi; çatı ve cephe tipinden üretilir
   if (p.simge === 'lkose') return '<svg viewBox="0 0 56 38" aria-hidden="true"><path d="M4 22 12 8H32L44 3 52 9 38 22ZM32 8 38 22M32 8 47 13.5M11 22 17 8M20 22 22 8M29 22 27 8M4 22V35M38 22V35M52 9V22M4 35H38L52 22"/></svg>';
   if (p.simge === 'duvar') return '<svg viewBox="0 0 56 38" aria-hidden="true"><path d="M5 6H51V34H5ZM12 34V14H22V34M19.5 24V25.5M30 13H44V24H30ZM37 13V24"/></svg>';
@@ -1280,6 +1297,7 @@ function boslukAlan(h, { d, secim, sayac }) {
   const egik = b.h2 != null, solH = h.solda0 ? 'h' : 'h2', sagH = h.solda0 ? 'h2' : 'h', bas = (k) => h.k + k, ust = () => Math.max(b.h, b.h2 ?? b.h), solU = h.solda0 ? b.u : h.boy - b.u - b.en;
   c.push(secim(bas('dolgu'), `${i + 1}. boşluğa ne konsun?`, BOSLUK_DOLGU.map((k) => [k, k === 'bos' ? 'Boş bırak' : DOLGULAR[k]]), b.dolgu, (v) => { h.al()[i].dolgu = v; }),
     et('div', 'ikili', sayac(bas('en'), 'Genişlik', b.en, (v) => { const o = h.al()[i]; if (!h.solda0) o.u += o.en - v; o.en = v; }), sayac(bas('sol'), 'Soldan uzaklık', solU, (v) => { const o = h.al()[i]; o.u = h.solda0 ? v : h.boy - v - o.en; })),
+    ...(KAPI_DOLGU.includes(b.dolgu) ? [kapiAyar(b.kapi, b.h, (v) => degisti(() => { h.al()[i].kapi = v; h.koy([...h.al()]); }))] : []),
     et('div', 'ikili', ...(egik ? [] : [sayac(bas('h'), 'Yükseklik', b.h, (v) => { h.al()[i].h = v; })]), sayac(bas('alt'), 'Yerden yükseklik', b.alt, (v) => { h.al()[i].alt = v; })),
     secim(bas('ust'), 'Üst kenar', [['duz', 'Düz'], ['egik', 'Eğimli'], ['ucgen', 'Üçgen'], ['kemer', 'Kemerli']], b.kemer ? 'kemer' : !egik ? 'duz' : Math.min(b.h, b.h2) < 0.01 ? 'ucgen' : 'egik', (v) => {
       const o = h.al()[i], t = ust(); delete o.kemer;
@@ -1482,7 +1500,12 @@ function cizimKur() {
   const tekler = Object.entries(DOLGULAR).filter(([k]) => !k.includes('+') && k !== 'duvar' && !DOGRAMALAR.includes(k) && (!EGIMLI.includes(k) || egimVar)), dograma = Object.entries(DOLGULAR).filter(([k]) => DOGRAMALAR.includes(k)), ciftler = Object.entries(DOLGULAR).filter(([k]) => k.includes('+'));
   const cephe = [modSec(), plan,
     acilir('dolgu', `${YUZ[yuz]} cephe`, DOLGULAR[md.cephe[yuz]], gruplu(tekler), et('span', 'etiket', 'Kapı, pencere ve doğrama'), gruplu(dograma), et('p', 'kucuk', 'C60 ve Aldox ölçüleri üretici kataloglarından. Fiyatı teklifte elle yazılır.'), et('span', 'etiket', 'Cam + önünde zip perde'), gruplu(ciftler), gruplu([['duvar', 'Mevcut duvar']])),
+    ...(model?.bilgi?.ustDolgu?.length || (spec.ustDolgu?.tip === 'yok' && spec.ekler.length) ? [et('div', 'kapiAyar', et('span', 'etiket', 'Yüksek modülün yanındaki üçgen boşluk'),
+      et('div', 'kIs kapiSatir', et('span', 'kapiAd', 'Dolgu'), ...[['cam', 'Sabit cam'], ['kompozit', 'Kompozit'], ['yok', 'Boş']].map(([v, y]) => dugme(y, (spec.ustDolgu?.tip || 'cam') === v, () => degisti(() => { spec.ustDolgu = { ...spec.ustDolgu, tip: v }; })))),
+      et('div', 'kIs kapiSatir', et('span', 'kapiAd', 'Profil'), ...[['c60', 'C60'], ['aldox', 'Aldox']].map(([v, y]) => dugme(y, (spec.ustDolgu?.profil || 'c60') === v, () => degisti(() => { spec.ustDolgu = { ...spec.ustDolgu, profil: v }; })))),
+      et('p', 'kucuk', 'Alçak komşu tavanın üstünde kalan üçgen / yamuk boşluk otomatik kapatılır.'))] : []),
     ...(md.cephe[yuz] === 'kavis' ? kavisAlan(secim) : []),
+    ...(KAPI_DOLGU.includes(md.cephe[yuz]) ? [kapiAyar(md.kapi?.[yuz], (yuz === 'arka' && md.cati === 'tek' ? md.h2 : md.h1) - 0.2, (v) => degisti(() => { const m = modul(); m.kapi = { ...(m.kapi || {}), [yuz]: v }; }))] : []),
     ...(md.cephe[yuz] === 'duvar' ? [boslukAlan({ k: `m${mi}${yuz}`, ...yuzBosluk(modul, yuz), boy: yuz === 'on' || yuz === 'arka' ? md.en : md.derinlik, H: (yuz === 'arka' && md.cati === 'tek' ? md.h2 : md.h1) - 0.25, solda0: true }, { d, secim, sayac })] : []), ...citaAlan, hepsi];
 
   // renk ve cam
@@ -1608,7 +1631,17 @@ function altindaki(e) {
 }
 
 // ---------- dokunulan sistemin kartı: elle aç/kapat, taşı, değiştir, yanına ekle, sil ----------
-let kart = null, kartPanel = null, kartTasi = false, kartBirlikte = true, kartGolge = () => {};
+let kart = null, kartPanel = null, kartTasi = false, kartBirlikte = true, kartGolge = () => {}, kartIkili = false;
+/** Bir cepheye konabilecek ürünler, gruplu: [[başlık, [[anahtar, ad], ...]], ...] */
+function cepheUrunleri(md, y) {
+  const egimVar = (y === 'sol' || y === 'sag') && md.cati !== 'duz' && md.h2 - md.h1 > 0.04, E = Object.entries(DOLGULAR);
+  return [['Cam ve perde', E.filter(([k]) => !k.includes('+') && k !== 'duvar' && !DOGRAMALAR.includes(k) && (!EGIMLI.includes(k) || egimVar))],
+    ['Kapı, pencere ve doğrama', E.filter(([k]) => DOGRAMALAR.includes(k))], ['Cam + önünde zip perde', E.filter(([k]) => k.includes('+'))], ['Diğer', [['duvar', DOLGULAR.duvar]]]];
+}
+function cepheKoy(i, y, v) { // i. modülün y cephesine ürün
+  mi = i; degisti(() => { const m = i ? spec.ekler[i - 1] : spec; m.cephe[y] = v; if (!i && y === 'arka') spec.montaj = v === 'duvar' ? 'duvar' : 'serbest'; });
+  bildir(`${YUZ[y]} cephe: ${DOLGULAR[v]}`, 3000, true);
+}
 const YON_EKLE = [['sol', 'Sola'], ['sag', 'Sağa'], ['arka', 'Arkaya'], ['on', 'Öne']];
 const kartOge = () => kart && (kart.tur === 'modul' ? !yalnizMi(spec) && moduller(spec)[kart.i] : spec[{ duvar: 'duvarlar', bina: 'binalar', obje: 'objeler' }[kart.tur]][kart.i]);
 function kartAc(en) { kart = en; kartPanel = null; kartTasi = !MISAFIR; kartCiz(); }
@@ -1653,9 +1686,14 @@ function kartCiz() {
     if (kart.tur === 'duvar' && kart.b >= 0 && o.bosluk?.[kart.b]) c.push(dugme('Boşluğu kaldır', false, () => { const { i, b } = kart; kart.b = -1; tekil = {}; degisti(() => { spec.duvarlar[i].bosluk.splice(b, 1); }); bildir('Silindi', 5000, true); }));
     if (document.getElementById('uyg').classList.contains('genis') || innerWidth < 700) c.push(dugme('Ayarlar', false, () => { const b = bolum; kartKapat(); editor?.kucult(); cizimKur(); bolumeGit(b); }));
     ic.push(et('div', 'kIs', ...c));
+    if (modulMu && kart.yuz && o.cephe[kart.yuz] !== undefined) { // dokunulan cepheye doğrudan ürün
+      const { i, yuz: y } = kart;
+      if (KAPI_DOLGU.includes(o.cephe[y])) ic.push(kapiAyar(o.kapi?.[y], (y === 'arka' && o.cati === 'tek' ? o.h2 : o.h1) - 0.2, (v) => { mi = i; degisti(() => { const m = i ? spec.ekler[i - 1] : spec; m.kapi = { ...(m.kapi || {}), [y]: v }; }); kartAc({ tur: 'modul', i, yuz: y }); }));
+      ic.push(et('span', 'etiket', `${YUZ[y]} cepheye ürün koy`), ...cepheUrunleri(o, y).map(([, L]) => et('div', 'kIs kUrun', ...L.map(([k, ad]) => dugme(k === 'bos' ? 'Boş bırak' : ad, o.cephe[y] === k, () => { tekil = {}; cepheKoy(i, y, k); kartAc({ tur: 'modul', i, yuz: y }); })))));
+    }
     if (modulMu && kartPanel === 'sistem') ic.push(et('div', 'kIs', ...SISTEM_TIP.map((k) => dugme(SISTEMLER[k].ad, false, () => { const { i } = kart; kartPanel = null; kart.yuz = null; tekil = {}; degisti(() => sistemDegis(spec, i, k)); }))));
     if (kartPanel === 'don') ic.push(donPanel(kart, spec, kartDondur, kartBirlikte, (v) => { kartBirlikte = v; kartCiz(); }));
-    if (modulMu && kartPanel === 'ekle') ic.push(et('div', 'kIs', ...YON_EKLE.map(([k, y]) => dugme('+ ' + y, false, () => { const n = spec.ekler.length; mi = kart.i; modulEkle(k); if (spec.ekler.length > n) { planSec = { tur: 'modul', i: mi }; editor?.sec(planSec); kartAc({ tur: 'modul', i: mi }); } })),
+    if (modulMu && kartPanel === 'ekle') ic.push(et('div', 'kIs', dugme('Tek modül', !kartIkili, () => { kartIkili = false; kartCiz(); }), dugme('İkili (2 modül)', kartIkili, () => { kartIkili = true; kartCiz(); })), et('div', 'kIs', ...YON_EKLE.map(([k, y]) => dugme('+ ' + y, false, () => { const n = spec.ekler.length; mi = kart.i; modulEkle(k); if (kartIkili && spec.ekler.length > n) { mi = spec.ekler.length; modulEkle(k); } if (spec.ekler.length > n) { planSec = { tur: 'modul', i: mi }; editor?.sec(planSec); kartAc({ tur: 'modul', i: mi }); } })),
       ...(o.cati === 'kose' ? [] : [['sol', 'Köşeyi sola dön'], ['sag', 'Köşeyi sağa dön']].map(([k, y]) => dugme('◣ ' + y, false, () => { const i = mi = kart.i; kartPanel = null; koseEkle(k); kartAc({ tur: 'modul', i }); })))));
   }
   el.replaceChildren(...ic); el.hidden = false; el.scrollTop = kay;
@@ -3144,6 +3182,7 @@ editor = planKur($('#plan'), {
   sec: planSecildi,
   bildir,
   dikmeler: () => model?.bilgi?.dikmeler || [],
+  cepheUrunleri: (i, y) => { const m = moduller(spec)[i]; return m ? cepheUrunleri(m, y) : []; }, cepheKoy: (i, y, v) => cepheKoy(i, y, v),
   geriAl, yinele, temizle, ekleAc,
   uc: () => { planGoster(false); git('3d', true); },
   ayar: (sc) => { planGoster(false); git('3d', true); orb.autoRotate = false; bolum = yalnizMi(spec) || sc.tur !== 'modul' ? 'yerlesim' : 'cephe'; cizimKur(); $('#dock').scrollTop = 0; },

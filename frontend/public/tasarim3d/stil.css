@@ -725,7 +725,13 @@ body.izle #secKart{z-index:7}
 #secKart{user-select:none;-webkit-user-select:none}
 @media (max-width:700px){#secKart{gap:4px;padding:8px 10px}#secKart .kIs:not(.donPanel .kIs){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#secKart .kIs button{flex:none}#secKart .kBas button{min-height:36px;min-width:36px}#secKart .kSatir input{min-height:32px}#secKart .kSatir button{min-height:36px}}
 @media (prefers-reduced-motion:reduce){#sahne canvas{transition:none}}
-#secKart .donPanel .kSatir{grid-template-columns:1fr 48px}
+#secKart .donPanel .kSatir{grid-template-columns:1fr 58px 12px}
 @media (max-width:699px){body:not(.izle):not(.dene) #uyg:not(.genis) #secKart{position:fixed;z-index:60;left:0;right:0;bottom:0;width:auto;max-height:44dvh;border-radius:18px 18px 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom))}}
 
 .hizliBar+.sekme.dort{margin-top:0}
+
+.donPanel .kSatir{grid-template-columns:1fr 58px 12px}.donPanel input.aciYaz{width:58px;min-height:36px;padding:0 6px;text-align:right;font:inherit;font-size:13px;background:var(--yuzey);color:var(--metin);border:1px solid var(--cizgi);border-radius:10px}.donPanel .derece{font-size:13px}.donPanel input[type=range]{touch-action:none}
+.planSecimAlt .urunBas{flex:none;align-self:center;padding:0 6px 0 4px;font-size:12.5px;font-weight:600;color:var(--soluk,#cbb)}#secKart .kUrun button{min-height:36px;font-size:12px}
+.kapiAyar{display:grid;gap:6px;margin:4px 0 8px}.kapiAyar .kapiSatir{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.kapiAyar .kapiAd{font-size:12.5px;min-width:74px;opacity:.85}
+.kapiAyar button{min-height:36px;padding:0 12px;border-radius:var(--hap);font-size:12.5px}.kapiAyar .kapiBoy{display:flex;align-items:center;gap:8px}.kapiAyar .kapiBoy input{width:90px;min-height:36px}
+#secKart .kapiAyar .kIs{flex-wrap:wrap}

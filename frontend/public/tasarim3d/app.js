@@ -4,7 +4,7 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 import { DOLGULAR, ORTULER, SISTEMLER, ISIKLAR, ISIK_RENK, PAH_KOSE, hazirSpec, normalize, olustur, hesapla, citaYazi, FILM_KAM, moduller, kapsam, ortaklar, yuzNokta, duvarSolda0, EGIMLI, DOGRAMALAR, LOGO_RENK, yalnizMi, duvarOlcu, duvarKur, duvarBoy, SISTEM_TIP, sistemDegis, modulCikar, koseDon, koseEsle, koseCam, dondur, coz, cerceveKose, ustUste, ogeDondur, modulSabitle } from './model.js';
 import { BOSLUK_DOLGU, cakisma, yerBul } from './bosluk.js';
 import { RAL, RAL_POPULER, CAMLAR, DOKULAR, ZIP_RENK, ZIP_SERI } from './renkler.js';
-import { teknikCizimler, teknikFoy } from './cizim.js';
+import { teknikCizimler, teknikFoy, teknikDetay } from './cizim.js';
 import { dxfUret } from './dxf.js';
 import { camKgM2 } from './agirlik.js';
 import { kameraCoz, kameraYansit } from './perspektif.js';
@@ -903,10 +903,11 @@ function adimGit(n) {
   editor?.goster(planGorunur());
   arayuz();
 }
+const esc_ = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function onizle() {
   const r = gecerli(), k = (ad, ic) => `<figure><figcaption>${ad}</figcaption>${ic}</figure>`, svg = teknikCizimler(spec, model.bilgi);
   $('#onizleme').innerHTML = k('Tasarım', `<img alt="3B tasarım" src="${modelGorseli(900, 590, 0.8)}">`)
-    + k('Teknik çizim', `<img class="kagit" alt="Ölçülü ön görünüş" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(cevirHtml(svg.on))}">`)
+    + k('Teknik çizim', `<img class="kagit" alt="Ölçülü ön görünüş" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(cevirHtml(svg.on))}">${(() => { const d = teknikDetay(spec, model.bilgi); return d.length ? `<table class="detayT">${d.map(([a, b]) => `<tr><th>${esc_(cevir(a))}</th><td>${esc_(cevir(b))}</td></tr>`).join('')}</table>` : ''; })()}`)
     + k('Yerinde görünüm', r ? `<button class="resim" data-is="renderAc" aria-label="Büyüt, indir ya da paylaş"><img alt="Fotoğraf üzerinde tasarım" src="${r.kucuk}"></button>`
       : `<button class="bos" data-is="adim2">${sonRender ? 'Tasarım değişti. Renderı yenileyin.' : 'Fotoğraf ekleyin'}</button>`);
 }
@@ -2664,11 +2665,11 @@ function indir() { const a = document.createElement('a'); a.href = URL.createObj
 function paket() {
   const h = sec();
   const svg = teknikCizimler(spec, model.bilgi); for (const k in svg) svg[k] = cevirHtml(svg[k]);
-  return { satirlar: h.satir.map(([a, b]) => [cevir(a), cevir(b)]), svg, aciklama: cevir(h.aciklama) };
+  return { satirlar: h.satir.map(([a, b]) => [cevir(a), cevir(b)]), svg, aciklama: cevir(h.aciklama), detay: teknikDetay(spec, model.bilgi).map(([a, b]) => [cevir(a), cevir(b)]) };
 }
 function pdf() {
   const p = paket();
-  const html = cevirHtml(teknikFoy({ spec, baslik: `${baslikYazi()} ${olcuYazi()}`, satir: p.satirlar, svg: p.svg, gorsel: modelGorseli(1500, 1000, 0.85), render: gecerli() && (sonRender.sonra ? kucult(sonRender.sonra, 1500, 0.85) : sonRender.kucuk), acilar, firma, logo, tarih: new Date().toLocaleDateString('tr-TR') }));
+  const html = cevirHtml(teknikFoy({ spec, baslik: `${baslikYazi()} ${olcuYazi()}`, satir: p.satirlar, detay: p.detay, svg: p.svg, gorsel: modelGorseli(1500, 1000, 0.85), render: gecerli() && (sonRender.sonra ? kucult(sonRender.sonra, 1500, 0.85) : sonRender.kucuk), acilar, firma, logo, tarih: new Date().toLocaleDateString('tr-TR') }));
   if (RN) { gonder({ type: 'pdf', html }); return; }
   const w = window.open('', '_blank');
   if (!w) { bildir('Açılır pencere engellendi. Tarayıcıdan izin verin.'); return; }
@@ -2746,9 +2747,10 @@ function camListesi() {
     else if (md.ortu === 'camSabit' || md.ortu === 'camSurme') {
       const nr = Math.max(2, Math.ceil(md.en / 0.75)), dilim = md.cati === 'besik' ? 2 : 1, parca = md.ortu === 'camSurme' ? 3 : 1;
       const D = md.cati === 'besik' ? md.derinlik / 2 : md.derinlik, eg = md.cati === 'duz' ? D : Math.hypot(D, md.h2 - md.h1);
-      L.push({ yer: on + 'Tavan', tur: 'tavan', adet: nr * dilim * parca, w: md.en / nr, h: eg / parca });
+      L.push({ yer: on + 'Tavan', tur: 'temperli lamine tavan camı', adet: nr * dilim * parca, w: md.en / nr, h: eg / parca });
     }
   });
+  for (const u of bilgi?.ustDolgu || []) if (u.tip === 'cam') L.push({ yer: `M${u.i + 1} ${({ on: 'Ön', arka: 'Arka', sol: 'Sol', sag: 'Sağ' })[u.yuz]} üçgen`, tur: 'üçgen sabit temperli cam', adet: Math.max(1, Math.round(u.L / 0.9)), w: u.L / Math.max(1, Math.round(u.L / 0.9)), h: u.hMax, h2: 0 });
   (bilgi?.bosluklar || []).filter((x) => !['bos', 'zip'].includes(x.dolgu)).forEach((x) => {
     const yer = `${x.ad} · ${x.no}. boşluk`;
     if (x.parca.length) parcaliCam(L, yer, DOLGULAR[x.dolgu], x.parca); else L.push({ yer, tur: DOLGULAR[x.dolgu], adet: x.kanat, w: x.L / (x.dolgu === 'giyotin' ? x.aks : x.kanat), h: x.dolgu === 'giyotin' ? x.H / (x.kanat / x.aks) : x.H });

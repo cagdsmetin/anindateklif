@@ -47,7 +47,7 @@ function plan(s, b) {
     if (md.cati === 'besik') g += ln(rx, ry + rh / 2, rx + rw, ry + rh / 2, yc, 1.1, 'stroke-dasharray="6 4"') + yz(rx + rw / 2, ry + rh / 2 - 7, 'MAHYA', { b: 1, c: yc, s: 10 });
     if (md.cati === 'tek' && md.h2 > md.h1) g += ok(rx + rw / 2, ry + rh * 0.3, rx + rw / 2, ry + rh * 0.62, yc) + (cok ? '' : yz(rx + rw / 2 + 8, ry + rh * 0.48, 'EĞİM YÖNÜ', { c: yc, b: 1, s: 10, a: 'start' }));
     if (cok) g += yz(rx + rw / 2, ry + rh / 2 + (md.cati === 'tek' || md.cati === 'kose' ? rh * 0.3 : 4), `M${md.i + 1} • ${mm(md.en)}×${mm(md.derinlik)}`, { b: 1, c: yc, s: 9.5 });
-    else if (md.cati === 'duz') g += yz(rx + rw / 2, ry + rh / 2 + 4, md.ortu === 'lamel' ? 'DÖNER LAMEL' : dolu ? (md.ortu === 'panel' ? 'SANDVİÇ PANEL' : 'KOMPOZİT PANEL') : 'TAVAN', { b: 1, c: yc });
+    else if (md.cati === 'duz') g += yz(rx + rw / 2, ry + rh / 2 + 4, md.ortu === 'lamel' ? 'DÖNER LAMEL' : dolu ? (md.ortu === 'panel' ? 'SANDVİÇ PANEL' : 'KOMPOZİT PANEL') : ['camSabit', 'camSurme'].includes(md.ortu) ? 'TEMPERLİ LAMİNE CAM TAVAN' : 'TAVAN', { b: 1, c: yc });
     // cephe bantları ve duvarlar (yalnız bitişik olmayan kısımlar)
     for (const f of ['on', 'arka', 'sol', 'sag']) {
       const L = f === 'on' || f === 'arka' ? md.en : md.derinlik, tip = md.cephe[f];
@@ -179,6 +179,129 @@ function yanGorunus(s, b) {
   return svg(W, y0 + 54, g, o, x, y0);
 }
 
+
+// ---------- çok modüllü cepheler: her modül kendi yüksekliğinde (yüksek olan arkada, alçak önde) ----------
+const sirala = (mods) => [...mods].filter((m) => !m.gizli).sort((a, c) => Math.max(c.h1, c.h2) - Math.max(a.h1, a.h2));
+function onCok(s, b) {
+  const mods = moduller(s), k = kapsam(s), W = 560, sol = 70, tepe = k.H, o = Math.min((W - 140) / k.W, 210 / tepe);
+  const w = k.W * o, x = sol + (W - 140 - w) / 2, y0 = 26 + tepe * o, X = (wx) => x + (k.x1 - wx) * o, V = (h) => y0 - h * o, bh = b.BH * o, q = enAz(3, b.P * o);
+  let g = '', zincir = new Set([0, k.W]);
+  for (const m of sirala(mods)) {
+    const xa = X(m.x + m.en), xb = X(m.x), hOn = catiH(m, 0, m.en / 2), hT = Math.max(m.h1, m.h2), dolu = doluTavan(m.ortu), onde = Math.abs(m.z - k.z0) < 0.02;
+    zincir.add(n(m.x - k.x0)); zincir.add(n(m.x + m.en - k.x0));
+    if (hT - hOn > 0.01) { g += pg([[xa, V(hOn)], [xb, V(hOn)], [xb, V(hT)], [xa, V(hT)]], dolu ? KOYU : C); const nr = Math.max(2, Math.ceil(m.en / 0.75)); for (let i = 1; i < nr; i++) g += ln(xa + ((xb - xa) * i) / nr, V(hOn), xa + ((xb - xa) * i) / nr, V(hT), G, 0.7); }
+    const tip = m.cephe.on;
+    const j = mods.indexOf(m), cb = b.moduller?.[j]?.cepheBilgi?.on;
+    if (onde && cb?.parca) g += parcaCiz(cb.parca, (u) => xb - u * o, (v) => y0 - v * o);
+    else if (onde && cb && tip !== 'bos' && tip !== 'duvar') g += dolgu(tip, xa, y0 - cb.H * o, xb - xa, cb.H * o, cb);
+    else if (onde && tip !== 'bos' && tip !== 'duvar') { g += `<rect x="${n(xa)}" y="${n(V(hOn) + bh)}" width="${n(xb - xa)}" height="${n(y0 - V(hOn) - bh)}" fill="${tip.includes('zip') ? '#d8dde0' : C}" stroke="${K}" stroke-width="1"/>`; g += yz((xa + xb) / 2, (V(hOn) + y0) / 2 + 4, TUR[tip], { s: 8.5, c: G, b: 1 }); }
+    else if (!onde) g += `<rect x="${n(xa)}" y="${n(V(hOn) + bh)}" width="${n(xb - xa)}" height="${n(y0 - V(hOn) - bh)}" fill="#f4f7f8" stroke="#b8c4c8" stroke-width="0.8" stroke-dasharray="3 3"/>`;
+    g += `<rect x="${n(xa)}" y="${n(V(hOn))}" width="${n(xb - xa)}" height="${n(bh)}" fill="${K}"/>`;
+    for (const px of [xa, xb - q]) g += `<rect x="${n(px)}" y="${n(V(hOn))}" width="${n(q)}" height="${n(y0 - V(hOn))}" fill="${K}"/>`;
+    g += grup('OLCU', yz((xa + xb) / 2, V(hT) - 5, `M${m.i + 1} · ${mm(hT)}`, { s: 8.5, b: 1, c: T }));
+  }
+  g += ln(x - 20, y0, x + w + 20, y0, K, 1.6);
+  const z = [...zincir].sort((a, c) => a - c);
+  for (let i = 1; i < z.length; i++) if (z[i] - z[i - 1] > 0.05) g += olcuY(X(k.x0 + z[i]), X(k.x0 + z[i - 1]), y0 + 18, mm(z[i] - z[i - 1]));
+  g += olcuY(x, x + w, y0 + 40, mm(k.W) + ' mm') + olcuD(x - 22, V(tepe), y0, mm(tepe));
+  return svg(W, y0 + 52, g, o, x, y0);
+}
+function yanCok(s, b) {
+  const mods = moduller(s), k = kapsam(s), W = 560, sol = 70, tepe = k.H, o = Math.min((W - 140) / k.D, 210 / tepe);
+  const w = k.D * o, x = sol + (W - 140 - w) / 2, y0 = 26 + tepe * o, X = (wz) => x + (wz - k.z0) * o, V = (h) => y0 - h * o, bh = b.BH * o, q = enAz(3, b.P * o);
+  let g = '';
+  for (const m of sirala(mods)) {
+    const kes = m.cati === 'besik' ? [0, m.derinlik / 2, m.derinlik] : [0, m.derinlik], P = kes.map((zz) => [X(m.z + zz), V(catiH(m, zz, m.en / 2))]), dolu = doluTavan(m.ortu), tT = Math.max(2, 0.04 * o);
+    g += `<polygon points="${[...P, ...[...P].reverse().map(([a, c]) => [a, c - tT])].map((p) => p.map(n).join(',')).join(' ')}" fill="${dolu ? KOYU : C}" stroke="${K}" stroke-width="0.8"/>`;
+    g += `<polygon points="${[...P, ...[...P].reverse().map(([a, c]) => [a, c + bh])].map((p) => p.map(n).join(',')).join(' ')}" fill="${K}"/>`;
+    const arkaDuvar = m.cephe.arka === 'duvar' || (m.i === 0 && s.montaj === 'duvar');
+    g += `<rect x="${n(P[0][0])}" y="${n(P[0][1])}" width="${n(q)}" height="${n(y0 - P[0][1])}" fill="${K}"/>`;
+    const son = P[P.length - 1];
+    if (arkaDuvar) g += `<rect x="${n(son[0])}" y="${n(Math.max(2, son[1] - 14))}" width="12" height="${n(y0 - Math.max(2, son[1] - 14))}" fill="#d5d0c6" stroke="${K}"/>`;
+    else g += `<rect x="${n(son[0] - q)}" y="${n(son[1])}" width="${n(q)}" height="${n(y0 - son[1])}" fill="${K}"/>`;
+    const hT = Math.max(m.h1, m.h2), hA = Math.min(m.h1, m.h2);
+    g += grup('OLCU', yz(X(m.z + m.derinlik * 0.5), V(catiH(m, m.derinlik * 0.5, m.en / 2)) - tT - 5, `M${m.i + 1} · ${hA !== hT ? `${mm(hA)} / ${mm(hT)}` : mm(hT)}`, { s: 8.5, b: 1, c: T }));
+  }
+  g += ln(x - 20, y0, x + w + 20, y0, K, 1.6) + olcuY(x, x + w, y0 + 26, mm(k.D) + ' mm') + olcuD(x - 22, V(tepe), y0, mm(tepe));
+  g += yz(x + w / 2, y0 + 44, 'Her modül kendi yüksekliğinde · yüksek modül arkada', { c: G, s: 9.5 });
+  return svg(W, y0 + 54, g, o, x, y0);
+}
+
+// ---------- A-A kesiti: dikme, kiriş, tavan örtüsü, oluk, taban; profil ölçüleri ----------
+const ORTU_AD = { lamel: 'Döner alüminyum lamel', camSurme: 'Açılır temperli lamine cam', camSabit: 'Sabit temperli lamine cam', panel: 'Sandviç panel', kompozit: 'Kompozit panel', kumas: 'Kumaş örtü' };
+function kesit(s, b) {
+  const W = 560, D = s.derinlik, tepe = Math.max(s.h1, s.h2), o = Math.min((W - 270) / D, 230 / tepe), x = 150, y0 = 30 + tepe * o;
+  const X = (z) => x + z * o, Y = (z) => y0 - catiH(s, z, s.en / 2) * o, P = Math.max(5, b.P * o), bh = Math.max(5, b.BH * o), kes = s.cati === 'besik' ? [0, D / 2, D] : [0, D];
+  let g = '';
+  // zemin + taban betonu
+  g += `<rect x="${n(x - 40)}" y="${n(y0)}" width="${n(D * o + 80)}" height="14" fill="#ece8e0" stroke="${K}" stroke-width="0.8"/>`;
+  for (let i = x - 36; i < x + D * o + 36; i += 10) g += ln(i, y0 + 14, i + 8, y0 + 2, G, 0.5);
+  // taban plakaları ve ankraj
+  const plaka = (cx) => `<rect x="${n(cx - P * 0.9)}" y="${n(y0 - 3)}" width="${n(P * 1.8)}" height="3" fill="${K}"/>` + ln(cx - P * 0.55, y0, cx - P * 0.55, y0 + 11, K, 1) + ln(cx + P * 0.55, y0, cx + P * 0.55, y0 + 11, K, 1);
+  // dikmeler (iç boşluklu kesit)
+  const dikme = (z0) => `<rect x="${n(X(z0))}" y="${n(Y(z0) + bh)}" width="${n(P)}" height="${n(y0 - Y(z0) - bh)}" fill="#fff" stroke="${K}" stroke-width="1.2"/>` + ln(X(z0) + P * 0.2, Y(z0) + bh, X(z0) + P * 0.2, y0, G, 0.5) + ln(X(z0) + P * 0.8, Y(z0) + bh, X(z0) + P * 0.8, y0, G, 0.5) + plaka(X(z0) + P / 2);
+  g += dikme(0);
+  if (s.montaj === 'duvar') { const yd = Math.max(4, Y(D) - 30); g += `<rect x="${n(X(D))}" y="${n(yd)}" width="22" height="${n(y0 - yd)}" fill="#d5d0c6" stroke="${K}"/>`; for (let i = yd + 6; i < y0 - 4; i += 10) g += ln(X(D), i + 8, X(D) + 22, i, G, 0.5); g += `<rect x="${n(X(D) - 6)}" y="${n(Y(D))}" width="6" height="${n(bh)}" fill="${G}"/>`; }
+  else g += dikme(D - b.P);
+  // kiriş (eğimli) ve örtü
+  const ust = kes.map((z) => [X(z), Y(z)]), alt = [...ust].reverse().map(([a, c]) => [a, c + bh]);
+  g += `<polygon points="${[...ust, ...alt].map((p) => p.map(n).join(',')).join(' ')}" fill="#fff" stroke="${K}" stroke-width="1.3"/>`;
+  g += `<polyline points="${ust.map(([a, c]) => `${n(a)},${n(c + bh * 0.5)}`).join(' ')}" fill="none" stroke="${G}" stroke-width="0.6" stroke-dasharray="3 2"/>`;
+  if (s.ortu === 'lamel') { const nl = Math.max(4, Math.round((D - 0.4) / 0.23)); for (let i = 0; i < nl; i++) { const z = 0.2 + ((D - 0.4) * (i + 0.5)) / nl, cx = X(z), cy = Y(z) + bh * 0.35, lw = 0.27 * o * 0.5; g += `<rect x="${n(cx - lw)}" y="${n(cy - 1.6)}" width="${n(lw * 2)}" height="3.2" fill="${C}" stroke="${K}" stroke-width="0.7" transform="rotate(-8 ${n(cx)} ${n(cy)})"/>`; } }
+  else { const t = doluTavan(s.ortu) ? Math.max(3, 0.06 * o) : 3, f = doluTavan(s.ortu) ? KOYU : C; g += `<polygon points="${[...ust.map(([a, c]) => [a - 4, c]), ...[...ust].reverse().map(([a, c]) => [a - 4, c - t])].map((p) => p.map(n).join(',')).join(' ')}" fill="${f}" stroke="${K}" stroke-width="0.9"/>`; }
+  // oluk (ön)
+  const ox = X(0) - 10, oy = Y(0) + bh * 0.2; g += `<path d="M${n(ox)} ${n(oy)} v${n(bh * 0.6)} h10" fill="none" stroke="${K}" stroke-width="1.6"/>`;
+  // etiketler
+  const et = (px, py, tx, ty, t) => ln(px, py, tx, ty, T, 0.8) + `<circle cx="${n(px)}" cy="${n(py)}" r="1.8" fill="${T}"/>` + yz(tx + (tx > px ? 3 : -3), ty + 3, t, { s: 8.5, c: K, a: tx > px ? 'start' : 'end', b: 1 });
+  const zm = D * 0.55;
+  g += et(X(zm), Y(zm) - 2, X(zm) + 40, Y(zm) - 34, `${ORTU_AD[s.ortu] || 'Tavan örtüsü'}`);
+  g += et(X(D * 0.3), Y(D * 0.3) + bh * 0.6, X(D * 0.3) + 50, Y(D * 0.3) + bh + 34, `Taşıyıcı kiriş · h ${mm(b.BH)} mm`);
+  g += et(X(0) + P / 2, (Y(0) + y0) * 0.45, X(0) + P + 34, (Y(0) + y0) * 0.45, `Dikme ${mm(b.P)}×${mm(b.P)} mm`);
+  g += et(ox, oy + bh * 0.4, ox - 28, oy - 14, 'Oluk + iç iniş');
+  g += et(X(0) + P / 2, y0 + 6, X(0) + P + 40, y0 + 22, 'Taban plakası + ankraj');
+  // ölçüler
+  g += olcuY(X(0), X(D), y0 + 46, mm(D) + ' mm') + olcuD(X(0) - 18, Y(0), y0, mm(catiH(s, 0, s.en / 2)));
+  if (tepe - s.h1 > 0.01) { g += olcuD(X(D) + 40, y0 - tepe * o, y0, mm(tepe), 1.9); const run = s.cati === 'besik' ? D / 2 : D, f = tepe - s.h1; g += yz(X(D / 2), Y(D / 2) - 44, `Eğim %${(f / run * 100).toFixed(1).replace('.', ',')} · ${((Math.atan(f / run) * 180) / Math.PI).toFixed(1).replace('.', ',')}°`, { s: 9.5, b: 1, c: T }); }
+  g += yz(W / 2, y0 + 66, 'A-A KESİTİ · ölçüler mm · profil ölçüleri sistem kataloğundan', { s: 9.5, c: G });
+  return svg(W, y0 + 76, g, o, x, y0);
+}
+
+const YUZ_AD = { on: 'Ön', arka: 'Arka', sol: 'Sol', sag: 'Sağ', pah: 'Açılı köşe' };
+const CATI_AD = { duz: 'Düz', tek: 'Tek eğimli', besik: 'Beşik (çift eğim)', kose: 'Köşe (kırma)' };
+const KAPI_AD = { oto: 'otomatik kanat', tek: 'tek kanat', cift: 'çift kanat' };
+/** Çizimlerin altına konan teknik detay satırları: [başlık, değer]. Sayılar modelle aynı kaynaktan. */
+export function teknikDetay(s, b) {
+  const mods = moduller(s).filter((m) => !m.gizli), R = [], cok = mods.length > 1;
+  if (yalnizMi(s)) return R;
+  let alan = 0;
+  mods.forEach((m, j) => {
+    const ad = cok ? `M${m.i + 1}` : 'Modül', mb = b.moduller?.[j], D = m.derinlik, hA = Math.min(m.h1, m.h2), hT = Math.max(m.h1, m.h2);
+    const run = m.cati === 'besik' ? D / 2 : D, f = m.cati === 'duz' ? 0 : hT - hA; alan += m.en * D;
+    R.push([`${ad} · ölçü`, `${mm(m.en)} × ${mm(D)} mm · ${(m.en * D).toFixed(2).replace('.', ',')} m²`]);
+    R.push([`${ad} · tavan`, `${ORTU_AD[m.ortu] || m.ortu} · ${CATI_AD[m.cati] || m.cati}`]);
+    R.push([`${ad} · yükseklik`, f > 0.005 ? `${mm(hA)} / ${mm(hT)} mm · eğim %${((f / run) * 100).toFixed(1).replace('.', ',')} (${((Math.atan(f / run) * 180) / Math.PI).toFixed(1).replace('.', ',')}°)` : `${mm(hT)} mm`]);
+    const lm = mb?.lamel;
+    if (m.ortu === 'lamel' && lm) { const adim = lm.nl > 1 ? (D - 0.681) / (lm.nl - 1) : 0; R.push([`${ad} · lamel`, `${lm.nl * lm.nb} adet (${lm.nb} göz × ${lm.nl}) · 270 mm lamel · adım ${mm(adim)} mm · boy ${mm(m.en / lm.nb - 0.3)} mm`]); }
+    else if (['camSurme', 'camSabit'].includes(m.ortu) && m.cati !== 'kose') { const nr = Math.max(2, Math.ceil(m.en / 0.75)); R.push([`${ad} · tavan camı`, `Temperli lamine · ${nr * (m.cati === 'besik' ? 2 : 1) * (m.ortu === 'camSurme' ? 3 : 1)} adet · ${nr} sıra, ara ${mm(m.en / nr)} mm`]); }
+    else if (doluTavan(m.ortu)) { const nd = Math.max(1, Math.round(m.en / (m.ortu === 'kompozit' ? 1.25 : 1))); R.push([`${ad} · panel`, `${nd} adet · ${mm(m.en / nd)} × ${mm(Math.hypot(run, f) * (m.cati === 'besik' ? 2 : 1))} mm`]); }
+    if (m.tavanZip) R.push([`${ad} · tavan zip`, `${mm(m.en)} × ${mm(D)} mm, motorlu`]);
+    for (const y of ['on', 'arka', 'sol', 'sag']) {
+      const tip = m.cephe?.[y] || 'bos'; if (tip === 'bos') continue;
+      const cb = mb?.cepheBilgi?.[y], L = y === 'on' || y === 'arka' ? m.en : D, kp = m.kapi?.[y];
+      const ek = [cb?.H ? `${mm(L)} × ${mm(cb.H)} mm` : `${mm(L)} mm`, cb?.aks ? `${cb.aks} aks` : '', cb?.kanat && !['duvar', 'sabit'].includes(tip) ? `${cb.kanat} kanat` : '', kp ? `${KAPI_AD[kp.kanat] || ''}, menteşe ${kp.yon === 'sag' ? 'sağ' : 'sol'}, ${kp.acilis === 'dis' ? 'dışa' : 'içe'} açılır, kapı ${mm(kp.h)} mm` : ''].filter(Boolean).join(' · ');
+      R.push([`${ad} · ${YUZ_AD[y]} cephe`, `${TUR[tip]} · ${ek}`]);
+    }
+  });
+  if (cok) R.push(['Toplam alan', `${alan.toFixed(2).replace('.', ',')} m² · ${mods.length} modül`]);
+  const dk = b.dikmeler || [], on = b.aks?.on;
+  R.push(['Dikme', `${dk.length} adet · ${mm(b.P)}×${mm(b.P)} mm${on ? ` · ön aks aralığı ≈ ${mm(s.en / on)} mm` : ''}`]);
+  R.push(['Kiriş', `yükseklik ${mm(b.BH)} mm`]);
+  for (const u of b.ustDolgu || []) R.push([`Üçgen dolgu · M${u.i + 1} ${YUZ_AD[u.yuz]}`, `${u.tip === 'cam' ? 'Sabit temperli cam' : 'Kompozit'} · ${u.profil === 'aldox' ? 'Aldox' : 'C60'} kasa · ${mm(u.L)} mm, en yüksek ${mm(u.hMax)} mm · ${u.alan.toFixed(2).replace('.', ',')} m²`]);
+  if (b.isik?.spot) R.push(['Parmak spot', `${b.isik.spot} adet${s.dimmer ? ` · dimmer %${Math.round(s.dimmer * 100)}` : ' · dimmerli'}`]);
+  if (b.isik?.metre) R.push(['LED şerit', `${b.isik.metre.toFixed(1).replace('.', ',')} m`]);
+  return R;
+}
+
 // yalnız duvar tasarımının planı: duvarlar, boşluklar ve duvar numaraları
 function planDuvar(s, b) {
   const k = kapsam(s), W = 560, pay = 70, o = Math.min((W - 2 * pay) / Math.max(k.W, 0.5), 300 / Math.max(k.D, 0.5)), w = k.W * o, d = k.D * o, x = (W - w) / 2, y = 68;
@@ -255,16 +378,17 @@ function duvarGorunus(b, hep) {
 
 export function teknikCizimler(s, b, gercek = false) {
   hassas = gercek;
-  try { if (yalnizMi(s)) { const L = duvarListe(s, b); return { plan: planDuvar(s, b), on: duvarGorunus(b, L), yan: duvarKesit(L) }; } return { plan: plan(s, b), on: onGorunus(s, b), yan: yanGorunus(s, b), ...(b.bosluklar?.length ? { duvar: duvarGorunus(b) } : {}) }; } finally { hassas = false; }
+  try { if (yalnizMi(s)) { const L = duvarListe(s, b); return { plan: planDuvar(s, b), on: duvarGorunus(b, L), yan: duvarKesit(L) }; } const cok = moduller(s).filter((m) => !m.gizli).length > 1; return { plan: plan(s, b), on: cok ? onCok(s, b) : onGorunus(s, b), yan: cok ? yanCok(s, b) : yanGorunus(s, b), kesit: kesit(s, b), ...(b.bosluklar?.length ? { duvar: duvarGorunus(b) } : {}) }; } finally { hassas = false; }
 }
 
 export const NOT_METNI = 'Ön tasarım çizimidir, imalat çizimi değildir. Ölçü, kesit, ankraj ve cam seçimi yerinde ölçü ve statik kontrol sonrası kesinleşir.';
 
-export function teknikFoy({ spec: s, baslik, satir, svg: c, gorsel, render, acilar = [], firma, logo, tarih }) {
+export function teknikFoy({ spec: s, baslik, satir, svg: c, gorsel, render, acilar = [], firma, logo, tarih, detay = [] }) {
   // toplu proje paftası: A4 yatay; solda görsel + plan + iki cephe, sağda teknik bilgi ve antet.
   // Yerinde görünüm ve açı görselleri varsa ikinci paftada 2×2 toplanır (sayfa sayısı en çok 2).
   const tablo = satir.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
-  const G4 = [c.duvar && { ad: 'DUVAR BOŞLUKLARI', svg: c.duvar }, render && { ad: 'YERİNDE GÖRÜNÜM', src: render }, ...acilar.map((a) => ({ ad: String(a.ad || 'Görünüm').toLocaleUpperCase('tr'), src: a.src }))].filter(Boolean).slice(0, 4);
+  const dTablo = detay.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
+  const G4 = [c.kesit && { ad: 'A-A KESİTİ', svg: c.kesit }, c.duvar && { ad: 'DUVAR BOŞLUKLARI', svg: c.duvar }, render && { ad: 'YERİNDE GÖRÜNÜM', src: render }, ...acilar.map((a) => ({ ad: String(a.ad || 'Görünüm').toLocaleUpperCase('tr'), src: a.src }))].filter(Boolean).slice(0, 4);
   const n = G4.length ? 2 : 1, proje = s.ad || baslik;
   const antet = (i) => `<table class="ant"><tr><td colspan="2" class="af">${logo ? `<img src="${esc(logo)}">` : ''}<b translate="no">${esc(firma || '')}</b></td></tr>
     <tr><th>PROJE</th><td${s.ad ? ' translate="no"' : ''}>${esc(proje)}</td></tr>${s.musteri ? `<tr><th>MÜŞTERİ</th><td translate="no">${esc(s.musteri)}</td></tr>` : ''}
@@ -285,6 +409,7 @@ export function teknikFoy({ spec: s, baslik, satir, svg: c, gorsel, render, acil
   .sag{display:flex;flex-direction:column;min-height:0}
   .bilgi{flex:1;min-height:0;overflow:hidden;padding:3mm}.bilgi h2{border-bottom:.2mm solid #b8c4c8;padding-bottom:1.2mm}
   .bilgi table{width:100%;border-collapse:collapse;font-size:6.8pt}.bilgi th,.bilgi td{text-align:left;padding:.9mm 1.2mm;vertical-align:top}.bilgi th{width:36%;font-weight:700}.bilgi tr:nth-child(odd){background:#eff4f5}
+  .bilgi .dt{font-size:6.1pt}.bilgi .dt th{width:34%}.bilgi .dt td,.bilgi .dt th{padding:.6mm 1mm}
   .not{font-size:6pt;color:${G};margin-top:2mm;line-height:1.35}
   .ant{width:100%;border-collapse:collapse;font-size:7pt;border-top:.5mm solid ${K}}.ant th,.ant td{border-bottom:.2mm solid #b8c4c8;padding:1.3mm 2mm;text-align:left;vertical-align:top}.ant th{width:24mm;font-size:6.3pt;letter-spacing:.05em;color:${G}}
   .ant .af{padding:2.5mm 2mm;font-size:10.5pt}.ant .af img{max-height:9mm;max-width:40mm;display:block;margin-bottom:1.5mm}.ant .no{font-size:10pt;font-weight:800}
@@ -292,7 +417,7 @@ export function teknikFoy({ spec: s, baslik, satir, svg: c, gorsel, render, acil
   </style></head><body>
   <div class="s"><div class="cer"><div class="sol">${hucre(1, '3B TASARIM', gorsel ? `<img src="${gorsel}">` : '')}${hucre(2, 'KAT PLANI', c.plan)}${hucre(3, yalnizMi(s) ? 'DUVAR GÖRÜNÜŞÜ' : 'ÖN CEPHE', c.on)}${hucre(4, yalnizMi(s) ? 'DUVAR KESİTİ' : 'YAN CEPHE', c.yan)}</div>
     <div class="sag"><div class="bilgi"><h2>TEKNİK BİLGİLER</h2><table>${tablo}</table><div class="not">${esc(NOT_METNI)}</div></div>${antet(1)}</div></div></div>
-  ${G4.length ? `<div class="s"><div class="cer"><div class="sol">${G4.map((g, i) => hucre(i + 5, g.ad, g.svg || `<img src="${g.src}">`)).join('')}${'<section></section>'.repeat(4 - G4.length)}</div>
-    <div class="sag"><div class="bilgi"><h2>GÖRSELLER</h2><div class="not">Görseller temsilidir; renk ve doku ekran ve baskıya göre farklı görünebilir.</div></div>${antet(2)}</div></div></div>` : ''}
+  ${G4.length ? `<div class="s"><div class="cer"><div class="sol">${G4.map((g, i) => hucre(i + 5, g.ad, g.svg || `<img src="${g.src}">`).replace('<section>', G4.length === 1 ? '<section style="grid-column:1/-1;grid-row:1/-1;border:0">' : G4.length === 2 ? `<section style="grid-column:1/-1;border-right:0${i ? ';border-bottom:0' : ''}">` : G4.length === 3 && i === 2 ? '<section style="grid-column:1/-1;border-bottom:0">' : '<section>')).join('')}${G4.length === 4 ? '' : ''}</div>
+    <div class="sag"><div class="bilgi">${dTablo ? `<h2>TEKNİK DETAY</h2><table class="dt">${dTablo}</table>` : '<h2>GÖRSELLER</h2>'}<div class="not">Tavan camları temperli lamine camdır. Görseller temsilidir; renk ve doku ekran ve baskıya göre farklı görünebilir.</div></div>${antet(2)}</div></div></div>` : ''}
   </body></html>`;
 }

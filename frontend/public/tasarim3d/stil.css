@@ -736,3 +736,4 @@ body.izle #secKart{z-index:7}
 .kapiAyar button{min-height:36px;padding:0 12px;border-radius:var(--hap);font-size:12.5px}.kapiAyar .kapiBoy{display:flex;align-items:center;gap:8px}.kapiAyar .kapiBoy input{width:90px;min-height:36px}
 #secKart .kapiAyar .kIs{flex-wrap:wrap}
 .dimmer{display:inline-flex;align-items:center;gap:8px;padding:0 12px;min-height:40px;border-radius:var(--hap);background:rgba(255,255,255,.06);font-size:13px}.dimmer input{width:110px;touch-action:none}
+.detayT{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px;line-height:1.35}.detayT th,.detayT td{text-align:left;padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}.detayT th{width:38%;opacity:.75;font-weight:600}

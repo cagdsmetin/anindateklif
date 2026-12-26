@@ -23,8 +23,9 @@ export default function SubscriptionResultScreen() {
 function SubscriptionResultScreenInner() {
   const router = useRouter();
   const { user, refreshUser } = useAuth();
-  const params = useLocalSearchParams<{ status?: string }>();
+  const params = useLocalSearchParams<{ status?: string; ek?: string }>();
   const ok = params.status === 'success';
+  const ek3b = params.ek === '3b';
   const { width } = useWindowDimensions();
   const wide = Platform.OS === 'web' && width >= 900;
   const [refreshing, setRefreshing] = useState(ok && !!user);
@@ -37,8 +38,8 @@ function SubscriptionResultScreenInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ok]);
 
-  const goApp = () => router.replace(user ? '/(tabs)' : '/login');
-  const goSubscription = () => router.replace(user ? '/(tabs)/subscription' : '/login');
+  const goApp = () => router.replace(user ? (ok && ek3b ? '/(tabs)/tasarim-3d' : '/(tabs)') as any : '/login');
+  const goSubscription = () => router.replace(user ? (ek3b ? '/(tabs)/paket-3b' : '/(tabs)/subscription') as any : '/login');
 
   return (
     <SafeAreaView style={s.container} edges={['top', 'bottom']}>
@@ -55,7 +56,7 @@ function SubscriptionResultScreenInner() {
         <Text style={s.title}>{ok ? tx('Ödemeniz alındı') : tx('Ödeme tamamlanamadı')}</Text>
         <Text style={s.subtitle}>
           {ok
-            ? tx('Aboneliğiniz hesabınıza tanımlandı. Teşekkür ederiz!')
+            ? ek3b ? tx('3B Tasarım firmanızda 1 yıl açıldı. Teşekkür ederiz!') : tx('Aboneliğiniz hesabınıza tanımlandı. Teşekkür ederiz!')
             : tx('Kartınızdan para çekilmedi. Bilgileri kontrol edip tekrar deneyebilirsiniz.')}
         </Text>
 

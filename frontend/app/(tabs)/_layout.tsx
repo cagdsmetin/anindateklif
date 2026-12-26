@@ -298,6 +298,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="tedarikci-cari" options={{ href: null }} />
       <Tabs.Screen name="borclu-musteriler" options={{ href: null }} />
       <Tabs.Screen name="subscription" options={{ href: null }} />
+      <Tabs.Screen name="paket-3b" options={{ href: null }} />
       <Tabs.Screen name="reports" options={{ href: null }} />
       <Tabs.Screen name="admin-customers" options={{ href: null }} />
       <Tabs.Screen name="yonetim" options={{ href: null }} />

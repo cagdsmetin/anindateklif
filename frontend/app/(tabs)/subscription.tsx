@@ -433,6 +433,17 @@ function SubscriptionScreenInner() {
               </View>
             )}
 
+            {Platform.OS === 'web' && !user?.is_staff && (
+              <TouchableOpacity style={s.ek3b} onPress={() => router.push('/(tabs)/paket-3b' as any)} activeOpacity={0.85} testID="sub-ek-3b">
+                <Ionicons name="cube-outline" size={22} color={theme.colors.primary} />
+                <View style={{ flex: 1 }}>
+                  <Text style={s.ek3bBas}>{tx('3B Tasarım eki')}</Text>
+                  <Text style={s.ek3bAlt}>{tx('Çizin, müşterinin fotoğrafında gösterin, teklife ekleyin')}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+              </TouchableOpacity>
+            )}
+
             {showPlanSection && (
               <>
                 {/* Plan picker */}
@@ -630,6 +641,9 @@ const s = themedStyles(() => StyleSheet.create({
   headerBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '800', color: theme.colors.text, letterSpacing: 0.1 },
   divider: { height: 1, backgroundColor: theme.colors.line },
+  ek3b: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: theme.colors.line, backgroundColor: theme.colors.surface, marginBottom: 20 },
+  ek3bBas: { fontSize: 14.5, fontWeight: '800', color: theme.colors.text },
+  ek3bAlt: { fontSize: 13, color: theme.colors.textMuted, marginTop: 2 },
   statusCard: {
     flexDirection: 'row',
     alignItems: 'flex-start',

@@ -523,6 +523,9 @@ export const api = {
     req('/team/messages', { method: 'POST', body: JSON.stringify({ companyId, recipientId, text }) }),
   deleteTeamThread: (companyId: string, withUserId: string) =>
     req(`/team/messages?company_id=${encodeURIComponent(companyId)}&with=${encodeURIComponent(withUserId)}`, { method: 'DELETE' }),
+  ek3bDurum: (companyId: string): Promise<Ek3bT> => req(`/tasarim3d/paket?company_id=${encodeURIComponent(companyId)}`),
+  ek3bCheckout: (data: { company_id: string; beklenen_fiyat: number; buyer_identity_number: string; billing_address: string; billing_city: string; billing_zip?: string }) =>
+    req('/tasarim3d/checkout', { method: 'POST', body: JSON.stringify(data) }),
   subscriptionCheckout: (data: { plan: string; buyer_identity_number: string; billing_address: string; billing_city: string; billing_zip?: string }) =>
     req('/subscription/checkout', { method: 'POST', body: JSON.stringify(data) }),
 
@@ -740,6 +743,7 @@ export type UserT = {
 
 export type AdminHedefT = 'hepsi' | 'ucretli' | 'hediye' | 'abonesiz' | 'bitiyor';
 export type AdminAbonelikT = 'ucretli' | 'hediye' | 'limitsiz' | 'bitmis' | 'yok';
+export type Ek3bT = { fiyat: number; normal_fiyat: number; kalan_indirim: number; odeme_acik: boolean; acik: boolean; suresiz: boolean; bitis?: string | null };
 export type AdminModulT = 'albertGenauEnabled' | 'zipPerdeEnabled' | 'asistanPaketi' | 'tasarim3dPaketi';
 export type AdminSatirT = { user_id: string; ad: string; email: string; bitis?: string | null; kayit?: string | null };
 export type AdminSeriT = { gun: string; n: number }[]; // gun: YYYY-AA-GG veya YYYY-AA

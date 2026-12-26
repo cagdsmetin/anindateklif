@@ -160,7 +160,7 @@ OZELLIK3B = [
 ]
 
 SSS3B = [
-    ("3B tasarım ücretsiz mi?", ek3b_cumle() + " <a href=\"/3b-dene.html\">Tarayıcıdaki denemede</a> kayıt gerekmez; denemeden hesap açan firma 3B Tasarım'ı 7 gün ücretsiz kullanır. Paketi açtırmak için <a href=\"mailto:ncagdasm@gmail.com\">bize yazın</a>."),
+    ("3B tasarım ücretsiz mi?", ek3b_cumle() + " <a href=\"/3b-dene.html\">Tarayıcıdaki denemede</a> kayıt gerekmez; denemeden hesap açan firma 3B Tasarım'ı 7 gün ücretsiz kullanır. <a href=\"/paket-3b\">Paketi buradan satın alabilirsiniz</a>."),
     ("Hangi ürünleri çizebilirim?", "Cam tavan, sabit cam/kompozit tavan, pergola, bioklimatik pergola, giyotin cam, zip perde, sürme ve katlanır sistemler ile cam pavyon/kış bahçesi."),
     ("Çizim teklife nasıl girer?", "Tasarımı kaydettiğinizde teklif kalemine bağlanır; teklif PDF'inde tasarım, yerinde görünüm ve plan/cephe çizimleri yer alır."),
     ("Telefonda çalışır mı?", "Evet. Hem tarayıcıda hem iOS ve Android uygulamasında kullanılır; dokunmatik ekranda parmakla döndürüp yakınlaştırırsınız."),

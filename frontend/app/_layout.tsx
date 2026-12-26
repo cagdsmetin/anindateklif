@@ -75,6 +75,8 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
       // Not authenticated → force auth group. Web'de de uygulamada da tanıtım
       // (landing) sayfası açılır; iPhone'da kayıt ve fiyat kısımları gizlidir.
       if (Platform.OS === 'web' && g === 'preview') { rememberQuoteLink(window.location.pathname + window.location.search); router.replace('/login'); return; }
+      // Fiyat sayfasındaki "Satın al": üyelikten sonra 3B paket ekranına dönülür.
+      if (Platform.OS === 'web' && pathname === '/paket-3b') { rememberQuoteLink('/paket-3b'); router.replace('/register'); return; }
       if (!inAuth) router.replace('/landing');
       return;
     }
@@ -119,7 +121,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
   // kendi mesaj gönderme çubuğu aynı sağ-alt köşede duruyor ve sabit
   // baloncuk üstüne binip gönder butonunu görünmez/tıklanamaz hale
   // getiriyordu (kullanıcı raporu: "gönder tuşu yok").
-  const bubbleHiddenRoutes = ['/assistant', '/team-chat', '/mcp-onay', '/tasarim-3d', '/reklam-olustur'];
+  const bubbleHiddenRoutes = ['/assistant', '/team-chat', '/mcp-onay', '/tasarim-3d', '/paket-3b', '/reklam-olustur'];
   const showSupportBubble = !!user && !user.email_verification_pending && user.onboarding_completed && !bubbleHiddenRoutes.includes(pathname);
   if (user && adminOnlyBlocked(segments as string[], user.is_platform_admin)) return null;
   return (

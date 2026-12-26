@@ -1456,6 +1456,8 @@ class Company(BaseModel):
     tasarim3dPaketi: bool = False
     # Uyeliksiz denemeden gelen firmaya bir kez verilen 7 gunluk 3B deneme (ISO zaman).
     tasarim3dDenemeBitis: Optional[str] = None
+    # Uygulamadan satin alinan 3B Tasarim ekinin bitisi (ISO zaman). CompanyCreate'de YOK.
+    tasarim3dBitis: Optional[str] = None
     # Firmayi getiren site (3B denemeden gelir, or. skyart). CompanyCreate'de YOK.
     kaynak: Optional[str] = None
     # Katalogdan eklenen kalemlerin alış fiyatı teklif maliyetine otomatik
@@ -2089,9 +2091,15 @@ async def health():
     return {"status": "ok"}
 
 
+def ek3b_acik(company: Dict[str, Any]) -> bool:
+    """3B Tasarim eki acik mi: adminin actigi (suresiz) ya da satin alinmis ve suresi dolmamis."""
+    return bool(company.get("tasarim3dPaketi")) or (company.get("tasarim3dBitis") or "") > utc_now_iso()
+
+
 def _company_out(doc: Dict[str, Any], user: Dict[str, Any]) -> Company:
     """3B Tasarim eki platform admininin kendi firmasinda hep acik gorunur."""
     out = Company(**doc)
+    out.tasarim3dPaketi = ek3b_acik(doc)
     if (user.get("email") or "").strip().lower() in ADMIN_EMAILS:
         out.tasarim3dPaketi = True
     if out.tasarim3dPaketi or _ios_app_request.get():
@@ -7295,7 +7303,7 @@ async def tasarim3d_deneme_al(deneme_id: str, company_id: str = Query(...), user
     if not doc:
         raise HTTPException(status_code=404, detail="Deneme tasarımının süresi dolmuş")
     # Hak hesap başına bir kez: ikinci firma açarak yenilenmez.
-    if not company.get("tasarim3dPaketi") and not user.get("is_staff") and not await db.companies.find_one(
+    if not ek3b_acik(company) and not user.get("is_staff") and not await db.companies.find_one(
             {"userId": user["user_id"], "tasarim3dDenemeBitis": {"$ne": None}}, {"_id": 1}):
         bitis = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
         await db.companies.update_one({"id": company_id, "userId": user["user_id"]}, {"$set": {"tasarim3dDenemeBitis": bitis}})
@@ -7853,10 +7861,18 @@ async def create_subscription_checkout(payload: SubscriptionCheckoutRequest, use
     if pricing_ref:
         return await _start_recurring_checkout(user, payload, plan_id, pricing_ref, plan_price, iyzico_currency)
 
+    return await _tek_odeme_baslat(user, payload, plan_id, plan_price, iyzico_currency,
+                                   plan_cfg["iyzico_item_id"], f"Anında Teklif {plan_cfg['label']}")
+
+
+async def _tek_odeme_baslat(user: Dict[str, Any], payload: SubscriptionCheckoutRequest, plan_id: str, plan_price: float,
+                            iyzico_currency: str, urun_id: str, urun_adi: str, on_ek: str = "sub",
+                            ek_kayit: Optional[Dict[str, Any]] = None) -> SubscriptionCheckoutResponse:
+    """iyzico ödeme formunu açar ve bekleyen ödemeyi kaydeder (abonelik ve 3B Tasarım eki ortak)."""
     name_parts = (user.get("name") or "Müşteri").strip().split(" ", 1)
     first_name = name_parts[0] or "Müşteri"
     last_name = name_parts[1] if len(name_parts) > 1 else "-"
-    conversation_id = f"sub_{user['user_id']}_{uuid.uuid4().hex[:8]}"
+    conversation_id = f"{on_ek}_{user['user_id']}_{uuid.uuid4().hex[:8]}"
     address = payload.billing_address or "-"
     city = payload.billing_city or "İstanbul"
     zip_code = payload.billing_zip or "34000"
@@ -7867,7 +7883,7 @@ async def create_subscription_checkout(payload: SubscriptionCheckoutRequest, use
         "price": f"{plan_price:.2f}",
         "paidPrice": f"{plan_price:.2f}",
         "currency": iyzico_currency,
-        "basketId": f"sub_{user['user_id']}_{plan_id}_{uuid.uuid4().hex[:8]}",
+        "basketId": f"{on_ek}_{user['user_id']}_{plan_id}_{uuid.uuid4().hex[:8]}",
         "paymentGroup": "SUBSCRIPTION",
         "callbackUrl": f"{BACKEND_BASE_URL.rstrip('/')}/api/subscription/callback",
         "buyer": {
@@ -7898,8 +7914,8 @@ async def create_subscription_checkout(payload: SubscriptionCheckoutRequest, use
             "zipCode": zip_code,
         },
         "basketItems": [{
-            "id": plan_cfg["iyzico_item_id"],
-            "name": f"Anında Teklif {plan_cfg['label']}",
+            "id": urun_id,
+            "name": urun_adi,
             "category1": "Yazılım",
             "itemType": "VIRTUAL",
             "price": f"{plan_price:.2f}",
@@ -7942,6 +7958,7 @@ async def create_subscription_checkout(payload: SubscriptionCheckoutRequest, use
         "status": "pending",
         "sandbox": "sandbox" in IYZICO_BASE_URL,
         "created_at": utc_now_iso(),
+        **(ek_kayit or {}),
     })
     return SubscriptionCheckoutResponse(
         payment_page_url=response.get("paymentPageUrl"),
@@ -7971,6 +7988,14 @@ async def subscription_callback(token: str = Form(...)):
     # zaten "paid" olarak işaretlenmişse süreyi bir daha UZATMADAN, sadece
     # zaten başarılı olduğunu bildiren aynı sonucu döndürüyoruz.
     already_processed = bool(pending) and pending.get("status") == "paid"
+
+    if pending and pending.get("plan") == EK3B_PLAN:
+        if success:
+            await _ek3b_odemeyi_isle(pending, response.get("paymentId"))
+        elif not already_processed:
+            await db.subscription_payments.update_one({"token": token, "status": {"$ne": "paid"}}, {"$set": {"status": "failed"}})
+        sonuc = "success" if success or already_processed else "failed"
+        return RedirectResponse(url=f"{FRONTEND_BASE_URL.rstrip('/')}/subscription-result?status={sonuc}&ek=3b", status_code=302)
 
     if success and user_id and not already_processed:
         plan_id = (pending or {}).get("plan")
@@ -8017,6 +8042,84 @@ async def subscription_callback(token: str = Form(...)):
         redirect_url = f"{FRONTEND_BASE_URL.rstrip('/')}/subscription-result?status=failed"
 
     return RedirectResponse(url=redirect_url, status_code=302)
+
+
+# ============ 3B TASARIM EKİ (yıllık, tek ödeme, firma başına) ============
+# Fiyat frontend/scripts/seo/ortak.py EK3B_YIL / EK3B_ILK ile aynı tutulmalı.
+EK3B_PLAN = "tasarim3d_yearly"
+EK3B_FIYAT = 2900.0
+EK3B_ILK_FIYAT = 1450.0
+EK3B_ILK_ADET = 20
+
+
+def _ek3b_odeme_acik() -> bool:
+    """Deneme (sandbox) anahtarıyla satış yapılmaz: test kartıyla paket bedavaya açılırdı."""
+    if not IYZICO_API_KEY or not IYZICO_SECRET_KEY:
+        return False
+    return "sandbox" not in IYZICO_BASE_URL or os.environ.get("EK3B_SANDBOX") == "1"
+
+
+async def _ek3b_fiyat(company_id: str) -> Tuple[float, int]:
+    """(bu firmanın ödeyeceği tutar, indirimli kalan yer). İndirim ilk 20 firmanın ilk yılı içindir."""
+    alanlar = await db.subscription_payments.distinct("company_id", {"plan": EK3B_PLAN, "status": "paid", "sandbox": False})
+    kalan = max(0, EK3B_ILK_ADET - len(alanlar))
+    if company_id in alanlar or not kalan:
+        return EK3B_FIYAT, kalan
+    return EK3B_ILK_FIYAT, kalan
+
+
+async def _ek3b_odemeyi_isle(pending: Dict[str, Any], payment_id: Any) -> None:
+    """Süreyi bir yıl uzatır. Aynı ödeme ikinci kez işlenmez: token firma kaydında tek seferde yazılır."""
+    company = await db.companies.find_one({"id": pending["company_id"]}, {"_id": 0, "tasarim3dBitis": 1}) or {}
+    base = utc_now()
+    try:
+        eski = datetime.fromisoformat(company.get("tasarim3dBitis") or "")
+        base = max(base, eski if eski.tzinfo else eski.replace(tzinfo=timezone.utc))
+    except ValueError:
+        pass
+    result = await db.companies.update_one(
+        {"id": pending["company_id"], "tasarim3dOdemeler": {"$ne": pending["token"]}},
+        {"$set": {"tasarim3dBitis": (base + timedelta(days=365)).isoformat(), "updatedAt": utc_now_iso()},
+         "$push": {"tasarim3dOdemeler": pending["token"]}},
+    )
+    if not result.matched_count and not company:
+        logger.error(f"[ek3b] ödeme alındı ama firma bulunamadı: {pending['company_id']} {payment_id}")
+    await db.subscription_payments.update_one({"token": pending["token"]}, {"$set": {"status": "paid", "payment_id": payment_id}})
+
+
+@api_router.get("/tasarim3d/paket")
+async def ek3b_durum(company_id: str = Query(...), user=Depends(get_current_user)):
+    if _ios_app_request.get():
+        raise HTTPException(status_code=403, detail="Bu işlem uygulamada yapılamaz.")
+    company = await _own_company(user, company_id)
+    fiyat, kalan = await _ek3b_fiyat(company_id)
+    bitis = company.get("tasarim3dBitis")
+    return {"fiyat": fiyat, "normal_fiyat": EK3B_FIYAT, "kalan_indirim": kalan, "odeme_acik": _ek3b_odeme_acik(),
+            "acik": ek3b_acik(company), "suresiz": bool(company.get("tasarim3dPaketi")), "bitis": bitis}
+
+
+class Ek3bCheckoutRequest(SubscriptionCheckoutRequest):
+    plan: str = EK3B_PLAN
+    company_id: str
+    beklenen_fiyat: float
+
+
+@api_router.post("/tasarim3d/checkout", response_model=SubscriptionCheckoutResponse)
+async def ek3b_checkout(payload: Ek3bCheckoutRequest, user=Depends(get_current_user)):
+    if _ios_app_request.get():
+        raise HTTPException(status_code=403, detail="Bu işlem uygulamada yapılamaz.")
+    if user.get("is_staff"):
+        raise HTTPException(status_code=403, detail="Satın alma işlemini sadece firma sahibi yapabilir")
+    if not _ek3b_odeme_acik():
+        raise HTTPException(status_code=503, detail="Kartla ödeme henüz açık değil")
+    company = await _own_company(user, payload.company_id)
+    if company.get("tasarim3dPaketi"):
+        raise HTTPException(status_code=400, detail="3B Tasarım bu firmada zaten açık")
+    fiyat, _ = await _ek3b_fiyat(payload.company_id)
+    if abs(fiyat - payload.beklenen_fiyat) > 0.001:  # ekran açıkken indirim bittiyse sessizce pahalıya satılmasın
+        raise HTTPException(status_code=409, detail="Fiyat değişti. Sayfayı yenileyip tekrar deneyin.")
+    return await _tek_odeme_baslat(user, payload, EK3B_PLAN, fiyat, "TRY", "anindateklif_3b_yearly",
+                                   "Anında Teklif 3B Tasarım eki (yıllık)", on_ek="ek3b", ek_kayit={"company_id": payload.company_id})
 
 
 # ============ OTOMATİK YENİLENEN ABONELİK (iyzico Abonelik API) ============

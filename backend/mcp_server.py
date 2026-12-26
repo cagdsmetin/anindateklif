@@ -688,7 +688,7 @@ def register(S) -> None:
              "paraBirimi": q.paraBirimi, "durum": q.durum} for q in rows[:30]]}
 
     def require_3d(company: Dict[str, Any]) -> None:
-        if not company.get("tasarim3dPaketi"):
+        if not S.ek3b_acik(company):
             raise ToolError("3B Tasarım bu firma için açık değil.")
 
     async def get_drawing(user, company_id: str, drawing_id) -> Dict[str, Any]:
@@ -878,7 +878,7 @@ def register(S) -> None:
     def tools_for(company: Dict[str, Any]) -> List[Dict[str, Any]]:
         """Firmada acik olmayan eklerin araclari asistana hic gosterilmez."""
         hidden = set()
-        if not company.get("tasarim3dPaketi"):
+        if not S.ek3b_acik(company):
             hidden |= {"cizim_olustur", "bioklimatik_fiyat"}
         if not company.get("albertGenauEnabled"):
             hidden.add("bioklimatik_fiyat")

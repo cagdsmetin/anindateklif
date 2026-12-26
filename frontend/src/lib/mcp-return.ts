@@ -7,7 +7,7 @@ export function rememberQuoteLink(yol: string): void {
   try { globalThis.sessionStorage?.setItem(TEKLIF, yol); } catch {}
 }
 export function takeQuoteLink(): string {
-  try { const y = globalThis.sessionStorage?.getItem(TEKLIF) || ''; globalThis.sessionStorage?.removeItem(TEKLIF); return /^\/preview\?[\w=&%-]+$/.test(y) ? y : ''; } catch { return ''; }
+  try { const y = globalThis.sessionStorage?.getItem(TEKLIF) || ''; globalThis.sessionStorage?.removeItem(TEKLIF); return y === '/paket-3b' || /^\/preview\?[\w=&%-]+$/.test(y) ? y : ''; } catch { return ''; }
 }
 
 export function rememberMcpRequest(req: string): void {

@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Linking, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { api } from '@/src/lib/api';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -134,8 +134,13 @@ export default function Tasarim3dScreen() {
       {!activeCompany?.tasarim3dPaketi ? (
         <View style={s.center}>
           <Ionicons name="lock-closed-outline" size={28} color={theme.colors.textMuted} />
-          <Text style={s.muted}>{denemeBitti && !IOS_STORE_MODE ? y.bitti : y.kapali}</Text>
-          {denemeBitti && !IOS_STORE_MODE && (
+          <Text style={s.muted}>{denemeBitti && !IOS_STORE_MODE ? (Platform.OS === 'web' ? tx('7 günlük ücretsiz 3B Tasarım denemeniz doldu. Devam etmek için ek paketi satın alın.') : y.bitti) : y.kapali}</Text>
+          {Platform.OS === 'web' ? !user?.is_staff && (
+            <TouchableOpacity style={s.paket} testID="tasarim3d-satin-al" onPress={() => router.push('/(tabs)/paket-3b' as any)}>
+              <Ionicons name="cube-outline" size={18} color="#fff" />
+              <Text style={s.paketYazi}>{tx('Paketi satın al')}</Text>
+            </TouchableOpacity>
+          ) : denemeBitti && !IOS_STORE_MODE && (
             <TouchableOpacity style={s.paket} testID="tasarim3d-paket-ac"
               onPress={() => Linking.openURL('https://wa.me/905415858988?text=' + encodeURIComponent(`3B Tasarım paketini açtırmak istiyorum. Firma: ${activeCompany?.sirketAdi || ''}`))}>
               <Ionicons name="logo-whatsapp" size={18} color="#fff" />
@@ -145,7 +150,16 @@ export default function Tasarim3dScreen() {
         </View>
       ) : odakta ? (
         <>
-          {denemeGun > 0 && !IOS_STORE_MODE && <Text style={s.deneme} testID="tasarim3d-deneme">{y.gun(denemeGun)}</Text>}
+          {denemeGun > 0 && !IOS_STORE_MODE && (
+            <View style={s.denemeSatir}>
+              <Text style={s.deneme} testID="tasarim3d-deneme">{y.gun(denemeGun)}</Text>
+              {Platform.OS === 'web' && !user?.is_staff && (
+                <TouchableOpacity onPress={() => router.push('/(tabs)/paket-3b' as any)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} testID="tasarim3d-deneme-satin-al">
+                  <Text style={s.denemeAl}>{tx('Paketi satın al')}</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
           <Tasarim3D spec={deneme} firma={activeCompany.sirketAdi} logo={activeCompany.logoBase64} hizliTeklif onEkle={onEkle} onHata={showToast} />
         </>
       ) : null}
@@ -169,7 +183,9 @@ const s = StyleSheet.create({
   headerBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 17, fontWeight: '700', color: theme.colors.text },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
-  deneme: { textAlign: 'center', fontSize: 13, fontWeight: '600', color: theme.colors.text, paddingBottom: 8 },
+  deneme: { textAlign: 'center', fontSize: 13, fontWeight: '600', color: theme.colors.text },
+  denemeSatir: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 14, rowGap: 4, paddingHorizontal: 12, paddingBottom: 8 },
+  denemeAl: { fontSize: 13, fontWeight: '800', color: theme.colors.primary, textDecorationLine: 'underline' },
   paket: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 20, borderRadius: 12, backgroundColor: theme.colors.primary },
   paketYazi: { color: '#fff', fontSize: 15, fontWeight: '700' },
   muted: { color: theme.colors.textMuted, fontSize: 14, textAlign: 'center' },

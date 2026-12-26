@@ -50,7 +50,8 @@ def ek3b_kutu():
     return f"""<h2 id="3b-fiyat">3B Tasarım eki fiyatı</h2>
 <table class="fiyat"><thead><tr><th>3B Tasarım eki</th><th>Yıllık</th></tr></thead><tbody>
 {ilk}<tr><td>Normal fiyat</td><td>{tl(EK3B_YIL)}</td></tr></tbody></table>
-<p>Fiyatlara KDV dahildir; ek, abonelikten ayrı ücretlendirilir. Denemeden hesap açan firma 7 gün ücretsiz kullanır. Paketi açtırmak için <a href="mailto:{DESTEK_EPOSTA}?subject=3B%20Tasar%C4%B1m%20paketi">bize yazın</a>.</p>"""
+<p>Fiyatlara KDV dahildir; ek, abonelikten ayrı ücretlendirilir. Denemeden hesap açan firma 7 gün ücretsiz kullanır. Tek ödemedir, kendiliğinden yenilenmez.</p>
+<p><a class="dugme" href="/paket-3b">3B Tasarım ekini satın al</a></p>"""
 
 
 def e(s):

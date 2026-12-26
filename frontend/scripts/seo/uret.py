@@ -530,7 +530,8 @@ def sitemap():
     tarih.update({BLOG_YOLU[y["slug"]]: y["tarih"] for y in BLOG})
     tarih["/blog.html"] = max(y["tarih"] for y in BLOG)
     tarih["/3b-dene.html"] = tarih["/gizlilik.html"] = "2026-12-20"
-    tarih["/kunye.html"] = tarih["/mesafeli-satis.html"] = "2026-12-19"
+    tarih["/kunye.html"] = "2026-12-19"
+    tarih["/mesafeli-satis.html"] = "2026-12-26"
     tarih.update({y: yabanci.TARIH for y in yabanci.yollar()})
     tarih["/albert-genau-bayileri.html"] = "2026-10-18"
     tarih["/"] = tarih["/nedir.html"] = tarih["/neden-anindateklif.html"] = tarih["/3b-tasarim.html"] = "2026-12-20"

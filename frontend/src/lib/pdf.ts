@@ -201,7 +201,7 @@ function buildClassicHtml(company: CompanyT, quote: QuoteT): string {
     ? `<div class="pay-band"><div class="pay-hdr">ÖDEME BİLGİLERİ</div><div class="pay-list">${bankalar
         .slice(0, 3)
         .map((b) => `<div class="pay-row"><span class="pay-bank">${esc(b.banka || b.turu || '-')}${b.turu && b.banka ? ` · ${esc(b.turu)}` : ''}</span><span class="pay-iban">${esc(b.iban)}</span></div>`)
-        .join('')}</div><div class="pay-owner">${esc(company.sirketAdi || '')}</div></div>`
+        .join('')}</div><div class="pay-owner"><div class="pay-owner-ad">${esc(company.sirketAdi || '')}</div><div class="pay-not">Havale/EFT açıklamasına teklif numarasını yazınız: <b>${esc(quote.teklifNo || '')}</b></div></div></div>`
     : `<div class="pay-band pay-tesekkur">Teklifimizi değerlendirdiğiniz için teşekkür ederiz.</div>`;
 
   // Additional attachment pages (references, catalog etc.)
@@ -332,6 +332,41 @@ function buildClassicHtml(company: CompanyT, quote: QuoteT): string {
   .bank-table td.bk-iban { color:#0f172a; letter-spacing:0.02em; }
   .bank-footer { font-size:9.5px; color:#64748b; padding:7px 0 0; }
 
+  /* 2026-12 yenileme: aynı düzen, daha rafine görünüm (yuvarlak köşe, altın vurgu, ferah satırlar) */
+  .hdr { border-bottom:3px solid #1E293B; margin-bottom:0; }
+  .hdr-accent { height:2px; background:linear-gradient(90deg,#b08d3c,#e2c77a 40%,#b08d3c); margin:2px 0 12px; border-radius:2px; }
+  .doc-title { position:relative; padding-bottom:6px; }
+  .doc-title:after { content:''; position:absolute; right:0; bottom:0; width:54px; height:3px; background:#b08d3c; border-radius:2px; }
+  .meta-table td.v { color:#1E293B; }
+  .info-grid { border-spacing:8px 0; margin:0 -8px 10px; width:calc(100% + 16px); }
+  .info-box, .info-cell:first-child .info-box, .info-cell:last-child .info-box { border:1px solid #d6dde6; border-radius:8px; }
+  .info-box .hdr-cell { font-size:10.5px; letter-spacing:0.08em; padding:7px 11px; border-bottom:2px solid #b08d3c; }
+  .info-box td { padding:5px 11px; }
+  .info-box td.v { font-weight:600; }
+  .items { border:1px solid #d6dde6; border-collapse:separate; border-spacing:0; border-radius:8px; overflow:hidden; }
+  .items thead th { padding:9px 8px; letter-spacing:0.06em; border-bottom:2px solid #b08d3c; }
+  .items tbody td { padding:9px 8px; }
+  .items tbody tr:last-child td { border-bottom:none; }
+  .items .c1 { color:#b08d3c; font-weight:800; }
+  .items .c5 { color:#1E293B; }
+  .pay-band { border:1px solid #d6dde6; border-left:4px solid #b08d3c; border-radius:8px; overflow:hidden; margin-top:10px; background:#f8fafc; }
+  .pay-hdr { letter-spacing:0.08em; }
+  .pay-owner-ad { font-weight:800; color:#1E293B; font-size:10px; }
+  .pay-not { font-weight:500; color:#64748b; font-size:9px; margin-top:3px; white-space:normal; max-width:230px; margin-left:auto; }
+  .pay-not b { color:#1E293B; white-space:nowrap; }
+  .bottom { margin-top:10px; }
+  .notes-hdr { border-radius:8px 8px 0 0; border-bottom:2px solid #b08d3c; letter-spacing:0.06em; }
+  .notes-body { border-color:#d6dde6; border-radius:0 0 8px 8px; padding:10px; min-height:70px; }
+  .tot-row { border-color:#d6dde6; border-radius:6px; padding:7px 12px; }
+  .tot-row.grand { background:#1E293B; border-color:#1E293B; border-left:5px solid #b08d3c; padding:10px 12px; }
+  .tot-row.grand .v { color:#f3dd9b; font-size:17px; }
+  .sign-grid { display:flex; gap:6px; margin-top:6px; }
+  .sign-grid .sign-box { flex:1; height:58px; margin-top:0; border:1px dashed #b9c3cf; border-radius:6px; padding:6px 8px; display:flex; flex-direction:column; justify-content:space-between; }
+  .sign-k { font-size:9px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:#64748b; border-bottom:1px solid #e2e8f0; padding-bottom:3px; }
+  .sign-m { font-size:9.5px; color:#475569; white-space:pre-wrap; }
+  .bank-title { border-radius:8px 8px 0 0; }
+  .app-credit { margin-top:12px; }
+
   /* ATTACHMENTS */
   .ek-page { page-break-before: always; padding: 4mm 0 0 0; }
   .ek-hdr { display:flex; justify-content:space-between; align-items:baseline; border-bottom:2px solid #1E293B; padding-bottom:6px; margin-bottom:12px; }
@@ -367,6 +402,7 @@ function buildClassicHtml(company: CompanyT, quote: QuoteT): string {
     </tr>
   </table>
 
+  <div class="hdr-accent"></div>
   <!-- INFO BOXES -->
   <div class="info-grid">
     <div class="info-cell">
@@ -425,7 +461,7 @@ function buildClassicHtml(company: CompanyT, quote: QuoteT): string {
       ${quote.iskonto > 0 ? `<div class="tot-row"><div class="l">${iskontoEtiket(quote, true)}</div><div class="v" style="color:#dc2626">-${fmt(quote.iskontoTutar, cur)}</div></div>` : ''}
       ${quote.kdvOrani > 0 ? `<div class="tot-row"><div class="l">KDV (%${quote.kdvOrani})</div><div class="v">${fmt(quote.kdvTutar || 0, cur)}</div></div>` : ''}
       <div class="tot-row grand"><div class="l">GENEL TOPLAM${quote.kdvOrani > 0 ? ' (KDV DAHİL)' : ''}</div><div class="v">${fmt(quote.genelToplam || 0, cur)}</div></div>
-      <div class="sign-box">Onay / İmza :${company.imzaMetni ? `\n${esc(company.imzaMetni)}` : ''}</div>
+      <div class="sign-grid"><div class="sign-box"><div class="sign-k">Firma onayı</div>${company.imzaMetni ? `<div class="sign-m">${esc(company.imzaMetni)}</div>` : ''}</div><div class="sign-box"><div class="sign-k">Müşteri onayı</div></div></div>
     </div>
   </div>
 

@@ -71,6 +71,9 @@ Teknik bilgiler|Technical data|Technische Daten|Dati tecnici
 Teknik çizim|Technical drawing|Technische Zeichnung|Disegno tecnico
 Ölçü, kesit, ankraj ve cam seçimi yerinde ölçü ve statik kontrol sonrası kesinleşir.|Dimensions, profiles, anchoring and glazing are confirmed after site measurement and a structural check.|Maße, Profile, Verankerung und Verglasung werden nach Aufmaß und statischer Prüfung festgelegt.|Misure, profili, ancoraggi e vetri si confermano dopo il rilievo e la verifica statica.
 Mahal|Location|Ort|Locale
+Firma onayı|Company approval|Freigabe Firma|Approvazione azienda
+Müşteri onayı|Customer approval|Freigabe Kunde|Approvazione cliente
+Havale/EFT açıklamasına teklif numarasını yazınız:|Please quote the offer number as the transfer reference:|Bitte geben Sie die Angebotsnummer als Verwendungszweck an:|Indicare il numero dell'offerta nella causale del bonifico:
 Ödeme bilgileri|Payment details|Zahlungsinformationen|Dati di pagamento
 Teklifimizi değerlendirdiğiniz için teşekkür ederiz.|Thank you for considering our offer.|Vielen Dank, dass Sie unser Angebot prüfen.|Grazie per aver preso in considerazione la nostra offerta.
 `;

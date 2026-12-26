@@ -52,7 +52,7 @@ export const ORTULER = {
 /** Köşe parçası hep sabittir: açılan tavanların (lamel, tente, sürme cam) köşesi sabit camla döner. */
 export const koseOrtu = (o) => (doluTavan(o) ? o : 'camSabit');
 export const doluTavan = (o) => o === 'panel' || o === 'kompozit';
-export const ISIKLAR = { yok: 'Aydınlatma yok', serit: 'LED şerit', spot: 'Gömme spot', 'serit+spot': 'LED şerit + spot' };
+export const ISIKLAR = { yok: 'Aydınlatma yok', serit: 'LED şerit', spot: 'Parmak spot (gömme)', 'serit+spot': 'LED şerit + parmak spot' };
 export const ISIK_RENK = { sicak: { ad: 'Sıcak beyaz (3000 K)', hex: '#ffc27e' }, notr: { ad: 'Gün ışığı (4000 K)', hex: '#ffe2bd' }, soguk: { ad: 'Soğuk beyaz (6000 K)', hex: '#eef3ff' } };
 
 const TABAN = {
@@ -67,7 +67,7 @@ const TABAN = {
 export const SISTEMLER = {
   camTavan: { ad: 'Cam tavan', p: { ortu: 'camSurme' } },
   sabitCamTavan: { ad: 'Sabit cam tavan', p: { ortu: 'camSabit' } },
-  sabitTavan: { ad: 'Sabit tavan', p: { ortu: 'panel', h1: 2.6, h2: 2.9 } },
+  sabitTavan: { ad: 'Sabit tavan', p: { ortu: 'panel', h1: 2.6, h2: 2.9, isik: 'spot' } },
   pergola: { ad: 'Pergola', p: { ortu: 'kumas', cati: 'duz', h1: 2.7, h2: 2.7, en: 6, derinlik: 5 } },
   bioklimatik: { ad: 'Bioklimatik pergola', p: { ortu: 'lamel', cati: 'duz', montaj: 'serbest', h1: 2.8, h2: 2.8, en: 5, derinlik: 4 } },
   giyotin: { ad: 'Giyotin cam', p: { ortu: 'camSabit', cephe: { on: 'giyotin', arka: 'bos', sol: 'sabit', sag: 'sabit' } } },
@@ -185,6 +185,7 @@ export function normalize(s) {
   if (!ZIP_RENK[s.zipRenk]) s.zipRenk = '030-030';
   if (!ISIKLAR[s.isik]) s.isik = 'yok';
   if (!ISIK_RENK[s.isikRenk]) s.isikRenk = 'sicak';
+  s.dimmer = sayi(s.dimmer, 0.1, 1, 1); if (s.dimmer === 1) delete s.dimmer;
   const dizi = (v, n) => (Array.isArray(v) ? v : []).slice(0, n);
   s.binalar = dizi(s.binalar, 20).map((b) => {
     const y = { x: sayi(b.x, -300, 300, 0), z: sayi(b.z, -300, 300, 0), en: sayi(b.en, 1, 200, 10), derinlik: sayi(b.derinlik, 1, 200, 8), h: sayi(b.h, 2, 60, 6), katH: sayi(b.katH, 2.5, 4.5, 3) };
@@ -662,13 +663,24 @@ function dolguKatlanir(Lb, H, M) {
   return { g, k, upd };
 }
 const M_LOGO_Z = 0.006;
+const KUMAS_OLCEK = 14; // dokuda 1 m'de 14 tekrar (dokunun kendi hücresi ince)
+function kumasUV(mesh, w, h) { const uv = mesh.geometry.attributes.uv; uv.setXY(0, 0, h * KUMAS_OLCEK); uv.setXY(1, w * KUMAS_OLCEK, h * KUMAS_OLCEK); uv.setXY(2, 0, 0); uv.setXY(3, w * KUMAS_OLCEK, 0); uv.needsUpdate = true; }
 function dolguZip(Lb, H, M) {
   const g = new THREE.Group();
-  g.add(kutu(Lb, 0.13, 0.13, M.frame, Lb / 2, H - 0.065, 0));
+  // kasa: kare gövde + yuvarlatılmış ön kapak + uç kapakları
+  g.add(kutu(Lb, 0.12, 0.1, M.frame, Lb / 2, H - 0.06, 0.012));
+  const on = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, Lb, 24, 1, false, 0, Math.PI), M.frame);
+  on.rotation.z = Math.PI / 2; on.scale.set(1, 1, 0.45); on.position.set(Lb / 2, H - 0.06, -0.038); on.castShadow = true; g.add(on);
+  const kap = M.zipKapak || (M.zipKapak = new THREE.MeshStandardMaterial({ color: '#2a2d30', roughness: 0.6 }));
+  for (const x of [0.004, Lb - 0.004]) g.add(kutu(0.008, 0.13, 0.13, kap, x, H - 0.06, 0));
+  // yan raylar: U profil, içinde fermuar kanalı
+  for (const x of [0.022, Lb - 0.022]) { g.add(kutu(0.044, H - 0.12, 0.062, M.frame, x, (H - 0.12) / 2, 0)); g.add(kutu(0.012, H - 0.13, 0.064, kap, x + (x < Lb / 2 ? 0.012 : -0.012), (H - 0.12) / 2, -0.001, false)); }
   const kumas = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), M.zip);
   kumas.renderOrder = 3;
-  const bar = kutu(Lb, 0.05, 0.05, M.frame, Lb / 2, 0, 0);
+  const bar = new THREE.Group(), bw = Lb - 0.06;
+  bar.add(kutu(bw, 0.05, 0.045, M.frame, Lb / 2, 0.006, 0), kutu(bw, 0.012, 0.03, kap, Lb / 2, -0.024, 0, false)); // alt profil + fitil
   g.add(kumas, bar);
+  const kw = Lb - 0.07;
   const ust = H - 0.13, zl = M.logoBu && M.zipLogo;
   let logo = null;
   if (zl) { // müşteri logosu: kumaşla birlikte iner, kasaya sarılan kısmı görünmez
@@ -677,7 +689,7 @@ function dolguZip(Lb, H, M) {
   }
   const upd = (t) => {
     const hz = Math.max(0.01, ust * (1 - t));
-    kumas.scale.set(Lb, hz, 1);
+    kumas.scale.set(kw, hz, 1); kumasUV(kumas, kw, hz);
     kumas.position.set(Lb / 2, ust - hz / 2, 0);
     kumas.visible = hz > 0.02;
     bar.position.y = ust - hz;
@@ -1131,12 +1143,14 @@ export function olustur(s, M) {
           metre += Math.hypot(x1 - x0, z1 - z0);
         }
       }
-      if (s.isik.includes('spot')) { // tavan altında ızgara
-        const nx = Math.max(1, Math.round((W - 2 * ic) / 1.5)), nz = Math.max(1, Math.round((D - 2 * ic) / 1.5));
-        const sg = new THREE.CylinderGeometry(0.04, 0.04, 0.012, 16);
+      if (s.isik.includes('spot')) { // parmak spot: tavan altında ızgara (dolu tavanda sık, ~1 m)
+        const ad = doluTavan(ms.ortu) ? 1.0 : 1.5, nx = Math.max(1, Math.round((W - 2 * ic) / ad)), nz = Math.max(1, Math.round((D - 2 * ic) / ad));
+        const halka = new THREE.CylinderGeometry(0.03, 0.03, 0.008, 20), mercek = new THREE.CylinderGeometry(0.017, 0.017, 0.004, 16);
+        const halkaM = M.spotHalka || (M.spotHalka = new THREE.MeshStandardMaterial({ color: '#c9ccd0', metalness: 0.7, roughness: 0.35 }));
         for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) {
-          const x = ic + ((a + 0.5) * (W - 2 * ic)) / nx, z = ic + ((b + 0.5) * (D - 2 * ic)) / nz;
-          const sm = new THREE.Mesh(sg, M.ledSpot || M.led); sm.position.set(x, ust(z, x) - 0.006, z); g.add(sm); spot++;
+          const x = ic + ((a + 0.5) * (W - 2 * ic)) / nx, z = ic + ((b + 0.5) * (D - 2 * ic)) / nz, y = ust(z, x) - 0.006;
+          const h = new THREE.Mesh(halka, halkaM); h.position.set(x, y, z); g.add(h);
+          const sm = new THREE.Mesh(mercek, M.ledSpot || M.led); sm.position.set(x, y - 0.005, z); g.add(sm); spot++;
         }
       }
       // aydınlatma etkisi: modül başına bir iki nokta ışık (gölgesiz)
@@ -1153,8 +1167,9 @@ export function olustur(s, M) {
     if (ms.tavanZip) {
       const yuk = BH + 0.06, kz = D - 0.09, ray = 0.06;
       const y = (z) => catiH(ms, z) + yuk;
-      const kasa = kutu(W, 0.16, 0.16, M.frame, W / 2, y(kz) + 0.03, kz); g.add(kasa);
-      for (const x of [ray / 2, W - ray / 2]) g.add(cubuk([x, y(0.04), 0.04], [x, y(kz), kz], ray, 0.07, M.frame));
+      const kasa = kutu(W, 0.14, 0.15, M.frame, W / 2, y(kz) + 0.03, kz); g.add(kasa);
+      const kon = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, W, 24, 1, false, 0, Math.PI), M.frame); kon.rotation.set(0, 0, Math.PI / 2); kon.position.set(W / 2, y(kz) + 0.1, kz); kon.scale.set(1, 1, 1); kon.castShadow = true; g.add(kon);
+      for (const x of [ray / 2, W - ray / 2]) { g.add(cubuk([x, y(0.04), 0.04], [x, y(kz), kz], ray, 0.07, M.frame)); g.add(cubuk([x, y(0.04) + 0.036, 0.04], [x, y(kz) + 0.036, kz], 0.014, 0.004, M.zipKapak || M.frame)); }
       const kumas = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), M.zip); kumas.renderOrder = 3; g.add(kumas);
       const bar = new THREE.Mesh(new THREE.BoxGeometry(W - ray * 2, 0.05, 0.07), M.frame); g.add(bar);
       const z0 = 0.06, Lz = kz - 0.08 - z0;
@@ -1162,7 +1177,7 @@ export function olustur(s, M) {
         const uc = z0 + Lz * t, b0 = kz - 0.08, ln = b0 - uc;
         const ya = y(uc), yb = y(b0), boy = Math.hypot(ln, yb - ya);
         kumas.visible = ln > 0.03;
-        kumas.scale.set(W - ray * 2, Math.max(0.01, boy), 1);
+        kumas.scale.set(W - ray * 2, Math.max(0.01, boy), 1); kumasUV(kumas, W - ray * 2, Math.max(0.01, boy));
         kumas.position.set(W / 2, (ya + yb) / 2 - 0.01, (uc + b0) / 2);
         kumas.rotation.set(-Math.PI / 2 + Math.atan2(ya - yb, ln), 0, 0);
         bar.position.set(W / 2, ya, uc);

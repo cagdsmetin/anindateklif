@@ -77,13 +77,19 @@ zemin.material.color.copy(ZEMIN_TON);
 const hat = hatKur({ R, sahne, kam, gunes, gok, golge });
 const ORNEK = telefon ? 24 : 48;
 
+function kumasDoku() { // screen kumaş: atkı-çözgü örgüsü, rengi malzeme verir
+  const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
+  x.fillStyle = '#d8d8d8'; x.fillRect(0, 0, 32, 32);
+  for (let i = 0; i < 32; i += 4) { x.fillStyle = (i / 4) % 2 ? '#ffffff' : '#bdbdbd'; x.fillRect(i, 0, 2, 32); x.fillStyle = (i / 4) % 2 ? '#c4c4c4' : '#f2f2f2'; x.fillRect(0, i + 1, 32, 2); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
 const M = {
   frame: new THREE.MeshStandardMaterial({ metalness: 0.2, roughness: 0.5 }),
   lamel: new THREE.MeshStandardMaterial({ metalness: 0.12, roughness: 0.55 }),
   glass: new THREE.MeshPhysicalMaterial({ color: '#b9d6d2', roughness: 0.03, metalness: 0, ior: 1.92, transparent: true, opacity: 0.1, premultipliedAlpha: true, side: THREE.DoubleSide, depthWrite: false }),
   panel: new THREE.MeshStandardMaterial({ color: '#dcdedf', roughness: 0.6, metalness: 0.15 }),
   fabric: new THREE.MeshStandardMaterial({ color: '#e9e3d5', roughness: 0.95, side: THREE.DoubleSide }),
-  zip: new THREE.MeshStandardMaterial({ color: '#666c70', roughness: 0.95, transparent: true, opacity: 0.84, side: THREE.DoubleSide, depthWrite: false }),
+  zip: new THREE.MeshStandardMaterial({ color: '#666c70', roughness: 0.95, transparent: true, opacity: 0.86, side: THREE.DoubleSide, depthWrite: false, map: kumasDoku() }),
   pad: new THREE.MeshStandardMaterial({ color: '#d3cfc5', roughness: 0.95 }),
   wall: new THREE.MeshStandardMaterial({ color: '#e6dfd1', roughness: 0.96 }),
   fitil: new THREE.MeshStandardMaterial({ color: '#17191b', roughness: 0.9, metalness: 0 }),
@@ -224,13 +230,20 @@ function kur() {
 
 // LED'ler: yanınca stüdyo akşama döner (fotoğrafta gün ışığı kalır, yalnız lambalar yanar)
 const sisRenk = sis.color.clone();
+let dimKat = 1;
+function dimmerDenetim() {
+  const r = et('input'); Object.assign(r, { type: 'range', min: 10, max: 100, step: 5, value: Math.round((spec.dimmer ?? 1) * 100) }); r.setAttribute('aria-label', 'Dimmer');
+  r.oninput = () => { spec.dimmer = +r.value / 100; isikUygula(); kirli = true; }; r.onchange = () => { if (!MISAFIR && !spec.bos) try { localStorage.setItem('tasarim3d_son', JSON.stringify({ ...spec, musteri: '' })); } catch {} };
+  return et('label', 'dimmer', et('span', '', '🔆 Dimmer'), r);
+}
 function isikUygula() {
   const var_ = spec.isik !== 'yok', on = isikAcik && var_;
   if (!var_) isikAcik = false;
   const serit = on && spec.isik.includes('serit'), spot = on && spec.isik.includes('spot');
-  M.ledSerit.emissiveIntensity = serit ? 7 : 0.1; M.ledSpot.emissiveIntensity = spot ? 9 : 0.1;
-  M.led.emissiveIntensity = serit ? 7 : 0.25;
-  for (const l of model?.lambalar || []) l.intensity = on ? (foto ? 1.2 : 2.6) * Math.sqrt(l.userData.alan) * (spot && serit ? 1.25 : 1) : 0;
+  const dm = (spec.dimmer ?? 1) * dimKat; // dimmer: 0,1–1 (videoda yumuşak yanma için dimKat)
+  M.ledSerit.emissiveIntensity = serit ? 0.1 + 6.9 * dm : 0.1; M.ledSpot.emissiveIntensity = spot ? 0.1 + 8.9 * dm : 0.1;
+  M.led.emissiveIntensity = serit ? 0.25 + 6.75 * dm : 0.25;
+  for (const l of model?.lambalar || []) l.intensity = on ? (foto ? 1.2 : 2.6) * Math.sqrt(l.userData.alan) * (spot && serit ? 1.25 : 1) * dm : 0;
   model?.root.traverse((o) => { const k = o.material?.userData?.kaynak; if (k?.emissive) { o.material.emissive.copy(k.emissive); o.material.emissiveIntensity = k.emissiveIntensity; } });
   const gece = on && !foto;
   sis.color.copy(sisRenk).multiplyScalar(gece ? 0.4 : 1); if (sahne.background?.isColor) sahne.background.copy(sis.color);
@@ -850,7 +863,8 @@ function arayuz() {
     dugme('⋯ Araçlar', aracAcik, () => { aracAcik = !aracAcik; arayuz(); }, 'Ölçme, not, güneş, kesit, film ve render'),
     dugme('Ölçüler', olcuAcik, () => { olcuAcik = !olcuAcik; model.olcu.visible = olcuAcik; isaretGorunur(); arayuz(); kirli = true; }),
     ...Object.keys(AC).filter((k) => model.anim[k].length).map((k) => dugme(AC[k][hedef[k] >= 0.5 ? 1 : 0], hedef[k] >= 0.5, () => { topluHedef(k, hedef[k] >= 0.5 ? 0 : 1); konumAnim = k; arayuz(); })),
-    ...(spec.isik !== 'yok' ? [dugme(isikAcik ? 'Işıkları söndür' : 'Işıkları yak', isikAcik, () => { isikAcik = !isikAcik; isikUygula(); arayuz(); })] : []),
+    ...(MISAFIR && spec.isik === 'yok' ? [] : [dugme(isikAcik ? '💡 Işıkları söndür' : '💡 Işıkları yak', isikAcik, () => { if (spec.isik === 'yok') { degisti(() => { spec.isik = ['panel', 'kompozit'].includes(spec.ortu) ? 'spot' : 'serit'; }); isikAcik = true; } else isikAcik = !isikAcik; isikUygula(); arayuz(); })]),
+    ...(isikAcik && spec.isik !== 'yok' ? [dimmerDenetim()] : []),
     dugme(sunum ? '■ Durdur' : '▶ Sunum', !!sunum, () => (sunum ? sunumBitir() : sunumOyna())));
   $('#aracMenu').hidden = !aracAcik || planGorunur() || !!sunum;
   const kapan = (fn) => () => { aracAcik = false; fn(); arayuz(); };
@@ -1683,6 +1697,7 @@ function kartCiz() {
     if (modulMu) c.push(panel('sistem', '⇄ Değiştir'), panel('ekle', '+ Yanına ekle'));
     const tip = modulMu && kart.yuz && o.cephe[kart.yuz];
     if (tip && tip !== 'bos') c.push(dugme(`${YUZ[kart.yuz]} cepheyi boşalt`, false, () => { const y = kart.yuz; mi = kart.i; degisti(() => { modul().cephe[y] = 'bos'; if (!mi && y === 'arka') spec.montaj = 'serbest'; }); bildir('Silindi', 5000, true); }));
+    if (modulMu && !kart.yuz && o.cati !== 'kose' && !['panel', 'kompozit'].includes(o.ortu || spec.ortu)) c.push(dugme(o.tavanZip ? '✓ Tavan zip' : '＋ Tavan zip', !!o.tavanZip, () => { const { i } = kart; mi = i; degisti(() => { const m = i ? spec.ekler[i - 1] : spec; if (m.tavanZip) delete m.tavanZip; else m.tavanZip = true; }); kartAc({ tur: 'modul', i }); }, 'Cam tavanın üstüne tavan zip perdesi'));
     if (kart.tur === 'duvar' && kart.b >= 0 && o.bosluk?.[kart.b]) c.push(dugme('Boşluğu kaldır', false, () => { const { i, b } = kart; kart.b = -1; tekil = {}; degisti(() => { spec.duvarlar[i].bosluk.splice(b, 1); }); bildir('Silindi', 5000, true); }));
     if (document.getElementById('uyg').classList.contains('genis') || innerWidth < 700) c.push(dugme('Ayarlar', false, () => { const b = bolum; kartKapat(); editor?.kucult(); cizimKur(); bolumeGit(b); }));
     ic.push(et('div', 'kIs', ...c));
@@ -2112,7 +2127,10 @@ function sahneUygula(sc, u, oran, cek) {
     if (sonra) { const c = filmBakis(sonra, oran, 0), e = yumusak(o); b = { fov: b.fov + (c.fov - b.fov) * e, hedef: b.hedef.lerp(c.hedef, e), poz: b.poz.lerp(c.poz, e) }; }
     uygula(b); return { alt1: f.ad, alt2, kesme };
   }
-  geceAyarla(sc.ad === 'gece');
+  if (sc.ad === 'gece') { // ışık gösterisi: karanlık → yavaşça yan → söndür → yak
+    const t = u, sr = sc.sure, kapali = t < 0.5 || (t > sr * 0.62 && t < sr * 0.62 + 0.35);
+    geceAyarla(!kapali); dimKat = kapali ? 1 : t < 1.6 ? Math.max(0.1, (t - 0.5) / 1.1) : 1; isikUygula();
+  } else { if (dimKat !== 1) { dimKat = 1; isikUygula(); } geceAyarla(false); }
   model.olcu.visible = sc.ad === 'acilis';
   if (sc.ad === 'acilis') { animAyarla(null, 0); uygula(turBakis(-0.55 + u * 0.05, oran)); alt1 = `${baslikYazi()} ${olcuYazi()}`; alt2 = urunYazi(); }
   else if (sc.ad === 'tur') {

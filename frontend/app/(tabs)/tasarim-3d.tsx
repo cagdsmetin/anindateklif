@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { api } from '@/src/lib/api';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -17,7 +17,7 @@ import { defaultVat } from '@/src/lib/i18n';
 import { ulkeVarsayilan } from '@/src/lib/ulke';
 
 const YAZI = {
-  tr: { hazir: 'Teklif hazırlanıyor…', hak: 'Teklif hakkınız doldu. Paketinizi yükseltin.', hata: 'Teklif kaydedilemedi: ', bitti: '7 günlük ücretsiz 3B Tasarım denemeniz doldu. Devam etmek için destekten ek paketi açtırın.', kapali: '3B Tasarım bu firma için açık değil.', gun: (n: number) => `3B Tasarım ücretsiz deneme: ${n} gün kaldı` },
+  tr: { hazir: 'Teklif hazırlanıyor…', hak: 'Teklif hakkınız doldu. Paketinizi yükseltin.', hata: 'Teklif kaydedilemedi: ', bitti: '7 günlük ücretsiz 3B Tasarım denemeniz doldu. Devam etmek için ek paketi açtırın; ücretini ve açılışını size yazalım.', kapali: '3B Tasarım bu firma için açık değil.', gun: (n: number) => `3B Tasarım ücretsiz deneme: ${n} gün kaldı` },
   en: { hazir: 'Preparing the quote…', hak: 'You have used all your quotes. Please upgrade your plan.', hata: 'The quote could not be saved: ', bitti: 'Your 7-day free 3D Design trial has ended. Ask support to turn on the add-on to continue.', kapali: '3D Design is not enabled for this company.', gun: (n: number) => `3D Design free trial: ${n} ${n === 1 ? 'day' : 'days'} left` },
   it: { hazir: 'Preparazione del preventivo…', hak: 'Hai esaurito i preventivi. Passa a un piano superiore.', hata: 'Impossibile salvare il preventivo: ', bitti: 'La prova gratuita di 7 giorni di Progetto 3D è terminata. Chiedi al supporto di attivare il pacchetto per continuare.', kapali: 'Progetto 3D non è attivo per questa azienda.', gun: (n: number) => `Prova gratuita Progetto 3D: ${n === 1 ? 'resta 1 giorno' : `restano ${n} giorni`}` },
   de: { hazir: 'Angebot wird vorbereitet…', hak: 'Ihr Angebotskontingent ist aufgebraucht. Bitte wechseln Sie in einen höheren Tarif.', hata: 'Angebot konnte nicht gespeichert werden: ', bitti: 'Ihre 7-tägige kostenlose Testphase der 3D-Planung ist abgelaufen. Lassen Sie das Zusatzpaket vom Support freischalten, um weiterzumachen.', kapali: 'Die 3D-Planung ist für diese Firma nicht freigeschaltet.', gun: (n: number) => `3D-Planung kostenlos testen: noch ${n} ${n === 1 ? 'Tag' : 'Tage'}` },
@@ -135,6 +135,13 @@ export default function Tasarim3dScreen() {
         <View style={s.center}>
           <Ionicons name="lock-closed-outline" size={28} color={theme.colors.textMuted} />
           <Text style={s.muted}>{denemeBitti && !IOS_STORE_MODE ? y.bitti : y.kapali}</Text>
+          {denemeBitti && !IOS_STORE_MODE && (
+            <TouchableOpacity style={s.paket} testID="tasarim3d-paket-ac"
+              onPress={() => Linking.openURL('https://wa.me/905415858988?text=' + encodeURIComponent(`3B Tasarım paketini açtırmak istiyorum. Firma: ${activeCompany?.sirketAdi || ''}`))}>
+              <Ionicons name="logo-whatsapp" size={18} color="#fff" />
+              <Text style={s.paketYazi}>{tx('Paketi açtırmak için yazın')}</Text>
+            </TouchableOpacity>
+          )}
         </View>
       ) : odakta ? (
         <>
@@ -163,5 +170,7 @@ const s = StyleSheet.create({
   title: { fontSize: 17, fontWeight: '700', color: theme.colors.text },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
   deneme: { textAlign: 'center', fontSize: 13, fontWeight: '600', color: theme.colors.text, paddingBottom: 8 },
+  paket: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 20, borderRadius: 12, backgroundColor: theme.colors.primary },
+  paketYazi: { color: '#fff', fontSize: 15, fontWeight: '700' },
   muted: { color: theme.colors.textMuted, fontSize: 14, textAlign: 'center' },
 });

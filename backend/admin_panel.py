@@ -258,7 +258,7 @@ def register(S) -> None:
                             ("katalog", "catalog", {}), ("kasa", "kasa", {}), ("tahsilat", "tahsilat", {}),
                             ("sozlesme", "contracts", {}), ("fatura", "invoices", {})):
             counts[key] = await db[col].count_documents({"userId": uid, **q})
-        comps = await db.companies.find({"userId": uid}, {"_id": 0, "id": 1, "sirketAdi": 1, "telefon": 1, "adres": 1, "email": 1,
+        comps = await db.companies.find({"userId": uid}, {"_id": 0, "id": 1, "sirketAdi": 1, "telefon": 1, "adres": 1, "email": 1, "kaynak": 1,
                                                          "albertGenauClaimed": 1, **dict.fromkeys(MODULES, 1)}).to_list(50)
         staff = await db.users.find({"staff_owner_user_id": uid, "deleted_at": NOT_DELETED},
                                     {"_id": 0, "user_id": 1, "name": 1, "email": 1, "staff_role": 1, "last_seen_at": 1}).to_list(200)

@@ -42,6 +42,7 @@ const SEO_LINKS_TR: [string, string][] = [
   ['/3b-tasarim.html', 'landing.s074'],
   ['/fiyatlar.html', 'landing.s049'],
   ['/rehber.html', 'landing.s050'],
+  ['/blog.html', 'landing.s088'],
   ['/sss.html', 'landing.s051'],
 ];
 // Yabancı dilde menü o dilin sayfalarına gider (İtalyanca site sayfası yok, İngilizcesi açılır).

@@ -1715,6 +1715,7 @@ export const de: Record<string, Record<string, string>> = {
     s085: "Erkennt Produkt und Menge",
     s086: "Berechnet den Preis",
     s087: "Schreibt das Angebot",
+    s088: "Blog",
   },
   supportBubble: {
     s001: "Wie können wir helfen?",

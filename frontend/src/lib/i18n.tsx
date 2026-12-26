@@ -1844,6 +1844,7 @@ const tr: Dict = {
     s085: 'Ürünü ve adedi ayırıyor',
     s086: 'Fiyatı hesaplıyor',
     s087: 'Teklifi yazıyor',
+    s088: 'Blog',
   },
   supportBubble: {
     s001: 'Nasıl yardımcı olabiliriz?',
@@ -3840,6 +3841,7 @@ const en: Dict = {
     s085: 'Working out product and quantity',
     s086: 'Calculating the price',
     s087: 'Writing the quote',
+    s088: 'Blog',
   },
   supportBubble: {
     s001: 'How can we help?',
@@ -5836,6 +5838,7 @@ const it: Dict = {
     s085: 'Individua prodotto e quantità',
     s086: 'Calcola il prezzo',
     s087: 'Scrive il preventivo',
+    s088: 'Blog',
   },
   supportBubble: {
     s001: 'Come possiamo aiutarti?',

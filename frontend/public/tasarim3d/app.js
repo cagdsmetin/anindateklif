@@ -28,6 +28,9 @@ const RN = window.ReactNativeWebView;
 const IZLE = new URLSearchParams(location.search).get('izle');
 // ?dene: üye olmadan deneme. Yer, ölçü ve sistem seçilir; ekleme yapmak isteyen üyeliğe geçer.
 const DENE = !IZLE && new URLSearchParams(location.search).has('dene');
+// ?kaynak=<site>: denemeyi hangi site açtı. SkyArt'ta tek çizim hakkı vardır, ana yol keşif formudur (yazılım üyeliği değil).
+const KAYNAK = /^[a-z0-9-]{1,20}$/.exec(new URLSearchParams(location.search).get('kaynak') || '')?.[0] || '';
+const SKY = DENE && KAYNAK === 'skyart';
 const MISAFIR = IZLE || DENE; // düzenleme düğmeleri gizli
 const API_KOK = 'https://anindateklif-production.up.railway.app/api';
 let ozellik = []; // uygulamanın desteklediği işler (basla mesajından)
@@ -3103,7 +3106,7 @@ $('#hubAra').addEventListener('input', hubListe);
 $('#adimlar .hubDon').onclick = () => hubAc();
 // ---------- üyeliksiz deneme ----------
 const DENE_KAYIT = 'tasarim3d_deneme', DENE_SURE = 7 * 864e5; // tasarım 7 gün saklanır, sonra silinir
-let deneHazir = false;
+let deneHazir = false, hakDolu = false; // hakDolu: SkyArt'taki tek çizim hakkı kullanıldı (taslakla birlikte 7 günde silinir)
 function deneKayit() {
   try {
     const k = JSON.parse(localStorage.getItem(DENE_KAYIT));
@@ -3112,12 +3115,14 @@ function deneKayit() {
   } catch {}
   return null;
 }
-function deneKaydet(ek) { if (deneHazir) try { localStorage.setItem(DENE_KAYIT, JSON.stringify({ spec: { ...spec, musteri: '' }, zaman: Date.now(), ...ek })); } catch {} }
+function deneKaydet(ek) { if (deneHazir) try { localStorage.setItem(DENE_KAYIT, JSON.stringify({ spec: { ...spec, musteri: '' }, zaman: Date.now(), ...(SKY && { hak: hakDolu }), ...ek })); } catch {} }
 function deneBaslat() {
   document.body.classList.add('izle', 'dene'); document.title = 'Üye olmadan 3B deneyin · Anında Teklif'; planAcik = false;
   const k = deneKayit();
   if (k) spec = hazirSpec(k.spec.sistem, k.spec); else { spec = hazirSpec('bioklimatik', { en: 6, derinlik: 4 }); cevreKur('villa'); }
-  kur(); boyut(); git('3d', true); adimGit(1); requestAnimationFrame(dongu); deneBarCiz(); deneSor(k);
+  hakDolu = SKY && !!k?.hak;
+  kur(); boyut(); git('3d', true); adimGit(1); requestAnimationFrame(dongu); deneBarCiz();
+  if (hakDolu) { deneHazir = true; vitrin(); skyKapi('don'); } else deneSor(k);
 }
 function deneSor(kayit) {
   const d = document.createElement('dialog'); d.className = 'arDialog linkDialog kolayDialog'; d.setAttribute('aria-label', 'Üye olmadan deneyin');
@@ -3141,14 +3146,21 @@ function deneSor(kayit) {
 }
 function deneKur(sistem, yer, olcu) {
   if (sunum) sunumBitir();
-  deneHazir = true; isikAcik = false; hepsiKapali();
+  deneHazir = true; hakDolu = SKY; isikAcik = false; hepsiKapali();
   spec = hazirSpec(sistem, { en: olcu.en, derinlik: olcu.derinlik }); cevreKur(yer);
   kur(); git('3d', true); deneBarCiz(); vitrin();
 }
 const DENE_ISTEK = { cephe: 'Cam ya da perde eklemek', sistem: 'Yeni sistem eklemek', isik: 'Işık ve aksesuar eklemek', teklif: 'Fiyatlı teklif hazırlamak', uye: 'Tasarıma devam etmek' };
 function deneBarCiz() {
-  const b = $('#deneBar'), ek = (y, k) => dugme(y, false, () => deneKapi(k));
+  const b = $('#deneBar'), ek = (y, k) => dugme(y, false, () => (SKY && k !== 'uye' ? skyKapi(k) : deneKapi(k)));
   const renkler = RAL_POPULER.slice(0, 6).map((r) => { const x = dugme('', false, () => { spec.renk = r.hex; spec.renkAd = r.ad; kur(); deneBarCiz(); }, r.ad); x.className = 'deneRenk' + (spec.renk === r.hex ? ' secili' : ''); x.style.background = r.hex; x.setAttribute('aria-pressed', spec.renk === r.hex); return x; });
+  if (SKY) {
+    const kesif = dugme('Keşif iste', false, () => kesifeGit()); kesif.className = 'ana';
+    b.replaceChildren(et('div', 'deneRenkler', ...renkler),
+      et('div', 'deneEkle', ...(yalnizMi(spec) ? [] : [dugme('Ölçüyü düzelt', false, skyOlcu)]), ek('+ Cam / perde ekle', 'cephe'), ek('+ Sistem ekle', 'sistem'), ek('+ Işık ekle', 'isik')),
+      et('div', 'deneAlt', dugme('Baştan başla', false, () => (hakDolu ? skyKapi('hak') : deneSor(null))), ek('Firmayım, devam et', 'uye')), kesif);
+    b.hidden = false; return;
+  }
   const uye = ek('Ücretsiz üye ol', 'uye'); uye.className = 'ana';
   b.replaceChildren(et('div', 'deneRenkler', ...renkler), et('div', 'deneEkle', ek('+ Cam / perde ekle', 'cephe'), ek('+ Sistem ekle', 'sistem'), ek('+ Işık ekle', 'isik'), ek('Teklif hazırla', 'teklif')),
     et('div', 'deneAlt', dugme('Baştan başla', false, () => deneSor(null)), uye));
@@ -3157,12 +3169,19 @@ function deneBarCiz() {
 function deneKapi(istek) {
   const d = document.createElement('dialog'); d.className = 'arDialog linkDialog deneKapi';
   const git_ = (yol) => async (e) => {
+    const bas = e.currentTarget, eski = bas.textContent;
     for (const b of d.querySelectorAll('button')) b.disabled = true;
-    e.currentTarget.textContent = 'Tasarımınız saklanıyor…';
+    bas.textContent = 'Tasarımınız saklanıyor…';
     let id = null;
-    try { const r = await fetch(`${API_KOK}/tasarim3d/deneme`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spec }), signal: AbortSignal.timeout(8000) }); if (r.ok) id = (await r.json()).id; } catch {}
+    try { const r = await fetch(`${API_KOK}/tasarim3d/deneme`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spec, ...(KAYNAK && { kaynak: KAYNAK }) }), signal: AbortSignal.timeout(8000) }); if (r.ok) id = (await r.json()).id; } catch {}
     deneKaydet({ id, uyelik: true }); // bağlantı koptuysa uygulama girişten sonra tasarımı kendisi yollar
-    window.top.location.assign(DIL.link(yol));
+    // Başka sitenin içindeyken bu depoyu üyelik sayfası göremez; tasarım yalnız adresteki kodla taşınır.
+    if (!id && window.top !== window) {
+      for (const b of d.querySelectorAll('button')) b.disabled = false;
+      bas.textContent = eski; bildir('Bağlantı kurulamadı. Lütfen tekrar deneyin.', 6000); return;
+    }
+    const u = new URL(DIL.link(yol), location.href); if (id) u.searchParams.set('deneme', id);
+    window.top.location.href = u.href; // assign() başka kökenli üst pencerede yasak
   };
   const uye = dugme('Ücretsiz üye ol ve devam et', false, git_('/register')); uye.className = 'ana';
   d.append(et('h3', '', `${DENE_ISTEK[istek]} için üye olun`),
@@ -3170,6 +3189,34 @@ function deneKapi(istek) {
     et('ul', 'deneMadde', et('li', '', '3B Tasarım 7 gün ücretsiz, sonra ek pakettir'), et('li', '', 'Ücretsiz planda ayda 5 teklif'), et('li', '', 'Kredi kartı istenmez')),
     uye, dugme('Zaten üyeyim', false, git_('/login')), dugme('Bakmaya devam et', false, () => d.close()),
     et('p', 'not', 'Deneme tasarımı 7 gün saklanır, sonra silinir.'));
+  d.onclose = () => d.remove(); document.body.append(d); d.showModal();
+}
+
+// ---------- SkyArt sitesindeki tek çizim ----------
+const SKY_URUN = { bioklimatik: 'bioclimatic-pergola', camTavan: 'hareketli-cam-tavan', sabitCamTavan: 'sabit-cam-tavan', giyotin: 'giyotin-cam', zip: 'zip-perde', surme: 'surme-cam', katlanir: 'katlanir-cam', pergola: 'pergola-tavan', pergolaKompozit: 'kompozit-tavan', sabitTavan: 'panel-tavan' };
+const SKY_EK = { cephe: 'cam ya da perde', sistem: 'ikinci sistem', isik: 'ışık' };
+/** SkyArt teklif formu: sistem, ölçü ve renk dolu açılır; kişisel veri taşınmaz. */
+function kesifeGit(ek) {
+  const don = new URLSearchParams(location.search).get('don'), yol = ['en', 'es', 'de', 'it'].includes(don) ? `/${don}` : '';
+  const q = new URLSearchParams({ k: '3b', en: yalnizMi(spec) ? '' : spec.en, boy: yalnizMi(spec) ? '' : spec.derinlik, renk: T(spec.renkAd || ''), urun: SKY_URUN[spec.sistem] || '' });
+  if (SKY_EK[ek]) q.set('ek', T(SKY_EK[ek]));
+  window.top.location.href = `https://skyart-group.com${yol}/teklif-al?${q}#form`;
+}
+function skyOlcu() {
+  const d = document.createElement('dialog'); d.className = 'arDialog linkDialog kolayDialog'; const o = { en: spec.en, derinlik: spec.derinlik };
+  const tamam = dugme('Uygula', false, () => { spec.en = o.en; spec.derinlik = o.derinlik; kur(); deneBarCiz(); d.close(); vitrin(); }); tamam.className = 'ana';
+  d.append(et('h3', '', 'Ölçüyü düzelt'), et('div', 'kGovde', olcuSayaci(o, 'Genişlik (en)', 'en', 1, 40), olcuSayaci(o, 'Derinlik (çıkma)', 'derinlik', 1, 20)), et('div', 'kAlt', dugme('Vazgeç', false, () => d.close()), tamam));
+  d.onclose = () => d.remove(); document.body.append(d); d.showModal();
+}
+/** Hak dolunca ya da ekleme istenince: ev sahibi keşfe, firma üyeliğe, isteyen çizimine döner. */
+function skyKapi(istek) {
+  const d = document.createElement('dialog'), eklemeMi = !!SKY_EK[istek]; d.className = 'arDialog linkDialog deneKapi';
+  const [baslik, metin] = eklemeMi ? ['Bunu da ekleyelim', 'Bu sayfada tek sistem çizilir. İsteğinizi keşif notuna yazalım, birlikte netleştirelim.']
+    : [istek === 'don' ? 'Önceki çiziminiz duruyor' : 'Çiziminiz hazır', 'Bu sayfada bir proje çizebilirsiniz. Ölçüsünü ve rengini değiştirmeye devam edebilirsiniz.'];
+  const kesif = dugme(eklemeMi ? 'Notuma ekle ve keşif iste' : 'Evime yaptıracağım: keşif iste', false, () => kesifeGit(istek)); kesif.className = 'ana';
+  d.append(et('h3', '', baslik), et('p', '', metin), kesif, et('p', 'not', 'Çizdiğiniz sistem ve ölçü forma yazılır. Fiyat, yerinde ölçüden sonra verilir.'),
+    dugme('Firmayım: çizmeye devam et', false, () => { d.close(); deneKapi('uye'); }), et('p', 'not', 'AnındaTeklif, SkyArt ekibinin firmalar için geliştirdiği yazılımdır.'),
+    dugme('Çizimime dön', false, () => d.close()));
   d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }
 

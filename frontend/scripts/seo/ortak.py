@@ -86,7 +86,7 @@ def uygulama():
             "Teklif durumu takibi: onaylandı, beklemede, reddedildi",
             "Müşteri kartları ve teklif geçmişi",
             "Kasa, tahsilat ve müşteri cari hesap takibi",
-            "Ürün/hizmet kataloğu ve ölçüye göre otomatik fiyat hesaplayan yapılandırıcı",
+            "Ürün/hizmet kataloğu; satır tutarı, iskonto, KDV ve toplam hesabı",
             "Personel daveti, yetkilendirme ve ekip içi sohbet",
             "Türkçe, İngilizce, Almanca ve İtalyanca teklif",
             "3B pergola, cam tavan, giyotin cam ve zip perde çizimi; cümleyle tarif ederek çizim (ek paket)",
@@ -129,7 +129,7 @@ def sss_html(sorular, baslik="Sık sorulan sorular"):
 
 UST = """<header class="ust"><div class="kap">
 <a class="marka" href="/" aria-label="Anında Teklif ana sayfa"><img src="/icon-192.png" alt="" width="32" height="32"><span>Anında <b>Teklif</b></span></a>
-<nav aria-label="Ana menü"><a href="/nedir.html">Nedir?</a><a href="/neden-anindateklif.html">Neden biz?</a><a href="/3b-tasarim.html">3B Tasarım</a><a href="/ozellikler.html">Özellikler</a><a href="/fiyatlar.html">Fiyatlar</a><a href="/rehber.html">Rehber</a><a href="/blog.html">Blog</a></nav>
+<nav aria-label="Ana menü"><a href="/nedir.html">Nedir?</a><a href="/neden-anindateklif.html">Neden biz?</a><a href="/3b-tasarim.html">3B Tasarım</a><a href="/ozellikler.html">Özellikler</a><a href="/fiyatlar.html">Fiyatlar</a><a href="/rehber.html">Rehber</a><a href="/blog.html">Blog</a><a href="/sss.html">SSS</a></nav>
 <div class="ust-eylem"><a class="giris" href="/login" data-giris>Giriş</a><a class="dugme" href="/register" data-cta>Hemen başla</a></div>
 </div></header>"""
 

@@ -7,7 +7,7 @@
 - **WhatsApp ile tek dokunuşta gönderim:** Teklifi WhatsApp'tan doğrudan müşterinize gönderin; e-posta ve indirme seçenekleri de hazır.
 - **Teklif durumu ve müşteri geçmişi:** Tüm müşterilerinizi, geçmiş tekliflerinizi ve durumlarını (onaylandı, beklemede, reddedildi) tek listede takip edin.
 - **Kasa, tahsilat ve cari hesap:** Gelir-gider kayıtlarını tutun; müşteri bazında alacak-borç durumunu ve cari hesapları anlık görün.
-- **Katalog ve ölçüye göre fiyat:** Ürün ve hizmetlerinizi katalogda saklayın; en-boy ve metraja göre fiyatı otomatik hesaplayan yapılandırıcıyı kullanın.
+- **Katalog ve toplam hesabı:** Ürün ve hizmetlerinizi birim fiyatıyla katalogda saklayın; miktarı (m², metre, adet) girince satır tutarı, iskonto, KDV ve genel toplam hesaplanır.
 - **Ekip yönetimi:** Personelinizi davet edin, yetkilerini belirleyin, ekip içi sohbetle iletişimi uygulamada tutun.
 - **Türkçe, İngilizce, Almanca, İtalyanca:** Uygulamayı ve teklifleri kendi dilinizde ya da müşterinizin dilinde hazırlayın.
 - **Web, iOS ve Android:** Sahada telefondan, ofiste bilgisayardan aynı hesapla çalışın; verileriniz bulutta.
@@ -54,6 +54,9 @@
 - [Teklif Verdim, Müşteri Dönmüyor: Ne Yazmalı, Ne Zaman Bırakmalı?](https://www.anindateklif.co/blog/teklif-verdim-musteri-donmuyor.html): Teklif sonrası sessiz kalan müşteriye ne zaman, ne yazılır? Kopyalanabilir üç mesaj, sessizliğin olası nedenleri ve takibi bırakma noktası.
 - [Müşteri "Pahalı" Derse Ne Denir? Usta İçin Cevaplar](https://www.anindateklif.co/blog/musteri-fiyat-pahali-derse.html): "Pahalı", "diğeri daha ucuz verdi", "son fiyat ne olur" diyen müşteriye verilecek cevaplar; indirim yerine kapsam değiştirme ve işi bırakma sınırı.
 - [Fiyat Teklifi Nasıl Reddedilir? Nazik Mesaj Örnekleri](https://www.anindateklif.co/blog/fiyat-teklifi-nasil-reddedilir.html): Gelen fiyat teklifini kibarca reddetmek ya da müşterinin istediği işi geri çevirmek için kısa, kopyalanabilir mesajlar ve kaçınılacak ifadeler.
+- [Pergola Çizimi DXF: 3×4, 4×6 ve 6×8 m Plan ve Görünüş](https://www.anindateklif.co/blog/pergola-cizimi-dxf.html): 3×4, 4×6 ve 6×8 metre pergola için örnek DXF dosyaları: plan, ön ve yan görünüş, milimetre ölçüler. Üyelik istemez, AutoCAD ve benzeri programlarda açılır.
+- [Cam Tavan Çizimi: Örnek DXF, Plan, Görünüş ve Eğim](https://www.anindateklif.co/blog/cam-tavan-cizimi-dxf.html): 4×3 metre sabit cam tavan için örnek DXF indirin. Planda eğim yönü, cam bölüntüsü, alın yüksekliği ve su inişi nasıl gösterilir, çizimde hangi bilgiler eksik kalmamalı?
+- [Alüminyum Doğrama Programı: Çizim, Hesaplama, Teklif Farkı](https://www.anindateklif.co/blog/aluminyum-dograma-programi.html): Alüminyum doğrama programı ararken üç ayrı iş karışır: kesim ve metraj, çizim, teklif. Hangisi size gerekir, denerken neye bakılır, Anında Teklif neyi yapar, neyi yapmaz?
 
 ## Rehber
 - [Fiyat Teklifi Nasıl Hazırlanır? 9 Adımda Profesyonel Teklif](https://www.anindateklif.co/rehber/fiyat-teklifi-nasil-hazirlanir.html): Fiyat teklifinde hangi bilgiler olmalı? Firma bilgisi, kalemler, KDV, geçerlilik süresi, ödeme ve teslim koşullarıyla 9 adımda profesyonel teklif hazırlama rehberi.

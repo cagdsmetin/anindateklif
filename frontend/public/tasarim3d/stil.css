@@ -578,7 +578,8 @@ body.izle .hizliBar { display: none; }
 .linkDialog .kSistem { display: grid; justify-items: center; gap: 6px; padding: 12px 6px; font-size: 13px; white-space: normal; line-height: 1.2; }
 .kSistem svg { width: 56px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
 .linkDialog .secili, .linkDialog button[aria-pressed=true] { border-color: #e8792b !important; background: rgba(232,121,43,.18) !important; }
-.kGovde { display: grid; gap: 10px; }
+.kGovde { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.kolayDialog .kGovde > button { white-space: normal; line-height: 1.25; }
 .kSayac { display: grid; grid-template-columns: 1fr auto auto 72px auto auto; gap: 6px; align-items: center; font-size: 14px; }
 .kSayac b { text-align: center; font-size: 15px; } .linkDialog .kSayac button { padding: 9px 10px; min-width: 40px; }
 .kHazir, .kMontaj { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -737,3 +738,5 @@ body.izle #secKart{z-index:7}
 #secKart .kapiAyar .kIs{flex-wrap:wrap}
 .dimmer{display:inline-flex;align-items:center;gap:8px;padding:0 12px;min-height:40px;border-radius:var(--hap);background:rgba(255,255,255,.06);font-size:13px}.dimmer input{width:110px;touch-action:none}
 .detayT{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px;line-height:1.35}.detayT th,.detayT td{text-align:left;padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}.detayT th{width:38%;opacity:.75;font-weight:600}
+/* SkyArt denemesinde ana yol */
+#deneBar > button.ana { background: #f6e6cc; color: #1a0f07; border-color: #f6e6cc; font-weight: 700; }

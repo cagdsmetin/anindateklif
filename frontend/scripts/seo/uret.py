@@ -38,7 +38,7 @@ OZELLIKLER = [
     ("WhatsApp ile tek dokunuşta gönderim", "Teklifi WhatsApp'tan doğrudan müşterinize gönderin; e-posta ve indirme seçenekleri de hazır."),
     ("Teklif durumu ve müşteri geçmişi", "Tüm müşterilerinizi, geçmiş tekliflerinizi ve durumlarını (onaylandı, beklemede, reddedildi) tek listede takip edin."),
     ("Kasa, tahsilat ve cari hesap", "Gelir-gider kayıtlarını tutun; müşteri bazında alacak-borç durumunu ve cari hesapları anlık görün."),
-    ("Katalog ve ölçüye göre fiyat", "Ürün ve hizmetlerinizi katalogda saklayın; en-boy ve metraja göre fiyatı otomatik hesaplayan yapılandırıcıyı kullanın."),
+    ("Katalog ve toplam hesabı", "Ürün ve hizmetlerinizi birim fiyatıyla katalogda saklayın; miktarı (m², metre, adet) girince satır tutarı, iskonto, KDV ve genel toplam hesaplanır."),
     ("Ekip yönetimi", "Personelinizi davet edin, yetkilerini belirleyin, ekip içi sohbetle iletişimi uygulamada tutun."),
     ("Türkçe, İngilizce, Almanca, İtalyanca", "Uygulamayı ve teklifleri kendi dilinizde ya da müşterinizin dilinde hazırlayın."),
     ("Web, iOS ve Android", "Sahada telefondan, ofiste bilgisayardan aynı hesapla çalışın; verileriniz bulutta."),
@@ -48,7 +48,7 @@ KIMLER = ["Tadilat ve dekorasyon ustaları", "Perde, pergola ve gölgelendirme b
           "Teknik servisler", "Mobilya ve mutfak imalatçıları", "Ajanslar ve serbest çalışanlar", "Toptancılar ve satış ekipleri"]
 
 ADIMLAR = [
-    ("Kalemleri seçin", "Kataloğunuzdan ürün/hizmet seçin veya ölçüleri girin; yapılandırıcı fiyatı otomatik hesaplasın."),
+    ("Kalemleri seçin", "Kataloğunuzdan ürün/hizmet seçin, miktarı girin; tutar, KDV ve toplam hesaplansın."),
     ("PDF otomatik oluşsun", "Logonuz ve firma bilgilerinizle hazırlanan PDF teklifi saniyeler içinde görün."),
     ("WhatsApp'tan gönderin", "Tek dokunuşla müşterinize iletin, durumunu (onaylandı/bekliyor) tek yerden takip edin."),
 ]
@@ -60,12 +60,42 @@ GENEL_SSS = [
     ("Teklifleri WhatsApp'tan gönderebilir miyim?", "Evet. Teklif kaydedildiğinde PDF otomatik oluşur ve tek dokunuşla müşterinin WhatsApp'ına gönderilir. E-posta ve indirme seçenekleri de vardır."),
     ("Telefondan kullanılabilir mi?", "Evet. Anında Teklif web tarayıcısında, iPhone/iPad ve Android'de çalışır; aynı hesapla tüm cihazlarda aynı verilere erişirsiniz."),
     ("Ekibimle birlikte kullanabilir miyim?", "Evet. Personelinizi davet edip yetkilerini belirleyebilirsiniz. Abonelik fiyatı ekipteki kişi sayısına göre belirlenir ve tek abonelik tüm ekibi kapsar."),
-    ("Ölçüye göre fiyat hesaplıyor mu?", "Evet. Katalogdaki ürünler için en-boy, metraj veya adede göre fiyatı otomatik hesaplayan yapılandırıcı vardır; perde, cam, doğrama, pergola gibi ölçülü işlerde zaman kazandırır."),
+    ("Ölçüye göre fiyat hesaplıyor mu?", "Genel katalogda m², metre ya da adet miktarını siz girersiniz; tutar, iskonto, KDV ve toplam hesaplanır. En ve boydan otomatik fiyat, Albert Genau ve Zip Perde bayi modüllerinde vardır; bu modüller firmaya özel açılır."),
     ("Anında Teklif ile 3B pergola çizilir mi?", "Evet. 3B Tasarım ek paketiyle pergola, bioklimatik pergola, cam tavan, giyotin cam, zip perde ve kış bahçesi ölçüsüyle çizilir, müşterinin fotoğrafına yerleştirilir ve teklif PDF'ine eklenir. <a href=\"/3b-dene.html\">Tarayıcıda kayıtsız deneyebilirsiniz</a>."),
     ("Yapay zekâ ile teklif hazırlanabilir mi?", "Evet. Asistanla Teklif ek paketiyle Claude hesabınızı bağlar, müşteri ve kataloğunuzdan teklif taslağını yazışarak oluşturursunuz. Ayrıntılar <a href=\"/blog/yapay-zeka-ile-teklif-hazirlama.html\">yapay zekâ ile teklif hazırlama</a> yazısında."),
     ("Teklifleri İngilizce hazırlayabilir miyim?", "Evet. Teklifler Türkçe, İngilizce, Almanca veya İtalyanca hazırlanabilir."),
     ("Verilerim güvende mi?", "Verileriniz bulutta saklanır ve her gece yedeklenir. Kişisel verilerin işlenmesi hakkında ayrıntılar <a href=\"/gizlilik.html\">gizlilik politikasında</a>."),
 ]
+
+
+# /sss.html'deki ek başlıklar. Cevaplar koddan doğrulandı (2026-12-26); özellik değişirse burası da değişir.
+SSS_GRUP = [
+    ("Çizim ve 3B", [
+        ("Anında Teklif DWG verir mi?", "Doğrudan DWG vermez, DXF verir. DXF, AutoCAD ve benzeri programlarda açılır; oradan DWG olarak kaydedersiniz. Örnek dosyalar <a href=\"/blog/pergola-cizimi-dxf.html\">pergola DXF</a> sayfasında."),
+        ("DXF dosyasında neler var?", "Kat planı, ön ve yan görünüş, ölçüler ve ayrı katmanlar vardır. Birim milimetredir. Profil kesiti ve birleşim detayı içermez."),
+        ("DXF almak ücretsiz mi?", "Kendi tasarımınızın DXF'i 3B Tasarım ek paketindedir. <a href=\"/3b-dene.html\">Üyeliksiz denemeden</a> hesap açan firma 7 gün ücretsiz kullanır."),
+        ("Bu çizimle imalata girilir mi?", "Hayır, ön tasarımdır. Ölçü, kesit, ankraj ve cam seçimi yerinde ölçü ve statik kontrolden sonra kesinleşir."),
+        ("Hangi sistemleri çizebilirim?", "Cam tavan, pergola, bioklimatik pergola, giyotin cam, zip perde, sürme ve katlanır sistemler, kış bahçesi ve köşe (L) tavan."),
+        ("Tarif ederek çizim yapılır mı?", "Evet. \"6'ya 4 bioklimatik, önü zip perde, antrasit\" yazarsınız, çizim bu bilgilerle kurulur. Bu özellik üyelikte açıktır."),
+        ("Müşterim tasarımı üye olmadan görebilir mi?", "Evet. Gönderdiğiniz bağlantıyı açar ve modeli kendi telefonunda döndürür."),
+        ("Müşteri ürünü kendi bahçesinde görebilir mi?", "Evet. Destekleyen telefonlarda artırılmış gerçeklikle gerçek ölçüsünde görünür; ayrıca model müşterinin fotoğrafına yerleştirilebilir."),
+        ("Gölgenin nereye düşeceği görülür mü?", "Evet. Şehir, ay ve saat seçilir; güneşin yönüne göre gölge modelde gösterilir."),
+    ]),
+    ("Teklif", [
+        ("Kaç teklif şablonu var?", "Beş şablon vardır: klasik, modern, minimal, kurumsal ve renkli. Hepsinde logonuz ve firma bilgileriniz yer alır."),
+        ("Teklifi Excel olarak indirebilir miyim?", "Evet. Kayıtlı teklif PDF'in yanında Excel olarak da iner."),
+        ("Sildiğim teklifi geri alabilir miyim?", "Evet, 30 gün içinde geri alabilirsiniz."),
+        ("Müşteri alış fiyatımı ya da kârımı görür mü?", "Hayır. Alış fiyatı ve kâr yalnız yetkili kullanıcılara görünür; PDF'e ve müşteri bağlantısına girmez."),
+        ("Tekliften sözleşme hazırlanır mı?", "Evet. Tekliften imza alanlı sözleşme PDF'i oluşur. Metin genel bir taslaktır; kullanmadan önce kendi işinize göre kontrol ettirin."),
+        ("Zip perde fiyatını hesaplar mı?", "Zip Perde bayi modülü açılan firmalarda en ve boy girilince fiyat tablodan gelir. Modül her hesapta açık değildir."),
+    ]),
+    ("Müşteri, stok ve fatura", [
+        ("Müşteri listemi Excel'den aktarabilir miyim?", "Evet. Excel ya da CSV dosyası yüklersiniz; ad, telefon ve adres gibi başlıklar kendiliğinden eşleşir."),
+        ("Stok düşer mi?", "Stok takibini açtığınız ürünlerde, teklif onaylanınca adet stoktan düşer."),
+        ("e-Fatura kesilir mi?", "Onaylı tekliften e-Fatura ve e-Arşiv, Nilvera bağlantısıyla kesilir. Nilvera hesabı ve bağlantı ayarı gerekir."),
+    ]),
+]
+TUM_SSS = GENEL_SSS + [x for _, g in SSS_GRUP for x in g]
 
 
 # ---------------------------------------------------------------- ana sayfa
@@ -184,13 +214,13 @@ def ozellikler_sayfasi():
 <h2>Neler yapabilirsiniz?</h2>
 <ul class="izgara">{oz}</ul>
 <h2>Teklif akışı</h2>
-<ol><li>Müşteriyi seçin veya yeni müşteri ekleyin.</li><li>Kalemleri katalogdan seçin; ölçülü ürünlerde en-boy girin, fiyat otomatik hesaplansın.</li><li>İskonto, KDV, ödeme ve teslim koşullarını ekleyin.</li><li>Şablon seçin; logolu PDF oluşsun.</li><li>WhatsApp, e-posta veya indirme ile gönderin.</li><li>Müşteri onaylayınca durumu "onaylandı" yapın; tutar cari hesaba geçsin.</li><li>Tahsilatları kaydedin; kasa ve müşteri bakiyesi güncellensin.</li></ol>
+<ol><li>Müşteriyi seçin veya yeni müşteri ekleyin.</li><li>Kalemleri katalogdan seçin; m², metre ya da adet miktarını girin, tutar hesaplansın.</li><li>İskonto, KDV, ödeme ve teslim koşullarını ekleyin.</li><li>Şablon seçin; logolu PDF oluşsun.</li><li>WhatsApp, e-posta veya indirme ile gönderin.</li><li>Müşteri onaylayınca durumu "onaylandı" yapın; tutar cari hesaba geçsin.</li><li>Tahsilatları kaydedin; kasa ve müşteri bakiyesi güncellensin.</li></ol>
 <h2>Kimler için?</h2><ul class="etiketler">{km}</ul>
 {cta()}
 </div>"""
     sema = [uygulama(), kirinti([("Ana sayfa", "/"), ("Özellikler", "/ozellikler.html")])]
     return sayfa("/ozellikler.html", "Özellikler – PDF Teklif, WhatsApp, Cari ve Tahsilat | Anında Teklif",
-                 "PDF teklif şablonları, WhatsApp ile gönderim, teklif durumu, müşteri cari hesabı, kasa ve tahsilat, ölçüye göre fiyat hesaplama ve ekip yönetimi.",
+                 "PDF teklif şablonları, WhatsApp ile gönderim, teklif durumu, müşteri cari hesabı, kasa ve tahsilat, 3B çizim ve ekip yönetimi.",
                  govde, sema)
 
 
@@ -222,12 +252,14 @@ def sss_sayfasi():
     govde = f"""<div class="kap dar">
 <nav class="kirinti" aria-label="Konum"><a href="/">Ana sayfa</a> › SSS</nav>
 <h1>Sık sorulan sorular</h1>
+<p class="giris-metni">Teklif, 3B çizim, DXF, stok ve fatura hakkında en çok sorulanlar. Aradığınız yoksa <a href="mailto:{DESTEK_EPOSTA}">bize yazın</a>.</p>
 {sss_html(GENEL_SSS, "Anında Teklif hakkında")}
+{"".join(sss_html(g, b) for b, g in SSS_GRUP).replace(' id="sss"', "")}
 {cta()}
 </div>"""
     return sayfa("/sss.html", "Sık Sorulan Sorular | Anında Teklif",
-                 "Anında Teklif nedir, ücretsiz mi, WhatsApp'tan teklif gönderilir mi, telefondan ve ekiple kullanılır mı? Merak edilenlerin yanıtları.",
-                 govde, [kirinti([("Ana sayfa", "/"), ("SSS", "/sss.html")]), sss_sema(GENEL_SSS)])
+                 "Anında Teklif ücretsiz mi, DWG ve DXF verir mi, 3B çizim nasıl yapılır, stok düşer mi, e-Fatura kesilir mi? Sık sorulan soruların kısa yanıtları.",
+                 govde, [kirinti([("Ana sayfa", "/"), ("SSS", "/sss.html")]), sss_sema(TUM_SSS)])
 
 
 def rehber_dizini():
@@ -568,7 +600,7 @@ Anında Teklif ("Instant Quote") is a quoting app for tradespeople, dealers and 
 
 def llms_full():
     parca = [llms(), "\n---\n\n# Sık sorulan sorular\n"]
-    parca += [f"\n## {s}\n{html_metne(c)}\n" for s, c in GENEL_SSS]
+    parca += [f"\n## {s}\n{html_metne(c)}\n" for s, c in TUM_SSS]
     import re
     for y, yol in [(y, f"/rehber/{y['slug']}.html") for y in YAZILAR] + [(y, BLOG_YOLU[y["slug"]]) for y in BLOG]:
         metin = y["govde"]
@@ -779,11 +811,16 @@ def main():
     yaz("seo.css", CSS + ARAC_CSS + LANDING_CSS + BLOG_CSS)
     # `serve -s` her uzantısız yolu SPA'ya yönlendirdiği için statik sayfalar .html
     # adresle sunulur; cleanUrls açıkken /x.html → /x 301'i SPA'ya düşürürdü.
-    yaz("serve.json", json.dumps({"cleanUrls": False, "headers": [
+    yaz("serve.json", json.dumps({"cleanUrls": False,
+        # elle yazılan kısa adresler ana sayfaya düşmesin
+        "redirects": [{"source": f"/{k}", "destination": f"/{k}.html", "type": 301} for k in ("blog", "sss", "rehber", "fiyatlar", "3b-dene", "3b-tasarim")],
+        "headers": [
         {"source": "index.html", "headers": [{"key": "X-Frame-Options", "value": "SAMEORIGIN"}, {"key": "Content-Security-Policy", "value": "frame-ancestors 'self'"}]},
         {"source": "_expo/static/**", "headers": [{"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}]},
         {"source": "**/*.@(png|ico|css|xlsx|jpg)", "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]},
         {"source": "tasarim3d/*", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
+        # 3B aracı yalnız kendi sitemiz ve SkyArt çerçeveye alabilir
+        {"source": "tasarim3d/index.html", "headers": [{"key": "Content-Security-Policy", "value": "frame-ancestors 'self' https://skyart-group.com https://www.skyart-group.com"}]},
     ]}, indent=2) + "\n")
     for yol, icerik in yabanci.hepsi():
         yaz(yol.lstrip("/"), icerik)

@@ -769,7 +769,7 @@ export type AdminFirmaDetayT = {
   dogrulanmamis: boolean; sifreli: boolean; girisYontemi: string[]; askida: boolean; askiNedeni: string; silindi: boolean;
   abonelik: AdminAbonelikT; plan?: string | null; bitis?: string | null; otoYenileme: boolean; hediyeKodu?: string | null;
   kotaKullanilan: number; kotaLimit: number; sayilar: Record<string, number>; not: string; teklifAylik?: AdminSeriT;
-  firmalar: ({ id: string; sirketAdi: string; telefon?: string; adres?: string; email?: string; albertGenauClaimed: boolean } & Record<AdminModulT, boolean>)[];
+  firmalar: ({ id: string; sirketAdi: string; kaynak?: string | null; telefon?: string; adres?: string; email?: string; albertGenauClaimed: boolean } & Record<AdminModulT, boolean>)[];
   personel: { user_id: string; name?: string; email: string; staff_role?: string; last_seen_at?: string | null }[];
   odemeler: AdminOdemeT[]; islemler: AdminIslemT[];
 };

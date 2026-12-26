@@ -114,7 +114,7 @@ YAZILAR = [
 <h2>Bir teklif programında olması gerekenler</h2>
 <ol>
 <li><strong>Hızlı kalem girişi:</strong> kayıtlı ürün/hizmetlerden seçim, tekrar eden kalemleri yeniden yazmamak.</li>
-<li><strong>Ölçüye göre fiyat:</strong> m², mt veya en×boy girildiğinde fiyatı otomatik hesaplama (perde, cam, doğrama, pergola gibi işlerde kritik).</li>
+<li><strong>Ölçüye göre fiyat:</strong> Perde, cam ve doğramada en×boydan otomatik fiyat istiyorsanız denemede kendi fiyat listenizle sınayın; birçok program yalnız miktar × birim fiyat hesaplar. Anında Teklif'te bu özellik Albert Genau ve Zip Perde bayi modüllerindedir.</li>
 <li><strong>Kurumsal PDF:</strong> logo, firma bilgileri, birden fazla şablon seçeneği.</li>
 <li><strong>Paylaşım:</strong> WhatsApp, e-posta ve indirme.</li>
 <li><strong>Takip:</strong> teklif durumu, müşteri geçmişi, hatırlatmalar.</li>
@@ -125,7 +125,7 @@ YAZILAR = [
 <h2>"Ücretsiz teklif programı" ararken dikkat</h2>
 <p>İndirilen eski masaüstü programları çoğu zaman tek bilgisayara bağlıdır, yedeklenmez ve telefondan kullanılamaz. Bulut tabanlı bir uygulamanın ücretsiz planı, işinizin büyüyüp büyümediğini görmeden para ödemeden başlamanızı sağlar.</p>
 <h2>Anında Teklif nasıl çalışır?</h2>
-<p><a href="/">Anında Teklif</a> web tarayıcısında ve iOS/Android uygulamasında çalışan bir teklif hazırlama programıdır. Kalemleri katalogdan seçer veya ölçüleri girersiniz, logolu PDF otomatik oluşur, WhatsApp'tan gönderirsiniz. Ücretsiz planda ayda 5 teklif hazırlanabilir; abonelik fiyatları <a href="/fiyatlar.html">fiyatlar sayfasında</a>.</p>
+<p><a href="/">Anında Teklif</a> web tarayıcısında ve iOS/Android uygulamasında çalışan bir teklif hazırlama programıdır. Kalemleri katalogdan seçip miktarı girersiniz, logolu PDF otomatik oluşur, WhatsApp'tan gönderirsiniz. Ücretsiz planda ayda 5 teklif hazırlanabilir; abonelik fiyatları <a href="/fiyatlar.html">fiyatlar sayfasında</a>.</p>
 """,
         "sss": [
             ("Ücretsiz teklif hazırlama programı var mı?", "Evet. Anında Teklif'in ücretsiz planıyla kredi kartı girmeden ayda 5 PDF teklif hazırlayabilirsiniz. Daha fazlası için haftalık veya yıllık abonelik vardır."),
@@ -538,7 +538,7 @@ YAZILAR += [
 <h2>Karşılaştırma</h2>
 <table><thead><tr><th>Özellik</th><th>Ön muhasebe programı</th><th>Teklif programı</th></tr></thead><tbody>
 <tr><td>Odak</td><td>Satış sonrası kayıt</td><td>Satış öncesi ve satışın kapanması</td></tr>
-<tr><td>Fiyat teklifi</td><td>Basit teklif/proforma</td><td>Şablonlu PDF, ölçüye göre fiyat, WhatsApp</td></tr>
+<tr><td>Fiyat teklifi</td><td>Basit teklif/proforma</td><td>Şablonlu PDF, KDV ve toplam hesabı, WhatsApp</td></tr>
 <tr><td>Fatura / e-Fatura</td><td>Çekirdek özellik</td><td>Değişir</td></tr>
 <tr><td>Stok takibi</td><td>Güçlü</td><td>Katalog düzeyinde</td></tr>
 <tr><td>Cari ve tahsilat</td><td>Var</td><td>Var (teklifle bağlantılı)</td></tr>

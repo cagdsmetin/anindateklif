@@ -1456,6 +1456,8 @@ class Company(BaseModel):
     tasarim3dPaketi: bool = False
     # Uyeliksiz denemeden gelen firmaya bir kez verilen 7 gunluk 3B deneme (ISO zaman).
     tasarim3dDenemeBitis: Optional[str] = None
+    # Firmayi getiren site (3B denemeden gelir, or. skyart). CompanyCreate'de YOK.
+    kaynak: Optional[str] = None
     # Katalogdan eklenen kalemlerin alış fiyatı teklif maliyetine otomatik
     # geçsin mi (bkz. _apply_alis_maliyet). CompanyCreate'de YOK: tam-kayıt
     # PUT'u eski istemcilerde bunu sıfırlamasın diye ayrı uçtan değişir.
@@ -7266,6 +7268,7 @@ async def tasarim3d_canli_izle(slug: str, request: Request):
 # Deneme tasarımı kişisel veri taşımaz ve 7 gün sonra kendiliğinden silinir (TTL indeksi).
 class Tasarim3dDenemeIn(BaseModel):
     spec: Dict[str, Any]
+    kaynak: Optional[str] = Field(None, pattern=r"^[a-z0-9-]{1,20}$")  # denemeyi açan site (ör. skyart)
 
 
 @api_router.post("/tasarim3d/deneme")
@@ -7275,7 +7278,7 @@ async def tasarim3d_deneme_olustur(payload: Tasarim3dDenemeIn, request: Request)
         raise HTTPException(status_code=400, detail="Tasarım okunamadı")
     deneme_id = py_secrets.token_urlsafe(12)
     await db.tasarim_deneme.insert_one({
-        "id": deneme_id, "spec": {**payload.spec, "musteri": ""}, "userId": None,
+        "id": deneme_id, "spec": {**payload.spec, "musteri": ""}, "kaynak": payload.kaynak, "userId": None,
         "createdAt": utc_now_iso(), "expiresAt": datetime.now(timezone.utc) + timedelta(days=7),
     })
     return {"id": deneme_id}
@@ -7287,7 +7290,7 @@ async def tasarim3d_deneme_al(deneme_id: str, company_id: str = Query(...), user
     company = await _own_company(user, company_id)
     doc = await db.tasarim_deneme.find_one_and_update(
         {"id": deneme_id, "userId": {"$in": [None, user["user_id"]]}, "expiresAt": {"$gt": datetime.now(timezone.utc)}},
-        {"$set": {"userId": user["user_id"]}}, projection={"_id": 0, "spec": 1},
+        {"$set": {"userId": user["user_id"]}}, projection={"_id": 0, "spec": 1, "kaynak": 1},
     )
     if not doc:
         raise HTTPException(status_code=404, detail="Deneme tasarımının süresi dolmuş")
@@ -7296,6 +7299,8 @@ async def tasarim3d_deneme_al(deneme_id: str, company_id: str = Query(...), user
             {"userId": user["user_id"], "tasarim3dDenemeBitis": {"$ne": None}}, {"_id": 1}):
         bitis = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
         await db.companies.update_one({"id": company_id, "userId": user["user_id"]}, {"$set": {"tasarim3dDenemeBitis": bitis}})
+    if doc.get("kaynak"):  # hangi site müşteri getirdi: ilk kaynak kalır
+        await db.companies.update_one({"id": company_id, "userId": user["user_id"], "kaynak": None}, {"$set": {"kaynak": doc["kaynak"]}})
     return {"spec": doc["spec"]}
 
 

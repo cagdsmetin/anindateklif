@@ -7,7 +7,7 @@
 - **WhatsApp ile tek dokunuşta gönderim:** Teklifi WhatsApp'tan doğrudan müşterinize gönderin; e-posta ve indirme seçenekleri de hazır.
 - **Teklif durumu ve müşteri geçmişi:** Tüm müşterilerinizi, geçmiş tekliflerinizi ve durumlarını (onaylandı, beklemede, reddedildi) tek listede takip edin.
 - **Kasa, tahsilat ve cari hesap:** Gelir-gider kayıtlarını tutun; müşteri bazında alacak-borç durumunu ve cari hesapları anlık görün.
-- **Katalog ve ölçüye göre fiyat:** Ürün ve hizmetlerinizi katalogda saklayın; en-boy ve metraja göre fiyatı otomatik hesaplayan yapılandırıcıyı kullanın.
+- **Katalog ve toplam hesabı:** Ürün ve hizmetlerinizi birim fiyatıyla katalogda saklayın; miktarı (m², metre, adet) girince satır tutarı, iskonto, KDV ve genel toplam hesaplanır.
 - **Ekip yönetimi:** Personelinizi davet edin, yetkilerini belirleyin, ekip içi sohbetle iletişimi uygulamada tutun.
 - **Türkçe, İngilizce, Almanca, İtalyanca:** Uygulamayı ve teklifleri kendi dilinizde ya da müşterinizin dilinde hazırlayın.
 - **Web, iOS ve Android:** Sahada telefondan, ofiste bilgisayardan aynı hesapla çalışın; verileriniz bulutta.
@@ -54,6 +54,9 @@
 - [Teklif Verdim, Müşteri Dönmüyor: Ne Yazmalı, Ne Zaman Bırakmalı?](https://www.anindateklif.co/blog/teklif-verdim-musteri-donmuyor.html): Teklif sonrası sessiz kalan müşteriye ne zaman, ne yazılır? Kopyalanabilir üç mesaj, sessizliğin olası nedenleri ve takibi bırakma noktası.
 - [Müşteri "Pahalı" Derse Ne Denir? Usta İçin Cevaplar](https://www.anindateklif.co/blog/musteri-fiyat-pahali-derse.html): "Pahalı", "diğeri daha ucuz verdi", "son fiyat ne olur" diyen müşteriye verilecek cevaplar; indirim yerine kapsam değiştirme ve işi bırakma sınırı.
 - [Fiyat Teklifi Nasıl Reddedilir? Nazik Mesaj Örnekleri](https://www.anindateklif.co/blog/fiyat-teklifi-nasil-reddedilir.html): Gelen fiyat teklifini kibarca reddetmek ya da müşterinin istediği işi geri çevirmek için kısa, kopyalanabilir mesajlar ve kaçınılacak ifadeler.
+- [Pergola Çizimi DXF: 3×4, 4×6 ve 6×8 m Plan ve Görünüş](https://www.anindateklif.co/blog/pergola-cizimi-dxf.html): 3×4, 4×6 ve 6×8 metre pergola için örnek DXF dosyaları: plan, ön ve yan görünüş, milimetre ölçüler. Üyelik istemez, AutoCAD ve benzeri programlarda açılır.
+- [Cam Tavan Çizimi: Örnek DXF, Plan, Görünüş ve Eğim](https://www.anindateklif.co/blog/cam-tavan-cizimi-dxf.html): 4×3 metre sabit cam tavan için örnek DXF indirin. Planda eğim yönü, cam bölüntüsü, alın yüksekliği ve su inişi nasıl gösterilir, çizimde hangi bilgiler eksik kalmamalı?
+- [Alüminyum Doğrama Programı: Çizim, Hesaplama, Teklif Farkı](https://www.anindateklif.co/blog/aluminyum-dograma-programi.html): Alüminyum doğrama programı ararken üç ayrı iş karışır: kesim ve metraj, çizim, teklif. Hangisi size gerekir, denerken neye bakılır, Anında Teklif neyi yapar, neyi yapmaz?
 
 ## Rehber
 - [Fiyat Teklifi Nasıl Hazırlanır? 9 Adımda Profesyonel Teklif](https://www.anindateklif.co/rehber/fiyat-teklifi-nasil-hazirlanir.html): Fiyat teklifinde hangi bilgiler olmalı? Firma bilgisi, kalemler, KDV, geçerlilik süresi, ödeme ve teslim koşullarıyla 9 adımda profesyonel teklif hazırlama rehberi.
@@ -138,7 +141,7 @@ Evet. Anında Teklif web tarayıcısında, iPhone/iPad ve Android'de çalışır
 Evet. Personelinizi davet edip yetkilerini belirleyebilirsiniz. Abonelik fiyatı ekipteki kişi sayısına göre belirlenir ve tek abonelik tüm ekibi kapsar.
 
 ## Ölçüye göre fiyat hesaplıyor mu?
-Evet. Katalogdaki ürünler için en-boy, metraj veya adede göre fiyatı otomatik hesaplayan yapılandırıcı vardır; perde, cam, doğrama, pergola gibi ölçülü işlerde zaman kazandırır.
+Genel katalogda m², metre ya da adet miktarını siz girersiniz; tutar, iskonto, KDV ve toplam hesaplanır. En ve boydan otomatik fiyat, Albert Genau ve Zip Perde bayi modüllerinde vardır; bu modüller firmaya özel açılır.
 
 ## Anında Teklif ile 3B pergola çizilir mi?
 Evet. 3B Tasarım ek paketiyle pergola, bioklimatik pergola, cam tavan, giyotin cam, zip perde ve kış bahçesi ölçüsüyle çizilir, müşterinin fotoğrafına yerleştirilir ve teklif PDF'ine eklenir. Tarayıcıda kayıtsız deneyebilirsiniz.
@@ -151,6 +154,60 @@ Evet. Teklifler Türkçe, İngilizce, Almanca veya İtalyanca hazırlanabilir.
 
 ## Verilerim güvende mi?
 Verileriniz bulutta saklanır ve her gece yedeklenir. Kişisel verilerin işlenmesi hakkında ayrıntılar gizlilik politikasında.
+
+## Anında Teklif DWG verir mi?
+Doğrudan DWG vermez, DXF verir. DXF, AutoCAD ve benzeri programlarda açılır; oradan DWG olarak kaydedersiniz. Örnek dosyalar pergola DXF sayfasında.
+
+## DXF dosyasında neler var?
+Kat planı, ön ve yan görünüş, ölçüler ve ayrı katmanlar vardır. Birim milimetredir. Profil kesiti ve birleşim detayı içermez.
+
+## DXF almak ücretsiz mi?
+Kendi tasarımınızın DXF'i 3B Tasarım ek paketindedir. Üyeliksiz denemeden hesap açan firma 7 gün ücretsiz kullanır.
+
+## Bu çizimle imalata girilir mi?
+Hayır, ön tasarımdır. Ölçü, kesit, ankraj ve cam seçimi yerinde ölçü ve statik kontrolden sonra kesinleşir.
+
+## Hangi sistemleri çizebilirim?
+Cam tavan, pergola, bioklimatik pergola, giyotin cam, zip perde, sürme ve katlanır sistemler, kış bahçesi ve köşe (L) tavan.
+
+## Tarif ederek çizim yapılır mı?
+Evet. "6'ya 4 bioklimatik, önü zip perde, antrasit" yazarsınız, çizim bu bilgilerle kurulur. Bu özellik üyelikte açıktır.
+
+## Müşterim tasarımı üye olmadan görebilir mi?
+Evet. Gönderdiğiniz bağlantıyı açar ve modeli kendi telefonunda döndürür.
+
+## Müşteri ürünü kendi bahçesinde görebilir mi?
+Evet. Destekleyen telefonlarda artırılmış gerçeklikle gerçek ölçüsünde görünür; ayrıca model müşterinin fotoğrafına yerleştirilebilir.
+
+## Gölgenin nereye düşeceği görülür mü?
+Evet. Şehir, ay ve saat seçilir; güneşin yönüne göre gölge modelde gösterilir.
+
+## Kaç teklif şablonu var?
+Beş şablon vardır: klasik, modern, minimal, kurumsal ve renkli. Hepsinde logonuz ve firma bilgileriniz yer alır.
+
+## Teklifi Excel olarak indirebilir miyim?
+Evet. Kayıtlı teklif PDF'in yanında Excel olarak da iner.
+
+## Sildiğim teklifi geri alabilir miyim?
+Evet, 30 gün içinde geri alabilirsiniz.
+
+## Müşteri alış fiyatımı ya da kârımı görür mü?
+Hayır. Alış fiyatı ve kâr yalnız yetkili kullanıcılara görünür; PDF'e ve müşteri bağlantısına girmez.
+
+## Tekliften sözleşme hazırlanır mı?
+Evet. Tekliften imza alanlı sözleşme PDF'i oluşur. Metin genel bir taslaktır; kullanmadan önce kendi işinize göre kontrol ettirin.
+
+## Zip perde fiyatını hesaplar mı?
+Zip Perde bayi modülü açılan firmalarda en ve boy girilince fiyat tablodan gelir. Modül her hesapta açık değildir.
+
+## Müşteri listemi Excel'den aktarabilir miyim?
+Evet. Excel ya da CSV dosyası yüklersiniz; ad, telefon ve adres gibi başlıklar kendiliğinden eşleşir.
+
+## Stok düşer mi?
+Stok takibini açtığınız ürünlerde, teklif onaylanınca adet stoktan düşer.
+
+## e-Fatura kesilir mi?
+Onaylı tekliften e-Fatura ve e-Arşiv, Nilvera bağlantısıyla kesilir. Nilvera hesabı ve bağlantı ayarı gerekir.
 
 ---
 
@@ -315,7 +372,7 @@ Ekipte ortak kullanım | Dosya paylaşımı | Dosya paylaşımı | Kullanıcı v
 
 - Hızlı kalem girişi: kayıtlı ürün/hizmetlerden seçim, tekrar eden kalemleri yeniden yazmamak.
 
-- Ölçüye göre fiyat: m², mt veya en×boy girildiğinde fiyatı otomatik hesaplama (perde, cam, doğrama, pergola gibi işlerde kritik).
+- Ölçüye göre fiyat: Perde, cam ve doğramada en×boydan otomatik fiyat istiyorsanız denemede kendi fiyat listenizle sınayın; birçok program yalnız miktar × birim fiyat hesaplar. Anında Teklif'te bu özellik Albert Genau ve Zip Perde bayi modüllerindedir.
 
 - Kurumsal PDF: logo, firma bilgileri, birden fazla şablon seçeneği.
 
@@ -335,7 +392,7 @@ Ekipte ortak kullanım | Dosya paylaşımı | Dosya paylaşımı | Kullanıcı v
 
 ## Anında Teklif nasıl çalışır?
 
-Anında Teklif web tarayıcısında ve iOS/Android uygulamasında çalışan bir teklif hazırlama programıdır. Kalemleri katalogdan seçer veya ölçüleri girersiniz, logolu PDF otomatik oluşur, WhatsApp'tan gönderirsiniz. Ücretsiz planda ayda 5 teklif hazırlanabilir; abonelik fiyatları fiyatlar sayfasında.
+Anında Teklif web tarayıcısında ve iOS/Android uygulamasında çalışan bir teklif hazırlama programıdır. Kalemleri katalogdan seçip miktarı girersiniz, logolu PDF otomatik oluşur, WhatsApp'tan gönderirsiniz. Ücretsiz planda ayda 5 teklif hazırlanabilir; abonelik fiyatları fiyatlar sayfasında.
 
 **Ücretsiz teklif hazırlama programı var mı?** Evet. Anında Teklif'in ücretsiz planıyla kredi kartı girmeden ayda 5 PDF teklif hazırlayabilirsiniz. Daha fazlası için haftalık veya yıllık abonelik vardır.
 
@@ -885,7 +942,7 @@ Kaynak: https://www.anindateklif.co/rehber/on-muhasebe-ve-teklif-programi-farki.
 
 Odak | Satış sonrası kayıt | Satış öncesi ve satışın kapanması | 
 
-Fiyat teklifi | Basit teklif/proforma | Şablonlu PDF, ölçüye göre fiyat, WhatsApp | 
+Fiyat teklifi | Basit teklif/proforma | Şablonlu PDF, KDV ve toplam hesabı, WhatsApp | 
 
 Fatura / e-Fatura | Çekirdek özellik | Değişir | 
 
@@ -1155,7 +1212,7 @@ Fotoğraf | Karşıdan, iki köşeden ve kasa yeri yakından |
 
 ## Ölçüden teklife
 
-Adet × ölçü ile fiyat hesabını her seferinde elle yapmak hata üretir. Anında Teklif'te ölçüyü girince kalem tutarı kurduğunuz fiyat kuralına göre hesaplanır; 3B çizimde perdeyi indirip kaldırarak müşteriye gösterirsiniz. Hazır kalem listesi için perde teklif formu örneğine bakın.
+Adet × ölçü ile fiyat hesabını her seferinde elle yapmak hata üretir. Anında Teklif'te m²'yi girince kalem tutarı, KDV ve toplam hesaplanır; 3B çizimde perdeyi indirip kaldırarak müşteriye gösterirsiniz. Hazır kalem listesi için perde teklif formu örneğine bakın.
 
 **Zip perdede ölçü milimetre mi santimetre mi yazılır?** Siparişlerde milimetre kullanın ve birimi her zaman yazın. 300 yazıp birimi belirtmemek 30 cm ile 3 m arasında yanlış anlamaya açıktır.
 
@@ -2035,7 +2092,7 @@ Müşteri tek fiyatta "pahalı mı?" diye düşünür, iki seçenekte "hangisi b
 - Hariç işler listelendi mi?
 - Geçerlilik tarihi ve KDV durumu var mı?
 
-Boş listeyi Excel olarak indirmek için pergola teklif şablonuna, fiyatı neyin değiştirdiğini görmek için m² fiyatı yazısına bakın. Anında Teklif'te ölçüyü girince kalem tutarı kurduğunuz fiyat kuralına göre hesaplanır, teklif PDF olarak WhatsApp'tan gider.
+Boş listeyi Excel olarak indirmek için pergola teklif şablonuna, fiyatı neyin değiştirdiğini görmek için m² fiyatı yazısına bakın. Anında Teklif'te m²'yi girince kalem tutarı, KDV ve toplam hesaplanır, teklif PDF olarak WhatsApp'tan gider.
 
 **Pergola teklifinde m² nasıl hesaplanır?** En ile açılım çarpılır: 6 × 4 m pergola 24 m²'dir. Yan cepheler tavana eklenmez; her biri kendi en × yükseklik ölçüsüyle ayrı satır olur.
 
@@ -2353,6 +2410,162 @@ Bir teşekkür ve tek soru yeter: "Bildirdiğiniz için teşekkürler. Kendimi g
 
 ---
 
+# Pergola Çizimi DXF: 3×4, 4×6 ve 6×8 m Plan ve Görünüş
+Kaynak: https://www.anindateklif.co/blog/pergola-cizimi-dxf.html
+
+**Kısa cevap:** Bu sayfadan 3×4, 4×6 ve 6×8 metre duvara bağlı pergola için DXF dosyası indirebilirsiniz. Her dosyada kat planı, ön cephe ve yan cephe ölçüleriyle bulunur; 1 birim 1 milimetredir. Çizimler ön tasarımdır: profil kesiti, bağlantı detayı ve statik hesap içermez.
+## Örnek DXF dosyalarını indirin
+
+Ölçü (derinlik × en) | Yükseklik | Ön dikme | Dosya | 
+
+3 × 4 m | 2,70 m | 2 | 3×4 m DXF | 
+
+4 × 6 m | 2,70 m | 3 | 4×6 m DXF | 
+
+6 × 8 m | 2,70 m | 3 | 6×8 m DXF | 
+
+Üçü de arka tarafı mevcut duvara bağlanan, hareketli tavanlı pergoladır. Dikme sayısı aracın ön tasarım önerisidir; kesin sayı sistemin taşıma tablosuna ve yerin yüküne göre değişir.
+
+## Dosyada ne var, ne yok?
+
+Var | Yok | 
+
+Kat planı, ön cephe, yan cephe | Profil kesiti ve kalıp numarası | 
+
+En, derinlik ve yükseklik ölçüleri | Bağlantı, ankraj ve su tahliye detayı | 
+
+Taşıyıcı, duvar, ölçü ve yazı için ayrı katmanlar | Statik hesap, malzeme ve kesim listesi | 
+
+## Dosyayı açınca ilk üç kontrol
+
+- Birim: Programınız sorarsa milimetre seçin. 6 metrelik kenar 6000 birim gelmelidir.
+- Ölçü: Çizimdeki iki dikme arasını kendiniz ölçün; yazıyla aynı çıkmalı.
+- Katman: Kendi paftanıza alırken yazı ve ölçü katmanını kapatıp yalnız yapıyı kullanabilirsiniz.
+
+## DWG gerekiyorsa
+
+Dosyayı AutoCAD'de ya da DXF açan başka bir CAD programında açıp "farklı kaydet" ile DWG yapabilirsiniz. Üreticinin sistem kesitini arıyorsanız bu dosya işinizi görmez; kesit, kullanılacak profile aittir. Bioklimatik ve cam sistem kesitleri için SkyArt'ın DWG sayfasına bakın (AnındaTeklif, SkyArt ekibinin geliştirdiği yazılımdır).
+
+## Kendi ölçünüzde DXF nasıl alınır?
+
+- Tarayıcıdaki 3B denemede yeri, ölçüyü ve sistemi seçin; üyelik gerekmez.
+- Sonuç işinize yararsa denemeden hesap açın. Tasarım hesabınıza taşınır, 3B Tasarım 7 gün ücretsiz açılır.
+- Teknik çizim bölümünden DXF ya da ölçülü PDF alın.
+
+7 günden sonra 3B Tasarım ücretli ek pakettir. Çizim programı seçerken nelere bakılacağını pergola çizim programı yazısında, izin konusunu pergola izni yazısında bulursunuz.
+
+**Bu DXF dosyaları ücretsiz mi?** Evet. Bu sayfadaki örnek dosyalar üyelik olmadan indirilir. Kendi ölçünüzde DXF almak 3B Tasarım ek paketindedir; denemeden hesap açan firma 7 gün ücretsiz kullanır.
+
+**DXF ile DWG arasındaki fark nedir?** İkisi de çizim dosyasıdır. DWG, AutoCAD'in kendi biçimidir; DXF programlar arasında aktarım için kullanılır. DXF'i açıp DWG olarak kaydedebilirsiniz.
+
+**Bu çizimle belediyeye başvurabilir miyim?** Hayır. Dosya ön tasarımdır. Ruhsat ya da izin gereken işte belediyenin istediği projeyi yetkili mimar ve mühendis hazırlar.
+
+**Bu çizimle pergola imal edilir mi?** Hayır. Kesim boyu, profil, ankraj ve kar-rüzgâr yükü yerinde ölçü ve statik kontrolden sonra kesinleşir.
+
+---
+
+# Cam Tavan Çizimi: Örnek DXF, Plan, Görünüş ve Eğim
+Kaynak: https://www.anindateklif.co/blog/cam-tavan-cizimi-dxf.html
+
+**Kısa cevap:** Cam tavan çiziminde en az beş bilgi bulunmalı: en ve derinlik, ön ve arka yükseklik, eğim yönü, cam bölüntüsü ve suyun ineceği yer. Aşağıdaki örnek DXF, 4 × 3 metre duvara bağlı bir cam tavanın plan, ön ve yan görünüşünü milimetre ölçüyle verir.
+## Örnek dosya: 4 × 3 m sabit cam tavan
+
+ornek-cam-tavan-4x3m.dxf dosyasında en 4 metre, derinlik 3 metre, ön yükseklik 2,50 metre, duvar tarafı 3,00 metredir. İki yükseklik arasındaki 50 santimetre, 3 metre derinlikte yaklaşık yüzde 16,7 eğim verir. 1 birim 1 milimetredir.
+
+## Çizimde bulunması gereken 7 bilgi
+
+Bilgi | Nerede gösterilir? | Yazılmazsa ne olur? | 
+
+En ve derinlik | Plan | Cam alanı yanlış hesaplanır | 
+
+Ön ve arka yükseklik | Yan görünüş | Eğim bilinmez | 
+
+Eğim yönü | Planda ok | Oluk yanlış kenara planlanır | 
+
+Cam bölüntüsü | Plan ve ön görünüş | Cam eni ve ağırlığı kestirilemez | 
+
+Dikme yerleri | Plan | Dikme kapı önüne gelebilir | 
+
+Su iniş noktası | Plan | Su komşuya ya da geçiş yoluna iner | 
+
+Bağlanan duvar | Plan ve yan görünüş | Ankraj yüzeyi keşifte sürpriz olur | 
+
+## Eğimi çizimden okuyun
+
+Yükseklik farkını derinliğe bölüp 100 ile çarpın: 0,50 ÷ 3,00 × 100 = yüzde 16,7. En az eğim cam tipine ve sisteme göre değişir; üreticinin verdiği sınırın altına inmeyin. Hesap ve örnekler cam tavan eğimi yazısında.
+
+## Görünüş yetmez, kesit ne zaman gerekir?
+
+Müşteriye satış için plan ve görünüş yeter. Şu üç durumda sistem kesiti isteyin: cam ile profilin birleşimi sorulduğunda, ısı yalıtımlı kapalı alan yapılacağında, mimar kendi projesine detay işleyeceğinde. Kesit, seçilen profilin üreticisinden gelir; görünüş çiziminden türetilmez.
+
+## Kendi ölçünüzde çizin
+
+3B denemede yeri ve ölçüyü girip cam tavanı üyeliksiz kurabilirsiniz. DXF ve ölçülü PDF almak için hesap gerekir; denemeden hesap açan firma 3B Tasarım'ı 7 gün ücretsiz kullanır, sonrası ücretli ek pakettir.
+
+**Cam tavan DWG dosyası var mı?** Bu sayfadaki dosya DXF'tir. AutoCAD ve benzeri programlarda açılır, oradan DWG olarak kaydedilir. Profil kesiti içermez.
+
+**Cam tavanda eğim çizimde nasıl gösterilir?** Planda suyun aktığı yöne bir ok, yan görünüşte iki uçtaki yükseklik yazılır. İkisi birlikte verilirse yüzde eğim hesaplanabilir.
+
+**Cam bölüntüsünü kim belirler?** En büyük cam ölçüsünü cam kalınlığı, yük ve sistem belirler. Ön tasarımdaki bölüntü öneridir; üretici ve statik kontrol kesinleştirir.
+
+---
+
+# Alüminyum Doğrama Programı: Çizim, Hesaplama, Teklif Farkı
+Kaynak: https://www.anindateklif.co/blog/aluminyum-dograma-programi.html
+
+**Kısa cevap:** Atölyede profil kesiyorsanız sistem kataloğunuzu tanıyan bir kesim ve metraj programı gerekir. Müşteriye fiyat veriyorsanız teklif programı, ürünü göstermeniz gerekiyorsa çizim aracı işinizi görür. Anında Teklif teklif ve 3B çizim tarafındadır; kesim listesi çıkarmaz.
+## Üç işi ayırın
+
+İş | Programın çıktısı | Olmazsa olmazı | 
+
+Kesim ve metraj | Profil boyları, açı, fire, aksesuar, cam ölçüsü | Kullandığınız serinin kataloğu ve düşüm payları | 
+
+Çizim ve gösterim | Görünüş, plan, 3B model | Ölçüyle değişen hazır sistemler | 
+
+Teklif ve takip | Kalemler, KDV, PDF, müşteri ve tahsilat kaydı | Telefonda çalışması, durum takibi | 
+
+## Size hangisi gerekiyor?
+
+- Kendi atölyenizde üretiyorsanız: Önce kesim programı. Sistem firmanızın bayilerine verdiği programı sorun; katalog ve düşüm payları hazır gelir.
+- İmalatı dışarıya yaptırıyorsanız: Kesim programına çoğu zaman gerek kalmaz. Ölçüyü imalatçıya verir, gelen fiyata kârınızı ekler, teklif yazarsınız.
+- İkisini de yapıyorsanız: İki ayrı program normaldir. Kesim programından çıkan maliyeti teklif programına tek kalem olarak girersiniz.
+
+## Kesim programını denerken
+
+- Bitmiş, ölçüsünü bildiğiniz bir işi girin.
+- Çıkan profil boylarını gerçek kesimle karşılaştırın.
+- Fire oranını kendi boy profilinizle hesaplatın.
+- Katalog güncellemesini kimin, ne sıklıkta yaptığını sorun.
+
+## Teklif programını denerken
+
+- Keşifte, telefonda bir teklif yazıp süreyi ölçün.
+- Teklif no, KDV ve geçerlilik tarihinin PDF'te göründüğüne bakın.
+- Fiyat değişince eski teklifin bozulmadığını kontrol edin.
+- Müşterinin alış fiyatınızı göremediğinden emin olun.
+
+## Anında Teklif neyi yapar, neyi yapmaz?
+
+Yapar | Yapmaz | 
+
+m², metre ya da adet üzerinden satır tutarı, iskonto, KDV ve toplam | Doğrama pozundan profil kesim boyu | 
+
+Logolu PDF, WhatsApp gönderimi, teklif durumu | Fire ve kesim optimizasyonu | 
+
+Müşteri carisi, kasa ve tahsilat kaydı | Isı ve statik hesap | 
+
+Ek paketle cam tavan, giyotin, sürme, katlanır sistemlerin 3B çizimi | CNC ya da makine dosyası | 
+
+Kalem listesi için doğrama teklif örneğini ve Excel şablonunu, cam balkon tarafı için cam balkon çizim programı yazısını kullanabilirsiniz. Albert Genau bayileri için ölçüden malzeme listesi ve fiyat çıkaran ayrı bir modül vardır.
+
+**Ücretsiz alüminyum doğrama programı var mı?** Bazı sistem firmaları kendi serileri için bayilerine program verir. Teklif tarafında Anında Teklif'in ücretsiz planıyla ayda 5 teklif hazırlanabilir; kesim listesi vermez.
+
+**Doğrama metrajı nasıl hesaplanır?** Cam ve panel için her pozun en × boyu adetle çarpılıp m² bulunur. Profil için metre hesabı, serinin düşüm paylarına göre üreticinin programında yapılır.
+
+**Telefondan doğrama teklifi hazırlanır mı?** Evet. Pozları açıklamasıyla, m² ya da adet miktarıyla girersiniz; tutar, KDV ve toplam hesaplanır, PDF WhatsApp'tan gider.
+
+---
+
 # Perde Teklif Formu: Stor, Zebra, Zip Perde Teklifi Örneği
 Kaynak: https://www.anindateklif.co/sektor/perde-teklif-formu.html
 
@@ -2372,7 +2585,7 @@ Kaynak: https://www.anindateklif.co/sektor/perde-teklif-formu.html
 - Kumaş kodu ve renk numarasını yazın; numune onayı alındığını not edin.
 - Motorlu sistemlerde elektrik hattının teklife dahil olup olmadığını belirtin.
 
-Anında Teklif'in katalog yapılandırıcısında perde tiplerini tanımlarsınız; en ve boy girildiğinde m² ve fiyat otomatik hesaplanır, minimum m² ve opsiyonlar (motor, kumanda) teklife satır olarak eklenir.
+Anında Teklif kataloğunda perde tiplerini m² birim fiyatıyla tanımlarsınız; m²'yi girince tutar hesaplanır, motor ve kumanda ayrı satır olarak eklenir. Zip Perde bayi modülü açılan firmalarda en ve boydan fiyat tablodan gelir.
 
 **Perde fiyatı nasıl hesaplanır?** Stor ve zebra perdede genellikle en×boy ile m² hesaplanır ve m² birim fiyatıyla çarpılır; tül ve fon perdede pile oranına göre kumaş metrajı esas alınır. Mekanizma, motor ve montaj ayrıca eklenir.
 
@@ -2399,7 +2612,7 @@ Kaynak: https://www.anindateklif.co/sektor/pergola-golgelendirme-teklifi.html
 - Döviz bazlı malzemede kur şartını ve kısa geçerlilik süresini belirtin.
 - Garanti süresini sistem, motor ve işçilik için ayrı ayrı yazın.
 
-Anında Teklif'te sistemlerinizi ölçüye göre fiyatlanan ürünler olarak tanımlarsınız; en, açılım ve opsiyonlar girildiğinde fiyat hesaplanır. Albert Genau bayileri için ayrıca BIOFLEX, VERTIFLEX, AIRFLEX ve BC sistemlerinde malzeme listesini ve fiyatı otomatik hesaplayan bir modül vardır (ayrıntılar: Albert Genau bayileri sayfası).
+Anında Teklif'te sistemlerinizi katalogda birim fiyatıyla tanımlarsınız; m² ya da adedi girince tutar hesaplanır, opsiyonlar ayrı satıra yazılır. Albert Genau bayileri için ayrıca BIOFLEX, VERTIFLEX, AIRFLEX ve BC sistemlerinde malzeme listesini ve fiyatı otomatik hesaplayan bir modül vardır (ayrıntılar: Albert Genau bayileri sayfası).
 
 **Bioklimatik pergola teklifi neye göre hesaplanır?** Genellikle sistemin m² veya modül fiyatı esas alınır; kolon sayısı, motor ve otomasyon, aydınlatma, yan kapama ve montaj ayrıca eklenir.
 
@@ -2425,7 +2638,7 @@ Kaynak: https://www.anindateklif.co/sektor/aluminyum-pvc-dograma-teklifi.html
 - Profil markası ve serisini yazın; "muadil" kullanacaksanız belirtin.
 - Kesin ölçünün yerinde tekrar alınacağını not edin.
 
-Anında Teklif'te pozları katalogdan seçip ölçüleri girersiniz; m² ve fiyat otomatik hesaplanır, aynı poz farklı ölçülerle kolayca çoğaltılır.
+Anında Teklif'te pozları katalogdan seçip açıklamaya ölçüyü, miktara m²'yi yazarsınız; tutar, KDV ve toplam hesaplanır.
 
 **Doğrama teklifi m² ile mi adet ile mi verilir?** İkisi de kullanılır. Çoğu firma m² fiyatı üzerinden hesaplar, müşteriye ise poz bazında adet ve tutar gösterir; minimum m² kuralı varsa belirtilmelidir.
 
@@ -2447,7 +2660,7 @@ Kaynak: https://www.anindateklif.co/sektor/cam-balkon-teklifi.html
 - Köşe dönüşlerini ve parapet durumunu yazın.
 - Site yönetimi ve dış cephe izinlerinin müşteriye ait olduğunu belirtin.
 
-Anında Teklif'te cam balkon sistemlerinizi ölçüye göre fiyatlanan ürünler olarak tanımlarsınız; en ve yükseklik girildiğinde tutar hesaplanır.
+Anında Teklif'te cam balkon sistemlerinizi m² birim fiyatıyla katalogda tanımlarsınız; m²'yi girince tutar, KDV ve toplam hesaplanır.
 
 **Cam balkon fiyatı neye göre hesaplanır?** Genellikle metretül veya m² üzerinden; sistem tipi, cam tipi ve kalınlığı, kanat sayısı, motor ve montaj koşulları fiyatı belirler.
 

@@ -29,7 +29,7 @@ NEDIR_SSS = [
 ]
 
 NE_ISE_YARAR = [
-    ("Teklifi saniyelere indirir", "Kalemleri katalogdan seçersiniz, ölçülü ürünlerde en-boyu girersiniz; fiyat, KDV ve toplam otomatik hesaplanır, logolu PDF hazır olur."),
+    ("Teklifi saniyelere indirir", "Kalemleri katalogdan seçer, miktarı girersiniz; tutar, KDV ve toplam hesaplanır, logolu PDF hazır olur."),
     ("Müşteriye anında ulaştırır", "Teklifi tek dokunuşla WhatsApp'tan, e-posta ile ya da PDF olarak iletirsiniz. Müşteri beklemez, rakipten önce siz ulaşırsınız."),
     ("Teklifin akıbetini gösterir", "Her teklifin durumu görünür: bekliyor, onaylandı, reddedildi. Hangi müşteriye ne zaman, ne teklif verdiğinizi unutmazsınız."),
     ("Parayı takip eder", "Onaylanan teklif müşterinin cari hesabına işlenir; tahsilatları kasaya kaydedersiniz. Kim ne kadar borçlu, ne kadar ödedi tek bakışta bilirsiniz."),
@@ -79,7 +79,7 @@ def nedir_sayfasi():
 # ------------------------------------------------------------------ NEDEN
 NEDEN = [
     ("⚡", "Hız: saniyeler, saatler değil", "Excel'de her teklifi baştan düzenlemek, PDF'e çevirmek, WhatsApp'a atmak 20-30 dakikadır. Burada kalemleri seçip gönderirsiniz."),
-    ("📐", "Ölçüye göre otomatik fiyat", "Perde, cam, doğrama, pergola gibi ölçülü işlerde en-boy ve metrajdan fiyat kendiliğinden hesaplanır; hesap hatası kalmaz."),
+    ("📐", "Toplamı program hesaplar", "m², metre ya da adedi girersiniz; satır tutarı, iskonto, KDV ve genel toplam hesaplanır. Albert Genau ve Zip Perde bayi modüllerinde fiyat en ve boydan gelir."),
     ("💬", "WhatsApp ile gönderim", "Müşterileriniz zaten orada. Teklif PDF'i tek dokunuşla sohbete düşer; e-posta ve indirme de hazır."),
     ("🧾", "Teklif, cari ve kasa tek yerde", "Onaylanan teklif cariye, tahsilat kasaya işlenir. Ayrı tablo, ayrı defter tutmazsınız."),
     ("🧊", "3B çizimle ikna", "Müşteriye ürünü ölçüleriyle çizip kendi bahçesinin fotoğrafına yerleştirirsiniz; teklif görsel olarak da kazanır."),
@@ -89,7 +89,7 @@ NEDEN = [
 KARSILASTIRMA = [
     ("Teklif hazırlama süresi", "Her seferinde baştan düzenleme", "Kalem seç, gönder"),
     ("PDF ve logo", "Elle biçimlendirme", "Otomatik, logolu şablonlar"),
-    ("Ölçüye göre fiyat", "Elle formül, sık hata", "Yapılandırıcı otomatik hesaplar"),
+    ("Tutar, iskonto, KDV", "Elle formül, sık hata", "Miktarı girince hesaplanır"),
     ("WhatsApp'a gönderme", "Dosyayı kaydet, ekle, gönder", "Tek dokunuş"),
     ("Teklif durumu", "Akılda ya da kağıtta", "Bekliyor / onaylandı / reddedildi"),
     ("Müşteri cari ve tahsilat", "Ayrı tablo", "Aynı uygulamada"),
@@ -126,7 +126,7 @@ def neden_sayfasi():
 </div>"""
     sema = [uygulama(), kirinti([("Ana sayfa", "/"), ("Neden Anında Teklif?", "/neden-anindateklif.html")]), sss_sema(NEDEN_SSS)]
     return sayfa("/neden-anindateklif.html", "Neden Anında Teklif? Excel'e Göre Avantajları | Teklif Programı",
-                 "Teklif hazırlamak için neden Anında Teklif? Hız, ölçüye göre otomatik fiyat, WhatsApp gönderimi, cari ve tahsilat takibi, 3B çizim. Excel ve Word ile karşılaştırma.",
+                 "Teklif hazırlamak için neden Anında Teklif? Hız, KDV ve toplam hesabı, WhatsApp gönderimi, cari ve tahsilat takibi, 3B çizim. Excel ve Word ile karşılaştırma.",
                  govde, sema)
 
 
@@ -160,7 +160,7 @@ OZELLIK3B = [
 ]
 
 SSS3B = [
-    ("3B tasarım ücretsiz mi?", "3B Tasarım ayrı bir ek pakettir; hesabınızda etkinleştirilir. Etkinleştirme için bize yazın: ncagdasm@gmail.com. <a href=\"/3b-dene.html\">Tarayıcıdaki deneme</a> ise kayıt gerektirmez."),
+    ("3B tasarım ücretsiz mi?", "3B Tasarım ayrı bir ek pakettir; üyeliğe dahil değildir. <a href=\"/3b-dene.html\">Tarayıcıdaki denemede</a> kayıt gerekmez; denemeden hesap açan firma 3B Tasarım'ı 7 gün ücretsiz kullanır. Sonrası için <a href=\"mailto:ncagdasm@gmail.com\">bize yazın</a>."),
     ("Hangi ürünleri çizebilirim?", "Cam tavan, sabit cam/kompozit tavan, pergola, bioklimatik pergola, giyotin cam, zip perde, sürme ve katlanır sistemler ile cam pavyon/kış bahçesi."),
     ("Çizim teklife nasıl girer?", "Tasarımı kaydettiğinizde teklif kalemine bağlanır; teklif PDF'inde tasarım, yerinde görünüm ve plan/cephe çizimleri yer alır."),
     ("Telefonda çalışır mı?", "Evet. Hem tarayıcıda hem iOS ve Android uygulamasında kullanılır; dokunmatik ekranda parmakla döndürüp yakınlaştırırsınız."),
@@ -188,7 +188,7 @@ def sistem3b_sayfasi():
 <div class="kap dar" style="padding:0"><h2>Özellikler</h2><ul class="liste l-tik">{oz}</ul>
 <p>{dugme("Hemen başla")} <a class="dugme ikincil buyuk" href="/3b-dene.html">3B tasarımı dene</a></p>
 {sss_html(SSS3B)}</div>
-{bant("Müşterinize ürünü görerek karar verdirin", "Hesap açın; 3B Tasarım paketini etkinleştirmek için bize yazın.")}
+{bant("Müşterinize ürünü görerek karar verdirin", "Üyeliksiz deneyin; denemeden hesap açarsanız 3B Tasarım 7 gün ücretsiz.", "3B tasarımı dene", "/3b-dene.html")}
 </div>"""
     sema = [uygulama(), kirinti([("Ana sayfa", "/"), ("3B tasarım", "/3b-tasarim.html")]), sss_sema(SSS3B)]
     return sayfa("/3b-tasarim.html", "3B Pergola, Cam Tavan ve Zip Perde Tasarım Programı | Anında Teklif",

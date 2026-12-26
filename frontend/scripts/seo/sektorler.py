@@ -25,7 +25,7 @@ SEKTORLER = [
             "Kumaş kodu ve renk numarasını yazın; numune onayı alındığını not edin.",
             "Motorlu sistemlerde elektrik hattının teklife dahil olup olmadığını belirtin.",
         ],
-        "uygulama": "Anında Teklif'in katalog yapılandırıcısında perde tiplerini tanımlarsınız; en ve boy girildiğinde m² ve fiyat otomatik hesaplanır, minimum m² ve opsiyonlar (motor, kumanda) teklife satır olarak eklenir.",
+        "uygulama": "Anında Teklif kataloğunda perde tiplerini m² birim fiyatıyla tanımlarsınız; m²'yi girince tutar hesaplanır, motor ve kumanda ayrı satır olarak eklenir. Zip Perde bayi modülü açılan firmalarda en ve boydan fiyat tablodan gelir.",
         "sss": [
             ("Perde fiyatı nasıl hesaplanır?", "Stor ve zebra perdede genellikle en×boy ile m² hesaplanır ve m² birim fiyatıyla çarpılır; tül ve fon perdede pile oranına göre kumaş metrajı esas alınır. Mekanizma, motor ve montaj ayrıca eklenir."),
             ("Perde teklifinde montaj dahil mi yazılmalı?", "Dahil ise \"montaj dahildir\", değilse montaj ayrı satırda veya \"teklife dahil değildir\" notuyla açıkça yazılmalıdır."),
@@ -52,7 +52,7 @@ SEKTORLER = [
             "Döviz bazlı malzemede kur şartını ve kısa geçerlilik süresini belirtin.",
             "Garanti süresini sistem, motor ve işçilik için ayrı ayrı yazın.",
         ],
-        "uygulama": "Anında Teklif'te sistemlerinizi ölçüye göre fiyatlanan ürünler olarak tanımlarsınız; en, açılım ve opsiyonlar girildiğinde fiyat hesaplanır. Albert Genau bayileri için ayrıca BIOFLEX, VERTIFLEX, AIRFLEX ve BC sistemlerinde malzeme listesini ve fiyatı otomatik hesaplayan bir modül vardır (ayrıntılar: Albert Genau bayileri sayfası).",
+        "uygulama": "Anında Teklif'te sistemlerinizi katalogda birim fiyatıyla tanımlarsınız; m² ya da adedi girince tutar hesaplanır, opsiyonlar ayrı satıra yazılır. Albert Genau bayileri için ayrıca BIOFLEX, VERTIFLEX, AIRFLEX ve BC sistemlerinde malzeme listesini ve fiyatı otomatik hesaplayan bir modül vardır (ayrıntılar: Albert Genau bayileri sayfası).",
         "sss": [
             ("Bioklimatik pergola teklifi neye göre hesaplanır?", "Genellikle sistemin m² veya modül fiyatı esas alınır; kolon sayısı, motor ve otomasyon, aydınlatma, yan kapama ve montaj ayrıca eklenir."),
             ("Pergola teklifinde geçerlilik süresi ne olmalı?", "Alüminyum ve ithal motor gibi döviz bazlı kalemler nedeniyle kısa (ör. 7 gün) tutulması veya kur şartı eklenmesi yaygındır."),
@@ -78,7 +78,7 @@ SEKTORLER = [
             "Profil markası ve serisini yazın; \"muadil\" kullanacaksanız belirtin.",
             "Kesin ölçünün yerinde tekrar alınacağını not edin.",
         ],
-        "uygulama": "Anında Teklif'te pozları katalogdan seçip ölçüleri girersiniz; m² ve fiyat otomatik hesaplanır, aynı poz farklı ölçülerle kolayca çoğaltılır.",
+        "uygulama": "Anında Teklif'te pozları katalogdan seçip açıklamaya ölçüyü, miktara m²'yi yazarsınız; tutar, KDV ve toplam hesaplanır.",
         "sss": [
             ("Doğrama teklifi m² ile mi adet ile mi verilir?", "İkisi de kullanılır. Çoğu firma m² fiyatı üzerinden hesaplar, müşteriye ise poz bazında adet ve tutar gösterir; minimum m² kuralı varsa belirtilmelidir."),
         ],
@@ -101,7 +101,7 @@ SEKTORLER = [
             "Köşe dönüşlerini ve parapet durumunu yazın.",
             "Site yönetimi ve dış cephe izinlerinin müşteriye ait olduğunu belirtin.",
         ],
-        "uygulama": "Anında Teklif'te cam balkon sistemlerinizi ölçüye göre fiyatlanan ürünler olarak tanımlarsınız; en ve yükseklik girildiğinde tutar hesaplanır.",
+        "uygulama": "Anında Teklif'te cam balkon sistemlerinizi m² birim fiyatıyla katalogda tanımlarsınız; m²'yi girince tutar, KDV ve toplam hesaplanır.",
         "sss": [
             ("Cam balkon fiyatı neye göre hesaplanır?", "Genellikle metretül veya m² üzerinden; sistem tipi, cam tipi ve kalınlığı, kanat sayısı, motor ve montaj koşulları fiyatı belirler."),
         ],

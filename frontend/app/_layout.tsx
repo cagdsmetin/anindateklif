@@ -15,7 +15,9 @@ import { authTheme } from '@/src/lib/auth-theme';
 import SupportBubble from '@/src/components/SupportBubble';
 import { theme } from '@/src/lib/theme';
 import { peekMcpRequest, rememberQuoteLink, takeQuoteLink } from '@/src/lib/mcp-return';
+import { denemeyiAdrestenAl } from '@/src/lib/tasarim3d-deneme';
 
+if (Platform.OS === 'web') denemeyiAdrestenAl();
 LogBox.ignoreAllLogs(true);
 SplashScreen.preventAutoHideAsync();
 

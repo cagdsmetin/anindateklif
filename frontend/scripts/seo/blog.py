@@ -112,7 +112,7 @@ BLOG = [
 <tr><td>Fotoğraf</td><td>Karşıdan, iki köşeden ve kasa yeri yakından</td></tr>
 </tbody></table>
 <h2>Ölçüden teklife</h2>
-<p>Adet × ölçü ile fiyat hesabını her seferinde elle yapmak hata üretir. <a href="/ozellikler.html">Anında Teklif</a>'te ölçüyü girince kalem tutarı kurduğunuz fiyat kuralına göre hesaplanır; <a href="/3b-tasarim.html">3B çizimde</a> perdeyi indirip kaldırarak müşteriye gösterirsiniz. Hazır kalem listesi için <a href="/sektor/perde-teklif-formu.html">perde teklif formu örneğine</a> bakın.</p>
+<p>Adet × ölçü ile fiyat hesabını her seferinde elle yapmak hata üretir. <a href="/ozellikler.html">Anında Teklif</a>'te m²'yi girince kalem tutarı, KDV ve toplam hesaplanır; <a href="/3b-tasarim.html">3B çizimde</a> perdeyi indirip kaldırarak müşteriye gösterirsiniz. Hazır kalem listesi için <a href="/sektor/perde-teklif-formu.html">perde teklif formu örneğine</a> bakın.</p>
 """,
         "sss": [
             ("Zip perdede ölçü milimetre mi santimetre mi yazılır?", "Siparişlerde milimetre kullanın ve birimi her zaman yazın. 300 yazıp birimi belirtmemek 30 cm ile 3 m arasında yanlış anlamaya açıktır."),
@@ -663,7 +663,7 @@ BLOG = [
 <p>Müşteri tek fiyatta "pahalı mı?" diye düşünür, iki seçenekte "hangisi bana uygun?" diye. Birinci seçenek yalnız pergola, ikincisi pergola + zip perde + LED olabilir. Ölçü ve renk aynı kalsın ki fark yalnızca eklenen kalemlerden gelsin.</p>
 <h2>Göndermeden önce son kontrol</h2>
 <ol><li>Müşteri adı, adres ve tarih doğru mu?</li><li>Çizimdeki ölçü ile kalemdeki ölçü aynı mı?</li><li>RAL kodu yazıyor mu? (<a href="/blog/antrasit-ral-kodu-profil-renkleri.html">"Antrasit" tek başına yetmez</a>)</li><li>Hariç işler listelendi mi?</li><li>Geçerlilik tarihi ve KDV durumu var mı?</li></ol>
-<p>Boş listeyi Excel olarak indirmek için <a href="/sektor/pergola-golgelendirme-teklifi.html">pergola teklif şablonuna</a>, fiyatı neyin değiştirdiğini görmek için <a href="/blog/bioklimatik-pergola-m2-fiyati-neye-gore-degisir.html">m² fiyatı yazısına</a> bakın. <a href="/ozellikler.html">Anında Teklif</a>'te ölçüyü girince kalem tutarı kurduğunuz fiyat kuralına göre hesaplanır, teklif PDF olarak WhatsApp'tan gider.</p>
+<p>Boş listeyi Excel olarak indirmek için <a href="/sektor/pergola-golgelendirme-teklifi.html">pergola teklif şablonuna</a>, fiyatı neyin değiştirdiğini görmek için <a href="/blog/bioklimatik-pergola-m2-fiyati-neye-gore-degisir.html">m² fiyatı yazısına</a> bakın. <a href="/ozellikler.html">Anında Teklif</a>'te m²'yi girince kalem tutarı, KDV ve toplam hesaplanır, teklif PDF olarak WhatsApp'tan gider.</p>
 """,
         "sss": [
             ("Pergola teklifinde m² nasıl hesaplanır?", "En ile açılım çarpılır: 6 × 4 m pergola 24 m²'dir. Yan cepheler tavana eklenmez; her biri kendi en × yükseklik ölçüsüyle ayrı satır olur."),
@@ -891,6 +891,116 @@ BLOG = [
             ("Teklifi reddederken neden belirtmek zorunda mıyım?", "Nezaketen belirtebilirsiniz ama uzun açıklama gerekmez. Tek cümlelik gerçek bir neden, karşı tarafın sonraki teklifini iyileştirmesine yardım eder."),
             ("Teklif reddi WhatsApp'tan yazılır mı?", "Teklif WhatsApp'tan geldiyse aynı yerden cevap vermek yeterlidir. Kurumsal alımlarda e-posta kullanın ki kayıt kalsın."),
             ("Reddettiğim teklifi sonradan kabul edebilir miyim?", "Sorabilirsiniz, ama firma aynı fiyatı ve tarihi korumak zorunda olmayabilir. Güncel tarihli yeni bir teklif isteyin."),
+        ],
+    },
+    {
+        "slug": "pergola-cizimi-dxf",
+        "tarih": "2026-12-26",
+        "etiket": "Çizim dosyası",
+        "gorsel": ("blog-pergola-dxf.jpg", "4 × 6 metre pergolanın plan, ön ve yan görünüşü"),
+        "baslik": "Pergola Çizimi DXF: 3×4, 4×6 ve 6×8 m Plan ve Görünüş",
+        "h1": "Pergola çizimi DXF: hazır plan ve görünüş dosyaları",
+        "aciklama": "3×4, 4×6 ve 6×8 metre pergola için örnek DXF dosyaları: plan, ön ve yan görünüş, milimetre ölçüler. Üyelik istemez, AutoCAD ve benzeri programlarda açılır.",
+        "kisa": "Bu sayfadan 3×4, 4×6 ve 6×8 metre duvara bağlı pergola için DXF dosyası indirebilirsiniz. Her dosyada kat planı, ön cephe ve yan cephe ölçüleriyle bulunur; 1 birim 1 milimetredir. Çizimler ön tasarımdır: profil kesiti, bağlantı detayı ve statik hesap içermez.",
+        "govde": """
+<h2>Örnek DXF dosyalarını indirin</h2>
+<table><thead><tr><th>Ölçü (derinlik × en)</th><th>Yükseklik</th><th>Ön dikme</th><th>Dosya</th></tr></thead><tbody>
+<tr><td>3 × 4 m</td><td>2,70 m</td><td>2</td><td><a class="indir" href="/sablon/ornek-pergola-3x4m.dxf" download>3×4 m DXF</a></td></tr>
+<tr><td>4 × 6 m</td><td>2,70 m</td><td>3</td><td><a class="indir" href="/sablon/ornek-pergola-4x6m.dxf" download>4×6 m DXF</a></td></tr>
+<tr><td>6 × 8 m</td><td>2,70 m</td><td>3</td><td><a class="indir" href="/sablon/ornek-pergola-6x8m.dxf" download>6×8 m DXF</a></td></tr>
+</tbody></table>
+<p>Üçü de arka tarafı mevcut duvara bağlanan, hareketli tavanlı pergoladır. Dikme sayısı aracın ön tasarım önerisidir; kesin sayı sistemin taşıma tablosuna ve yerin yüküne göre değişir.</p>
+<h2>Dosyada ne var, ne yok?</h2>
+<table><thead><tr><th>Var</th><th>Yok</th></tr></thead><tbody>
+<tr><td>Kat planı, ön cephe, yan cephe</td><td>Profil kesiti ve kalıp numarası</td></tr>
+<tr><td>En, derinlik ve yükseklik ölçüleri</td><td>Bağlantı, ankraj ve su tahliye detayı</td></tr>
+<tr><td>Taşıyıcı, duvar, ölçü ve yazı için ayrı katmanlar</td><td>Statik hesap, malzeme ve kesim listesi</td></tr>
+</tbody></table>
+<h2>Dosyayı açınca ilk üç kontrol</h2>
+<ol><li><strong>Birim:</strong> Programınız sorarsa milimetre seçin. 6 metrelik kenar 6000 birim gelmelidir.</li><li><strong>Ölçü:</strong> Çizimdeki iki dikme arasını kendiniz ölçün; yazıyla aynı çıkmalı.</li><li><strong>Katman:</strong> Kendi paftanıza alırken yazı ve ölçü katmanını kapatıp yalnız yapıyı kullanabilirsiniz.</li></ol>
+<h2>DWG gerekiyorsa</h2>
+<p>Dosyayı AutoCAD'de ya da DXF açan başka bir CAD programında açıp "farklı kaydet" ile DWG yapabilirsiniz. Üreticinin <strong>sistem kesitini</strong> arıyorsanız bu dosya işinizi görmez; kesit, kullanılacak profile aittir. Bioklimatik ve cam sistem kesitleri için <a href="https://skyart-group.com/blog/bioklimatik-pergola-dwg-teknik-cizim-kesit">SkyArt'ın DWG sayfasına</a> bakın (AnındaTeklif, SkyArt ekibinin geliştirdiği yazılımdır).</p>
+<h2>Kendi ölçünüzde DXF nasıl alınır?</h2>
+<ol><li><a href="/3b-dene.html">Tarayıcıdaki 3B denemede</a> yeri, ölçüyü ve sistemi seçin; üyelik gerekmez.</li><li>Sonuç işinize yararsa denemeden hesap açın. Tasarım hesabınıza taşınır, 3B Tasarım 7 gün ücretsiz açılır.</li><li>Teknik çizim bölümünden DXF ya da ölçülü PDF alın.</li></ol>
+<p>7 günden sonra 3B Tasarım ücretli ek pakettir. Çizim programı seçerken nelere bakılacağını <a href="/blog/pergola-cizim-programi.html">pergola çizim programı</a> yazısında, izin konusunu <a href="/blog/pergola-icin-izin-gerekir-mi.html">pergola izni</a> yazısında bulursunuz.</p>
+""",
+        "sss": [
+            ("Bu DXF dosyaları ücretsiz mi?", "Evet. Bu sayfadaki örnek dosyalar üyelik olmadan indirilir. Kendi ölçünüzde DXF almak 3B Tasarım ek paketindedir; denemeden hesap açan firma 7 gün ücretsiz kullanır."),
+            ("DXF ile DWG arasındaki fark nedir?", "İkisi de çizim dosyasıdır. DWG, AutoCAD'in kendi biçimidir; DXF programlar arasında aktarım için kullanılır. DXF'i açıp DWG olarak kaydedebilirsiniz."),
+            ("Bu çizimle belediyeye başvurabilir miyim?", "Hayır. Dosya ön tasarımdır. Ruhsat ya da izin gereken işte belediyenin istediği projeyi yetkili mimar ve mühendis hazırlar."),
+            ("Bu çizimle pergola imal edilir mi?", "Hayır. Kesim boyu, profil, ankraj ve kar-rüzgâr yükü yerinde ölçü ve statik kontrolden sonra kesinleşir."),
+        ],
+    },
+    {
+        "slug": "cam-tavan-cizimi-dxf",
+        "tarih": "2026-12-26",
+        "etiket": "Çizim dosyası",
+        "gorsel": ("blog-cam-tavan-dxf.jpg", "4 × 3 metre eğimli cam tavanın plan, ön ve yan görünüşü"),
+        "baslik": "Cam Tavan Çizimi: Örnek DXF, Plan, Görünüş ve Eğim",
+        "h1": "Cam tavan çizimi: örnek DXF dosyası ve çizimde olması gerekenler",
+        "aciklama": "4×3 metre sabit cam tavan için örnek DXF indirin. Planda eğim yönü, cam bölüntüsü, alın yüksekliği ve su inişi nasıl gösterilir, çizimde hangi bilgiler eksik kalmamalı?",
+        "kisa": "Cam tavan çiziminde en az beş bilgi bulunmalı: en ve derinlik, ön ve arka yükseklik, eğim yönü, cam bölüntüsü ve suyun ineceği yer. Aşağıdaki örnek DXF, 4 × 3 metre duvara bağlı bir cam tavanın plan, ön ve yan görünüşünü milimetre ölçüyle verir.",
+        "govde": """
+<h2>Örnek dosya: 4 × 3 m sabit cam tavan</h2>
+<p><a class="indir" href="/sablon/ornek-cam-tavan-4x3m.dxf" download>ornek-cam-tavan-4x3m.dxf</a> dosyasında en 4 metre, derinlik 3 metre, ön yükseklik 2,50 metre, duvar tarafı 3,00 metredir. İki yükseklik arasındaki 50 santimetre, 3 metre derinlikte yaklaşık yüzde 16,7 eğim verir. 1 birim 1 milimetredir.</p>
+<h2>Çizimde bulunması gereken 7 bilgi</h2>
+<table><thead><tr><th>Bilgi</th><th>Nerede gösterilir?</th><th>Yazılmazsa ne olur?</th></tr></thead><tbody>
+<tr><td>En ve derinlik</td><td>Plan</td><td>Cam alanı yanlış hesaplanır</td></tr>
+<tr><td>Ön ve arka yükseklik</td><td>Yan görünüş</td><td>Eğim bilinmez</td></tr>
+<tr><td>Eğim yönü</td><td>Planda ok</td><td>Oluk yanlış kenara planlanır</td></tr>
+<tr><td>Cam bölüntüsü</td><td>Plan ve ön görünüş</td><td>Cam eni ve ağırlığı kestirilemez</td></tr>
+<tr><td>Dikme yerleri</td><td>Plan</td><td>Dikme kapı önüne gelebilir</td></tr>
+<tr><td>Su iniş noktası</td><td>Plan</td><td>Su komşuya ya da geçiş yoluna iner</td></tr>
+<tr><td>Bağlanan duvar</td><td>Plan ve yan görünüş</td><td>Ankraj yüzeyi keşifte sürpriz olur</td></tr>
+</tbody></table>
+<h2>Eğimi çizimden okuyun</h2>
+<p>Yükseklik farkını derinliğe bölüp 100 ile çarpın: 0,50 ÷ 3,00 × 100 = yüzde 16,7. En az eğim cam tipine ve sisteme göre değişir; üreticinin verdiği sınırın altına inmeyin. Hesap ve örnekler <a href="/blog/cam-tavan-egimi-nasil-hesaplanir.html">cam tavan eğimi</a> yazısında.</p>
+<h2>Görünüş yetmez, kesit ne zaman gerekir?</h2>
+<p>Müşteriye satış için plan ve görünüş yeter. Şu üç durumda sistem kesiti isteyin: cam ile profilin birleşimi sorulduğunda, ısı yalıtımlı kapalı alan yapılacağında, mimar kendi projesine detay işleyeceğinde. Kesit, seçilen profilin üreticisinden gelir; görünüş çiziminden türetilmez.</p>
+<h2>Kendi ölçünüzde çizin</h2>
+<p><a href="/3b-dene.html">3B denemede</a> yeri ve ölçüyü girip cam tavanı üyeliksiz kurabilirsiniz. DXF ve ölçülü PDF almak için hesap gerekir; denemeden hesap açan firma 3B Tasarım'ı 7 gün ücretsiz kullanır, sonrası ücretli ek pakettir.</p>
+""",
+        "sss": [
+            ("Cam tavan DWG dosyası var mı?", "Bu sayfadaki dosya DXF'tir. AutoCAD ve benzeri programlarda açılır, oradan DWG olarak kaydedilir. Profil kesiti içermez."),
+            ("Cam tavanda eğim çizimde nasıl gösterilir?", "Planda suyun aktığı yöne bir ok, yan görünüşte iki uçtaki yükseklik yazılır. İkisi birlikte verilirse yüzde eğim hesaplanabilir."),
+            ("Cam bölüntüsünü kim belirler?", "En büyük cam ölçüsünü cam kalınlığı, yük ve sistem belirler. Ön tasarımdaki bölüntü öneridir; üretici ve statik kontrol kesinleştirir."),
+        ],
+    },
+    {
+        "slug": "aluminyum-dograma-programi",
+        "tarih": "2026-12-26",
+        "etiket": "Program seçimi",
+        "gorsel": ("blog-dograma.jpg", "Giyotin cam cephenin 3B çizimi"),
+        "baslik": "Alüminyum Doğrama Programı: Çizim, Hesaplama, Teklif Farkı",
+        "h1": "Alüminyum doğrama programı: hangi iş için hangisi?",
+        "aciklama": "Alüminyum doğrama programı ararken üç ayrı iş karışır: kesim ve metraj, çizim, teklif. Hangisi size gerekir, denerken neye bakılır, Anında Teklif neyi yapar, neyi yapmaz?",
+        "kisa": "Atölyede profil kesiyorsanız sistem kataloğunuzu tanıyan bir kesim ve metraj programı gerekir. Müşteriye fiyat veriyorsanız teklif programı, ürünü göstermeniz gerekiyorsa çizim aracı işinizi görür. Anında Teklif teklif ve 3B çizim tarafındadır; kesim listesi çıkarmaz.",
+        "govde": """
+<h2>Üç işi ayırın</h2>
+<table><thead><tr><th>İş</th><th>Programın çıktısı</th><th>Olmazsa olmazı</th></tr></thead><tbody>
+<tr><td>Kesim ve metraj</td><td>Profil boyları, açı, fire, aksesuar, cam ölçüsü</td><td>Kullandığınız serinin kataloğu ve düşüm payları</td></tr>
+<tr><td>Çizim ve gösterim</td><td>Görünüş, plan, 3B model</td><td>Ölçüyle değişen hazır sistemler</td></tr>
+<tr><td>Teklif ve takip</td><td>Kalemler, KDV, PDF, müşteri ve tahsilat kaydı</td><td>Telefonda çalışması, durum takibi</td></tr>
+</tbody></table>
+<h2>Size hangisi gerekiyor?</h2>
+<ul><li><strong>Kendi atölyenizde üretiyorsanız:</strong> Önce kesim programı. Sistem firmanızın bayilerine verdiği programı sorun; katalog ve düşüm payları hazır gelir.</li><li><strong>İmalatı dışarıya yaptırıyorsanız:</strong> Kesim programına çoğu zaman gerek kalmaz. Ölçüyü imalatçıya verir, gelen fiyata kârınızı ekler, teklif yazarsınız.</li><li><strong>İkisini de yapıyorsanız:</strong> İki ayrı program normaldir. Kesim programından çıkan maliyeti teklif programına tek kalem olarak girersiniz.</li></ul>
+<h2>Kesim programını denerken</h2>
+<ol><li>Bitmiş, ölçüsünü bildiğiniz bir işi girin.</li><li>Çıkan profil boylarını gerçek kesimle karşılaştırın.</li><li>Fire oranını kendi boy profilinizle hesaplatın.</li><li>Katalog güncellemesini kimin, ne sıklıkta yaptığını sorun.</li></ol>
+<h2>Teklif programını denerken</h2>
+<ol><li>Keşifte, telefonda bir teklif yazıp süreyi ölçün.</li><li>Teklif no, KDV ve geçerlilik tarihinin PDF'te göründüğüne bakın.</li><li>Fiyat değişince eski teklifin bozulmadığını kontrol edin.</li><li>Müşterinin alış fiyatınızı göremediğinden emin olun.</li></ol>
+<h2>Anında Teklif neyi yapar, neyi yapmaz?</h2>
+<table><thead><tr><th>Yapar</th><th>Yapmaz</th></tr></thead><tbody>
+<tr><td>m², metre ya da adet üzerinden satır tutarı, iskonto, KDV ve toplam</td><td>Doğrama pozundan profil kesim boyu</td></tr>
+<tr><td>Logolu PDF, WhatsApp gönderimi, teklif durumu</td><td>Fire ve kesim optimizasyonu</td></tr>
+<tr><td>Müşteri carisi, kasa ve tahsilat kaydı</td><td>Isı ve statik hesap</td></tr>
+<tr><td>Ek paketle cam tavan, giyotin, sürme, katlanır sistemlerin 3B çizimi</td><td>CNC ya da makine dosyası</td></tr>
+</tbody></table>
+<p>Kalem listesi için <a href="/sektor/aluminyum-pvc-dograma-teklifi.html">doğrama teklif örneğini</a> ve Excel şablonunu, cam balkon tarafı için <a href="/blog/cam-balkon-cizim-programi.html">cam balkon çizim programı</a> yazısını kullanabilirsiniz. Albert Genau bayileri için ölçüden malzeme listesi ve fiyat çıkaran <a href="/albert-genau-bayileri.html">ayrı bir modül</a> vardır.</p>
+""",
+        "sss": [
+            ("Ücretsiz alüminyum doğrama programı var mı?", "Bazı sistem firmaları kendi serileri için bayilerine program verir. Teklif tarafında Anında Teklif'in ücretsiz planıyla ayda 5 teklif hazırlanabilir; kesim listesi vermez."),
+            ("Doğrama metrajı nasıl hesaplanır?", "Cam ve panel için her pozun en × boyu adetle çarpılıp m² bulunur. Profil için metre hesabı, serinin düşüm paylarına göre üreticinin programında yapılır."),
+            ("Telefondan doğrama teklifi hazırlanır mı?", "Evet. Pozları açıklamasıyla, m² ya da adet miktarıyla girersiniz; tutar, KDV ve toplam hesaplanır, PDF WhatsApp'tan gider."),
         ],
     },
 ]

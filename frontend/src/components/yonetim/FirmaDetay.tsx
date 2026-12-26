@@ -120,6 +120,7 @@ export default function FirmaDetay({ id, kapat }: { id: string; kapat: () => voi
             {d.firmalar.map((f) => (
               <View key={f.id}>
                 {d.firmalar.length > 1 ? <Text style={s.etiket}>{f.sirketAdi || 'Adsız firma'}</Text> : null}
+                {f.kaynak ? <Text style={s.etiket}>Geldiği yer: {f.kaynak === 'skyart' ? 'SkyArt sitesi, 3B deneme' : f.kaynak}</Text> : null}
                 {(Object.keys(MODUL_ADI) as AdminModulT[]).map((m) => (
                   <View key={m} style={u.satir}>
                     <Text style={[u.ad, { flex: 1 }]}>{MODUL_ADI[m]}</Text>

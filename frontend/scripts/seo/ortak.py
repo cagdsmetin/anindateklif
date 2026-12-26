@@ -28,10 +28,29 @@ PLANLAR = [
     ("11–30 kişi", 80, 3200, 3900),
     ("31+ kişi", 110, 4400, 5300),
 ]
+# 3B Tasarım eki (26.12.2026, KDV dahil). Ödeme uygulamadan değil, paket elle açılır.
+# İlk 20 firma dolunca EK3B_ILK = None yapın; indirim metni bütün sayfalardan kalkar.
+EK3B_YIL = 2900
+EK3B_ILK = (20, 1450)
 
 
 def tl(n):
     return f"{n:,.0f}".replace(",", ".") + " TL"
+
+
+def ek3b_cumle():
+    s = f"3B Tasarım eki yıllık {tl(EK3B_YIL)}'dir (KDV dahil) ve abonelikten ayrı ücretlendirilir."
+    if EK3B_ILK:
+        s += f" İlk {EK3B_ILK[0]} firmaya ilk yıl {tl(EK3B_ILK[1])}; sonraki yıllar {tl(EK3B_YIL)}."
+    return s
+
+
+def ek3b_kutu():
+    ilk = (f'<tr><td>İlk {EK3B_ILK[0]} firmaya, ilk yıl</td><td><strong>{tl(EK3B_ILK[1])}</strong> <s>{tl(EK3B_YIL)}</s></td></tr>' if EK3B_ILK else "")
+    return f"""<h2 id="3b-fiyat">3B Tasarım eki fiyatı</h2>
+<table class="fiyat"><thead><tr><th>3B Tasarım eki</th><th>Yıllık</th></tr></thead><tbody>
+{ilk}<tr><td>Normal fiyat</td><td>{tl(EK3B_YIL)}</td></tr></tbody></table>
+<p>Fiyatlara KDV dahildir; ek, abonelikten ayrı ücretlendirilir. Denemeden hesap açan firma 7 gün ücretsiz kullanır. Paketi açtırmak için <a href="mailto:{DESTEK_EPOSTA}?subject=3B%20Tasar%C4%B1m%20paketi">bize yazın</a>.</p>"""
 
 
 def e(s):

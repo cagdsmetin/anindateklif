@@ -1,6 +1,6 @@
 # Tanıtım sayfaları: Anında Teklif nedir, neden tercih edilmeli, 3B Tasarım vitrini.
 # Üretim uret.py içinden çağrılır. Görseller public/gorsel/ altında (3B sayfadan alınmış gerçek ekran görüntüleri).
-from ortak import UCRETSIZ_TEKLIF, PLANLAR, cta, e, kirinti, sayfa, sss_html, sss_sema, tl, uygulama
+from ortak import EK3B_YIL, UCRETSIZ_TEKLIF, PLANLAR, cta, e, ek3b_cumle, ek3b_kutu, kirinti, sayfa, sss_html, sss_sema, tl, uygulama
 
 k0, h0, y0, l0 = PLANLAR[0]
 
@@ -160,7 +160,7 @@ OZELLIK3B = [
 ]
 
 SSS3B = [
-    ("3B tasarım ücretsiz mi?", "3B Tasarım ayrı bir ek pakettir; üyeliğe dahil değildir. <a href=\"/3b-dene.html\">Tarayıcıdaki denemede</a> kayıt gerekmez; denemeden hesap açan firma 3B Tasarım'ı 7 gün ücretsiz kullanır. Sonrası için <a href=\"mailto:ncagdasm@gmail.com\">bize yazın</a>."),
+    ("3B tasarım ücretsiz mi?", ek3b_cumle() + " <a href=\"/3b-dene.html\">Tarayıcıdaki denemede</a> kayıt gerekmez; denemeden hesap açan firma 3B Tasarım'ı 7 gün ücretsiz kullanır. Paketi açtırmak için <a href=\"mailto:ncagdasm@gmail.com\">bize yazın</a>."),
     ("Hangi ürünleri çizebilirim?", "Cam tavan, sabit cam/kompozit tavan, pergola, bioklimatik pergola, giyotin cam, zip perde, sürme ve katlanır sistemler ile cam pavyon/kış bahçesi."),
     ("Çizim teklife nasıl girer?", "Tasarımı kaydettiğinizde teklif kalemine bağlanır; teklif PDF'inde tasarım, yerinde görünüm ve plan/cephe çizimleri yer alır."),
     ("Telefonda çalışır mı?", "Evet. Hem tarayıcıda hem iOS ve Android uygulamasında kullanılır; dokunmatik ekranda parmakla döndürüp yakınlaştırırsınız."),
@@ -179,7 +179,7 @@ def sistem3b_sayfasi():
 <h1>Ürünü çizin, müşterinin yerinde gösterin, teklife ekleyin</h1>
 <p class="giris-metni">Pergola, cam tavan, giyotin cam, zip perde ve daha fazlasını ölçüleriyle 3B çizin; müşterinin kendi fotoğrafına yerleştirin. Müşteri neyi satın aldığını görür, siz daha hızlı kapatırsınız.</p>
 <p class="l-cta-sira">{dugme("Hemen başla")}<a class="dugme ikincil buyuk" href="/3b-dene.html">Tarayıcıda dene</a></p>
-<p class="kucuk">Canlı denemede kayıt gerekmez · 3B Tasarım ek paket olarak etkinleştirilir</p></div>
+<p class="kucuk">Canlı denemede kayıt gerekmez · <a href="#3b-fiyat">3B Tasarım eki yıllık {tl(EK3B_YIL)}</a></p></div>
 <figure class="l-ana-gorsel"><img src="/gorsel/3b-arayuz.jpg" width="1500" height="900" alt="Anında Teklif 3B tasarım arayüzü: sistem seçimi ve bioklimatik pergola çizimi" fetchpriority="high"></figure>
 </div></section>
 <div class="kap">
@@ -187,6 +187,7 @@ def sistem3b_sayfasi():
 <h2>Neler çizebilirsiniz?</h2><div class="l-galeri">{gal}</div>
 <div class="kap dar" style="padding:0"><h2>Özellikler</h2><ul class="liste l-tik">{oz}</ul>
 <p>{dugme("Hemen başla")} <a class="dugme ikincil buyuk" href="/3b-dene.html">3B tasarımı dene</a></p>
+{ek3b_kutu()}
 {sss_html(SSS3B)}</div>
 {bant("Müşterinize ürünü görerek karar verdirin", "Üyeliksiz deneyin; denemeden hesap açarsanız 3B Tasarım 7 gün ücretsiz.", "3B tasarımı dene", "/3b-dene.html")}
 </div>"""

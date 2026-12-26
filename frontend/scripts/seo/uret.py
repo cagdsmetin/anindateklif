@@ -11,7 +11,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from ortak import (AD, ALT, APP_ID, DESTEK_EPOSTA, GUNCELLEME, ORG_ID, PLANLAR, SITE, UCRETSIZ_TEKLIF, UST,
+from ortak import (ek3b_cumle, ek3b_kutu, AD, ALT, APP_ID, DESTEK_EPOSTA, GUNCELLEME, ORG_ID, PLANLAR, SITE, UCRETSIZ_TEKLIF, UST,
                    CTA_BETIK, YAPISIK, cta, e, html_metne, kirinti, ld, kurulus, sayfa, sss_html, sss_sema, tl, uygulama)
 from yazilar import YAZILAR
 from sektorler import SEKTORLER
@@ -228,6 +228,7 @@ def fiyatlar_sayfasi():
     satir = "".join(f"<tr><td>{e(k)}</td><td>{tl(h)}</td><td>{tl(y)} <s>{tl(l)}</s></td></tr>" for k, h, y, l in PLANLAR)
     sorular = [
         ("Ücretsiz planda neler var?", f"Ücretsiz planda ayda {UCRETSIZ_TEKLIF} teklif hazırlayabilir, PDF olarak indirip WhatsApp'tan gönderebilirsiniz. Kredi kartı gerekmez."),
+        ("3B Tasarım abonelik fiyatına dahil mi?", "Hayır. " + ek3b_cumle()),
         ("Abonelik fiyatı neye göre değişir?", "Fiyat, ekipte uygulamayı kullanan kişi sayısına (firma sahibi + personel) göre belirlenir. Tek abonelik tüm ekibi kapsar."),
         ("Yıllık planın avantajı nedir?", f"{k0} ekiplerde yıllık plan {tl(y0)}'dir; liste fiyatı {tl(l0)} olduğundan haftalık plana göre belirgin indirimlidir."),
         ("Ödeme nasıl yapılır?", "Abonelik ödemesi uygulama içinden kredi veya banka kartıyla güvenli ödeme altyapısı üzerinden yapılır."),
@@ -239,6 +240,7 @@ def fiyatlar_sayfasi():
 <table class="fiyat"><thead><tr><th>Ekip büyüklüğü</th><th>Haftalık</th><th>Yıllık</th></tr></thead><tbody>
 <tr><td>Ücretsiz plan</td><td colspan="2">0 TL · ayda {UCRETSIZ_TEKLIF} teklif</td></tr>{satir}</tbody></table>
 <p class="kucuk">Güncelleme: {GUNCELLEME}. Fiyatlar uygulamadaki abonelik ekranında gösterilenlerle aynıdır; değişiklik olursa önce orada güncellenir.</p>
+{ek3b_kutu()}
 {sss_html(sorular)}
 {cta()}
 </div>"""
@@ -552,6 +554,7 @@ def llms():
 ## Fiyatlar (Türk lirası, {GUNCELLEME})
 - Ücretsiz plan: ayda {UCRETSIZ_TEKLIF} teklif, kredi kartı gerekmez
 {plan}
+- {ek3b_cumle()}
 - Fiyat ekipteki kişi sayısına göre belirlenir; tek abonelik tüm ekibi kapsar.
 
 ## Sayfalar

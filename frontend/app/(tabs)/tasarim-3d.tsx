@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { api } from '@/src/lib/api';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,7 +25,8 @@ const YAZI = {
 
 export default function Tasarim3dScreen() {
   const router = useRouter();
-  const { activeCompany, addPendingAlbertGenauItem, showToast, quotes, customers, saveQuote } = useApp();
+  const { activeCompany, addPendingAlbertGenauItem, showToast, quotes, customers, saveQuote, reloadQuotes } = useApp();
+  const [hedefSec, setHedefSec] = useState<Tasarim3dSonuc | null>(null);
   const { user } = useAuth();
   const { t, lang } = useLanguage();
   const y = YAZI[lang];
@@ -71,12 +73,55 @@ export default function Tasarim3dScreen() {
   const onEkle = useCallback((sonuc: Tasarim3dSonuc) => {
     const { cizim, kalem } = sonuc;
     if (sonuc.hizli?.musteri) { hizliRef.current(sonuc.hizli.musteri, sonuc); return; }
+    setHedefSec(sonuc);
+  }, []);
+  // Çizim seçilen yere gider: yeni teklif (teklif formuna) ya da mevcut bir teklifin altına yeni kalem olarak.
+  const yeniTeklifeEkle = useCallback((sonuc: Tasarim3dSonuc) => {
+    const { cizim, kalem } = sonuc;
     addPendingAlbertGenauItem({ urunAdi: kalem.urunAdi, aciklama: kalem.aciklama, birimFiyat: kalem.birimFiyat || 0, paraBirimi: kalem.paraBirimi, agMaliyet: kalem.maliyet, agMontajBedeli: kalem.montaj, agImalatBedeli: kalem.imalat, agCizim: cizim });
     router.navigate('/(tabs)/teklif' as any);
   }, [addPendingAlbertGenauItem, router]);
+  const mevcutaEkle = async (q: any, { cizim, kalem }: Tasarim3dSonuc) => {
+    if (kaydediliyor.current) return;
+    kaydediliyor.current = true; setHedefSec(null);
+    try {
+      const yeni = { id: `t${Date.now()}`, mode: 'general', urunAdi: kalem.urunAdi, aciklama: kalem.aciklama, adet: 1, birim: 'Adet', birimFiyat: kalem.birimFiyat || 0,
+        agMaliyet: kalem.maliyet ?? null, agMontajBedeli: kalem.montaj ?? null, agImalatBedeli: kalem.imalat ?? null, agCizim: cizim };
+      await api.updateQuote(q.id, { ...q, items: [...(q.items || []), yeni] });
+      await reloadQuotes().catch(() => {});
+      showToast(tx('Çizim teklifin altına eklendi'));
+      router.push({ pathname: '/preview', params: { quoteId: q.id } });
+    } catch (e: any) { showToast(y.hata + (e?.message || ''), 'error'); }
+    finally { kaydediliyor.current = false; }
+  };
+  const sonTeklifler = [...(quotes || [])].sort((a: any, b: any) => String(b.updatedAt || b.createdAt || b.tarih || '').localeCompare(String(a.updatedAt || a.createdAt || a.tarih || ''))).slice(0, 12);
 
   return (
     <SafeAreaView style={s.container} edges={['top']}>
+      <Modal visible={!!hedefSec} transparent animationType="fade" onRequestClose={() => setHedefSec(null)}>
+        <View style={s.perde}>
+          <View style={s.secKutu} testID="tasarim3d-hedef">
+            <Text style={s.secBas}>{tx('Çizim nereye eklensin?')}</Text>
+            <TouchableOpacity style={[s.secSatir, s.secYeni]} onPress={() => { const x = hedefSec; setHedefSec(null); if (x) yeniTeklifeEkle(x); }} testID="tasarim3d-hedef-yeni">
+              <Ionicons name="add-circle-outline" size={18} color={theme.colors.primary} />
+              <Text style={s.secYeniYazi}>{tx('Yeni teklif')}</Text>
+            </TouchableOpacity>
+            <Text style={s.secAlt}>{tx('ya da mevcut bir teklifin altına ekle')}</Text>
+            <ScrollView style={{ maxHeight: 340 }}>
+              {sonTeklifler.length ? sonTeklifler.map((q: any) => (
+                <TouchableOpacity key={q.id} style={s.secSatir} onPress={() => hedefSec && mevcutaEkle(q, hedefSec)} testID={`tasarim3d-hedef-${q.id}`}>
+                  <Ionicons name="document-text-outline" size={17} color={theme.colors.textMuted} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.secYazi} numberOfLines={1}>{q.musFirma || q.musYetkili || q.projeAdi || '-'}</Text>
+                    <Text style={s.secKucuk} numberOfLines={1}>{`${q.teklifNo || ''} · ${q.tarih || ''} · ${(q.items || []).length} ${tx('kalem')}`}</Text>
+                  </View>
+                </TouchableOpacity>
+              )) : <Text style={s.secKucuk}>{tx('Henüz kayıtlı teklif yok')}</Text>}
+            </ScrollView>
+            <TouchableOpacity onPress={() => setHedefSec(null)} style={s.secVazgec}><Text style={s.secKucuk}>{tx('Vazgeç')}</Text></TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
       <View style={s.header}>
         <TouchableOpacity onPress={() => router.back()} style={s.headerBtn} accessibilityRole="button" accessibilityLabel={tx('Geri')} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
           <Ionicons name="arrow-back" size={22} color={theme.colors.text} />
@@ -102,6 +147,16 @@ export default function Tasarim3dScreen() {
 }
 
 const s = StyleSheet.create({
+  perde: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: 18 },
+  secKutu: { width: '100%', maxWidth: 440, backgroundColor: theme.colors.surface, borderRadius: 16, padding: 16, gap: 8 },
+  secBas: { fontSize: 16, fontWeight: '800', color: theme.colors.text },
+  secAlt: { fontSize: 12, color: theme.colors.textMuted, marginTop: 6 },
+  secSatir: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: theme.colors.line, marginBottom: 6 },
+  secYeni: { borderColor: theme.colors.primary },
+  secYeniYazi: { fontSize: 14, fontWeight: '700', color: theme.colors.primary },
+  secYazi: { fontSize: 14, fontWeight: '600', color: theme.colors.text },
+  secKucuk: { fontSize: 12, color: theme.colors.textMuted },
+  secVazgec: { alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 16 },
   container: { flex: 1, backgroundColor: theme.colors.surfaceSoft },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10 },
   headerBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },

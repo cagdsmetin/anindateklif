@@ -4,6 +4,7 @@ import type { CompanyT, QuoteT } from './api';
 import { guvenliJpeg, svgResim, type Tasarim3dModeli } from './tasarim3d';
 import { zipDokumSatirlari, zipTeknikSvg } from './zip-cizim';
 import { tx } from '@/src/lib/metin';
+import { agModulSvg, agModulDetay, agEkCoz, type AgModulEk } from './ag-modul-cizim';
 
 // ============================================================================
 // Teklif PDF'indeki teknik çizim sayfası
@@ -161,63 +162,6 @@ function cepheSvg(model: Extract<CizimModeli, { kind: 'cephe' }>): string {
 
 // --- bioklimatik pergola modülleri -----------------------------------------
 
-function modulSvg(model: Extract<CizimModeli, { kind: 'modul' }>): string {
-  const W = 1000;
-  const PAD = 30;
-  const GAP = 14;
-  const ALT = 40;
-  const UST = 10;
-
-  const n = model.moduller.length;
-  const modulW = (W - PAD * 2 - (n - 1) * GAP) / n;
-  const oran = model.derinlikMm / Math.max(model.genislikMm / n, 1);
-  const modulH = Math.max(90, Math.min(360, modulW * oran));
-  const H = modulH + UST + ALT;
-
-  const parcalar: string[] = [];
-  model.moduller.forEach((m, i) => {
-    const x = PAD + i * (modulW + GAP);
-    parcalar.push(
-      `<rect x="${x}" y="${UST}" width="${modulW}" height="${modulH}" fill="${CAM}" stroke="${CIZGI}" stroke-width="2"/>`
-    );
-    // Lameller derinlik boyunca -- kuşbakışında yatay çizgiler
-    const ic = 12;
-    const alanH = modulH - ic * 2;
-    for (let k = 1; k < m.lamelSayisi; k += 1) {
-      const ly = UST + ic + (alanH / m.lamelSayisi) * k;
-      parcalar.push(
-        `<line x1="${x + ic}" y1="${ly}" x2="${x + modulW - ic}" y2="${ly}" stroke="${SOLUK}" stroke-width="0.8"/>`
-      );
-    }
-    // Köşe bağlantıları (ayak/kelepçe)
-    [
-      [x + 8, UST + 8],
-      [x + modulW - 8, UST + 8],
-      [x + 8, UST + modulH - 8],
-      [x + modulW - 8, UST + modulH - 8],
-    ].forEach(([cx, cy]) => {
-      parcalar.push(
-        `<rect x="${cx - 5}" y="${cy - 5}" width="10" height="10" fill="#ffffff" stroke="${CIZGI}" stroke-width="1.2"/>`
-      );
-    });
-    parcalar.push(
-      `<text x="${x + modulW / 2}" y="${UST + modulH / 2 + 6}" font-size="18" font-weight="700" fill="${CIZGI}" text-anchor="middle">M${
-        m.sira
-      }</text>`,
-      `<text x="${x + modulW / 2}" y="${UST + modulH + 20}" font-size="13" fill="${CIZGI}" text-anchor="middle">${mm(
-        m.genislikMm
-      )} mm</text>`,
-      `<text x="${x + modulW / 2}" y="${UST + modulH + 34}" font-size="10" fill="${SOLUK}" text-anchor="middle">${
-        m.lamelSayisi
-      } lamel</text>`
-    );
-  });
-
-  return `<svg viewBox="0 0 ${W} ${Math.round(H)}" xmlns="http://www.w3.org/2000/svg" width="100%">${parcalar.join(
-    ''
-  )}</svg>`;
-}
-
 // --- giyotin (VERTIFLEX) ----------------------------------------------------
 
 function giyotinSvg(model: Extract<CizimModeli, { kind: 'giyotin' }>): string {
@@ -274,7 +218,7 @@ function giyotinSvg(model: Extract<CizimModeli, { kind: 'giyotin' }>): string {
 
 // --- döküm tablosu ----------------------------------------------------------
 
-function dokumHtml(model: Exclude<CizimModeli, Tasarim3dModeli>): string {
+function dokumHtml(model: Exclude<CizimModeli, Tasarim3dModeli>, ek: AgModulEk = {}): string {
   if (model.kind === 'zip') {
     const satirlar = zipDokumSatirlari(model)
       .map(([k, v]) => `<tr><th style="width:38%">${esc(k)}</th><td>${esc(v)}</td></tr>`)
@@ -312,28 +256,16 @@ function dokumHtml(model: Exclude<CizimModeli, Tasarim3dModeli>): string {
 
   if (model.kind === 'modul') {
     const satirlar = model.moduller
-      .map(
-        (m) =>
-          `<tr><td>M${m.sira}</td><td>${mm(m.genislikMm)} mm</td><td>${mm(
-            m.derinlikMm
-          )} mm</td><td>${m.lamelSayisi}</td></tr>`
-      )
+      .map((m) => `<tr><td>M${m.sira}</td><td>${mm(m.genislikMm)} mm</td><td>${mm(m.derinlikMm)} mm</td><td>${((m.genislikMm * m.derinlikMm) / 1e6).toFixed(2).replace('.', ',')} m²</td><td>${m.lamelSayisi}</td></tr>`)
       .join('');
-    const snap =
-      model.derinlikSnapMm != null &&
-      model.derinlikGirilenMm != null &&
-      Math.abs(model.derinlikSnapMm - model.derinlikGirilenMm) > 0.5
-        ? ` · girilen derinlik ${mm(model.derinlikGirilenMm)} mm, standart ölçü ${mm(
-            model.derinlikSnapMm
-          )} mm`
-        : '';
+    const detay = agModulDetay(model, ek).map(([k, v]) => `<tr><th style="width:26%">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
     return `<table class="cz-tbl">
-      <thead><tr><th>Modül</th><th>Genişlik</th><th>Derinlik</th><th>Lamel</th></tr></thead>
+      <thead><tr><th>Modül</th><th>Genişlik</th><th>Derinlik</th><th>Alan</th><th>Lamel</th></tr></thead>
       <tbody>${satirlar}</tbody>
     </table>
-    <div class="cz-ozet">${model.modulSayisi} modül · toplam ${model.lamelSayisiToplam} lamel · ${
-      model.toplamAlanM2
-    } m²${snap}</div>`;
+    <div class="cz-bas" style="margin-top:10px">TEKNİK DETAYLAR</div>
+    <table class="cz-tbl" style="margin-top:4px"><tbody>${detay}</tbody></table>
+    <div class="cz-not">Profil ölçüleri Albert Genau BIOFLEX kataloğundandır. Ön tasarım çizimidir; kesin ölçü yerinde alınır.</div>`;
   }
 
   const satirlar = model.paneller
@@ -353,10 +285,10 @@ function dokumHtml(model: Exclude<CizimModeli, Tasarim3dModeli>): string {
   } hareket grubu · ${model.toplamAlanM2} m²</div>`;
 }
 
-function svgFor(model: Exclude<CizimModeli, Tasarim3dModeli>): string {
+function svgFor(model: Exclude<CizimModeli, Tasarim3dModeli>, ek: AgModulEk = {}): string {
   if (model.kind === 'zip') return zipTeknikSvg(model);
   if (model.kind === 'cephe') return cepheSvg(model);
-  if (model.kind === 'modul') return modulSvg(model);
+  if (model.kind === 'modul') return agModulSvg(model, ek);
   return giyotinSvg(model);
 }
 
@@ -476,8 +408,8 @@ export function buildCizimPagesHtml(company: CompanyT, quote: QuoteT): string {
       if (model.kind === '3d') return tasarim3dSayfalari(model, ust, (p) => antet(company, quote, baslik, p), uc.indexOf(it) + 1, uc.length);
       return `
   <div class="cz-page">${ust}
-    <div class="cz-draw">${svgFor(model)}</div>
-    ${dokumHtml(model)}
+    <div class="cz-draw">${svgFor(model, agEkCoz(it.aciklama, baslik))}</div>
+    ${dokumHtml(model, agEkCoz(it.aciklama, baslik))}
     ${notlar}
   </div>`;
     })

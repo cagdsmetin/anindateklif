@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Image, LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import { Image, LayoutChangeEvent, Platform, StyleSheet, Text, View } from 'react-native';
+import { agModulSvg, agModulDetay, type AgModulEk } from '@/src/lib/ag-modul-cizim';
 import { AG } from './ag-kit';
 import type { ZipCizimModeli } from '@/src/lib/zip-cizim';
 import ZipCizim from '@/src/components/zip/ZipCizim';
@@ -272,7 +273,36 @@ function CepheCizimi({ st, model }: { st: Stiller; model: Extract<CizimModeli, {
 
 // --- bioklimatik pergola modülleri -----------------------------------------
 
-function ModulCizimi({ st, model }: { st: Stiller; model: Extract<CizimModeli, { kind: 'modul' }> }) {
+function ModulDetay({ st, model, ek }: { st: Stiller; model: Extract<CizimModeli, { kind: 'modul' }>; ek?: AgModulEk }) {
+  const satir = agModulDetay(model, ek);
+  return (
+    <View style={st.detayTablo}>
+      <Text style={st.detayBas}>TEKNİK DETAYLAR</Text>
+      {satir.map(([k, v]) => (
+        <View key={k} style={st.detaySatir}>
+          <Text style={st.detayK}>{k}</Text>
+          <Text style={st.detayV}>{v}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function ModulCizimi({ st, model, ek }: { st: Stiller; model: Extract<CizimModeli, { kind: 'modul' }>; ek?: AgModulEk }) {
+  const svg = useMemo(() => (Platform.OS === 'web' ? agModulSvg(model, ek) : ''), [model, ek]);
+  if (Platform.OS === 'web') {
+    const oran = (() => { const m = svg.match(/viewBox="0 0 (\d+) (\d+)"/); return m ? +m[1] / +m[2] : 1.6; })();
+    return (
+      <View style={st.cepheStage}>
+        <Image source={{ uri: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` }} style={{ width: '100%', aspectRatio: oran, borderRadius: 8, backgroundColor: '#fff' }} resizeMode="contain" accessibilityLabel="Teknik çizim: plan, ön görünüş, yan kesit" />
+        <ModulDetay st={st} model={model} ek={ek} />
+      </View>
+    );
+  }
+  return <ModulCizimiYerel st={st} model={model} ek={ek} />;
+}
+
+function ModulCizimiYerel({ st, model, ek }: { st: Stiller; model: Extract<CizimModeli, { kind: 'modul' }>; ek?: AgModulEk }) {
   const [stageW, setStageW] = useState(0);
   const moduller = model.moduller;
 
@@ -309,6 +339,8 @@ function ModulCizimi({ st, model }: { st: Stiller; model: Extract<CizimModeli, {
           </View>
         ))}
       </View>
+      <Text style={[st.cepheOlcu, { marginTop: 6 }]}>{`${fmtMm(model.genislikMm)} × ${fmtMm(model.derinlikMm)} mm`}</Text>
+      <ModulDetay st={st} model={model} ek={ek} />
     </View>
   );
 }
@@ -369,6 +401,7 @@ export default function Cizim({
   bosMesaj = 'Ölçüleri girin, çizim burada oluşur',
   kindIpucu,
   palet = AG_PALET,
+  ek,
 }: {
   model?: CizimModeli | null;
   caption?: string;
@@ -380,6 +413,8 @@ export default function Cizim({
   /** Teklif ekranı uygulamanın açık/koyu temasını kullanıyor; verilmezse
    *  Albert Genau paletine düşer. */
   palet?: CizimPaleti;
+  /** Albert Genau modül çizimi için yükseklik, ayak, renk (teknik detay tablosu). */
+  ek?: AgModulEk;
 }) {
   const st = useMemo(() => stiller(palet), [palet]);
   const altBilgi = useMemo(() => {
@@ -431,7 +466,7 @@ export default function Cizim({
   return (
     <Kabuk st={st} etiket={etiket} caption={caption} altBilgi={altBilgi} uyarilar={model.uyarilar}>
       {model.kind === 'cephe' ? <CepheCizimi st={st} model={model} /> : null}
-      {model.kind === 'modul' ? <ModulCizimi st={st} model={model} /> : null}
+      {model.kind === 'modul' ? <ModulCizimi st={st} model={model} ek={ek} /> : null}
       {model.kind === 'giyotin' ? <GiyotinCizimi st={st} model={model} /> : null}
     </Kabuk>
   );
@@ -459,6 +494,11 @@ const stiller = (P: CizimPaleti) => StyleSheet.create({
   titleCaption: { color: P.metinSoluk, fontSize: 10, fontWeight: '700', maxWidth: '52%' },
 
   stage: { minHeight: STAGE_H, justifyContent: 'center' },
+  detayTablo: { marginTop: 10, borderTopWidth: 1, borderTopColor: P.cizgi, paddingTop: 8 },
+  detayBas: { color: P.vurgu, fontSize: 10, fontWeight: '900', letterSpacing: 1.5, marginBottom: 4 },
+  detaySatir: { flexDirection: 'row', gap: 8, paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: P.cizgi },
+  detayK: { width: '32%', color: P.metinSoluk, fontSize: 11.5, fontWeight: '700' },
+  detayV: { flex: 1, color: P.metin, fontSize: 11.5 },
   cepheStage: { paddingHorizontal: PAD_X, paddingVertical: 12 },
   cepheRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 0 },
 

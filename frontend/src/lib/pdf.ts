@@ -195,6 +195,15 @@ function buildClassicHtml(company: CompanyT, quote: QuoteT): string {
 
   const araToplamRaw = (quote.araToplam || 0) + (quote.iskontoTutar || 0);
 
+  // Kırmızı uyarı bandı yerine: ödeme (banka / IBAN) bilgisi; hesap yoksa teşekkür satırı
+  const bankalar = (company.banklar || []).filter((b) => b && b.iban);
+  const odemeBand = bankalar.length
+    ? `<div class="pay-band"><div class="pay-hdr">ÖDEME BİLGİLERİ</div><div class="pay-list">${bankalar
+        .slice(0, 3)
+        .map((b) => `<div class="pay-row"><span class="pay-bank">${esc(b.banka || b.turu || '-')}${b.turu && b.banka ? ` · ${esc(b.turu)}` : ''}</span><span class="pay-iban">${esc(b.iban)}</span></div>`)
+        .join('')}</div><div class="pay-owner">${esc(company.sirketAdi || '')}</div></div>`
+    : `<div class="pay-band pay-tesekkur">Teklifimizi değerlendirdiğiniz için teşekkür ederiz.</div>`;
+
   // Additional attachment pages (references, catalog etc.)
   const ekler = quote.ekler || [];
   const eklerHtml = ekler
@@ -290,6 +299,14 @@ function buildClassicHtml(company: CompanyT, quote: QuoteT): string {
 
   /* BANNERS */
   .warn { background:#dc2626; color:#fff; text-align:center; font-size:10.5px; font-weight:800; padding:6px; }
+  .pay-band { display:table; width:100%; background:#f1f5f9; border-left:4px solid #1E293B; border-top:1px solid #cbd5e1; border-bottom:1px solid #cbd5e1; margin-top:0; }
+  .pay-hdr { display:table-cell; vertical-align:middle; width:120px; background:#1E293B; color:#fff; font-size:10px; font-weight:800; letter-spacing:0.06em; padding:7px 9px; }
+  .pay-list { display:table-cell; vertical-align:middle; padding:5px 10px; }
+  .pay-row { font-size:10.5px; line-height:1.55; color:#0f172a; }
+  .pay-bank { font-weight:700; margin-right:8px; }
+  .pay-iban { font-family:'Courier New',monospace; font-weight:700; letter-spacing:0.04em; }
+  .pay-owner { display:table-cell; vertical-align:middle; text-align:right; padding:5px 10px; font-size:9.5px; color:#475569; font-weight:700; white-space:nowrap; }
+  .pay-tesekkur { display:block; text-align:center; font-size:10.5px; font-weight:700; color:#1E293B; padding:7px; }
   .app-credit { text-align:center; font-size:8.5px; color:#94a3b8; padding-top:9px; margin-top:9px; border-top:1px solid #e2e8f0; letter-spacing:0.02em; }
 
   /* BOTTOM GRID */
@@ -395,7 +412,7 @@ function buildClassicHtml(company: CompanyT, quote: QuoteT): string {
     </tbody>
   </table>
 
-  <div class="warn">ÖLÇÜ VE ÖZELLİKLERİ DİKKATLİ KONTROL EDİNİZ. OLASI HATALARDAN FİRMAMIZ SORUMLU DEĞİLDİR.</div>
+  ${odemeBand}
 
   <!-- BOTTOM GRID -->
   <div class="bottom">
@@ -412,8 +429,8 @@ function buildClassicHtml(company: CompanyT, quote: QuoteT): string {
     </div>
   </div>
 
-  <!-- BANK INFO -->
-  ${bankRows ? `
+  <!-- BANK INFO (bantta yer almayan fazla hesaplar) -->
+  ${bankRows && bankalar.length > 3 ? `
   <div class="bank-title">BANKA BİLGİLERİ — ${esc(company.sirketAdi || '')}</div>
   <table class="bank-table">${bankRows}</table>
   <div class="bank-footer">Tüm banka masrafları ve transfer ücretleri alıcıya aittir.</div>

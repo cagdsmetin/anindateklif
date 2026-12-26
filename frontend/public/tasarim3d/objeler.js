@@ -22,7 +22,8 @@ export const objeBilgi = (o) => (o.tip === 'model' ? { ad: o.ad || 'Kendi modeli
 const mt = (renk, r = 0.7, m = 0, ek = {}) => new THREE.MeshStandardMaterial({ color: renk, roughness: r, metalness: m, ...ek });
 const MT = {
   ahsap: mt('#8a6a4a', 0.75), kumas: mt('#e6e0d4', 0.95), minder: mt('#cfc6b4', 0.95), metal: mt('#2b2f33', 0.45, 0.6),
-  yaprak: mt('#5d7d43', 0.9), yaprak2: mt('#4b6a36', 0.9), govde: mt('#5a4632', 0.9), saksi: mt('#b2714d', 0.8),
+  yaprak: mt('#5d7d43', 0.9), yaprak2: mt('#4b6a36', 0.9), yaprakV: mt('#ffffff', 0.85, 0, { vertexColors: true, flatShading: false }),
+  kabuk: mt('#6b5643', 0.95), keten: mt('#d8d0c0', 0.97), yastik: mt('#9aa59a', 0.95), tik: mt('#9b7550', 0.6), govde: mt('#5a4632', 0.9), saksi: mt('#b2714d', 0.8),
   insan: mt('#a3abb0', 0.6), boya: mt('#566676', 0.35, 0.5), cam: mt('#1d2428', 0.15, 0.4), lastik: mt('#18191a', 0.9),
   su: mt('#5aa8c4', 0.1, 0, { transparent: true, opacity: 0.85 }), beyaz: mt('#eef0ef', 0.5),
   tas: mt('#d9d3c7', 0.85), havuzIc: mt('#1f6f8f', 0.6), havuzSu: mt('#4fb3d6', 0.04, 0.05, { transparent: true, opacity: 0.72 }),
@@ -37,27 +38,60 @@ function sil(g, r1, r2, h, m, x, y, z, n = 16) {
 function top(g, r, m, x, y, z, d = 1, sy = 1) {
   const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, d), m); o.position.set(x, y, z); o.scale.y = sy; o.castShadow = o.receiveShadow = true; g.add(o); return o;
 }
+// Yuvarlatılmış kutu (minder, oturak): köşeler r yarıçapıyla yumuşatılır.
+function yuvarlak(w, h, d, r, n = 3) {
+  const geo = new THREE.BoxGeometry(w, h, d, n * 2, n * 2, n * 2), p = geo.attributes.position, v = new THREE.Vector3(), ic = new THREE.Vector3();
+  const hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r;
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    ic.set(THREE.MathUtils.clamp(v.x, -hx, hx), THREE.MathUtils.clamp(v.y, -hy, hy), THREE.MathUtils.clamp(v.z, -hz, hz));
+    v.sub(ic).normalize().multiplyScalar(r).add(ic); p.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals(); return geo;
+}
+function yk(g, w, h, d, r, m, x, y, z) { const o = new THREE.Mesh(yuvarlak(w, h, d, r), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; }
+// Tohumlu rastgele: aynı obje her çizimde aynı görünür.
+const tohum = (t) => () => ((t = (t * 16807) % 2147483647) - 1) / 2147483646;
+// Yaprak kümesi: yüzeyi gürültüyle bozulmuş küre, renk tepe-gölge tonlu (vertex rengi).
+function kume(r, rnd, renk1, renk2) {
+  const geo = new THREE.IcosahedronGeometry(r, 3), p = geo.attributes.position, v = new THREE.Vector3(), c = [], a = new THREE.Color(renk1), b = new THREE.Color(renk2), t = new THREE.Color();
+  const f1 = 2 + rnd() * 3, f2 = 5 + rnd() * 4, ph = rnd() * 6;
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i); const n = v.clone().normalize();
+    const k = 1 + 0.14 * Math.sin(n.x * f1 + ph) * Math.cos(n.z * f1) + 0.08 * Math.sin(n.y * f2 + n.x * f2 + ph) + (rnd() - 0.5) * 0.12;
+    v.copy(n).multiplyScalar(r * k); p.setXYZ(i, v.x, v.y, v.z);
+    t.copy(b).lerp(a, THREE.MathUtils.clamp(0.5 + n.y * 0.5 + (rnd() - 0.5) * 0.35, 0, 1)); c.push(t.r, t.g, t.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.computeVertexNormals(); return geo;
+}
 function sandalye(g, x, z, a) {
   const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = a; g.add(s);
-  k(s, 0.46, 0.05, 0.46, MT.ahsap, 0, 0.45, 0);
-  k(s, 0.46, 0.45, 0.04, MT.ahsap, 0, 0.7, 0.21);
+  yk(s, 0.46, 0.05, 0.46, 0.015, MT.tik, 0, 0.45, 0);
+  yk(s, 0.42, 0.05, 0.42, 0.02, MT.keten, 0, 0.495, 0);
+  for (const y of [0.6, 0.72, 0.84]) yk(s, 0.46, 0.07, 0.03, 0.012, MT.tik, 0, y, 0.215);
   for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) k(s, 0.035, 0.45, 0.035, MT.metal, i * 0.2, 0.225, j * 0.2);
 }
 
 const YAP = {
   masa(g) {
-    sil(g, 0.55, 0.55, 0.04, MT.ahsap, 0, 0.74, 0, 28);
+    sil(g, 0.55, 0.55, 0.04, MT.tik, 0, 0.74, 0, 40);
     sil(g, 0.04, 0.04, 0.72, MT.metal, 0, 0.36, 0, 8);
     sil(g, 0.25, 0.25, 0.02, MT.metal, 0, 0.01, 0, 16);
     for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; sandalye(g, Math.sin(a) * 0.72, Math.cos(a) * 0.72, a); }
   },
-  kanepe(g) {
-    k(g, 2.1, 0.42, 0.85, MT.minder, 0, 0.21, 0.35);
-    k(g, 2.1, 0.4, 0.18, MT.minder, 0, 0.6, 0.69);
-    for (const x of [-1, 1]) k(g, 0.16, 0.28, 0.85, MT.minder, x * 0.97, 0.55, 0.35);
-    for (const x of [-0.68, 0, 0.68]) k(g, 0.64, 0.1, 0.62, MT.kumas, x, 0.47, 0.32);
-    k(g, 1.0, 0.06, 0.55, MT.ahsap, 0, 0.38, -0.5);
-    for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) k(g, 0.04, 0.35, 0.04, MT.metal, i * 0.45, 0.175, -0.5 + j * 0.23);
+  kanepe(g) { // tik iskelet + yuvarlak keten minderler + dekor yastık + sehpa
+    k(g, 2.14, 0.06, 0.88, MT.tik, 0, 0.16, 0.35);
+    for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) k(g, 0.05, 0.14, 0.05, MT.tik, i * 1.02, 0.07, 0.35 + j * 0.39);
+    for (const x of [-1, 1]) yk(g, 0.16, 0.5, 0.88, 0.05, MT.keten, x * 0.99, 0.43, 0.35);
+    for (const x of [-0.62, 0.62]) {
+      yk(g, 1.2, 0.2, 0.74, 0.07, MT.keten, x * 0.79, 0.29, 0.31);
+      const s = yk(g, 0.88, 0.5, 0.2, 0.08, MT.keten, x * 0.79, 0.62, 0.68); s.rotation.x = -0.18;
+    }
+    for (const x of [-0.7, 0.7]) { const y = yk(g, 0.42, 0.4, 0.13, 0.07, MT.yastik, x, 0.6, 0.55); y.rotation.set(-0.3, x * -0.3, x * 0.12); }
+    yk(g, 1.0, 0.05, 0.56, 0.02, MT.tik, 0, 0.4, -0.5);
+    k(g, 0.94, 0.03, 0.5, MT.tik, 0, 0.12, -0.5);
+    for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) k(g, 0.04, 0.38, 0.04, MT.tik, i * 0.46, 0.19, -0.5 + j * 0.24);
+    sil(g, 0.06, 0.05, 0.16, MT.beyaz, 0.25, 0.5, -0.5, 14); top(g, 0.09, MT.yaprak, 0.25, 0.64, -0.5, 1);
   },
   sezlong(g) {
     k(g, 0.62, 0.08, 1.35, MT.minder, 0, 0.36, -0.25);
@@ -71,13 +105,24 @@ const YAP = {
     const c = new THREE.Mesh(new THREE.ConeGeometry(1.4, 0.45, 8, 1, true), MT.kumas); c.position.y = 2.45; c.castShadow = true; g.add(c);
     c.material = c.material.clone(); c.material.side = THREE.DoubleSide;
   },
-  saksi(g) {
-    sil(g, 0.27, 0.2, 0.5, MT.saksi, 0, 0.25, 0, 14);
-    top(g, 0.38, MT.yaprak, 0, 0.82, 0, 1, 1.15); top(g, 0.25, MT.yaprak2, 0.15, 1.05, 0.08);
+  saksi(g) { // ağız kenarlı saksı + toprak + gürültülü yaprak kümeleri
+    sil(g, 0.27, 0.2, 0.5, MT.saksi, 0, 0.25, 0, 24); sil(g, 0.29, 0.29, 0.05, MT.saksi, 0, 0.5, 0, 24);
+    sil(g, 0.25, 0.25, 0.02, MT.govde, 0, 0.5, 0, 20);
+    const rnd = tohum(7);
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.05, rr = i ? 0.17 : 0.24, o = new THREE.Mesh(kume(rr, rnd, '#7fa257', '#3c5a2a'), MT.yaprakV);
+      o.position.set(i ? Math.cos(a) * 0.16 : 0, i ? 0.72 + rnd() * 0.25 : 0.9, i ? Math.sin(a) * 0.16 : 0); o.castShadow = o.receiveShadow = true; g.add(o);
+    }
   },
-  agac(g) {
-    sil(g, 0.11, 0.16, 2.4, MT.govde, 0, 1.2, 0, 9);
-    top(g, 1.45, MT.yaprak, 0, 3.3, 0, 1, 0.85); top(g, 0.95, MT.yaprak2, 0.65, 3.9, 0.3); top(g, 0.85, MT.yaprak2, -0.6, 3.0, -0.35);
+  agac(g) { // konik gövde + 3 dal + 16 gürültülü, tepe-gölge tonlu yaprak kümesi
+    const rnd = tohum(31);
+    sil(g, 0.1, 0.19, 2.3, MT.kabuk, 0, 1.15, 0, 12);
+    for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.4, d = sil(g, 0.035, 0.07, 1.2, MT.kabuk, Math.cos(a) * 0.3, 2.55, Math.sin(a) * 0.3, 8); d.rotation.set(Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7); }
+    for (let i = 0; i < 16; i++) {
+      const a = rnd() * Math.PI * 2, u = rnd(), rad = 0.25 + u * 0.95, y = 2.7 + rnd() * 1.6 - rad * 0.35, r = 0.55 + rnd() * 0.45 - rad * 0.12;
+      const o = new THREE.Mesh(kume(r, rnd, '#86a85a', '#2f4a24'), MT.yaprakV);
+      o.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad); o.scale.y = 0.85; o.castShadow = o.receiveShadow = true; g.add(o);
+    }
   },
   insan(g) {
     for (const x of [-0.1, 0.1]) sil(g, 0.065, 0.06, 0.86, MT.insan, x, 0.43, 0, 10);

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
@@ -208,6 +208,8 @@ const AG_TEXT = '#F4F5F7';
 const AG_TEXT_MUTED = '#9BA2AE';
 
 function AlbertGenauInner() {
+  const [odakta, setOdakta] = useState(true);
+  useFocusEffect(useCallback(() => { setOdakta(true); return () => setOdakta(false); }, []));
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { activeCompany, showToast, toast, addPendingNewQuoteAttachment, addPendingAlbertGenauItem, albertDuzenle, setAlbertDuzenle } = useApp();
@@ -1380,6 +1382,10 @@ function AlbertGenauInner() {
     }
   };
 
+  // Web'de sekmeler arası geçişte bu sayfa (şeffaf sahne zemini yüzünden) Teklif
+  // sayfasının üstünde görünmeye devam edebiliyordu: odak dışındayken hiç çizilmez,
+  // durum (form, sonuç) bu bileşenin kancalarında kaldığı için kaybolmaz.
+  if (!odakta && Platform.OS === 'web') return null;
   return (
     <SafeAreaView style={s.container} edges={['top']}>
       {toast ? (
@@ -1568,6 +1574,7 @@ function AlbertGenauInner() {
                 model={pergolaCizim.model}
                 yukleniyor={pergolaCizim.yukleniyor}
                 caption={selectedTypeLabel}
+                ek={{ yukseklikMm: Number(String(yukseklik).replace(',', '.')) || null, ayak: Number((selectedTypeLabel || '').match(/(\d+)\s*Ayak/i)?.[1]) || null, montaj: /duvar/i.test(selectedTypeLabel || '') ? 'duvar' : null }}
                 kindIpucu="modul"
                 bosMesaj="Genişlik ve derinlik girin, modül şeması oluşsun"
               />

@@ -21,6 +21,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { theme } from '@/src/lib/theme';
 import Cizim, { type CizimModeli, type CizimPaleti } from '@/src/components/albert/Cizim';
+import { agEkCoz } from '@/src/lib/ag-modul-cizim';
 import CizimEkle from '@/src/components/albert/CizimEkle';
 import Tasarim3D from '@/src/components/tasarim/Tasarim3D';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -2140,7 +2141,7 @@ function ItemCard({
                 </View>
               </View>
             ) : (
-              <Cizim model={item.agCizim} palet={cizimPaleti} caption="teklife eklenecek" />
+              <Cizim model={item.agCizim} palet={cizimPaleti} caption="teklife eklenecek" ek={agEkCoz(item.aciklama, item.urunAdi)} />
             )}
             {item.agCizim.kind !== 'zip' && (item.agCizim.kind !== '3d' || !!tasarim3d) && (
             <TouchableOpacity

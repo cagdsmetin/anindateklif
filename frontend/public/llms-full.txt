@@ -51,6 +51,9 @@
 - [Pergola Teklifi Nasıl Yazılır? 6×4 m Doldurulmuş Örnek](https://www.anindateklif.co/blog/pergola-teklifi-nasil-yazilir.html): 6×4 metre bioklimatik pergola için doldurulmuş teklif örneği: miktar hesabı, dahil ve hariç işler, ödeme, teslim ve geçerlilik maddeleri için hazır cümleler.
 - [Cam Tavan Eğimi Nasıl Hesaplanır? Derece ve Yüzde Tablosu](https://www.anindateklif.co/blog/cam-tavan-egimi-nasil-hesaplanir.html): Cam tavan eğimi hesabı: derece, yüzde ve santimetre karşılığı, 2–5 metre derinlik için yükseklik farkı tablosu, cam boyu formülü ve keşifte dikkat edilecek noktalar.
 - [Motorlu Zip Perde Keşif Formu: Kopyalanabilir Liste](https://www.anindateklif.co/blog/motorlu-zip-perde-kesif-formu.html): Motorlu zip perde keşfi için kopyalanabilir form: ölçü, motor yönü, elektrik hattı, kumanda, rüzgâr sensörü, kumaş, kasa ve montaj yüzeyi soruları tek listede.
+- [Teklif Verdim, Müşteri Dönmüyor: Ne Yazmalı, Ne Zaman Bırakmalı?](https://www.anindateklif.co/blog/teklif-verdim-musteri-donmuyor.html): Teklif sonrası sessiz kalan müşteriye ne zaman, ne yazılır? Kopyalanabilir üç mesaj, sessizliğin olası nedenleri ve takibi bırakma noktası.
+- [Müşteri "Pahalı" Derse Ne Denir? Usta İçin Cevaplar](https://www.anindateklif.co/blog/musteri-fiyat-pahali-derse.html): "Pahalı", "diğeri daha ucuz verdi", "son fiyat ne olur" diyen müşteriye verilecek cevaplar; indirim yerine kapsam değiştirme ve işi bırakma sınırı.
+- [Fiyat Teklifi Nasıl Reddedilir? Nazik Mesaj Örnekleri](https://www.anindateklif.co/blog/fiyat-teklifi-nasil-reddedilir.html): Gelen fiyat teklifini kibarca reddetmek ya da müşterinin istediği işi geri çevirmek için kısa, kopyalanabilir mesajlar ve kaçınılacak ifadeler.
 
 ## Rehber
 - [Fiyat Teklifi Nasıl Hazırlanır? 9 Adımda Profesyonel Teklif](https://www.anindateklif.co/rehber/fiyat-teklifi-nasil-hazirlanir.html): Fiyat teklifinde hangi bilgiler olmalı? Firma bilgisi, kalemler, KDV, geçerlilik süresi, ödeme ve teslim koşullarıyla 9 adımda profesyonel teklif hazırlama rehberi.
@@ -2183,6 +2186,170 @@ Perde, motor, kumanda, sensör ve montajı ayrı satır yazın; hangi kalemin ha
 **Rüzgâr sensörü gerekli mi?** Zorunlu değildir ama rüzgâr alan teras ve işletmelerde perdeyi korur. Sensör, ayarlanan rüzgâr değerinde perdeyi toplar; değer üreticinin sınırına göre seçilir.
 
 **Bir kumandayla kaç perde yönetilir?** Kumandanın kanal sayısına bağlıdır. Çok kanallı kumandalarla perdeler tek tek ya da grup hâlinde hareket eder; keşifte gruplamayı yazın.
+
+---
+
+# Teklif Verdim, Müşteri Dönmüyor: Ne Yazmalı, Ne Zaman Bırakmalı?
+Kaynak: https://www.anindateklif.co/blog/teklif-verdim-musteri-donmuyor.html
+
+**Kısa cevap:** Bir iki gün bekleyin, sonra kısa ve soru soran bir mesaj yazın. Cevap gelmezse dört beş gün sonra bir kez daha, bir hafta sonra da son kez yazıp bırakın. "Karar verdiniz mi?" yerine müşterinin tek kelimeyle cevaplayabileceği bir soru sorun.
+Bu derdi yalnız siz yaşamıyorsunuz. R10'daki bir başlıkta hizmet satanlar aynı şeyi anlatıyor: müşteri fiyat istiyor, "tamamdır" diyor, sonra kayboluyor. Sessizlik çoğu zaman "hayır" anlamına gelmez, ama siz sormadan ne anlama geldiğini de öğrenemezsiniz.
+
+## Önce kendi teklifinize bakın
+
+Takip mesajından önce gönderdiğiniz belgeyi müşterinin telefonunda açılmış gibi okuyun. Şu dört eksik, müşteriyi size soru sormak yerine susmaya iter:
+
+- Toplam var ama neyin dahil olduğu yazmıyor.
+
+- Başlangıç ve teslim için bir tarih ya da süre yok.
+
+- Geçerlilik süresi yok; müşteri acele etmesi gerektiğini bilmiyor.
+
+- Onaylamak için ne yapacağı belli değil. "Onaylıyorsanız bu mesaja 'tamam' yazın" cümlesi bile yeter.
+
+## Üç mesaj, üç farklı iş
+
+Aynı mesajı üç kez göndermeyin. Her biri başka bir kapı açsın.
+
+1. Mesaj: ulaştı mı, anlaşıldı mı? (1–2 gün sonra)
+Merhaba Ayşe Hanım, dün gönderdiğim teklif size ulaştı mı? Montajın dahil olduğunu ayrıca belirtmek istedim. Net olmayan bir kalem varsa sorun, hemen açıklayayım.
+2. Mesaj: takıldığı yeri bulun (4–5 gün sonra)
+Merhaba Ayşe Hanım, teklifte sizi düşündüren kısım hangisi: fiyat, tarih, yoksa seçtiğimiz malzeme mi? Ona göre ikinci bir seçenek hazırlayabilirim.
+Üç seçenek sunmak önemli, çünkü "fiyat" yazmak uzun bir açıklama yapmaktan kolaydır. Gelen cevap da size ne yapacağınızı söyler.
+
+3. Mesaj: kapıyı açık bırakıp kapatın (1 hafta sonra)
+Merhaba Ayşe Hanım, sizi daha fazla meşgul etmek istemem. Teklifimiz ayın 15'ine kadar geçerli. İşi ertelediyseniz sorun değil, tekrar gündeme aldığınızda yazmanız yeterli.
+Bu aralıklar Housecall Pro'nun önerdiği takvime dayanıyor. Onlar da teklif yazılımı satıyor, yani tarafsız bir araştırma değil. Büyük işlerde aile ya da yönetim kararı gerektiği için araları uzatın.
+
+## Ne zaman bırakmalı?
+
+Üç mesajdan sonra. Dördüncü mesaj işi nadiren getirir ama sizi "ısrar eden usta" yapar. Teklifi "reddedildi" olarak işaretleyin, yanına bildiğiniz nedeni yazın: fiyat, erteleme, başka firma ya da cevapsız. Üç ay sonra bu notlara baktığınızda kayıplarınızın gerçekten fiyattan olup olmadığını görürsünüz.
+
+## Yazmayın: işe yaramayan üç cümle
+
+- "Karar verdiniz mi?" Müşteri kararsızsa cevap vermemek en kolay yoldur.
+
+- "Kaç gündür bekliyorum." Haklı olsanız bile konuşma işten çıkıp size döner.
+
+- "Size özel indirim yaptım." Müşteri fiyattan söz etmeden indirim yapmak, ilk fiyatın şişirilmiş olduğunu düşündürür.
+
+## Takibi unutmamak için
+
+Asıl sorun genelde ne yazılacağı değil, hangi teklifin beklediğini unutmaktır. Bir defter ya da Excel sayfası az sayıda teklifte iş görür: müşteri, tarih, son mesaj, durum. Anında Teklif'te gönderdiğiniz teklifler durumlarıyla listelenir, bekleyenleri filtreleyip tek tek yazarsınız. Kabul oranını nasıl ölçeceğinizi teklif takibi rehberinde anlattık.
+
+**Teklif verdikten kaç gün sonra müşteri aranır?** Küçük işlerde bir iki gün sonra kısa bir mesaj uygundur. Kararı birden fazla kişinin verdiği büyük işlerde teklifi gönderirken "ne zaman arayayım?" diye sorup o güne uyun.
+
+**Mesaj mı atmalı, aramalı mı?** Müşteri size nereden yazdıysa oradan devam edin. İki mesaja cevap gelmediyse gündüz saatinde tek bir arama yapılabilir.
+
+**Cevap vermeyen müşteriye indirim teklif edilir mi?** Fiyat itirazı duymadan hayır. Önce neye takıldığını sorun; gerekiyorsa aynı işe indirim yerine kapsamı daraltılmış ikinci bir seçenek sunun.
+
+---
+
+# Müşteri "Pahalı" Derse Ne Denir? Usta İçin Cevaplar
+Kaynak: https://www.anindateklif.co/blog/musteri-fiyat-pahali-derse.html
+
+**Kısa cevap:** Hemen indirim yapmayın, önce "neye göre pahalı?" diye sorun. Başka teklifle karşılaştırıyorsa kalemleri yan yana koyun, bütçesi yetmiyorsa fiyatı değil kapsamı küçültün. Zarar edeceğiniz sınırı görüşmeden önce belirleyin.
+"Pahalı" tek bir itiraz değildir. Bütçem yetmiyor, başkası ucuz verdi, neden bu kadar tuttuğunu anlamadım ya da sadece şansımı deniyorum demek olabilir. Dördüne de aynı cevabı, yani indirimi verirseniz üçünde boşuna para bırakırsınız.
+
+## İlk cümleniz bir soru olsun
+
+Anlıyorum. Aklınızdaki bütçeye göre mi yüksek geldi, yoksa başka bir teklifle mi karşılaştırıyorsunuz?
+Bu soru sizi savunmaya düşürmez ve hangi durumda olduğunuzu gösterir.
+
+## "Diğer firma daha ucuz verdi"
+
+Olabilir. İki teklif aynı işi mi anlatıyor, birlikte bakalım mı? Malzeme, montaj, nakliye ve KDV ikisinde de var mı?
+Diğer firmayı kötülemeyin, tanımadığınız bir iş için "o malzeme çürük çıkar" demeyin. Kalemleri yan yana koymak yeterli. Fark çoğu zaman şu satırlarda ortaya çıkar:
+
+- KDV dahil mi, hariç mi?
+
+- Eskinin sökümü ve molozun atılması kime ait?
+
+- Nakliye, iskele, vinç var mı?
+
+- Malzemenin markası, kalınlığı ya da serisi yazıyor mu?
+
+- Garanti ve servis nasıl?
+
+Müşterinin kendi başına yapabilmesi için teklif karşılaştırma tablosunu da gönderebilirsiniz. Karşılaştırma sonunda diğer teklif gerçekten aynı iş için daha ucuzsa bunu kabul edin; müşteri dürüstlüğünüzü bir sonraki işte hatırlar.
+
+## "Bütçem bu kadar"
+
+Bu bütçeyle işin tamamı çıkmaz, ama şöyle yapabiliriz: ön cepheyi şimdi, yanları sonra yapalım. İki seçeneği de yazıp göndereyim.
+Buradaki kural basit: fiyat iniyorsa işten de bir şey çıkmalı. Kapsam aynı kalıp fiyat düşerse müşteri ilk rakama bir daha güvenmez. Çıkarabileceğiniz şeyler: aşamalara bölme, standart renk, daha sade seri, müşterinin üstleneceği söküm işi.
+
+## "Son fiyat ne olur?"
+
+Pazarlık payınız varsa bir karşılık isteyerek verin:
+
+Bugün onaylarsanız ve montajı hafta içine alabilirsek şu kadar indirim yapabilirim. Bunun altı bana zarar yazar.
+Payınız yoksa uzatmayın: "Fiyatı baştan son haliyle yazdım, aşağısı işin kalitesinden kesmek olur." Bunu söyledikten sonra fiyat indirmeyin.
+
+## Sınırı masaya oturmadan çizin
+
+Malzeme, işçilik, yol, vergi ve olası ikinci gidiş dahil maliyetinizi teklifin arkasında tutun. Görüşme sırasında hesap yapan, yorulunca "tamam" der. Örnek: maliyetiniz 80, teklifiniz 100 birimse %10 indirim kârınızı 20'den 10'a, yani yarıya düşürür. Müşteri için küçük görünen oran sizin için işin yarısıdır.
+
+## İtirazı baştan azaltan teklif
+
+Tek satır "komple iş" yazan teklif pahalı görünür, çünkü müşteri neye para verdiğini göremez. Kalemleri ayırın, dahil olmayanları da yazın, mümkünse bir çizim ya da fotoğraf ekleyin. İndirim yapacaksanız ayrı satırda gösterin ki ilk fiyat kaybolmasın. Anında Teklif'te kalemler ve indirim ayrı görünür; aynı düzeni kâğıtta ya da Excel'de de kurabilirsiniz.
+
+**Müşteriye maliyetimi göstermeli miyim?** Hayır, kapsamı gösterin. Kalemler, malzeme ve dahil olan hizmetler açık olsun; kendi alış fiyatınız ve kâr oranınız size kalsın.
+
+**İndirim yapınca teklif yenilenmeli mi?** Evet. Yeni toplamı ve tarihi olan güncel bir teklif gönderin, eskisinin geçersiz olduğunu yazın. Mesajda kalan indirimler sonradan tartışma çıkarır.
+
+**Hangi durumda işi bırakmalıyım?** Fiyat maliyetinizin altına iniyorsa ya da müşteri kapsamı yazıya dökmek istemiyorsa. Zararına iş, takviminizde kârlı bir işin yerini de alır.
+
+---
+
+# Fiyat Teklifi Nasıl Reddedilir? Nazik Mesaj Örnekleri
+Kaynak: https://www.anindateklif.co/blog/fiyat-teklifi-nasil-reddedilir.html
+
+**Kısa cevap:** Teşekkür edin, kararınızı açıkça yazın, isterseniz tek cümle neden belirtin ve bitirin. Örnek: "Teklifiniz için teşekkür ederim. Bu iş için başka bir firmayla ilerlemeye karar verdik. Emeğinize sağlık."
+Teklif hazırlayan taraftan bakınca en kötü cevap "hayır" değil, hiç cevap gelmemesidir. Ustanın takviminde sizin için ayırdığı günü boşaltabilmesi için iki cümle yeter.
+
+## Müşteriyseniz: gelen teklifi reddetme
+
+Başka firmayı seçtiyseniz
+Merhaba Mehmet Bey, teklifiniz ve ayırdığınız zaman için teşekkür ederim. Bu iş için başka bir firmayla ilerlemeye karar verdik. İyi çalışmalar dilerim.
+Fiyat bütçenizi aştıysa
+Merhaba, teklifinizi inceledik, teşekkür ederiz. Tutar bu yılki bütçemizin üzerinde kaldı. Daha sade bir seçenek mümkünse görmek isteriz, değilse şimdilik ilerleyemeyeceğiz.
+İkinci cümleyi yalnız gerçekten yeni bir seçenek görmek istiyorsanız yazın.
+
+İşi ertelediyseniz
+Merhaba, işi bahara bırakmaya karar verdik. O dönemde güncel fiyatla yeniden görüşmek isteriz, bugün için teklifi kapatabilirsiniz.
+Şirket adına yazıyorsanız
+Sayın Yetkili, 12 Ocak tarihli teklifiniz değerlendirilmiş, ancak bu alım için farklı bir tedarikçiyle ilerlenmesine karar verilmiştir. İlginiz için teşekkür eder, sonraki taleplerimizde sizinle yeniden görüşmek isteriz.
+
+## Ustaysanız: işi geri çevirme
+
+Her talebe fiyat vermek zorunda değilsiniz. İstemediğiniz işe bilerek yüksek fiyat yazmak yerine açık olun; müşteri kabul ederse istemediğiniz işi yapmak zorunda kalırsınız.
+
+Takvim doluysa
+Merhaba, bizi düşündüğünüz için teşekkürler. Mart sonuna kadar doluyuz, istediğiniz tarihe söz veremem. Bekleyebilirseniz nisan için keşif yapalım.
+İş uzmanlığınız dışındaysa
+Merhaba, bu iş bizim alanımız değil, yapıyoruz deyip sizi yarı yolda bırakmak istemem. Bu konuda çalışan bir firmaya sormanız daha doğru olur.
+Bütçe işe yetmiyorsa
+Merhaba, söylediğiniz tutarla bu işi içimize sinecek şekilde yapamayız. Kapsamı küçültmek isterseniz yeni bir teklif hazırlarım.
+
+## Bunlardan kaçının
+
+- "Size döneceğiz." Dönmeyecekseniz yazmayın, karşı taraf beklemeye devam eder.
+
+- Diğer firmanın fiyatını ya da teklifini paylaşmak. O belge size güvenilerek gönderildi.
+
+- Uzun gerekçe. Beş cümlelik açıklama pazarlık daveti gibi okunur.
+
+- Yarım onay. "Güzel ama bakacağız" cevabını usta "evet" diye anlayıp malzeme sipariş edebilir.
+
+## Teklifiniz reddedildiyse
+
+Bir teşekkür ve tek soru yeter: "Bildirdiğiniz için teşekkürler. Kendimi geliştirmek için sorayım, kararda en çok ne etkili oldu?" Cevabı teklifin yanına not edin. Hiç cevap gelmiyorsa sessiz kalan müşteriye yazılacak üç mesaja, itiraz fiyattansa "pahalı" diyen müşteriye verilecek cevaplara bakın.
+
+**Teklifi reddederken neden belirtmek zorunda mıyım?** Nezaketen belirtebilirsiniz ama uzun açıklama gerekmez. Tek cümlelik gerçek bir neden, karşı tarafın sonraki teklifini iyileştirmesine yardım eder.
+
+**Teklif reddi WhatsApp'tan yazılır mı?** Teklif WhatsApp'tan geldiyse aynı yerden cevap vermek yeterlidir. Kurumsal alımlarda e-posta kullanın ki kayıt kalsın.
+
+**Reddettiğim teklifi sonradan kabul edebilir miyim?** Sorabilirsiniz, ama firma aynı fiyatı ve tarihi korumak zorunda olmayabilir. Güncel tarihli yeni bir teklif isteyin.
 
 ---
 

@@ -759,4 +759,138 @@ BLOG = [
             ("Bir kumandayla kaç perde yönetilir?", "Kumandanın kanal sayısına bağlıdır. Çok kanallı kumandalarla perdeler tek tek ya da grup hâlinde hareket eder; keşifte gruplamayı yazın."),
         ],
     },
+    {
+        "slug": "teklif-verdim-musteri-donmuyor",
+        "tarih": "2026-12-26",
+        "etiket": "Takip",
+        "gorsel": ("blog-pergola-teklif.jpg", "Teklife eklenen bioklimatik pergola çizimi"),
+        "baslik": "Teklif Verdim, Müşteri Dönmüyor: Ne Yazmalı, Ne Zaman Bırakmalı?",
+        "h1": "Teklif verdim, müşteri dönmüyor. Ne yapmalıyım?",
+        "aciklama": "Teklif sonrası sessiz kalan müşteriye ne zaman, ne yazılır? Kopyalanabilir üç mesaj, sessizliğin olası nedenleri ve takibi bırakma noktası.",
+        "kisa": "Bir iki gün bekleyin, sonra kısa ve soru soran bir mesaj yazın. Cevap gelmezse dört beş gün sonra bir kez daha, bir hafta sonra da son kez yazıp bırakın. \"Karar verdiniz mi?\" yerine müşterinin tek kelimeyle cevaplayabileceği bir soru sorun.",
+        "govde": """
+<p>Bu derdi yalnız siz yaşamıyorsunuz. <a href="https://www.r10.net/sorum-var/3842584-sizde-de-bu-tip-musteriler-var-mi.html" rel="nofollow noopener">R10'daki bir başlıkta</a> hizmet satanlar aynı şeyi anlatıyor: müşteri fiyat istiyor, "tamamdır" diyor, sonra kayboluyor. Sessizlik çoğu zaman "hayır" anlamına gelmez, ama siz sormadan ne anlama geldiğini de öğrenemezsiniz.</p>
+<h2>Önce kendi teklifinize bakın</h2>
+<p>Takip mesajından önce gönderdiğiniz belgeyi müşterinin telefonunda açılmış gibi okuyun. Şu dört eksik, müşteriyi size soru sormak yerine susmaya iter:</p>
+<ul>
+<li>Toplam var ama neyin dahil olduğu yazmıyor.</li>
+<li>Başlangıç ve teslim için bir tarih ya da süre yok.</li>
+<li>Geçerlilik süresi yok; müşteri acele etmesi gerektiğini bilmiyor.</li>
+<li>Onaylamak için ne yapacağı belli değil. "Onaylıyorsanız bu mesaja 'tamam' yazın" cümlesi bile yeter.</li>
+</ul>
+<h2>Üç mesaj, üç farklı iş</h2>
+<p>Aynı mesajı üç kez göndermeyin. Her biri başka bir kapı açsın.</p>
+<h3>1. Mesaj: ulaştı mı, anlaşıldı mı? (1–2 gün sonra)</h3>
+<blockquote>Merhaba Ayşe Hanım, dün gönderdiğim teklif size ulaştı mı? Montajın dahil olduğunu ayrıca belirtmek istedim. Net olmayan bir kalem varsa sorun, hemen açıklayayım.</blockquote>
+<h3>2. Mesaj: takıldığı yeri bulun (4–5 gün sonra)</h3>
+<blockquote>Merhaba Ayşe Hanım, teklifte sizi düşündüren kısım hangisi: fiyat, tarih, yoksa seçtiğimiz malzeme mi? Ona göre ikinci bir seçenek hazırlayabilirim.</blockquote>
+<p>Üç seçenek sunmak önemli, çünkü "fiyat" yazmak uzun bir açıklama yapmaktan kolaydır. Gelen cevap da size ne yapacağınızı söyler.</p>
+<h3>3. Mesaj: kapıyı açık bırakıp kapatın (1 hafta sonra)</h3>
+<blockquote>Merhaba Ayşe Hanım, sizi daha fazla meşgul etmek istemem. Teklifimiz ayın 15'ine kadar geçerli. İşi ertelediyseniz sorun değil, tekrar gündeme aldığınızda yazmanız yeterli.</blockquote>
+<p>Bu aralıklar <a href="https://housecallpro.com/resources/how-to-follow-up-on-quote" rel="nofollow noopener">Housecall Pro'nun önerdiği takvime</a> dayanıyor. Onlar da teklif yazılımı satıyor, yani tarafsız bir araştırma değil. Büyük işlerde aile ya da yönetim kararı gerektiği için araları uzatın.</p>
+<h2>Ne zaman bırakmalı?</h2>
+<p>Üç mesajdan sonra. Dördüncü mesaj işi nadiren getirir ama sizi "ısrar eden usta" yapar. Teklifi "reddedildi" olarak işaretleyin, yanına bildiğiniz nedeni yazın: fiyat, erteleme, başka firma ya da cevapsız. Üç ay sonra bu notlara baktığınızda kayıplarınızın gerçekten fiyattan olup olmadığını görürsünüz.</p>
+<h2>Yazmayın: işe yaramayan üç cümle</h2>
+<ul>
+<li><strong>"Karar verdiniz mi?"</strong> Müşteri kararsızsa cevap vermemek en kolay yoldur.</li>
+<li><strong>"Kaç gündür bekliyorum."</strong> Haklı olsanız bile konuşma işten çıkıp size döner.</li>
+<li><strong>"Size özel indirim yaptım."</strong> Müşteri fiyattan söz etmeden indirim yapmak, ilk fiyatın şişirilmiş olduğunu düşündürür.</li>
+</ul>
+<h2>Takibi unutmamak için</h2>
+<p>Asıl sorun genelde ne yazılacağı değil, hangi teklifin beklediğini unutmaktır. Bir defter ya da Excel sayfası az sayıda teklifte iş görür: müşteri, tarih, son mesaj, durum. Anında Teklif'te gönderdiğiniz teklifler durumlarıyla listelenir, bekleyenleri filtreleyip tek tek yazarsınız. Kabul oranını nasıl ölçeceğinizi <a href="/rehber/teklif-takibi-nasil-yapilir.html">teklif takibi rehberinde</a> anlattık.</p>
+""",
+        "sss": [
+            ("Teklif verdikten kaç gün sonra müşteri aranır?", "Küçük işlerde bir iki gün sonra kısa bir mesaj uygundur. Kararı birden fazla kişinin verdiği büyük işlerde teklifi gönderirken \"ne zaman arayayım?\" diye sorup o güne uyun."),
+            ("Mesaj mı atmalı, aramalı mı?", "Müşteri size nereden yazdıysa oradan devam edin. İki mesaja cevap gelmediyse gündüz saatinde tek bir arama yapılabilir."),
+            ("Cevap vermeyen müşteriye indirim teklif edilir mi?", "Fiyat itirazı duymadan hayır. Önce neye takıldığını sorun; gerekiyorsa aynı işe indirim yerine kapsamı daraltılmış ikinci bir seçenek sunun."),
+        ],
+    },
+    {
+        "slug": "musteri-fiyat-pahali-derse",
+        "tarih": "2026-12-26",
+        "etiket": "Fiyat",
+        "gorsel": ("blog-cam.jpg", "Cam kapamalı terasın 3B çizimi"),
+        "baslik": "Müşteri \"Pahalı\" Derse Ne Denir? Usta İçin Cevaplar",
+        "h1": "Müşteri \"fiyat pahalı\" derse ne cevap verilir?",
+        "aciklama": "\"Pahalı\", \"diğeri daha ucuz verdi\", \"son fiyat ne olur\" diyen müşteriye verilecek cevaplar; indirim yerine kapsam değiştirme ve işi bırakma sınırı.",
+        "kisa": "Hemen indirim yapmayın, önce \"neye göre pahalı?\" diye sorun. Başka teklifle karşılaştırıyorsa kalemleri yan yana koyun, bütçesi yetmiyorsa fiyatı değil kapsamı küçültün. Zarar edeceğiniz sınırı görüşmeden önce belirleyin.",
+        "govde": """
+<p>"Pahalı" tek bir itiraz değildir. Bütçem yetmiyor, başkası ucuz verdi, neden bu kadar tuttuğunu anlamadım ya da sadece şansımı deniyorum demek olabilir. Dördüne de aynı cevabı, yani indirimi verirseniz üçünde boşuna para bırakırsınız.</p>
+<h2>İlk cümleniz bir soru olsun</h2>
+<blockquote>Anlıyorum. Aklınızdaki bütçeye göre mi yüksek geldi, yoksa başka bir teklifle mi karşılaştırıyorsunuz?</blockquote>
+<p>Bu soru sizi savunmaya düşürmez ve hangi durumda olduğunuzu gösterir.</p>
+<h2>"Diğer firma daha ucuz verdi"</h2>
+<blockquote>Olabilir. İki teklif aynı işi mi anlatıyor, birlikte bakalım mı? Malzeme, montaj, nakliye ve KDV ikisinde de var mı?</blockquote>
+<p>Diğer firmayı kötülemeyin, tanımadığınız bir iş için "o malzeme çürük çıkar" demeyin. Kalemleri yan yana koymak yeterli. Fark çoğu zaman şu satırlarda ortaya çıkar:</p>
+<ul>
+<li>KDV dahil mi, hariç mi?</li>
+<li>Eskinin sökümü ve molozun atılması kime ait?</li>
+<li>Nakliye, iskele, vinç var mı?</li>
+<li>Malzemenin markası, kalınlığı ya da serisi yazıyor mu?</li>
+<li>Garanti ve servis nasıl?</li>
+</ul>
+<p>Müşterinin kendi başına yapabilmesi için <a href="/rehber/fiyat-teklifi-karsilastirma-tablosu.html">teklif karşılaştırma tablosunu</a> da gönderebilirsiniz. Karşılaştırma sonunda diğer teklif gerçekten aynı iş için daha ucuzsa bunu kabul edin; müşteri dürüstlüğünüzü bir sonraki işte hatırlar.</p>
+<h2>"Bütçem bu kadar"</h2>
+<blockquote>Bu bütçeyle işin tamamı çıkmaz, ama şöyle yapabiliriz: ön cepheyi şimdi, yanları sonra yapalım. İki seçeneği de yazıp göndereyim.</blockquote>
+<p>Buradaki kural basit: <strong>fiyat iniyorsa işten de bir şey çıkmalı.</strong> Kapsam aynı kalıp fiyat düşerse müşteri ilk rakama bir daha güvenmez. Çıkarabileceğiniz şeyler: aşamalara bölme, standart renk, daha sade seri, müşterinin üstleneceği söküm işi.</p>
+<h2>"Son fiyat ne olur?"</h2>
+<p>Pazarlık payınız varsa bir karşılık isteyerek verin:</p>
+<blockquote>Bugün onaylarsanız ve montajı hafta içine alabilirsek şu kadar indirim yapabilirim. Bunun altı bana zarar yazar.</blockquote>
+<p>Payınız yoksa uzatmayın: "Fiyatı baştan son haliyle yazdım, aşağısı işin kalitesinden kesmek olur." Bunu söyledikten sonra fiyat indirmeyin.</p>
+<h2>Sınırı masaya oturmadan çizin</h2>
+<p>Malzeme, işçilik, yol, vergi ve olası ikinci gidiş dahil maliyetinizi teklifin arkasında tutun. Görüşme sırasında hesap yapan, yorulunca "tamam" der. Örnek: maliyetiniz 80, teklifiniz 100 birimse %10 indirim kârınızı 20'den 10'a, yani <strong>yarıya</strong> düşürür. Müşteri için küçük görünen oran sizin için işin yarısıdır.</p>
+<h2>İtirazı baştan azaltan teklif</h2>
+<p>Tek satır "komple iş" yazan teklif pahalı görünür, çünkü müşteri neye para verdiğini göremez. Kalemleri ayırın, dahil olmayanları da yazın, mümkünse bir çizim ya da fotoğraf ekleyin. İndirim yapacaksanız ayrı satırda gösterin ki ilk fiyat kaybolmasın. Anında Teklif'te kalemler ve indirim ayrı görünür; aynı düzeni kâğıtta ya da Excel'de de kurabilirsiniz.</p>
+""",
+        "sss": [
+            ("Müşteriye maliyetimi göstermeli miyim?", "Hayır, kapsamı gösterin. Kalemler, malzeme ve dahil olan hizmetler açık olsun; kendi alış fiyatınız ve kâr oranınız size kalsın."),
+            ("İndirim yapınca teklif yenilenmeli mi?", "Evet. Yeni toplamı ve tarihi olan güncel bir teklif gönderin, eskisinin geçersiz olduğunu yazın. Mesajda kalan indirimler sonradan tartışma çıkarır."),
+            ("Hangi durumda işi bırakmalıyım?", "Fiyat maliyetinizin altına iniyorsa ya da müşteri kapsamı yazıya dökmek istemiyorsa. Zararına iş, takviminizde kârlı bir işin yerini de alır."),
+        ],
+    },
+    {
+        "slug": "fiyat-teklifi-nasil-reddedilir",
+        "tarih": "2026-12-26",
+        "etiket": "Mesaj",
+        "gorsel": ("blog-teras.jpg", "Terasta bioklimatik pergola tasarımı"),
+        "baslik": "Fiyat Teklifi Nasıl Reddedilir? Nazik Mesaj Örnekleri",
+        "h1": "Fiyat teklifi nasıl reddedilir?",
+        "aciklama": "Gelen fiyat teklifini kibarca reddetmek ya da müşterinin istediği işi geri çevirmek için kısa, kopyalanabilir mesajlar ve kaçınılacak ifadeler.",
+        "kisa": "Teşekkür edin, kararınızı açıkça yazın, isterseniz tek cümle neden belirtin ve bitirin. Örnek: \"Teklifiniz için teşekkür ederim. Bu iş için başka bir firmayla ilerlemeye karar verdik. Emeğinize sağlık.\"",
+        "govde": """
+<p>Teklif hazırlayan taraftan bakınca en kötü cevap "hayır" değil, hiç cevap gelmemesidir. Ustanın takviminde sizin için ayırdığı günü boşaltabilmesi için iki cümle yeter.</p>
+<h2>Müşteriyseniz: gelen teklifi reddetme</h2>
+<h3>Başka firmayı seçtiyseniz</h3>
+<blockquote>Merhaba Mehmet Bey, teklifiniz ve ayırdığınız zaman için teşekkür ederim. Bu iş için başka bir firmayla ilerlemeye karar verdik. İyi çalışmalar dilerim.</blockquote>
+<h3>Fiyat bütçenizi aştıysa</h3>
+<blockquote>Merhaba, teklifinizi inceledik, teşekkür ederiz. Tutar bu yılki bütçemizin üzerinde kaldı. Daha sade bir seçenek mümkünse görmek isteriz, değilse şimdilik ilerleyemeyeceğiz.</blockquote>
+<p>İkinci cümleyi yalnız gerçekten yeni bir seçenek görmek istiyorsanız yazın.</p>
+<h3>İşi ertelediyseniz</h3>
+<blockquote>Merhaba, işi bahara bırakmaya karar verdik. O dönemde güncel fiyatla yeniden görüşmek isteriz, bugün için teklifi kapatabilirsiniz.</blockquote>
+<h3>Şirket adına yazıyorsanız</h3>
+<blockquote>Sayın Yetkili, 12 Ocak tarihli teklifiniz değerlendirilmiş, ancak bu alım için farklı bir tedarikçiyle ilerlenmesine karar verilmiştir. İlginiz için teşekkür eder, sonraki taleplerimizde sizinle yeniden görüşmek isteriz.</blockquote>
+<h2>Ustaysanız: işi geri çevirme</h2>
+<p>Her talebe fiyat vermek zorunda değilsiniz. İstemediğiniz işe bilerek yüksek fiyat yazmak yerine açık olun; müşteri kabul ederse istemediğiniz işi yapmak zorunda kalırsınız.</p>
+<h3>Takvim doluysa</h3>
+<blockquote>Merhaba, bizi düşündüğünüz için teşekkürler. Mart sonuna kadar doluyuz, istediğiniz tarihe söz veremem. Bekleyebilirseniz nisan için keşif yapalım.</blockquote>
+<h3>İş uzmanlığınız dışındaysa</h3>
+<blockquote>Merhaba, bu iş bizim alanımız değil, yapıyoruz deyip sizi yarı yolda bırakmak istemem. Bu konuda çalışan bir firmaya sormanız daha doğru olur.</blockquote>
+<h3>Bütçe işe yetmiyorsa</h3>
+<blockquote>Merhaba, söylediğiniz tutarla bu işi içimize sinecek şekilde yapamayız. Kapsamı küçültmek isterseniz yeni bir teklif hazırlarım.</blockquote>
+<h2>Bunlardan kaçının</h2>
+<ul>
+<li><strong>"Size döneceğiz."</strong> Dönmeyecekseniz yazmayın, karşı taraf beklemeye devam eder.</li>
+<li><strong>Diğer firmanın fiyatını ya da teklifini paylaşmak.</strong> O belge size güvenilerek gönderildi.</li>
+<li><strong>Uzun gerekçe.</strong> Beş cümlelik açıklama pazarlık daveti gibi okunur.</li>
+<li><strong>Yarım onay.</strong> "Güzel ama bakacağız" cevabını usta "evet" diye anlayıp malzeme sipariş edebilir.</li>
+</ul>
+<h2>Teklifiniz reddedildiyse</h2>
+<p>Bir teşekkür ve tek soru yeter: "Bildirdiğiniz için teşekkürler. Kendimi geliştirmek için sorayım, kararda en çok ne etkili oldu?" Cevabı teklifin yanına not edin. Hiç cevap gelmiyorsa <a href="/blog/teklif-verdim-musteri-donmuyor.html">sessiz kalan müşteriye yazılacak üç mesaja</a>, itiraz fiyattansa <a href="/blog/musteri-fiyat-pahali-derse.html">"pahalı" diyen müşteriye verilecek cevaplara</a> bakın.</p>
+""",
+        "sss": [
+            ("Teklifi reddederken neden belirtmek zorunda mıyım?", "Nezaketen belirtebilirsiniz ama uzun açıklama gerekmez. Tek cümlelik gerçek bir neden, karşı tarafın sonraki teklifini iyileştirmesine yardım eder."),
+            ("Teklif reddi WhatsApp'tan yazılır mı?", "Teklif WhatsApp'tan geldiyse aynı yerden cevap vermek yeterlidir. Kurumsal alımlarda e-posta kullanın ki kayıt kalsın."),
+            ("Reddettiğim teklifi sonradan kabul edebilir miyim?", "Sorabilirsiniz, ama firma aynı fiyatı ve tarihi korumak zorunda olmayabilir. Güncel tarihli yeni bir teklif isteyin."),
+        ],
+    },
 ]

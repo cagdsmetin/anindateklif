@@ -10,12 +10,15 @@ import BlackHoleBackground from '@/src/components/BlackHoleBackground';
 import { api } from '@/src/lib/api';
 import { storage } from '@/src/utils/storage';
 import { CAMPAIGN_STORAGE_KEY, useAuth } from '@/src/state/AuthContext';
+import { useApp } from '@/src/state/AppContext';
 
 // Instagram kampanyasının karşılama sayfası (anindateklif.co/hediye).
 // Yoruma "TEKLİF" yazana Business Suite otomatik mesajla bu bağlantıyı
 // gönderir. Kod elden verilmez: ziyaretçi burada üye olur, kampanya kodu
 // kayıtla birlikte sunucuda uygulanır (mevcut üye giriş yapınca uygulanır).
 const DEFAULT_CAMPAIGN = 'TEKLIF30';
+// Demonte zip perde bayisine onayla birlikte verilen tek kullanımlık kod: 1 ay Pro + 3B Tasarım.
+const BAYI_KODU = /^ZB[A-Z0-9]{10}$/;
 
 const PERKS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
   { icon: 'flash', text: 'Sınırsız teklif: ölçüyü girin, fiyat kendiliğinden hesaplansın' },
@@ -23,6 +26,8 @@ const PERKS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
   { icon: 'sparkles', text: 'Yapay zekâ ile sözleşme ve Müşteri Avcısı' },
   { icon: 'wallet', text: 'Kasa, tahsilat ve hatırlatmalar tek uygulamada' },
 ];
+
+const BAYI_PERK: (typeof PERKS)[number] = { icon: 'cube', text: '3B Tasarım: müşterinizin terasını çizin, telefonda gösterin' };
 
 // iOS: hediye kodu ile Pro tanımlama uygulamada sunulmaz (App Store 3.1.1).
 export default function HediyeScreen() {
@@ -33,8 +38,10 @@ export default function HediyeScreen() {
 function HediyeScreenInner() {
   const router = useRouter();
   const { user, refreshUser } = useAuth();
+  const { reloadCompanies } = useApp();
   const params = useLocalSearchParams<{ kod?: string }>();
   const campaign = (params.kod || DEFAULT_CAMPAIGN).toUpperCase().replace('İ', 'I');
+  const bayi = BAYI_KODU.test(campaign);
   const { width } = useWindowDimensions();
   const wide = Platform.OS === 'web' && width >= 900;
 
@@ -53,6 +60,7 @@ function HediyeScreenInner() {
     try {
       await api.redeemPromoCode(campaign);
       await refreshUser();
+      if (bayi) await reloadCompanies().catch(() => {}); // 3B hakkı firmada görünür
       setDone(true);
     } catch (e: any) {
       const msg = (e?.body || '').match(/"detail":\s*"([^"]+)"/)?.[1];
@@ -73,13 +81,13 @@ function HediyeScreenInner() {
         </View>
         <View style={s.badge}>
           <Ionicons name="gift" size={16} color="#fff" />
-          <Text style={s.badgeText}>Instagram'a özel hediye</Text>
+          <Text style={s.badgeText}>{bayi ? 'Zip perde bayisine özel hediye' : "Instagram'a özel hediye"}</Text>
         </View>
-        <Text style={s.title}>1 ay Pro ücretsiz</Text>
-        <Text style={s.subtitle}>Üye olun, hediye hesabınıza kendiliğinden tanımlansın. Kredi kartı gerekmez.</Text>
+        <Text style={s.title}>{bayi ? '1 ay Pro ve 3B Tasarım' : '1 ay Pro ücretsiz'}</Text>
+        <Text style={s.subtitle}>Üye olun, hediye hesabınıza kendiliğinden tanımlansın. Kredi kartı gerekmez{bayi ? ', süre bitince ücret alınmaz' : ''}.</Text>
 
         <View style={s.perks}>
-          {PERKS.map((p) => (
+          {(bayi ? [BAYI_PERK, ...PERKS.slice(0, 3)] : PERKS).map((p) => (
             <View key={p.text} style={s.perkRow}>
               <Ionicons name={p.icon} size={18} color={authTheme.goldLight} />
               <Text style={s.perkText}>{p.text}</Text>
@@ -89,7 +97,7 @@ function HediyeScreenInner() {
 
         {done ? (
           <>
-            <Text style={s.success}>Hediyeniz tanımlandı: 1 ay Pro hesabınızda.</Text>
+            <Text style={s.success}>Hediyeniz tanımlandı: 1 ay Pro{bayi ? ' ve 3B Tasarım' : ''} hesabınızda.</Text>
             <TouchableOpacity style={s.primary} onPress={() => router.replace('/(tabs)')}>
               <Text style={s.primaryText}>Uygulamaya geç</Text>
             </TouchableOpacity>
@@ -109,7 +117,7 @@ function HediyeScreenInner() {
           </>
         )}
         {!!error && <Text style={s.error}>{error}</Text>}
-        <Text style={s.fine}>Her firma hediyeden bir kez yararlanabilir.</Text>
+        <Text style={s.fine}>{bayi ? 'Kod tek kullanımlıktır, başkasına göndermeyin.' : 'Her firma hediyeden bir kez yararlanabilir.'}</Text>
       </View>
     </SafeAreaView>
   );

@@ -111,6 +111,7 @@ const METINLER: Record<string, Ceviri> = {
   "Giriş yapılamadı ({0}).": { en: "Login failed ({0}).", de: "Anmeldung fehlgeschlagen ({0})." },
   "Kayıt başarısız ({0}). Tekrar deneyin.": { en: "Sign-up failed ({0}). Please try again.", de: "Registrierung fehlgeschlagen ({0}). Bitte erneut versuchen." },
   "Kayıt başarısız: {0}": { en: "Sign-up failed: {0}", de: "Registrierung fehlgeschlagen: {0}" },
+  "Üye olunca 1 ay Pro ve 3B Tasarım hediyeniz hesabınıza tanımlanacak": { en: "Your free month of Pro and 3D Design is added when you sign up", de: "Ihr Gratismonat Pro und 3D-Planer wird bei der Registrierung gutgeschrieben" },
   "Üye olunca 1 ay Pro hediyeniz hesabınıza tanımlanacak": { en: "Your free month of Pro is added when you sign up", de: "Ihr Gratismonat Pro wird bei der Registrierung gutgeschrieben" },
   "ve": { en: "and", de: "und" },
   "Oklarla menü sırasını istediğin gibi değiştirebilirsin.": { en: "Use the arrows to reorder the menu.", de: "Mit den Pfeilen ändern Sie die Reihenfolge im Menü." },

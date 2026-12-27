@@ -161,7 +161,7 @@ function RegisterScreenInner() {
             {!!campaign && (
               <View style={s.giftBanner}>
                 <Ionicons name="gift" size={16} color="#fff" />
-                <Text style={s.giftText}>{tx('Üye olunca 1 ay Pro hediyeniz hesabınıza tanımlanacak')}</Text>
+                <Text style={s.giftText}>{campaign.startsWith('ZB') ? tx('Üye olunca 1 ay Pro ve 3B Tasarım hediyeniz hesabınıza tanımlanacak') : tx('Üye olunca 1 ay Pro hediyeniz hesabınıza tanımlanacak')}</Text>
               </View>
             )}
 

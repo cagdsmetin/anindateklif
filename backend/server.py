@@ -1065,13 +1065,8 @@ async def register(payload: RegisterRequest, request: Request):
     if not email_verified:
         await _issue_email_verification(user_id, email, payload.language)
     campaign = (payload.campaign or "").strip().upper().replace("İ", "I")
-    if cfg := await _campaign_cfg(campaign):
-        try:
-            await _redeem_campaign_code(user, campaign, cfg)
-            user = await db.users.find_one({"user_id": user_id}, {"_id": 0}) or user
-        except HTTPException as e:
-            # Kontenjan dolmuş olabilir; kayıt yine de tamamlanır.
-            logger.info(f"Kampanya kodu kayitta uygulanamadi ({campaign}): {e.detail}")
+    if await _redeem_kayitta(user, campaign):
+        user = await db.users.find_one({"user_id": user_id}, {"_id": 0}) or user
     access = _make_access_token(user)
     return AuthResponse(access_token=access, user=_user_out(user))
 
@@ -2131,8 +2126,11 @@ async def create_company(payload: CompanyCreate, user=Depends(get_current_user))
     if _ios_app_request.get() and await db.companies.count_documents({"userId": user["user_id"]}) > 0:
         raise HTTPException(status_code=403, detail="Yeni firma bu uygulamadan eklenemez.")
     obj = Company(userId=user["user_id"], **payload.dict())
+    # Bayi hediyesini firması yokken alan üye: 3B hakkı ilk firmasına bir kez yazılır.
+    if (await db.users.update_one({"user_id": user["user_id"], "hediye3b": True}, {"$unset": {"hediye3b": ""}})).modified_count:
+        obj.tasarim3dBitis = _3b_uzat(None)
     await db.companies.insert_one(obj.dict())
-    return obj
+    return _company_out(obj.dict(), user) if obj.tasarim3dBitis else obj
 
 
 @api_router.get("/companies/{company_id}", response_model=Company)
@@ -9394,6 +9392,68 @@ CAMPAIGN_PROMO_CODES: Dict[str, Dict[str, Any]] = {
 }
 
 
+# Demonte zip perde bayilerinin hediyesi: 1 ay Pro + 1 ay 3B Tasarım. Kodu bayi
+# onaylanınca mağaza üretir; geçerli olup olmadığı mağazaya sorulur, bir kez
+# kullanıldığı burada (promo_redemptions) tutulur.
+BAYI_HEDIYE_KOD = re.compile(r"^ZB[A-Z0-9]{10}$")
+BAYI_HEDIYE_GUN = 30
+BAYI_HEDIYE_KONTROL = os.environ.get("BAYI_HEDIYE_KONTROL", "https://www.demontezipperde.com/api/hediye/kontrol")
+
+
+async def _bayi_hediye_gecerli(code: str) -> bool:
+    try:
+        r = await asyncio.to_thread(requests.get, BAYI_HEDIYE_KONTROL, params={"kod": code}, timeout=8)
+        r.raise_for_status()
+        return r.json().get("gecerli") is True
+    except (requests.exceptions.RequestException, ValueError) as e:
+        logger.warning(f"Bayi hediyesi kontrol edilemedi: {type(e).__name__}")
+        raise HTTPException(status_code=503, detail="Hediye şu an doğrulanamadı, biraz sonra yeniden deneyin")
+
+
+def _3b_uzat(mevcut: Optional[str]) -> str:
+    """Süresi süren 3B hakkının üstüne, yoksa bugünden itibaren ekler."""
+    return (max(utc_now(), datetime.fromisoformat(mevcut) if mevcut else utc_now()) + timedelta(days=BAYI_HEDIYE_GUN)).isoformat()
+
+
+async def _redeem_bayi_hediye(user: Dict[str, Any], code: str):
+    if not await _bayi_hediye_gecerli(code):
+        raise HTTPException(status_code=404, detail="Kod geçersiz")
+    uid = user["user_id"]
+    # _id tekil olduğu için kod da hesap da hediyeyi aynı anda gelen iki istekte bile bir kez kullanır.
+    try:
+        await db.promo_redemptions.insert_one({"_id": f"bayi:{code}", "code": code, "user_id": uid, "email": user.get("email"), "used_at": utc_now_iso()})
+    except DuplicateKeyError:
+        raise HTTPException(status_code=400, detail="Bu kod daha önce kullanılmış")
+    try:
+        await db.promo_redemptions.insert_one({"_id": f"bayi-hesap:{uid}", "code": "BAYI-HESAP", "user_id": uid, "used_at": utc_now_iso()})
+    except DuplicateKeyError:
+        await db.promo_redemptions.delete_one({"_id": f"bayi:{code}"})
+        raise HTTPException(status_code=400, detail="Bayi hediyesinden daha önce yararlandınız")
+    new_expiry = await _apply_promo_days(user, code, BAYI_HEDIYE_GUN)
+    # 3B hakkı firmaya yazılır. Yeni üyenin firması yoksa ilk firmasını kurunca verilir (create_company).
+    firma = await db.companies.find_one({"userId": uid}, {"_id": 0, "id": 1, "tasarim3dBitis": 1}, sort=[("createdAt", 1)])
+    if firma:
+        await db.companies.update_one({"id": firma["id"]}, {"$set": {"tasarim3dBitis": _3b_uzat(firma.get("tasarim3dBitis"))}})
+    else:
+        await db.users.update_one({"user_id": uid}, {"$set": {"hediye3b": True}})
+    return {"ok": True, "subscription_expires_at": new_expiry.isoformat(), "duration_days": BAYI_HEDIYE_GUN, "tasarim3d": True}
+
+
+async def _redeem_kayitta(user: Dict[str, Any], code: str) -> bool:
+    """Üyelikle birlikte gelen kampanya ya da bayi kodu; olmazsa kayıt yine tamamlanır."""
+    try:
+        if BAYI_HEDIYE_KOD.match(code):
+            await _redeem_bayi_hediye(user, code)
+        elif cfg := await _campaign_cfg(code):
+            await _redeem_campaign_code(user, code, cfg)
+        else:
+            return False
+        return True
+    except HTTPException as e:
+        logger.info(f"Kampanya kodu kayitta uygulanamadi ({code}): {e.detail}")
+        return False
+
+
 async def _campaign_cfg(code: str) -> Optional[Dict[str, Any]]:
     """Kampanya ayarı: panelden kaydedilen değer koddaki varsayılanı ezer;
     kapatılmış kampanya yok sayılır."""
@@ -9463,6 +9523,8 @@ async def redeem_promo_code(payload: PromoRedeemRequest, user=Depends(get_curren
     code = (payload.code or "").strip().upper().replace("İ", "I")
     if not code:
         raise HTTPException(status_code=400, detail="Kod giriniz")
+    if BAYI_HEDIYE_KOD.match(code):
+        return await _redeem_bayi_hediye(user, code)
     if cfg := await _campaign_cfg(code):
         return await _redeem_campaign_code(user, code, cfg)
     doc = await db.promo_codes.find_one({"code": code})
@@ -10943,11 +11005,7 @@ async def _social_login_user(sub_field: str, sub: str, email: str, name: str,
         raise HTTPException(409, "Bu e-posta adresiyle zaten bir hesap mevcut")
     user.pop("_id", None)
     campaign = (campaign or "").strip().upper().replace("İ", "I")
-    if cfg := await _campaign_cfg(campaign):
-        try:
-            await _redeem_campaign_code(user, campaign, cfg)
-        except HTTPException as e:
-            logger.info(f"Kampanya kodu {provider} kaydında uygulanamadı ({campaign}): {e.detail}")
+    await _redeem_kayitta(user, campaign)
     return user
 
 

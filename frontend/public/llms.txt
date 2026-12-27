@@ -58,6 +58,7 @@
 - [Pergola Çizimi DXF: 3×4, 4×6 ve 6×8 m Plan ve Görünüş](https://www.anindateklif.co/blog/pergola-cizimi-dxf.html): 3×4, 4×6 ve 6×8 metre pergola için örnek DXF dosyaları: plan, ön ve yan görünüş, milimetre ölçüler. Üyelik istemez, AutoCAD ve benzeri programlarda açılır.
 - [Cam Tavan Çizimi: Örnek DXF, Plan, Görünüş ve Eğim](https://www.anindateklif.co/blog/cam-tavan-cizimi-dxf.html): 4×3 metre sabit cam tavan için örnek DXF indirin. Planda eğim yönü, cam bölüntüsü, alın yüksekliği ve su inişi nasıl gösterilir, çizimde hangi bilgiler eksik kalmamalı?
 - [Alüminyum Doğrama Programı: Çizim, Hesaplama, Teklif Farkı](https://www.anindateklif.co/blog/aluminyum-dograma-programi.html): Alüminyum doğrama programı ararken üç ayrı iş karışır: kesim ve metraj, çizim, teklif. Hangisi size gerekir, denerken neye bakılır, Anında Teklif neyi yapar, neyi yapmaz?
+- [Kapora Ne Kadar Alınır, Teklife Nasıl Yazılır?](https://www.anindateklif.co/blog/kapora-ne-kadar-alinir.html): Kapora tutarını yüzdeyle değil iptalde cebinizden çıkacak parayla hesaplayın. Örnek hesap, teklife yazılacak cümleler ve evde imzada 14 gün kuralı.
 
 ## Rehber
 - [Fiyat Teklifi Nasıl Hazırlanır? 9 Adımda Profesyonel Teklif](https://www.anindateklif.co/rehber/fiyat-teklifi-nasil-hazirlanir.html): Fiyat teklifinde hangi bilgiler olmalı? Firma bilgisi, kalemler, KDV, geçerlilik süresi, ödeme ve teslim koşullarıyla 9 adımda profesyonel teklif hazırlama rehberi.

@@ -1003,4 +1003,59 @@ BLOG = [
             ("Telefondan doğrama teklifi hazırlanır mı?", "Evet. Pozları açıklamasıyla, m² ya da adet miktarıyla girersiniz; tutar, KDV ve toplam hesaplanır, PDF WhatsApp'tan gider."),
         ],
     },
+    {
+        "slug": "kapora-ne-kadar-alinir",
+        "tarih": "2026-12-27",
+        "etiket": "Ödeme",
+        "gorsel": ("blog-havuz.jpg", "Havuz kenarında bioklimatik pergolanın 3B çizimi"),
+        "baslik": "Kapora Ne Kadar Alınır, Teklife Nasıl Yazılır?",
+        "h1": "Kapora ne kadar alınır, teklifte nasıl yazılır?",
+        "aciklama": "Kapora tutarını yüzdeyle değil iptalde cebinizden çıkacak parayla hesaplayın. Örnek hesap, teklife yazılacak cümleler ve evde imzada 14 gün kuralı.",
+        "kisa": "Kapora, müşteri vazgeçerse cebinizden çıkacak parayı karşılamalı: siparişle birlikte ödeyeceğiniz, başka işte kullanamayacağınız malzeme. Teklife yalnız \"kapora\" yazmayın; tutarı, neye karşılık olduğunu ve iptalde ne olacağını yazın. Müşterinin evinde imzalanan tüketici sözleşmelerinde ise ilk 14 gün ödeme istenemeyebilir.",
+        "govde": """
+<p>"Yüzde kaç alayım?" sorusunun tek doğru cevabı yok, çünkü yüzde sizin riskinizi göstermez. Hazır boyayla yapılan işte müşteri vazgeçerse boyayı başka yerde kullanırsınız. Ölçüye kesilmiş cam ise elinizde kalır. Aynı tutardaki iki işin kaporası bu yüzden aynı olmamalı.</p>
+<h2>Tutarı üç satırda bulun</h2>
+<ol>
+<li>Siparişle birlikte ödeyeceğiniz malzemeyi yazın.</li>
+<li>İptalde başka işte kullanabileceğiniz ya da iade edebileceğiniz kısmı düşün.</li>
+<li>Montajdan önce yapacağınız diğer masrafları ekleyin: nakliye, kiralık ekipman, dışarıya verilen iş.</li>
+</ol>
+<p>Örnek hesap (rakamlar temsilîdir): iş toplamı 100 birim.</p>
+<table><thead><tr><th></th><th>Ölçüye özel iş</th><th>Stok malzemeli iş</th></tr></thead><tbody>
+<tr><td>Siparişte ödenen malzeme</td><td>45</td><td>30</td></tr>
+<tr><td>Geri kazanılabilen</td><td>−5</td><td>−25</td></tr>
+<tr><td>Montaj öncesi diğer masraf</td><td>+5</td><td>+3</td></tr>
+<tr><td><strong>İptalde kaybınız</strong></td><td><strong>45</strong></td><td><strong>8</strong></td></tr>
+</tbody></table>
+<p>İlk işte %20 kapora sizi korumaz, ikincisinde %45 istemek müşteriyi boşuna ürkütür. Çıkan rakam yüksekse tek seferde istemek yerine bölün: onayda bir kısmı, malzeme siparişinden hemen önce kalanı.</p>
+<h2>"Kapora yanar" sandığınız kadar kesin değil</h2>
+<p>Kanunda iki ayrı şey var ve teklifte hangisini yazdığınız sonucu değiştirir (<a href="https://www.mevzuat.gov.tr/MevzuatMetin/1.5.6098.pdf" rel="nofollow noopener">6098 sayılı Türk Borçlar Kanunu</a>, madde 177 ve 178):</p>
+<ul>
+<li><strong>Bağlanma parası:</strong> Sözleşme yapılırken verilen para, aksi yazılmadıkça sözleşmenin kurulduğunun kanıtı sayılır ve toplam bedelden düşülür. Vazgeçme bedeli değildir.</li>
+<li><strong>Cayma parası:</strong> Ancak ayrıca kararlaştırılmışsa vardır. Parayı veren cayarsa verdiğini bırakır. <strong>Parayı alan cayarsa iki katını geri verir.</strong> Yani bu cümleyi yazan usta kendini de bağlar.</li>
+</ul>
+<p>Teklifte yalnız "kapora: 20.000 TL" yazıyorsa, müşteri vazgeçtiğinde o paranın sizde kalacağını baştan varsaymayın.</p>
+<h2>Müşterinin evinde imza alıyorsanız: 14 gün</h2>
+<p>Keşfe gidip orada anlaşan ustaların gözden kaçırabileceği kural bu. <a href="https://www.mevzuat.gov.tr/MevzuatMetin/1.5.6502.pdf" rel="nofollow noopener">6502 sayılı Tüketicinin Korunması Hakkında Kanun</a>'un 47. maddesi, tüketiciyle iş yeri dışında yüz yüze kurulan sözleşmeleri ayrıca düzenler. Evdeki görüşmenin hemen ardından telefonla ya da mesajla kurulan sözleşme de buna girer. Maddeye göre tüketicinin 14 gün cayma hakkı vardır ve bu süre içinde <strong>hangi isimle olursa olsun ödeme istenemez</strong>.</p>
+<p>Kapsam dışı kalan sözleşmeler yönetmelikte sayılıyor; işinizin girip girmediğini il ticaret müdürlüğüne ya da bir avukata sorun. Malzemeyi bu netleşmeden sipariş etmeyin. Müşteriniz şirketse ve işi ticari amaçla yaptırıyorsa bu tüketici kuralı uygulanmaz.</p>
+<h2>Teklife kopyalayabileceğiniz cümleler</h2>
+<h3>Ödeme planı</h3>
+<blockquote>Ödeme: Onayda ____ TL (malzeme siparişi için, toplam bedelden düşülür). Malzeme montaja hazır olduğunda ____ TL. Kalan ____ TL iş tesliminde.</blockquote>
+<h3>Süreyi ödemeye bağlama</h3>
+<blockquote>Teslim süresi, onay ve ilk ödemenin hesaba geçmesinden sonra ____ iş günüdür.</blockquote>
+<h3>İptal</h3>
+<blockquote>Malzeme siparişinden önce iptalde alınan ödeme iade edilir. Siparişten sonra iptalde, belgelenen ve iade edilemeyen malzeme bedeli düşülür, kalan iade edilir. Tüketicinin yasal hakları saklıdır.</blockquote>
+<p>Son cümle örnektir, her işe uyan hukuki metin değildir. Büyük tutarlı işte sözleşmenizi avukata gösterin.</p>
+<h2>Müşteri "kapora vermem" derse</h2>
+<blockquote>Haklısınız, tanımadığınız birine para göndermek kolay değil. Bu tutar doğrudan ölçünüze kesilecek malzeme için. İsterseniz ikiye bölelim: yarısı onayda, yarısı siparişten önce. Firma hesabına gönderin, açıklamaya teklif numarasını yazın.</blockquote>
+<p>Yine istemiyorsa ölçüye özel siparişi vermeyin. Stok malzemeyle başlayan küçük bir işte ise kaporasız ilerlemek göze alınabilir; karar yine yukarıdaki kayıp satırında.</p>
+<h2>Parayı aldıktan sonra</h2>
+<p>Aynı gün "____ TL ulaştı, kalan ____ TL" diye yazın ve ödemeyi işin toplamının altına kaydedin. Bunu <a href="/rehber/cari-hesap-ve-tahsilat-takibi.html">cari hesap tablosuyla</a> Excel'de tutabilirsiniz. Ödeme planını teklifin notlarına eklemek için kayıtsız <a href="/teklif-olustur.html">teklif oluşturucu</a> da yeter.</p>
+""",
+        "sss": [
+            ("Kapora iade edilir mi?", "Ne kararlaştırdığınıza bağlıdır. Cayma parası olduğu yazılmamışsa verilen para kural olarak sözleşmenin kanıtı sayılır, kendiliğinden vazgeçme bedeli olmaz. Somut anlaşmazlıkta avukata ya da tüketici hakem heyetine danışın."),
+            ("Kapora toplam fiyattan düşülür mü?", "Evet, aksi sözleşme ya da yerel âdet yoksa bağlanma parası asıl alacaktan düşülür. Yine de teklife \"toplam bedelden düşülür\" yazın."),
+            ("Usta işten vazgeçerse ne olur?", "Cayma parası kararlaştırılmışsa parayı alan taraf cayınca aldığının iki katını geri verir. Kararlaştırılmamışsa genel sözleşme kuralları uygulanır."),
+        ],
+    },
 ]

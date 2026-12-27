@@ -58,6 +58,7 @@
 - [Pergola Çizimi DXF: 3×4, 4×6 ve 6×8 m Plan ve Görünüş](https://www.anindateklif.co/blog/pergola-cizimi-dxf.html): 3×4, 4×6 ve 6×8 metre pergola için örnek DXF dosyaları: plan, ön ve yan görünüş, milimetre ölçüler. Üyelik istemez, AutoCAD ve benzeri programlarda açılır.
 - [Cam Tavan Çizimi: Örnek DXF, Plan, Görünüş ve Eğim](https://www.anindateklif.co/blog/cam-tavan-cizimi-dxf.html): 4×3 metre sabit cam tavan için örnek DXF indirin. Planda eğim yönü, cam bölüntüsü, alın yüksekliği ve su inişi nasıl gösterilir, çizimde hangi bilgiler eksik kalmamalı?
 - [Alüminyum Doğrama Programı: Çizim, Hesaplama, Teklif Farkı](https://www.anindateklif.co/blog/aluminyum-dograma-programi.html): Alüminyum doğrama programı ararken üç ayrı iş karışır: kesim ve metraj, çizim, teklif. Hangisi size gerekir, denerken neye bakılır, Anında Teklif neyi yapar, neyi yapmaz?
+- [Kapora Ne Kadar Alınır, Teklife Nasıl Yazılır?](https://www.anindateklif.co/blog/kapora-ne-kadar-alinir.html): Kapora tutarını yüzdeyle değil iptalde cebinizden çıkacak parayla hesaplayın. Örnek hesap, teklife yazılacak cümleler ve evde imzada 14 gün kuralı.
 
 ## Rehber
 - [Fiyat Teklifi Nasıl Hazırlanır? 9 Adımda Profesyonel Teklif](https://www.anindateklif.co/rehber/fiyat-teklifi-nasil-hazirlanir.html): Fiyat teklifinde hangi bilgiler olmalı? Firma bilgisi, kalemler, KDV, geçerlilik süresi, ödeme ve teslim koşullarıyla 9 adımda profesyonel teklif hazırlama rehberi.
@@ -2564,6 +2565,77 @@ Kalem listesi için doğrama teklif örneğini ve Excel şablonunu, cam balkon t
 **Doğrama metrajı nasıl hesaplanır?** Cam ve panel için her pozun en × boyu adetle çarpılıp m² bulunur. Profil için metre hesabı, serinin düşüm paylarına göre üreticinin programında yapılır.
 
 **Telefondan doğrama teklifi hazırlanır mı?** Evet. Pozları açıklamasıyla, m² ya da adet miktarıyla girersiniz; tutar, KDV ve toplam hesaplanır, PDF WhatsApp'tan gider.
+
+---
+
+# Kapora Ne Kadar Alınır, Teklife Nasıl Yazılır?
+Kaynak: https://www.anindateklif.co/blog/kapora-ne-kadar-alinir.html
+
+**Kısa cevap:** Kapora, müşteri vazgeçerse cebinizden çıkacak parayı karşılamalı: siparişle birlikte ödeyeceğiniz, başka işte kullanamayacağınız malzeme. Teklife yalnız "kapora" yazmayın; tutarı, neye karşılık olduğunu ve iptalde ne olacağını yazın. Müşterinin evinde imzalanan tüketici sözleşmelerinde ise ilk 14 gün ödeme istenemeyebilir.
+"Yüzde kaç alayım?" sorusunun tek doğru cevabı yok, çünkü yüzde sizin riskinizi göstermez. Hazır boyayla yapılan işte müşteri vazgeçerse boyayı başka yerde kullanırsınız. Ölçüye kesilmiş cam ise elinizde kalır. Aynı tutardaki iki işin kaporası bu yüzden aynı olmamalı.
+
+## Tutarı üç satırda bulun
+
+- Siparişle birlikte ödeyeceğiniz malzemeyi yazın.
+
+- İptalde başka işte kullanabileceğiniz ya da iade edebileceğiniz kısmı düşün.
+
+- Montajdan önce yapacağınız diğer masrafları ekleyin: nakliye, kiralık ekipman, dışarıya verilen iş.
+
+Örnek hesap (rakamlar temsilîdir): iş toplamı 100 birim.
+
+ | Ölçüye özel iş | Stok malzemeli iş | 
+
+Siparişte ödenen malzeme | 45 | 30 | 
+
+Geri kazanılabilen | −5 | −25 | 
+
+Montaj öncesi diğer masraf | +5 | +3 | 
+
+İptalde kaybınız | 45 | 8 | 
+
+İlk işte %20 kapora sizi korumaz, ikincisinde %45 istemek müşteriyi boşuna ürkütür. Çıkan rakam yüksekse tek seferde istemek yerine bölün: onayda bir kısmı, malzeme siparişinden hemen önce kalanı.
+
+## "Kapora yanar" sandığınız kadar kesin değil
+
+Kanunda iki ayrı şey var ve teklifte hangisini yazdığınız sonucu değiştirir (6098 sayılı Türk Borçlar Kanunu, madde 177 ve 178):
+
+- Bağlanma parası: Sözleşme yapılırken verilen para, aksi yazılmadıkça sözleşmenin kurulduğunun kanıtı sayılır ve toplam bedelden düşülür. Vazgeçme bedeli değildir.
+
+- Cayma parası: Ancak ayrıca kararlaştırılmışsa vardır. Parayı veren cayarsa verdiğini bırakır. Parayı alan cayarsa iki katını geri verir. Yani bu cümleyi yazan usta kendini de bağlar.
+
+Teklifte yalnız "kapora: 20.000 TL" yazıyorsa, müşteri vazgeçtiğinde o paranın sizde kalacağını baştan varsaymayın.
+
+## Müşterinin evinde imza alıyorsanız: 14 gün
+
+Keşfe gidip orada anlaşan ustaların gözden kaçırabileceği kural bu. 6502 sayılı Tüketicinin Korunması Hakkında Kanun'un 47. maddesi, tüketiciyle iş yeri dışında yüz yüze kurulan sözleşmeleri ayrıca düzenler. Evdeki görüşmenin hemen ardından telefonla ya da mesajla kurulan sözleşme de buna girer. Maddeye göre tüketicinin 14 gün cayma hakkı vardır ve bu süre içinde hangi isimle olursa olsun ödeme istenemez.
+
+Kapsam dışı kalan sözleşmeler yönetmelikte sayılıyor; işinizin girip girmediğini il ticaret müdürlüğüne ya da bir avukata sorun. Malzemeyi bu netleşmeden sipariş etmeyin. Müşteriniz şirketse ve işi ticari amaçla yaptırıyorsa bu tüketici kuralı uygulanmaz.
+
+## Teklife kopyalayabileceğiniz cümleler
+
+Ödeme planı
+Ödeme: Onayda ____ TL (malzeme siparişi için, toplam bedelden düşülür). Malzeme montaja hazır olduğunda ____ TL. Kalan ____ TL iş tesliminde.
+Süreyi ödemeye bağlama
+Teslim süresi, onay ve ilk ödemenin hesaba geçmesinden sonra ____ iş günüdür.
+İptal
+Malzeme siparişinden önce iptalde alınan ödeme iade edilir. Siparişten sonra iptalde, belgelenen ve iade edilemeyen malzeme bedeli düşülür, kalan iade edilir. Tüketicinin yasal hakları saklıdır.
+Son cümle örnektir, her işe uyan hukuki metin değildir. Büyük tutarlı işte sözleşmenizi avukata gösterin.
+
+## Müşteri "kapora vermem" derse
+
+Haklısınız, tanımadığınız birine para göndermek kolay değil. Bu tutar doğrudan ölçünüze kesilecek malzeme için. İsterseniz ikiye bölelim: yarısı onayda, yarısı siparişten önce. Firma hesabına gönderin, açıklamaya teklif numarasını yazın.
+Yine istemiyorsa ölçüye özel siparişi vermeyin. Stok malzemeyle başlayan küçük bir işte ise kaporasız ilerlemek göze alınabilir; karar yine yukarıdaki kayıp satırında.
+
+## Parayı aldıktan sonra
+
+Aynı gün "____ TL ulaştı, kalan ____ TL" diye yazın ve ödemeyi işin toplamının altına kaydedin. Bunu cari hesap tablosuyla Excel'de tutabilirsiniz. Ödeme planını teklifin notlarına eklemek için kayıtsız teklif oluşturucu da yeter.
+
+**Kapora iade edilir mi?** Ne kararlaştırdığınıza bağlıdır. Cayma parası olduğu yazılmamışsa verilen para kural olarak sözleşmenin kanıtı sayılır, kendiliğinden vazgeçme bedeli olmaz. Somut anlaşmazlıkta avukata ya da tüketici hakem heyetine danışın.
+
+**Kapora toplam fiyattan düşülür mü?** Evet, aksi sözleşme ya da yerel âdet yoksa bağlanma parası asıl alacaktan düşülür. Yine de teklife "toplam bedelden düşülür" yazın.
+
+**Usta işten vazgeçerse ne olur?** Cayma parası kararlaştırılmışsa parayı alan taraf cayınca aldığının iki katını geri verir. Kararlaştırılmamışsa genel sözleşme kuralları uygulanır.
 
 ---
 

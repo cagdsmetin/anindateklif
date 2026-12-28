@@ -1058,4 +1058,54 @@ BLOG = [
             ("Usta işten vazgeçerse ne olur?", "Cayma parası kararlaştırılmışsa parayı alan taraf cayınca aldığının iki katını geri verir. Kararlaştırılmamışsa genel sözleşme kuralları uygulanır."),
         ],
     },
+    {
+        "slug": "teklif-revizyonu-nasil-yapilir",
+        "tarih": "2026-12-28",
+        "etiket": "Teklif takibi",
+        "gorsel": ("blog-renk.jpg", "Aynı pergolanın beyaz ve antrasit iki seçeneği yan yana, 3B çizim"),
+        "baslik": "Teklif Revizyonu: Eski Fiyatla Yeni Fiyat Nasıl Karışmaz?",
+        "h1": "Teklif revizyonu nasıl yapılır, eski fiyat nasıl devreden çıkar?",
+        "aciklama": "Gönderilmiş teklifin üstüne yazmayın: yeni sürüm açın, neyin değiştiğini yazın, onayı sürüm numarasıyla alın. Hazır mesajlar ve süresi dolmamış teklif uyarısı.",
+        "kisa": "Müşteriye gitmiş teklifi değiştirip aynı adla yeniden göndermeyin. Yeni sürüm açın (142-R2 gibi), ilk satıra neyin değiştiğini ve hangi teklifin yerine geçtiğini yazın, onayı da sürüm numarasıyla isteyin. Eski teklifin geçerlilik süresi dolmadıysa dikkat: yeni ve daha yüksek fiyat göndermek eskisini kendiliğinden silmeyebilir.",
+        "govde": """
+<p>Karışıklık genelde şöyle çıkar: müşterinin telefonunda üç PDF vardır, üçünün adı da "teklif.pdf"tir. Size "tamam, yapalım" yazar. Hangisine tamam dediğini ikiniz de farklı hatırlarsınız.</p>
+<h2>Önce karar verin: düzeltme mi, revizyon mu, ek iş mi?</h2>
+<ul>
+<li><strong>Teklif henüz gitmediyse</strong> düzeltin, geçin. Sürüm açmaya gerek yok.</li>
+<li><strong>Gitti, onaylanmadı ve ölçü, ürün ya da fiyat değişiyorsa</strong> yeni sürüm açın.</li>
+<li><strong>Onaylandı ve iş başladıysa</strong> eski teklife dokunmayın. Eklenen işi ayrı bir ek teklifle yazın; yoksa neyin baştan fiyata dahil olduğu kaybolur.</li>
+</ul>
+<h2>Numara aynı kalsın, sonuna sürüm gelsin</h2>
+<p>İlk teklif 142 ise ikincisi 142-R2, üçüncüsü 142-R3 olur. Dosyaya da aynı adı verin: <strong>142-R2_Yilmaz_pergola.pdf</strong>. "Son", "son2", "en son" gibi adlar iki hafta sonra kimseye bir şey anlatmaz.</p>
+<h2>Değişikliği teklifin en üstüne yazın</h2>
+<p>Müşteri iki PDF'i yan yana açıp fark aramaz. Farkı siz söyleyin. Örnek (tutarlar temsilîdir):</p>
+<blockquote>Bu teklif, 12 Ocak tarihli 142 numaralı teklifin yerine geçer.<br>Değişen: en 5 m yerine 6 m, renk beyaz yerine antrasit.<br>Değişmeyen: montaj, ödeme planı, teslim süresi.<br>Önceki toplam 100.000 TL, yeni toplam 114.000 TL. Fark 14.000 TL.</blockquote>
+<p>Farkı saklamayın. Müşteri artışı kendisi bulursa konuşma ölçüden güvene kayar.</p>
+<h2>Eski teklifin süresi dolmadıysa</h2>
+<p>En çok atlanan nokta bu. <a href="https://www.mevzuat.gov.tr/MevzuatMetin/1.5.6098.pdf" rel="nofollow noopener">Türk Borçlar Kanunu</a>'nun 3. maddesine göre kabul için süre vererek öneride bulunan, süre bitene kadar önerisiyle bağlıdır. 10. maddeye göre geri alma, kural olarak öneriden önce ya da onunla aynı anda ulaşırsa sonuç doğurur. Yani "ayın 30'una kadar geçerli" yazıp ayın 20'sinde zamlı teklif gönderirseniz, müşteri ilk teklifi kabul ettiğini söyleyebilir.</p>
+<p>Pratikte üç yol var:</p>
+<ol>
+<li><strong>Değişikliği müşteri istediyse</strong> yeni ölçü yeni fiyattır. İsteğini yazılı alın, yeni teklifte "talebiniz üzerine" deyin.</li>
+<li><strong>Maliyetiniz arttıysa</strong> süre dolana kadar eski fiyatı tutmayı ya da müşterinin yeni teklifi yazılı kabul etmesini bekleyin.</li>
+<li><strong>Baştan önlemek için</strong> geçerliliği kısa tutun. Kaç gün yazılacağı <a href="/rehber/fiyat-teklifi-gecerlilik-suresi.html">teklif geçerlilik süresi</a> rehberinde.</li>
+</ol>
+<p>Bu genel bilgidir. Tutarı büyük bir anlaşmazlıkta avukata danışın.</p>
+<h2>Kopyalayıp göndereceğiniz iki mesaj</h2>
+<h3>Yeni sürümü gönderirken</h3>
+<blockquote>Merhaba, istediğiniz 6 metre ölçüye göre teklifi yeniledim: 142-R2. Fark 14.000 TL, ek 1 metre ve renk değişiminden geliyor. Uygunsa "142-R2 onay" yazmanız yeterli. Önceki 142 numaralı teklif yerine bunu esas alalım.</blockquote>
+<h3>Müşteri yalnız "tamam" yazdıysa</h3>
+<blockquote>Teşekkürler. Karışmasın diye teyit edeyim: 6 metre, antrasit, toplam 114.000 TL olan 142-R2'yi onaylıyorsunuz, doğru mu?</blockquote>
+<p>İkinci mesaj on saniye sürer, malzemeyi yanlış ölçüyle sipariş etmekten ucuzdur.</p>
+<h2>Üçüncü revizyondan sonra durun</h2>
+<p>R4'e geldiyseniz sorun fiyat değil, müşterinin ne istediğinin netleşmemesidir. Yeni PDF yerine şunu sorun: "Bu işte sizin için en önemlisi ölçü mü, bütçe mi, tarih mi?" Kararsızlık iki seçenek arasındaysa revizyon göndermeyi bırakın, ikisini tek teklifte A ve B diye yazın.</p>
+<h2>Excel'de ve Anında Teklif'te nasıl yapılır?</h2>
+<p><strong>Excel:</strong> Dosyayı "farklı kaydet" ile R2 olarak çoğaltın, sonra değiştirin. Eskisini PDF olarak saklayın; açık bıraktığınız tablo bir gün yanlışlıkla güncellenir.</p>
+<p><strong>Anında Teklif:</strong> Geçmiş ekranında teklifi <em>Düzenle</em> ile açarsanız aynı kayıt değişir. Eskisi kalsın istiyorsanız <em>Kopyala</em>'yı kullanın: müşteri, kalemler ve notlar dolu gelir, tarih bugüne, geçerlilik 7 güne ayarlanır, eski teklife dokunulmaz. Program kopyaya yeni numara verir; teklif no alanına 142-R2 yazabilirsiniz. Eski sürümü de Reddedildi yapın ki takip listesinde iki kez görünmesin. Listeyi nasıl tutacağınız <a href="/rehber/teklif-takibi-nasil-yapilir.html">teklif takibi</a> rehberinde.</p>
+""",
+        "sss": [
+            ("Revize teklif ne demek?", "Müşteriye gönderilmiş bir teklifin ölçü, ürün, fiyat ya da koşulu değiştirilmiş yeni sürümüdür. Hangi teklifin yerine geçtiği üstünde yazmalıdır."),
+            ("Revize teklifte tarih değişir mi?", "Evet. Düzenleme tarihi ve geçerlilik tarihi yenilenir. Yalnız ana teklif numarası korunur, sonuna sürüm eklenir."),
+            ("Müşteri eski fiyattan yapmamı isterse ne derim?", "Önce eski teklifin geçerlilik tarihine bakın. Süre dolmadıysa o fiyatla bağlı olabilirsiniz. Dolduysa değişen kalemi göstererek yeni fiyatı yazılı teyit edin."),
+        ],
+    },
 ]

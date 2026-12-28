@@ -59,6 +59,7 @@
 - [Cam Tavan Çizimi: Örnek DXF, Plan, Görünüş ve Eğim](https://www.anindateklif.co/blog/cam-tavan-cizimi-dxf.html): 4×3 metre sabit cam tavan için örnek DXF indirin. Planda eğim yönü, cam bölüntüsü, alın yüksekliği ve su inişi nasıl gösterilir, çizimde hangi bilgiler eksik kalmamalı?
 - [Alüminyum Doğrama Programı: Çizim, Hesaplama, Teklif Farkı](https://www.anindateklif.co/blog/aluminyum-dograma-programi.html): Alüminyum doğrama programı ararken üç ayrı iş karışır: kesim ve metraj, çizim, teklif. Hangisi size gerekir, denerken neye bakılır, Anında Teklif neyi yapar, neyi yapmaz?
 - [Kapora Ne Kadar Alınır, Teklife Nasıl Yazılır?](https://www.anindateklif.co/blog/kapora-ne-kadar-alinir.html): Kapora tutarını yüzdeyle değil iptalde cebinizden çıkacak parayla hesaplayın. Örnek hesap, teklife yazılacak cümleler ve evde imzada 14 gün kuralı.
+- [Teklif Revizyonu: Eski Fiyatla Yeni Fiyat Nasıl Karışmaz?](https://www.anindateklif.co/blog/teklif-revizyonu-nasil-yapilir.html): Gönderilmiş teklifin üstüne yazmayın: yeni sürüm açın, neyin değiştiğini yazın, onayı sürüm numarasıyla alın. Hazır mesajlar ve süresi dolmamış teklif uyarısı.
 
 ## Rehber
 - [Fiyat Teklifi Nasıl Hazırlanır? 9 Adımda Profesyonel Teklif](https://www.anindateklif.co/rehber/fiyat-teklifi-nasil-hazirlanir.html): Fiyat teklifinde hangi bilgiler olmalı? Firma bilgisi, kalemler, KDV, geçerlilik süresi, ödeme ve teslim koşullarıyla 9 adımda profesyonel teklif hazırlama rehberi.
@@ -2636,6 +2637,71 @@ Aynı gün "____ TL ulaştı, kalan ____ TL" diye yazın ve ödemeyi işin topla
 **Kapora toplam fiyattan düşülür mü?** Evet, aksi sözleşme ya da yerel âdet yoksa bağlanma parası asıl alacaktan düşülür. Yine de teklife "toplam bedelden düşülür" yazın.
 
 **Usta işten vazgeçerse ne olur?** Cayma parası kararlaştırılmışsa parayı alan taraf cayınca aldığının iki katını geri verir. Kararlaştırılmamışsa genel sözleşme kuralları uygulanır.
+
+---
+
+# Teklif Revizyonu: Eski Fiyatla Yeni Fiyat Nasıl Karışmaz?
+Kaynak: https://www.anindateklif.co/blog/teklif-revizyonu-nasil-yapilir.html
+
+**Kısa cevap:** Müşteriye gitmiş teklifi değiştirip aynı adla yeniden göndermeyin. Yeni sürüm açın (142-R2 gibi), ilk satıra neyin değiştiğini ve hangi teklifin yerine geçtiğini yazın, onayı da sürüm numarasıyla isteyin. Eski teklifin geçerlilik süresi dolmadıysa dikkat: yeni ve daha yüksek fiyat göndermek eskisini kendiliğinden silmeyebilir.
+Karışıklık genelde şöyle çıkar: müşterinin telefonunda üç PDF vardır, üçünün adı da "teklif.pdf"tir. Size "tamam, yapalım" yazar. Hangisine tamam dediğini ikiniz de farklı hatırlarsınız.
+
+## Önce karar verin: düzeltme mi, revizyon mu, ek iş mi?
+
+- Teklif henüz gitmediyse düzeltin, geçin. Sürüm açmaya gerek yok.
+
+- Gitti, onaylanmadı ve ölçü, ürün ya da fiyat değişiyorsa yeni sürüm açın.
+
+- Onaylandı ve iş başladıysa eski teklife dokunmayın. Eklenen işi ayrı bir ek teklifle yazın; yoksa neyin baştan fiyata dahil olduğu kaybolur.
+
+## Numara aynı kalsın, sonuna sürüm gelsin
+
+İlk teklif 142 ise ikincisi 142-R2, üçüncüsü 142-R3 olur. Dosyaya da aynı adı verin: 142-R2_Yilmaz_pergola.pdf. "Son", "son2", "en son" gibi adlar iki hafta sonra kimseye bir şey anlatmaz.
+
+## Değişikliği teklifin en üstüne yazın
+
+Müşteri iki PDF'i yan yana açıp fark aramaz. Farkı siz söyleyin. Örnek (tutarlar temsilîdir):
+
+Bu teklif, 12 Ocak tarihli 142 numaralı teklifin yerine geçer.Değişen: en 5 m yerine 6 m, renk beyaz yerine antrasit.Değişmeyen: montaj, ödeme planı, teslim süresi.Önceki toplam 100.000 TL, yeni toplam 114.000 TL. Fark 14.000 TL.
+Farkı saklamayın. Müşteri artışı kendisi bulursa konuşma ölçüden güvene kayar.
+
+## Eski teklifin süresi dolmadıysa
+
+En çok atlanan nokta bu. Türk Borçlar Kanunu'nun 3. maddesine göre kabul için süre vererek öneride bulunan, süre bitene kadar önerisiyle bağlıdır. 10. maddeye göre geri alma, kural olarak öneriden önce ya da onunla aynı anda ulaşırsa sonuç doğurur. Yani "ayın 30'una kadar geçerli" yazıp ayın 20'sinde zamlı teklif gönderirseniz, müşteri ilk teklifi kabul ettiğini söyleyebilir.
+
+Pratikte üç yol var:
+
+- Değişikliği müşteri istediyse yeni ölçü yeni fiyattır. İsteğini yazılı alın, yeni teklifte "talebiniz üzerine" deyin.
+
+- Maliyetiniz arttıysa süre dolana kadar eski fiyatı tutmayı ya da müşterinin yeni teklifi yazılı kabul etmesini bekleyin.
+
+- Baştan önlemek için geçerliliği kısa tutun. Kaç gün yazılacağı teklif geçerlilik süresi rehberinde.
+
+Bu genel bilgidir. Tutarı büyük bir anlaşmazlıkta avukata danışın.
+
+## Kopyalayıp göndereceğiniz iki mesaj
+
+Yeni sürümü gönderirken
+Merhaba, istediğiniz 6 metre ölçüye göre teklifi yeniledim: 142-R2. Fark 14.000 TL, ek 1 metre ve renk değişiminden geliyor. Uygunsa "142-R2 onay" yazmanız yeterli. Önceki 142 numaralı teklif yerine bunu esas alalım.
+Müşteri yalnız "tamam" yazdıysa
+Teşekkürler. Karışmasın diye teyit edeyim: 6 metre, antrasit, toplam 114.000 TL olan 142-R2'yi onaylıyorsunuz, doğru mu?
+İkinci mesaj on saniye sürer, malzemeyi yanlış ölçüyle sipariş etmekten ucuzdur.
+
+## Üçüncü revizyondan sonra durun
+
+R4'e geldiyseniz sorun fiyat değil, müşterinin ne istediğinin netleşmemesidir. Yeni PDF yerine şunu sorun: "Bu işte sizin için en önemlisi ölçü mü, bütçe mi, tarih mi?" Kararsızlık iki seçenek arasındaysa revizyon göndermeyi bırakın, ikisini tek teklifte A ve B diye yazın.
+
+## Excel'de ve Anında Teklif'te nasıl yapılır?
+
+Excel: Dosyayı "farklı kaydet" ile R2 olarak çoğaltın, sonra değiştirin. Eskisini PDF olarak saklayın; açık bıraktığınız tablo bir gün yanlışlıkla güncellenir.
+
+Anında Teklif: Geçmiş ekranında teklifi Düzenle ile açarsanız aynı kayıt değişir. Eskisi kalsın istiyorsanız Kopyala'yı kullanın: müşteri, kalemler ve notlar dolu gelir, tarih bugüne, geçerlilik 7 güne ayarlanır, eski teklife dokunulmaz. Program kopyaya yeni numara verir; teklif no alanına 142-R2 yazabilirsiniz. Eski sürümü de Reddedildi yapın ki takip listesinde iki kez görünmesin. Listeyi nasıl tutacağınız teklif takibi rehberinde.
+
+**Revize teklif ne demek?** Müşteriye gönderilmiş bir teklifin ölçü, ürün, fiyat ya da koşulu değiştirilmiş yeni sürümüdür. Hangi teklifin yerine geçtiği üstünde yazmalıdır.
+
+**Revize teklifte tarih değişir mi?** Evet. Düzenleme tarihi ve geçerlilik tarihi yenilenir. Yalnız ana teklif numarası korunur, sonuna sürüm eklenir.
+
+**Müşteri eski fiyattan yapmamı isterse ne derim?** Önce eski teklifin geçerlilik tarihine bakın. Süre dolmadıysa o fiyatla bağlı olabilirsiniz. Dolduysa değişen kalemi göstererek yeni fiyatı yazılı teyit edin.
 
 ---
 

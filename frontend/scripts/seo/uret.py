@@ -532,7 +532,7 @@ def sitemap():
     tarih["/3b-dene.html"] = tarih["/gizlilik.html"] = "2026-12-20"
     tarih["/kunye.html"] = "2026-12-19"
     tarih["/mesafeli-satis.html"] = "2026-12-26"
-    tarih.update({y: yabanci.TARIH for y in yabanci.yollar()})
+    tarih.update(yabanci.tarihler())
     tarih["/albert-genau-bayileri.html"] = "2026-10-18"
     tarih["/"] = tarih["/nedir.html"] = tarih["/neden-anindateklif.html"] = tarih["/3b-tasarim.html"] = "2026-12-20"
     url = "".join(f"<url><loc>{SITE}{y}</loc><lastmod>{tarih.get(y, GUNCELLEME)}</lastmod><priority>{oncelik.get(y, '0.7')}</priority></url>\n" for y in STATIK + yabanci.yollar())

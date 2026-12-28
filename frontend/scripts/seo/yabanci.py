@@ -9,11 +9,17 @@ from ortak import AD, APP_ID, DESTEK_EPOSTA, ORG_ID, PLANLAR, SITE, UCRETSIZ_TEK
 from yabanci_de import DE
 from yabanci_en import EN
 
-TARIH = "2026-12-20"
+TARIH = "2026-12-20"  # yazıda "tarih" alanı yoksa
+AYLAR = {"de": "Januar Februar März April Mai Juni Juli August September Oktober November Dezember".split(),
+         "en": "January February March April May June July August September October November December".split()}
 DILLER = [DE, EN]
 # Backend BASE_WEEKLY_*/BASE_YEARLY_* (USD ve EUR aynı); kademe oranı TL fiyatlarından gelir.
 HAFTA, YIL = 10.0, 400.0
 TR_YOL = {"ana": "/", "3b": "/3b-tasarim.html", "fiyat": "/fiyatlar.html", "dene": "/3b-dene.html", "blog": "/blog.html", "gizlilik": "/gizlilik.html"}
+
+
+def yazi_tarihi(y):
+    return y.get("tarih", TARIH)
 
 
 def yazi_yolu(d, y):
@@ -85,9 +91,9 @@ def _alt(d):
 </div><p class="telif kap">© 2026 Anında Teklif</p></footer>"""
 
 
-def sayfa(d, yol, baslik, aciklama, govde, semalar, og_tur="website", gorsel="/gorsel/blog-pergola.jpg"):
+def sayfa(d, yol, baslik, aciklama, govde, semalar, og_tur="website", gorsel="/gorsel/blog-pergola.jpg", tarih=TARIH):
     graf = {"@context": "https://schema.org", "@graph": [{**kurulus(), "areaServed": ["TR", "DE", "AT", "CH", "GB", "IE", "US", "AU"], "knowsLanguage": ["tr", "en", "de", "it"], "description": d["slogan"]},
-            {"@type": "WebPage", "@id": SITE + yol, "url": SITE + yol, "name": baslik, "inLanguage": d["kod"], "dateModified": TARIH}] + semalar}
+            {"@type": "WebPage", "@id": SITE + yol, "url": SITE + yol, "name": baslik, "inLanguage": d["kod"], "dateModified": tarih}] + semalar}
     betik = ortak.CTA_BETIK.replace("Panele git", d["panel"])
     return f"""<!DOCTYPE html>
 <html lang="{d['kod']}">
@@ -191,7 +197,7 @@ def blog(d):
     b = d["blog"]
     kart = "".join(f'<li><a href="{yazi_yolu(d, y)}"><img src="/gorsel/{y["g"]}" width="1200" height="675" alt="{e(y["alt"])}"{"" if i < 2 else " loading=lazy"}><div><span class="b-etiket">{e(y["etiket"])}</span><h2>{e(y["h1"])}</h2><p>{e(y["aciklama"])}</p></div></a></li>' for i, y in enumerate(d["yazilar"]))
     g = f'<div class="kap">{_kirinti(d, ("Blog", None))}<h1>{e(b["h1"])}</h1><p class="giris-metni">{e(b["giris"])}</p><ul class="b-kartlar">{kart}</ul>{_bant(d)}</div>'
-    return sayfa(d, d["y"]["blog"], b["baslik"], b["aciklama"], g, [_kir_sema(d, ("Blog", d["y"]["blog"]))])
+    return sayfa(d, d["y"]["blog"], b["baslik"], b["aciklama"], g, [_kir_sema(d, ("Blog", d["y"]["blog"]))], tarih=max(map(yazi_tarihi, d["yazilar"])))
 
 
 def yazi(d, y):
@@ -199,18 +205,19 @@ def yazi(d, y):
     i = d["yazilar"].index(y)
     ilg = "".join(f'<li><a href="{yazi_yolu(d, z)}">{e(z["h1"])}</a></li>' for z in (d["yazilar"][(i + k) % n] for k in (1, 2, 3)))
     kelime = len(html_metne(y["govde"].replace("<", " <")).split())
-    yil, _, gun = TARIH.split("-")
+    trh = yazi_tarihi(y)
+    yil, ay, gun = trh.split("-")
     cb, cm = d["blog"]["cta"]
     g = f"""<article class="kap dar">{_kirinti(d, ("Blog", d['y']['blog']), (y['h1'], None))}<h1>{e(y['h1'])}</h1>
-<p class="kunye">{d['ekip']} · <time datetime="{TARIH}">{d['tarih'].format(g=int(gun), y=yil)}</time> · {max(2, round(kelime / 200))} {d['dk']}</p>
+<p class="kunye">{d['ekip']} · <time datetime="{trh}">{d['tarih'].format(g=int(gun), a=AYLAR[d['kod']][int(ay) - 1], y=yil)}</time> · {max(2, round(kelime / 200))} {d['dk']}</p>
 <div class="kisa-cevap"><strong>{d['kisa']}</strong> {y['kisa']}</div>
 <figure class="b-kapak"><img src="/gorsel/{y['g']}" width="1200" height="675" alt="{e(y['alt'])}" fetchpriority="high"><figcaption>{e(y['alt'])}, {d['gorselNot']}</figcaption></figure>
 {y['govde']}{sss_html(y['sss'], d['sssBas'])}
 <aside class="cta"><h2>{e(cb)}</h2><p>{e(cm)}</p><a class="dugme buyuk" href="{d['y']['dene']}">{d['menu']['dene']}</a></aside>
 <nav class="ilgili" aria-label="{d['ilgili']}"><h2>{d['ilgili']}</h2><ul class="liste">{ilg}</ul></nav></article>"""
-    makale = {"@type": "BlogPosting", "@id": SITE + yol + "#yazi", "headline": y["baslik"], "description": y["aciklama"], "inLanguage": d["kod"], "datePublished": TARIH, "dateModified": TARIH,
+    makale = {"@type": "BlogPosting", "@id": SITE + yol + "#yazi", "headline": y["baslik"], "description": y["aciklama"], "inLanguage": d["kod"], "datePublished": trh, "dateModified": trh,
               "wordCount": kelime, "author": {"@type": "Organization", "name": d["ekip"], "url": SITE + d["y"]["ana"]}, "publisher": {"@id": ORG_ID}, "mainEntityOfPage": SITE + yol, "image": f"{SITE}/gorsel/{y['g']}"}
-    return sayfa(d, yol, y["baslik"], y["aciklama"], g, [makale, _kir_sema(d, ("Blog", d["y"]["blog"]), (y["h1"], yol)), sss_sema(y["sss"])], "article", "/gorsel/" + y["g"])
+    return sayfa(d, yol, y["baslik"], y["aciklama"], g, [makale, _kir_sema(d, ("Blog", d["y"]["blog"]), (y["h1"], yol)), sss_sema(y["sss"])], "article", "/gorsel/" + y["g"], trh)
 
 
 def _uygulama_metni(kod):
@@ -249,3 +256,12 @@ def hepsi():
 
 def yollar():
     return [v for d in DILLER for v in (*d["y"].values(), *(yazi_yolu(d, y) for y in d["yazilar"]))]
+
+
+def tarihler():
+    """yol → lastmod (sitemap)."""
+    t = {y: TARIH for y in yollar()}
+    for d in DILLER:
+        t.update({yazi_yolu(d, y): yazi_tarihi(y) for y in d["yazilar"]})
+        t[d["y"]["blog"]] = max(map(yazi_tarihi, d["yazilar"]))
+    return t

@@ -635,7 +635,7 @@ function cam(w, h, mat, x, y, z = 0) {
 // ---------- cephe dolguları (yerel: x 0..Lb, y 0..H, z = 0 düzlem, +z içeri) ----------
 function dolguKatlanir(Lb, H, M) {
   const g = new THREE.Group();
-  const k = Math.max(2, 2 * Math.round(Lb / 1.6));
+  const k = Math.max(2, Math.ceil(Lb / 0.6 - 1e-6)); // kanat en fazla 600 mm (2B hesapla aynı: ag_geometry)
   const w = Lb / k;
   const kanat = [];
   for (let i = 0; i < k; i++) {

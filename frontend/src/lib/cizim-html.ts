@@ -53,15 +53,6 @@ function kanatIsareti(tip: string): string {
   }
 }
 
-const TIP_ETIKET: Record<string, string> = {
-  sabit: 'Sabit',
-  sola_kayar: 'Sola kayar',
-  saga_kayar: 'Sağa kayar',
-  sola_acilir: 'Sola açılır (kapı)',
-  saga_acilir: 'Sağa açılır (kapı)',
-  dograma: 'Doğrama',
-};
-
 const TOPLANMA_ETIKET: Record<string, string> = {
   sola: 'Sola topla',
   saga: 'Sağa topla',
@@ -70,95 +61,6 @@ const TOPLANMA_ETIKET: Record<string, string> = {
   saga_kaydir: 'Sağa kaydır',
   sabit: 'Sabit',
 };
-
-// --- cephe zinciri ----------------------------------------------------------
-
-function cepheSvg(model: Extract<CizimModeli, { kind: 'cephe' }>): string {
-  const W = 1000;
-  const KOSE_W = 26;
-  const PAD = 30;
-  const ALT = 52; // ölçü yazıları için alt boşluk
-  const UST = 22;
-
-  const toplamGenislik = model.cepheler.reduce((t, c) => t + c.genislikMm, 0) || 1;
-  const maxYukseklik = Math.max(...model.cepheler.map((c) => c.yukseklikMm), 1);
-  const kullanilabilir = W - PAD * 2 - model.koseSayisi * KOSE_W;
-  const olcek = kullanilabilir / toplamGenislik;
-  const cizimH = maxYukseklik * olcek;
-  const H = cizimH + UST + ALT;
-
-  let x = PAD;
-  const parcalar: string[] = [];
-
-  model.cepheler.forEach((c, ci) => {
-    const w = c.genislikMm * olcek;
-    const h = c.yukseklikMm * olcek;
-    const y = UST + (cizimH - h);
-    const kanatW = w / c.kanatlar.length;
-
-    parcalar.push(
-      `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${CAM}" stroke="${CIZGI}" stroke-width="2"/>`
-    );
-
-    c.kanatlar.forEach((k, ki) => {
-      const kx = x + ki * kanatW;
-      if (k.tip === 'sabit') {
-        parcalar.push(
-          `<rect x="${kx}" y="${y}" width="${kanatW}" height="${h}" fill="${CAM_SABIT}"/>`
-        );
-      }
-      if (ki > 0) {
-        parcalar.push(
-          `<line x1="${kx}" y1="${y}" x2="${kx}" y2="${y + h}" stroke="${CIZGI}" stroke-width="1"/>`
-        );
-      }
-      const orta = kx + kanatW / 2;
-      parcalar.push(
-        `<text x="${orta}" y="${y + 18}" font-size="12" fill="${SOLUK}" text-anchor="middle">${k.sira}</text>`,
-        `<text x="${orta}" y="${y + h / 2 + 6}" font-size="15" fill="${CIZGI}" text-anchor="middle">${kanatIsareti(
-          k.tip
-        )}</text>`
-      );
-      if (k.camGenislikMm != null) {
-        parcalar.push(
-          `<text x="${orta}" y="${y + h - 10}" font-size="10" fill="${SOLUK}" text-anchor="middle">${Math.round(
-            k.camGenislikMm
-          )}</text>`
-        );
-      }
-    });
-
-    // Cephe ölçü çizgisi
-    const oy = UST + cizimH + 16;
-    parcalar.push(
-      `<line x1="${x}" y1="${oy}" x2="${x + w}" y2="${oy}" stroke="${SOLUK}" stroke-width="1"/>`,
-      `<line x1="${x}" y1="${oy - 4}" x2="${x}" y2="${oy + 4}" stroke="${SOLUK}" stroke-width="1"/>`,
-      `<line x1="${x + w}" y1="${oy - 4}" x2="${x + w}" y2="${oy + 4}" stroke="${SOLUK}" stroke-width="1"/>`,
-      `<text x="${x + w / 2}" y="${oy + 18}" font-size="13" fill="${CIZGI}" text-anchor="middle">${mm(
-        c.genislikMm
-      )} × ${mm(c.yukseklikMm)}</text>`,
-      `<text x="${x + w / 2}" y="${oy + 32}" font-size="10" fill="${SOLUK}" text-anchor="middle">${
-        c.sira
-      }. cephe · ${c.kanatSayisi} kanat</text>`
-    );
-
-    x += w;
-
-    // Köşe dikmesi -- iki cephenin ORTAK dikmesi, tek çizilir.
-    if (c.sagAci !== 'duvar' && ci < model.cepheler.length - 1) {
-      const cx = x + KOSE_W / 2;
-      parcalar.push(
-        `<rect x="${cx - 3}" y="${UST}" width="6" height="${cizimH}" fill="${CIZGI}"/>`,
-        `<text x="${cx}" y="${UST - 7}" font-size="11" fill="${CIZGI}" text-anchor="middle">${c.sagAci}°</text>`
-      );
-      x += KOSE_W;
-    }
-  });
-
-  return `<svg viewBox="0 0 ${W} ${Math.round(H)}" xmlns="http://www.w3.org/2000/svg" width="100%">${parcalar.join(
-    ''
-  )}</svg>`;
-}
 
 // --- bioklimatik pergola modülleri -----------------------------------------
 
@@ -216,44 +118,107 @@ function giyotinSvg(model: Extract<CizimModeli, { kind: 'giyotin' }>): string {
   )}</svg>`;
 }
 
+// --- cephe detay sayfası (katlanır / sürme cam) -----------------------------
+// Her cephe kendi sayfasında: ölçülü önden görünüş + teknik bilgi tablosu.
+
+/** viewBox sabit: dar-uzun ölçüler sayfaya taşıp boş sayfa üretmesin. */
+function cepheDetaySvg(c: Extract<CizimModeli, { kind: 'cephe' }>['cepheler'][number]): string {
+  const W = 1000;
+  const H = 540;
+  const olcek = Math.min(820 / c.genislikMm, 420 / c.yukseklikMm);
+  const w = c.genislikMm * olcek;
+  const h = c.yukseklikMm * olcek;
+  const x = (900 - w) / 2 + 20;
+  const y = (460 - h) / 2 + 10;
+  const n = c.kanatlar.length;
+  const kw = w / n;
+  const p: string[] = [`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="${CIZGI}" stroke-width="8"/>`];
+  c.kanatlar.forEach((k, i) => {
+    const kx = x + i * kw;
+    const orta = kx + kw / 2;
+    p.push(
+      `<rect x="${kx + 7}" y="${y + 7}" width="${Math.max(kw - 14, 2)}" height="${Math.max(h - 14, 2)}" fill="${
+        k.tip === 'sabit' ? CAM_SABIT : CAM
+      }" stroke="${CIZGI}" stroke-width="2"/>`,
+      `<text x="${orta}" y="${y + h / 2}" font-size="18" fill="${CIZGI}" text-anchor="middle">${i + 1}</text>`,
+      `<text x="${orta}" y="${y + h / 2 + 24}" font-size="18" fill="${SOLUK}" text-anchor="middle">${kanatIsareti(k.tip)}</text>`
+    );
+  });
+  const oy = y + h + 30;
+  const ox = x + w + 30;
+  const cizgi = (x1: number, y1: number, x2: number, y2: number) =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${CIZGI}" stroke-width="1.5"/>`;
+  p.push(
+    cizgi(x, oy, x + w, oy), cizgi(x, oy - 8, x, oy + 8), cizgi(x + w, oy - 8, x + w, oy + 8),
+    `<text x="${x + w / 2}" y="${oy + 28}" font-size="19" fill="${CIZGI}" text-anchor="middle">${mm(c.genislikMm)} mm</text>`,
+    cizgi(ox, y, ox, y + h), cizgi(ox - 8, y, ox + 8, y), cizgi(ox - 8, y + h, ox + 8, y + h),
+    `<text x="${ox + 24}" y="${y + h / 2}" font-size="19" fill="${CIZGI}" text-anchor="middle" transform="rotate(-90 ${ox + 24} ${y + h / 2})">${mm(c.yukseklikMm)} mm</text>`
+  );
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" width="100%">${p.join('')}</svg>`;
+}
+
+function cepheDetayTablo(
+  model: Extract<CizimModeli, { kind: 'cephe' }>,
+  c: Extract<CizimModeli, { kind: 'cephe' }>['cepheler'][number],
+  it: QuoteT['items'][number]
+): string {
+  const adet = (it.adet || 1) * (c.adet || 1);
+  const say = (f: (t: string) => boolean) => c.kanatlar.filter((k) => f(k.tip)).length;
+  const mekanizma = [
+    [say((t) => t.endsWith('_kayar')), 'hareketli'],
+    [say((t) => t.endsWith('_acilir')), 'menteşeli (kapı)'],
+    [say((t) => t === 'sabit'), 'sabit'],
+    [say((t) => t === 'dograma'), 'doğrama'],
+  ]
+    .filter(([s]) => s)
+    .map(([s, ad]) => `${s} ${ad}`)
+    .join(' + ');
+  const m2 = (n: number) => `${n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m²`;
+  const alan = (c.genislikMm * c.yukseklikMm) / 1e6;
+  const cam = c.kanatlar[0];
+
+  const bilgi: [string, string, boolean?][] = [
+    ['Ölçü (en × boy)', `${mm(c.genislikMm)} × ${mm(c.yukseklikMm)} mm`],
+    ['ADET', String(adet), true],
+    ['Sistem', it.sistemTipi || it.urunAdi || ''],
+    ['Mekanizma', mekanizma],
+    ['Kanat sayısı', String(c.kanatSayisi)],
+    ['Kanat genişliği (yaklaşık)', `${mm(c.genislikMm / Math.max(c.kanatSayisi, 1))} mm`],
+    ['Toplanma', TOPLANMA_ETIKET[c.toplanmaYonu] || c.toplanmaYonu],
+    ['Toplam kanat', String(c.kanatSayisi * adet)],
+    ['Alan (birim / toplam)', `${m2(alan)} / ${m2(alan * adet)}`],
+  ];
+  if (cam?.camGenislikMm != null && cam.camYukseklikMm != null) {
+    bilgi.push(['Cam ölçüsü (kanat)', `${mm(cam.camGenislikMm)} × ${mm(cam.camYukseklikMm)} mm`]);
+  }
+  if (model.cepheler.length > 1) {
+    bilgi.push(['Sağ açı', c.sagAci === 'duvar' ? 'Duvar' : `${c.sagAci}°`]);
+  }
+  // Cam, renk, montaj gibi bilgiler yalnız kalemde yazılıysa -- uydurulmaz.
+  for (const f of it.sistemFields || []) if (f.label && f.value) bilgi.push([f.label, f.value]);
+  for (const f of it.customFields || []) if (f.key && f.value) bilgi.push([f.key, f.value]);
+
+  const hucre = ([k, v, buyuk]: [string, string, boolean?]) =>
+    `<th style="width:20%">${esc(k)}</th><td style="width:30%${buyuk ? ';font-size:16px;font-weight:800' : ''}">${esc(v)}</td>`;
+  const satirlar: string[] = [];
+  for (let i = 0; i < bilgi.length; i += 2) {
+    satirlar.push(`<tr>${hucre(bilgi[i])}${bilgi[i + 1] ? hucre(bilgi[i + 1]) : '<th></th><td></td>'}</tr>`);
+  }
+  return `<table class="cz-tbl"><tbody>${satirlar.join('')}</tbody></table>
+    <div class="cz-not">Şematik önden görünüş; kanatlar eşit genişlikte çizilmiştir, imalat çizimi değildir. Menteşe tarafı ve açılım yönü teyit edilmelidir.</div>`;
+}
+
 // --- döküm tablosu ----------------------------------------------------------
 
-function dokumHtml(model: Exclude<CizimModeli, Tasarim3dModeli>, ek: AgModulEk = {}): string {
+type DigerModel = Exclude<CizimModeli, Tasarim3dModeli | { kind: 'cephe' }>;
+
+function dokumHtml(model: DigerModel, ek: AgModulEk = {}): string {
   if (model.kind === 'zip') {
     const satirlar = zipDokumSatirlari(model)
       .map(([k, v]) => `<tr><th style="width:38%">${esc(k)}</th><td>${esc(v)}</td></tr>`)
       .join('');
     return `<table class="cz-tbl"><tbody>${satirlar}</tbody></table>`;
   }
-  if (model.kind === 'cephe') {
-    const satirlar = model.cepheler
-      .map((c) => {
-        const dagilim = c.kanatlar.reduce<Record<string, number>>((a, k) => {
-          a[k.tip] = (a[k.tip] || 0) + 1;
-          return a;
-        }, {});
-        const dagilimYazi = Object.entries(dagilim)
-          .map(([t, n]) => `${n} × ${TIP_ETIKET[t] || t}`)
-          .join(', ');
-        return `<tr>
-          <td>${c.sira}</td>
-          <td>${mm(c.genislikMm)} × ${mm(c.yukseklikMm)} mm</td>
-          <td>${c.kanatSayisi}</td>
-          <td>${esc(TOPLANMA_ETIKET[c.toplanmaYonu] || c.toplanmaYonu)}</td>
-          <td>${c.sagAci === 'duvar' ? 'Duvar' : `${c.sagAci}°`}</td>
-          <td>${esc(dagilimYazi)}</td>
-        </tr>`;
-      })
-      .join('');
-    return `<table class="cz-tbl">
-      <thead><tr><th>#</th><th>Ölçü</th><th>Kanat</th><th>Toplanma</th><th>Sağ açı</th><th>Kanat dağılımı</th></tr></thead>
-      <tbody>${satirlar}</tbody>
-    </table>
-    <div class="cz-ozet">Toplam ${model.toplamKanat} kanat · ${model.toplamAlanM2} m²${
-      model.koseDikmesi ? ` · ${model.koseDikmesi} köşe dikmesi` : ''
-    }</div>`;
-  }
-
   if (model.kind === 'modul') {
     const satirlar = model.moduller
       .map((m) => `<tr><td>M${m.sira}</td><td>${mm(m.genislikMm)} mm</td><td>${mm(m.derinlikMm)} mm</td><td>${((m.genislikMm * m.derinlikMm) / 1e6).toFixed(2).replace('.', ',')} m²</td><td>${m.lamelSayisi}</td></tr>`)
@@ -285,9 +250,8 @@ function dokumHtml(model: Exclude<CizimModeli, Tasarim3dModeli>, ek: AgModulEk =
   } hareket grubu · ${model.toplamAlanM2} m²</div>`;
 }
 
-function svgFor(model: Exclude<CizimModeli, Tasarim3dModeli>, ek: AgModulEk = {}): string {
+function svgFor(model: DigerModel, ek: AgModulEk = {}): string {
   if (model.kind === 'zip') return zipTeknikSvg(model);
-  if (model.kind === 'cephe') return cepheSvg(model);
   if (model.kind === 'modul') return agModulSvg(model, ek);
   return giyotinSvg(model);
 }
@@ -406,6 +370,17 @@ export function buildCizimPagesHtml(company: CompanyT, quote: QuoteT): string {
     <div class="cz-title">${esc(baslik)}</div>
     <div class="cz-sub">${esc(it.aciklama || '')}</div>`;
       if (model.kind === '3d') return tasarim3dSayfalari(model, ust, (p) => antet(company, quote, baslik, p), uc.indexOf(it) + 1, uc.length);
+      if (model.kind === 'cephe') {
+        return model.cepheler
+          .map((c) => `
+  <div class="cz-page">${ust}
+    ${model.cepheler.length > 1 ? `<div class="cz-bas">${c.sira}. cephe / ${model.cepheler.length}</div>` : ''}
+    <div class="cz-draw">${cepheDetaySvg(c)}</div>
+    ${cepheDetayTablo(model, c, it)}
+    ${notlar}
+  </div>`)
+          .join('');
+      }
       return `
   <div class="cz-page">${ust}
     <div class="cz-draw">${svgFor(model, agEkCoz(it.aciklama, baslik))}</div>

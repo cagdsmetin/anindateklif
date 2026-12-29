@@ -113,7 +113,7 @@ function dolgu(tipT, x, y, w, h, cb) {
       if (tip === 'surme') g += ok(ax + aw * 0.2, y + h / 2, ax + aw * 0.8, y + h / 2);
       if (tip === 'katlanir') for (let j = 0; j < k; j += 2) {
         const a = ax + (aw * j) / k, c = ax + (aw * (j + 1)) / k, e = ax + (aw * (j + 2)) / k;
-        g += ln(a, y + h, c, y, T, 0.8, 'stroke-dasharray="4 3"') + ln(c, y, e, y + h, T, 0.8, 'stroke-dasharray="4 3"');
+        g += ln(a, y + h, c, y, T, 0.8, 'stroke-dasharray="4 3"') + (j + 1 < k ? ln(c, y, e, y + h, T, 0.8, 'stroke-dasharray="4 3"') : ''); // tek sayıda kanatta son çizgi taşmasın
       }
     }
     if (cb.cita) { // cam çıtaları: giyotinde paneller üst üste, diğerlerinde yan yana

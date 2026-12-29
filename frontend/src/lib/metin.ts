@@ -383,6 +383,8 @@ const METINLER: Record<string, Ceviri> = {
   "Kaydedilemedi": { en: "Could not be saved", de: "Konnte nicht gespeichert werden" },
   "3B tasarım teklife eklendi, fiyatını girin": { en: "3D design added to the quote, enter its price", de: "3D-Entwurf hinzugefügt, bitte Preis eingeben" },
   "Kur alınamadı, fiyat TL bırakıldı -- elle düzeltin": { en: "Exchange rate not available, price left as entered. Please correct it by hand", de: "Wechselkurs nicht verfügbar, Preis unverändert. Bitte von Hand korrigieren" },
+  "Kur alınamadı, para birimi değiştirilmedi": { en: "Exchange rate not available, currency was not changed", de: "Wechselkurs nicht verfügbar, Währung wurde nicht geändert" },
+  "Fiyatlar güncel kurla çevrildi, kontrol edin": { en: "Prices converted at the current rate, please check", de: "Preise wurden zum aktuellen Kurs umgerechnet, bitte prüfen" },
   "Kur alınamadı, bazı fiyatlar boş bırakıldı": { en: "Exchange rate not available, some prices were left empty", de: "Wechselkurs nicht verfügbar, einige Preise sind leer" },
   "Kalemler mevcut taslağa eklendi": { en: "Items added to the current draft", de: "Positionen zum Entwurf hinzugefügt" },
   "Taslak hazır, kontrol edip kaydedin": { en: "Draft ready, check and save it", de: "Entwurf fertig, bitte prüfen und speichern" },

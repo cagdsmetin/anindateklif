@@ -50,6 +50,7 @@ import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { BorderBeam, BubbleButton, ChoiceChip, CountUp, IconBadge, MotionInput, MotionScrollView, Reveal, SheetEmpty, SheetModal, SheetPick, SheetRow, alpha, readableOn, themedStyles, useViewportProgress } from '@/src/components/motion';
 import Reanimated, { useAnimatedRef, useAnimatedStyle } from 'react-native-reanimated';
 import { tx } from '@/src/lib/metin';
+import { kalemleriCevir, tutarVar } from '@/src/lib/para-cevir';
 import { ulkeVarsayilan } from '@/src/lib/ulke';
 
 const WA_GREEN = '#25D366'; // WhatsApp marka yesili
@@ -165,6 +166,9 @@ export default function EditorScreen() {
     setTimeout(() => setNotlarForcedSel(undefined), 0);
   };
   const [items, setItems] = useState<QuoteItemT[]>([]);
+  // Kur beklenirken eklenen kalemler de çevrilsin diye güncel liste.
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
   // Kalem kartları için accordion durumu -- her an sadece TEK kart açık
   // olur; yeni bir kalem eklendiğinde önceki kartlar otomatik olarak
   // daralır, sayfa çok kalemli tekliflerde uzamaz. Bir kart tıklanınca
@@ -769,6 +773,32 @@ export default function EditorScreen() {
     sistemFields: [], customFields: [], aciklama: '', adet: 1, birim: 'Adet', birimFiyat: 0,
   });
 
+  // Para birimi değişince kalem tutarları güncel kurla çevrilir. Kur yoksa
+  // para birimi DEĞİŞMEZ: ₺ rakamı € işaretiyle görünmesin.
+  const kurBekliyorRef = useRef(false);
+  const paraBirimiDegistir = async (c: string) => {
+    if (c === paraBirimi || kurBekliyorRef.current) return;
+    let rates = alisRates;
+    if (!rates && tutarVar(items)) {
+      kurBekliyorRef.current = true;
+      rates = await api.rates().catch(() => null);
+      kurBekliyorRef.current = false;
+      if (rates) setAlisRates(rates);
+    }
+    if (kalemleriCevir(itemsRef.current, paraBirimi, c, rates) == null) {
+      showToast(tx('Kur alınamadı, para birimi değiştirilmedi'));
+      return;
+    }
+    setParaBirimi(c); rememberDefault('paraBirimi', c);
+    if (!tutarVar(itemsRef.current)) return;
+    setItems((prev) => (kalemleriCevir(prev, paraBirimi, c, rates) ?? prev).map((x) => {
+      // Katalog kaleminin alışı, yuvarlama birikmesin diye katalogdan alınır.
+      const alis = isManager && x.catalogItemId ? catalogAlis(x.catalogItemId, c, rates) : null;
+      return alis == null ? x : { ...x, alisBirimFiyat: alis };
+    }));
+    showToast(tx('Fiyatlar güncel kurla çevrildi, kontrol edin'));
+  };
+
   const addItem = (mode: 'technical' | 'manual' | 'general') => {
     const it = makeItem(mode);
     setItems((prev) => [...prev, it]);
@@ -1130,24 +1160,7 @@ export default function EditorScreen() {
             <FGroup label={t('teklifPage.s040')} flex={1}>
               <View style={s.chipRow}>{['USD', 'EUR', 'TRY'].map((c) => (
                 <ChoiceChip key={c} testID={`cur-${c}`} label={c} selected={paraBirimi === c} onPress={() => {
-                  setParaBirimi(c); rememberDefault('paraBirimi', c);
-                  // Para birimi değişince katalog kalemlerinin alış fiyatı yeni birime çevrilir.
-                  if (isManager && c !== paraBirimi) setItems((prev) => prev.map((x) => (x.catalogItemId ? { ...x, alisBirimFiyat: catalogAlis(x.catalogItemId, c) } : x)));
-                  // Albert Genau kalemleri (TL hesaplanır) yeni birime çevrilir:
-                  // TL→USD/EUR, geri TL seçilince TL'ye döner.
-                  if (c !== paraBirimi) {
-                    const agMi = (x: QuoteItemT) => !isZipItem(x) && ((x.agMaliyet ?? 0) > 0 || !!x.agGirdi);
-                    if (items.some(agMi)) {
-                      if (!alisRates) { showToast('Kur alınamadı, Albert kalemleri çevrilemedi'); return; }
-                      setItems((prev) => prev.map((x) => (agMi(x) ? {
-                        ...x,
-                        birimFiyat: agCevir(x.birimFiyat || 0, paraBirimi, c) ?? x.birimFiyat,
-                        agMaliyet: agCevir(x.agMaliyet, paraBirimi, c),
-                        agMontajBedeli: agCevir(x.agMontajBedeli, paraBirimi, c),
-                        agImalatBedeli: agCevir(x.agImalatBedeli, paraBirimi, c),
-                      } : x)));
-                    }
-                  }
+                  void paraBirimiDegistir(c);
                 }} style={{ flex: 1 }} />
               ))}</View>
             </FGroup>
@@ -1752,7 +1765,9 @@ function ItemCard({
     // Hesaplayıcıdan gelen ya da geri yüklenen kalemde fiyat, kur oynaması
     // kadar farklı olabilir; bunu da tablodan gelmiş say, ölçü değişince
     // güncellensin ama bayinin gördüğü rakam kendiliğinden kaymasın.
-    if (zipAutoRef.current == null && cur !== 0 && zipYakin(cur, zipFiyat)) {
+    // Para birimi çevrilince eldeki iz eski birimde kalır; tabloyla uyuşan
+    // fiyat yeniden izlenir.
+    if (cur !== 0 && cur !== zipAutoRef.current && zipYakin(cur, zipFiyat)) {
       zipAutoRef.current = cur;
       return;
     }

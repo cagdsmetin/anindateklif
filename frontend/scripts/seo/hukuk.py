@@ -1,7 +1,7 @@
 # Hukuki statik sayfalar: gizlilik politikası ve kullanım şartları.
 # Gizlilik metni uygulamadaki /privacy ekranıyla aynıdır (src/lib/i18n.tsx, privacy.*);
 # metin değişirse ikisini birlikte güncelleyin.
-from ortak import DESTEK_EPOSTA, e
+from ortak import DESTEK_EPOSTA, FIYAT_TARIHI, MODUL_SATIS_TARIHI, e
 
 HUKUK_TARIH = "2026-11-06"
 
@@ -69,6 +69,8 @@ def kullanim_govde():
             "Personel davet ettiğinizde, onların hesabınız altındaki işlemlerinden de siz sorumlu olursunuz."]),
         ("3. Ücretsiz ve Ücretli Planlar", [
             'Ücretsiz planda ayda sınırlı sayıda teklif hazırlanabilir. Ücretli planların kapsamı ve güncel ücretleri <a href="/fiyatlar.html">Fiyatlar</a> sayfasında yer alır. Ücretler ve plan koşulları önceden duyurularak değiştirilebilir; değişiklik, mevcut ödenmiş dönemi etkilemez.',
+            "Paketler aylık veya yıllık satın alınır. 3B Tasarım paketi, Teklif paketini ek ücretsiz içerir; Teklif paketi 3B çizim içermez.",
+            *(["Kasa &amp; Cari ve Reklam Merkezi ayrı satın alınır. Süresi biten Kasa &amp; Cari ve Reklam Merkezi modüllerinde eski kayıtlar görüntülenebilir, yeni kayıt eklenemez. Reklam Merkezi ücretine Google ve Meta'ya ödenen reklam bütçesi dahil değildir."] if MODUL_SATIS_TARIHI else []),
             "Ödemeler, ödeme kuruluşu aracılığıyla alınır; kart bilgileriniz bizim sistemlerimizde saklanmaz. İptal ve iade taleplerinizi aşağıdaki e-posta adresinden iletebilirsiniz; tüketici mevzuatından doğan haklarınız saklıdır."], []),
         ("4. Sizin İçeriğiniz", [
             "Hesabınıza girdiğiniz müşteri, teklif, fiyat ve diğer iş verileri size aittir. Bu verileri yalnızca hizmeti sunmak için işleriz; ayrıntı için Gizlilik Politikası'na bakın. Teklif ve belgelerin içeriğinden, fiyatların ve vergilerin doğruluğundan ve müşterilerinize karşı yükümlülüklerinizden siz sorumlusunuz."], []),
@@ -78,7 +80,7 @@ def kullanim_govde():
             "Hizmeti veya kaynak kodunu izinsiz kopyalamamak, tersine mühendislik yapmamak, yeniden satmamak.",
             "Müşterilerinize ticari ileti gönderirken ilgili mevzuata (ret hakkı, gönderen kimliği vb.) uymak."]),
         ("6. Yapay Zeka Özellikleri", [
-            "AI Asistan gibi özellikler öneri üretir ve hata yapabilir. Üretilen fiyat, ölçü ve metinleri göndermeden önce kontrol etmek sizin sorumluluğunuzdadır."], []),
+            "AI Asistan gibi özellikler öneri üretir ve hata yapabilir. Üretilen fiyat, ölçü ve metinleri göndermeden önce kontrol etmek sizin sorumluluğunuzdadır. Sözleşme hazırlama özelliği genel bir taslak üretir; hukuki danışmanlık değildir."], []),
         ("7. Hizmetin Sürekliliği", [
             "Hizmeti kesintisiz ve hatasız sunmayı hedefleriz; ancak bakım, güncelleme veya üçüncü taraf altyapı sorunları nedeniyle geçici kesintiler olabilir. Önemli verileriniz için gerektiğinde kendi yedeğinizi (ör. PDF/Excel dışa aktarma) almanız önerilir."], []),
         ("8. Sorumluluğun Sınırı", [
@@ -90,6 +92,6 @@ def kullanim_govde():
         ("11. İletişim", [f'Sorularınız için: <a href="mailto:{DESTEK_EPOSTA}">{DESTEK_EPOSTA}</a>'], []),
     ]
     return ('<article class="kap"><h1>Kullanım Şartları</h1>'
-            '<p class="kunye">Son güncelleme: 6 Kasım 2026</p>'
+            f'<p class="kunye">Son güncelleme: {MODUL_SATIS_TARIHI or FIYAT_TARIHI}</p>'
             '<p>Anında Teklif web sitesini ve uygulamasını kullanarak aşağıdaki şartları kabul etmiş olursunuz. Kişisel verilerinizin nasıl işlendiği için <a href="/privacy">Gizlilik Politikası</a>\'na bakın.</p>'
             + _bolumler(b) + "</article>")

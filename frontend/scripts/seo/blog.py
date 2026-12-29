@@ -627,7 +627,7 @@ BLOG = [
 <p><a href="/3b-tasarim.html">3B Tasarım</a> aracında cam pavyon / kış bahçesi hazır sistemlerden biridir: beşik çatı, sürme ve giyotin cepheler birlikte kurulur, plan görünümünde bina ve duvar çizilir. Tasarım kaydedilince teklif kalemine bağlanır ve PDF'e girer. 3B Tasarım ek pakettir; temel kurulumu <a href="/3b-dene.html">kayıtsız denemede</a> görebilirsiniz.</p>
 """,
         "sss": [
-            ("Ücretsiz kış bahçesi çizim programı var mı?", "Genel amaçlı 3B programların ücretsiz sürümleriyle çizilebilir ama profil, cam ve açılır sistemleri kendiniz modellersiniz. Anında Teklif'in 3B denemesi tarayıcıda kayıtsız açılır; tam araç ek pakettir."),
+            ("Ücretsiz kış bahçesi çizim programı var mı?", "Genel amaçlı 3B programların ücretsiz sürümleriyle çizilebilir ama profil, cam ve açılır sistemleri kendiniz modellersiniz. Anında Teklif'in 3B denemesi tarayıcıda kayıtsız açılır; tam araç ücretli pakettir."),
             ("Kış bahçesini telefonda çizebilir miyim?", "Evet. Anında Teklif'in 3B aracı telefonda da çalışır; keşifte ölçüyü girip müşteriye yerinde gösterebilirsiniz. Ayrıntılı plan çalışması için büyük ekran daha rahattır."),
             ("Bu çizimle üretim yapılır mı?", "Hayır. Satış çizimi ön tasarımdır. Kesim ölçüleri, cam kalınlığı ve taşıyıcı hesabı üretici ve mühendis tarafından ayrıca hazırlanır."),
         ],
@@ -922,10 +922,10 @@ BLOG = [
 <p>Dosyayı AutoCAD'de ya da DXF açan başka bir CAD programında açıp "farklı kaydet" ile DWG yapabilirsiniz. Üreticinin <strong>sistem kesitini</strong> arıyorsanız bu dosya işinizi görmez; kesit, kullanılacak profile aittir. Bioklimatik ve cam sistem kesitleri için <a href="https://skyart-group.com/blog/bioklimatik-pergola-dwg-teknik-cizim-kesit">SkyArt'ın DWG sayfasına</a> bakın (AnındaTeklif, SkyArt ekibinin geliştirdiği yazılımdır).</p>
 <h2>Kendi ölçünüzde DXF nasıl alınır?</h2>
 <ol><li><a href="/3b-dene.html">Tarayıcıdaki 3B denemede</a> yeri, ölçüyü ve sistemi seçin; üyelik gerekmez.</li><li>Sonuç işinize yararsa denemeden hesap açın. Tasarım hesabınıza taşınır, 3B Tasarım 7 gün ücretsiz açılır.</li><li>Teknik çizim bölümünden DXF ya da ölçülü PDF alın.</li></ol>
-<p>7 günden sonra 3B Tasarım ücretli ek pakettir. Çizim programı seçerken nelere bakılacağını <a href="/blog/pergola-cizim-programi.html">pergola çizim programı</a> yazısında, izin konusunu <a href="/blog/pergola-icin-izin-gerekir-mi.html">pergola izni</a> yazısında bulursunuz.</p>
+<p>7 günden sonra 3B Tasarım ücretli pakettir, sınırsız teklif de içindedir. Çizim programı seçerken nelere bakılacağını <a href="/blog/pergola-cizim-programi.html">pergola çizim programı</a> yazısında, izin konusunu <a href="/blog/pergola-icin-izin-gerekir-mi.html">pergola izni</a> yazısında bulursunuz.</p>
 """,
         "sss": [
-            ("Bu DXF dosyaları ücretsiz mi?", "Evet. Bu sayfadaki örnek dosyalar üyelik olmadan indirilir. Kendi ölçünüzde DXF almak 3B Tasarım ek paketindedir; denemeden hesap açan firma 7 gün ücretsiz kullanır."),
+            ("Bu DXF dosyaları ücretsiz mi?", "Evet. Bu sayfadaki örnek dosyalar üyelik olmadan indirilir. Kendi ölçünüzde DXF almak 3B Tasarım paketindedir; denemeden hesap açan firma 7 gün ücretsiz kullanır."),
             ("DXF ile DWG arasındaki fark nedir?", "İkisi de çizim dosyasıdır. DWG, AutoCAD'in kendi biçimidir; DXF programlar arasında aktarım için kullanılır. DXF'i açıp DWG olarak kaydedebilirsiniz."),
             ("Bu çizimle belediyeye başvurabilir miyim?", "Hayır. Dosya ön tasarımdır. Ruhsat ya da izin gereken işte belediyenin istediği projeyi yetkili mimar ve mühendis hazırlar."),
             ("Bu çizimle pergola imal edilir mi?", "Hayır. Kesim boyu, profil, ankraj ve kar-rüzgâr yükü yerinde ölçü ve statik kontrolden sonra kesinleşir."),
@@ -958,7 +958,7 @@ BLOG = [
 <h2>Görünüş yetmez, kesit ne zaman gerekir?</h2>
 <p>Müşteriye satış için plan ve görünüş yeter. Şu üç durumda sistem kesiti isteyin: cam ile profilin birleşimi sorulduğunda, ısı yalıtımlı kapalı alan yapılacağında, mimar kendi projesine detay işleyeceğinde. Kesit, seçilen profilin üreticisinden gelir; görünüş çiziminden türetilmez.</p>
 <h2>Kendi ölçünüzde çizin</h2>
-<p><a href="/3b-dene.html">3B denemede</a> yeri ve ölçüyü girip cam tavanı üyeliksiz kurabilirsiniz. DXF ve ölçülü PDF almak için hesap gerekir; denemeden hesap açan firma 3B Tasarım'ı 7 gün ücretsiz kullanır, sonrası ücretli ek pakettir.</p>
+<p><a href="/3b-dene.html">3B denemede</a> yeri ve ölçüyü girip cam tavanı üyeliksiz kurabilirsiniz. DXF ve ölçülü PDF almak için hesap gerekir; denemeden hesap açan firma 3B Tasarım'ı 7 gün ücretsiz kullanır, sonrası ücretli pakettir.</p>
 """,
         "sss": [
             ("Cam tavan DWG dosyası var mı?", "Bu sayfadaki dosya DXF'tir. AutoCAD ve benzeri programlarda açılır, oradan DWG olarak kaydedilir. Profil kesiti içermez."),

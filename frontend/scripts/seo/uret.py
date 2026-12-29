@@ -11,7 +11,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from ortak import (ek3b_cumle, ek3b_kutu, AD, ALT, APP_ID, DESTEK_EPOSTA, GUNCELLEME, ORG_ID, PLANLAR, SITE, UCRETSIZ_TEKLIF, UST,
+from ortak import (MODUL_SATIS_TARIHI, EK3B_YIL, CIZIM_BEDELI, FIYAT_TARIHI, TEKLIF_YIL, kazanc_kutu, modul_cumle, modul_kutu, ek3b_cumle, AD, ALT, APP_ID, DESTEK_EPOSTA, GUNCELLEME, ORG_ID, SITE, UCRETSIZ_TEKLIF, UST,
                    CTA_BETIK, YAPISIK, cta, e, html_metne, kirinti, ld, kurulus, sayfa, sss_html, sss_sema, tl, uygulama)
 from yazilar import YAZILAR
 from sektorler import SEKTORLER
@@ -35,6 +35,7 @@ def yaz(yol, icerik, ikili=False):
 
 OZELLIKLER = [
     ("Profesyonel PDF teklifler", "Klasik, modern, kurumsal ve daha fazla şablondan seçin; logonuz ve firma bilgilerinizle saniyeler içinde PDF fiyat teklifi oluşturun."),
+    ("Tekliften sözleşmeye", "Onaylanan tekliften imza alanlı sözleşme taslağını birkaç dakikada hazırlayın; Teklif ve 3B Tasarım paketlerinde ek ücretsiz. Taslak hukuki danışmanlık yerine geçmez."),
     ("WhatsApp ile tek dokunuşta gönderim", "Teklifi WhatsApp'tan doğrudan müşterinize gönderin; e-posta ve indirme seçenekleri de hazır."),
     ("Teklif durumu ve müşteri geçmişi", "Tüm müşterilerinizi, geçmiş tekliflerinizi ve durumlarını (onaylandı, beklemede, reddedildi) tek listede takip edin."),
     ("Kasa, tahsilat ve cari hesap", "Gelir-gider kayıtlarını tutun; müşteri bazında alacak-borç durumunu ve cari hesapları anlık görün."),
@@ -53,15 +54,14 @@ ADIMLAR = [
     ("WhatsApp'tan gönderin", "Tek dokunuşla müşterinize iletin, durumunu (onaylandı/bekliyor) tek yerden takip edin."),
 ]
 
-k0, h0, y0, l0 = PLANLAR[0]
 GENEL_SSS = [
     ("Anında Teklif nedir?", f"Anında Teklif; ustaların, bayilerin ve küçük işletmelerin saniyeler içinde logolu PDF fiyat teklifi hazırlayıp WhatsApp ile göndermesini, müşteri, cari hesap, kasa ve tahsilatı aynı yerde takip etmesini sağlayan bir teklif hazırlama uygulamasıdır. Web tarayıcısında, iOS ve Android'de çalışır."),
-    ("Anında Teklif ücretsiz mi?", f"Evet, ücretsiz planla kredi kartı girmeden ayda {UCRETSIZ_TEKLIF} teklif hazırlayabilirsiniz. Sınırsız kullanım için {k0} ekiplerde haftalık {tl(h0)} veya yıllık {tl(y0)} abonelik vardır. Ayrıntılar <a href=\"/fiyatlar.html\">fiyatlar</a> sayfasında."),
+    ("Anında Teklif ücretsiz mi?", f"Evet, ücretsiz planla kredi kartı girmeden ayda {UCRETSIZ_TEKLIF} teklif hazırlayabilirsiniz. Sınırsız teklif yıllık {tl(TEKLIF_YIL)}, 3B çizimle birlikte yıllık {tl(EK3B_YIL)}. Ayrıntılar <a href=\"/fiyatlar.html\">fiyatlar</a> sayfasında."),
     ("Teklifleri WhatsApp'tan gönderebilir miyim?", "Evet. Teklif kaydedildiğinde PDF otomatik oluşur ve tek dokunuşla müşterinin WhatsApp'ına gönderilir. E-posta ve indirme seçenekleri de vardır."),
     ("Telefondan kullanılabilir mi?", "Evet. Anında Teklif web tarayıcısında, iPhone/iPad ve Android'de çalışır; aynı hesapla tüm cihazlarda aynı verilere erişirsiniz."),
-    ("Ekibimle birlikte kullanabilir miyim?", "Evet. Personelinizi davet edip yetkilerini belirleyebilirsiniz. Abonelik fiyatı ekipteki kişi sayısına göre belirlenir ve tek abonelik tüm ekibi kapsar."),
+    ("Ekibimle birlikte kullanabilir miyim?", "Evet. Personelinizi davet edip yetkilerini belirleyebilirsiniz. Fiyat ekipteki kişi sayısına göre değişmez."),
     ("Ölçüye göre fiyat hesaplıyor mu?", "Genel katalogda m², metre ya da adet miktarını siz girersiniz; tutar, iskonto, KDV ve toplam hesaplanır. En ve boydan otomatik fiyat, Albert Genau ve Zip Perde bayi modüllerinde vardır; bu modüller firmaya özel açılır."),
-    ("Anında Teklif ile 3B pergola çizilir mi?", "Evet. 3B Tasarım ek paketiyle pergola, bioklimatik pergola, cam tavan, giyotin cam, zip perde ve kış bahçesi ölçüsüyle çizilir, müşterinin fotoğrafına yerleştirilir ve teklif PDF'ine eklenir. <a href=\"/3b-dene.html\">Tarayıcıda kayıtsız deneyebilirsiniz</a>."),
+    ("Anında Teklif ile 3B pergola çizilir mi?", "Evet. 3B Tasarım paketiyle pergola, bioklimatik pergola, cam tavan, giyotin cam, zip perde ve kış bahçesi ölçüsüyle çizilir, müşterinin fotoğrafına yerleştirilir ve teklif PDF'ine eklenir. <a href=\"/3b-dene.html\">Tarayıcıda kayıtsız deneyebilirsiniz</a>."),
     ("Yapay zekâ ile teklif hazırlanabilir mi?", "Evet. Asistanla Teklif ek paketiyle Claude hesabınızı bağlar, müşteri ve kataloğunuzdan teklif taslağını yazışarak oluşturursunuz. Ayrıntılar <a href=\"/blog/yapay-zeka-ile-teklif-hazirlama.html\">yapay zekâ ile teklif hazırlama</a> yazısında."),
     ("Teklifleri İngilizce hazırlayabilir miyim?", "Evet. Teklifler Türkçe, İngilizce, Almanca veya İtalyanca hazırlanabilir."),
     ("Verilerim güvende mi?", "Verileriniz bulutta saklanır ve her gece yedeklenir. Kişisel verilerin işlenmesi hakkında ayrıntılar <a href=\"/gizlilik.html\">gizlilik politikasında</a>."),
@@ -73,7 +73,7 @@ SSS_GRUP = [
     ("Çizim ve 3B", [
         ("Anında Teklif DWG verir mi?", "Doğrudan DWG vermez, DXF verir. DXF, AutoCAD ve benzeri programlarda açılır; oradan DWG olarak kaydedersiniz. Örnek dosyalar <a href=\"/blog/pergola-cizimi-dxf.html\">pergola DXF</a> sayfasında."),
         ("DXF dosyasında neler var?", "Kat planı, ön ve yan görünüş, ölçüler ve ayrı katmanlar vardır. Birim milimetredir. Profil kesiti ve birleşim detayı içermez."),
-        ("DXF almak ücretsiz mi?", "Kendi tasarımınızın DXF'i 3B Tasarım ek paketindedir. <a href=\"/3b-dene.html\">Üyeliksiz denemeden</a> hesap açan firma 7 gün ücretsiz kullanır."),
+        ("DXF almak ücretsiz mi?", "Kendi tasarımınızın DXF'i 3B Tasarım paketindedir. <a href=\"/3b-dene.html\">Üyeliksiz denemeden</a> hesap açan firma 7 gün ücretsiz kullanır."),
         ("Bu çizimle imalata girilir mi?", "Hayır, ön tasarımdır. Ölçü, kesit, ankraj ve cam seçimi yerinde ölçü ve statik kontrolden sonra kesinleşir."),
         ("Hangi sistemleri çizebilirim?", "Cam tavan, pergola, bioklimatik pergola, giyotin cam, zip perde, sürme ve katlanır sistemler, kış bahçesi ve köşe (L) tavan."),
         ("Tarif ederek çizim yapılır mı?", "Evet. \"6'ya 4 bioklimatik, önü zip perde, antrasit\" yazarsınız, çizim bu bilgilerle kurulur. Bu özellik üyelikte açıktır."),
@@ -86,7 +86,7 @@ SSS_GRUP = [
         ("Teklifi Excel olarak indirebilir miyim?", "Evet. Kayıtlı teklif PDF'in yanında Excel olarak da iner."),
         ("Sildiğim teklifi geri alabilir miyim?", "Evet, 30 gün içinde geri alabilirsiniz."),
         ("Müşteri alış fiyatımı ya da kârımı görür mü?", "Hayır. Alış fiyatı ve kâr yalnız yetkili kullanıcılara görünür; PDF'e ve müşteri bağlantısına girmez."),
-        ("Tekliften sözleşme hazırlanır mı?", "Evet. Tekliften imza alanlı sözleşme PDF'i oluşur. Metin genel bir taslaktır; kullanmadan önce kendi işinize göre kontrol ettirin."),
+        ("Tekliften sözleşme hazırlanır mı?", "Evet. Tekliften imza alanlı sözleşme PDF'i oluşur. Teklif ve 3B Tasarım paketlerine dahildir, ek ücreti yoktur. Metin genel bir taslaktır, hukuki danışmanlık değildir; imzadan önce kontrol ettirin."),
         ("Zip perde fiyatını hesaplar mı?", "Zip Perde bayi modülü açılan firmalarda en ve boy girilince fiyat tablodan gelir. Modül her hesapta açık değildir."),
     ]),
     ("Müşteri, stok ve fatura", [
@@ -108,13 +108,13 @@ def ana_icerik():
 {UST}
 <main>
 <section class="kahraman"><div class="kap">
-<p class="rozet">Teklif hazırlama programı</p>
-<h1>Saniyeler içinde profesyonel fiyat teklifi hazırlayın</h1>
-<p class="giris-metni">PDF teklif oluşturun, WhatsApp ile paylaşın; müşterilerinizi, cari hesaplarınızı ve tahsilatlarınızı tek yerden yönetin. Anında Teklif ustalar, bayiler ve küçük işletmeler için web, iOS ve Android'de çalışır.</p>
+<p class="rozet">3B çizim ve teklif hazırlama programı</p>
+<h1>3B çizimi yapın, teklifi ve sözleşmeyi aynı yerde hazırlayın</h1>
+<p class="giris-metni">Pergola, cam tavan ve zip perdeyi ölçüsüyle çizin, müşterinin yanında değiştirin, PDF teklife ekleyip WhatsApp'tan gönderin. Anında Teklif ustalar, bayiler ve küçük işletmeler için web, iOS ve Android'de çalışır.</p>
 <p class="l-cta-sira"><a class="dugme buyuk" href="/register" data-cta>Hemen başla</a><a class="dugme ikincil buyuk" href="/login" data-giris>Giriş yap</a></p>
 <p class="kucuk">Kredi kartı gerekmez · Ücretsiz planda ayda {UCRETSIZ_TEKLIF} teklif · <a href="/nedir.html">Anında Teklif nedir?</a> · <a href="/neden-anindateklif.html">Neden biz?</a></p>
 </div></section>
-<section class="kap l-vitrin"><div><p class="rozet">3B tasarım ve çizim</p><h2>Ürünü çizin, müşterinin yerinde gösterin</h2><p>Pergola, cam tavan, giyotin cam, zip perde ve kış bahçesini ölçüleriyle 3B çizin; müşterinin fotoğrafına yerleştirin, çizimi teklife ekleyin.</p><p class="l-cta-sira"><a class="dugme buyuk" href="/3b-tasarim.html">3B tasarımı inceleyin</a><a class="dugme ikincil buyuk" href="/3b-dene.html">Tarayıcıda dene</a></p></div>
+<section class="kap l-vitrin"><div><p class="rozet">3B tasarım ve çizim</p><h2>Çizim için tasarımcıyı beklemeyin</h2><p>Tasarımcıya çizim başı {tl(CIZIM_BEDELI[1])} ödüyorsanız ayda tek çizim yılda {tl(12 * CIZIM_BEDELI[1])} eder. 3B Tasarım yıllık {tl(EK3B_YIL)}: çizim sınırsız, teklif ve sözleşme dahil.</p><p class="l-cta-sira"><a class="dugme buyuk" href="/3b-dene.html">Çizimini kendin yap, hemen başla</a><a class="dugme ikincil buyuk" href="/3b-tasarim.html#kazanc">Hesabı görün</a></p></div>
 <a href="/3b-tasarim.html"><img src="/gorsel/3b-bioklimatik.jpg" width="1200" height="806" alt="Anında Teklif ile çizilmiş bioklimatik pergola 3B tasarımı" loading="lazy"></a></section>
 <section class="kap"><h2>Neden Anında Teklif?</h2><ul class="l-izgara"><li class="l-kart"><h3>Saniyeler içinde teklif</h3><p>Kalemleri seçin, PDF otomatik oluşsun.</p></li><li class="l-kart"><h3>WhatsApp ile gönderim</h3><p>Müşterinin olduğu yerden tek dokunuşla iletin.</p></li><li class="l-kart"><h3>Cari ve tahsilat tek yerde</h3><p>Onaylanan iş cariye, tahsilat kasaya işlenir.</p></li><li class="l-kart"><h3>Ücretsiz başlayın</h3><p>Ayda {UCRETSIZ_TEKLIF} teklif ücretsiz, kredi kartı yok.</p></li></ul><p><a href="/neden-anindateklif.html">Altı sebebin tamamı ve Excel ile karşılaştırma →</a></p></section>
 <section class="kap"><h2>3 adımda teklif hazır</h2><ol class="adimlar">{ad}</ol></section>
@@ -123,7 +123,7 @@ def ana_icerik():
 <section class="kap"><h2>Sektörünüze göre teklif örnekleri</h2><ul class="etiketler">{sk}</ul><p><a href="/sektorler.html">Tüm sektörler →</a></p></section>
 <section class="kap"><h2>Blogdan</h2><ul class="liste">{blog_liste([y["slug"] for y in BLOG[-4:] + BLOG[:4]])}</ul><p><a href="/blog.html">Tüm blog yazıları</a></p></section>
 <section class="kap"><h2>Ücretsiz araçlar</h2><ul class="liste"><li><a href="/teklif-olustur.html">Online fiyat teklifi oluşturucu</a> — kayıt olmadan PDF teklif hazırlayın</li><li><a href="/kdv-hesaplama.html">KDV hesaplama</a> — KDV dahil ve hariç tutar</li><li><a href="/rehber/fiyat-teklifi-ornegi.html">Fiyat teklifi şablonu (Excel)</a></li></ul></section>
-<section class="kap"><h2>Fiyatlar</h2><p>Ücretsiz planda ayda {UCRETSIZ_TEKLIF} teklif. Sınırsız teklif için {k0} ekiplerde <strong>haftalık {tl(h0)}</strong> veya <strong>yıllık {tl(y0)}</strong> (liste fiyatı {tl(l0)}). <a href="/fiyatlar.html">Tüm planlar →</a></p></section>
+<section class="kap"><h2>Fiyatlar</h2><p>Ücretsiz planda ayda {UCRETSIZ_TEKLIF} teklif. <strong>3B Tasarım yıllık {tl(EK3B_YIL)}</strong>, sınırsız teklif ve sözleşme dahil. Yalnız Teklif yıllık <strong>{tl(TEKLIF_YIL)}</strong>. KDV dahil. <a href="/fiyatlar.html">Tüm planlar →</a></p></section>
 <section class="kap">{sss_html(GENEL_SSS)}</section>
 <section class="kap"><h2>Rehber</h2><ul class="liste">{rh}</ul></section>
 <section class="kap">{cta()}</section>
@@ -225,28 +225,30 @@ def ozellikler_sayfasi():
 
 
 def fiyatlar_sayfasi():
-    satir = "".join(f"<tr><td>{e(k)}</td><td>{tl(h)}</td><td>{tl(y)} <s>{tl(l)}</s></td></tr>" for k, h, y, l in PLANLAR)
     sorular = [
+        ("3B Tasarım alınca Teklif için ayrıca öder miyim?", "Hayır. Sınırsız teklif ve sözleşme hazırlama 3B Tasarım'ın içindedir. Yalnız Teklif alanda 3B çizim açılmaz."),
+        ("Çizim sayısında sınır var mı?", "Hayır. Süreniz boyunca istediğiniz kadar çizim yapar, her teklife ekleyebilirsiniz."),
+        ("Çizimi sonradan değiştirebilir miyim?", "Evet. Ölçü, renk, cam ve sistem istediğiniz zaman değişir; müşterinin yanında da yapabilirsiniz."),
+        ("Sözleşme hazırlama ücretli mi?", "Teklif ve 3B Tasarım paketlerine dahildir, ek ücreti yoktur. Tekliften sözleşme taslağı oluşur. Bu metin genel bir taslaktır, hukuki danışmanlık değildir; imzadan önce kontrol ettirin."),
+        *([("Modülün süresi bitince kayıtlarım silinir mi?", "Hayır. Kasa &amp; Cari ve Reklam Merkezi'nde eski kayıtlarınızı görmeye devam edersiniz; yeni kayıt eklemek için modülü yeniden açmanız gerekir.")] if MODUL_SATIS_TARIHI else []),
         ("Ücretsiz planda neler var?", f"Ücretsiz planda ayda {UCRETSIZ_TEKLIF} teklif hazırlayabilir, PDF olarak indirip WhatsApp'tan gönderebilirsiniz. Kredi kartı gerekmez."),
-        ("3B Tasarım abonelik fiyatına dahil mi?", "Hayır. " + ek3b_cumle()),
-        ("Abonelik fiyatı neye göre değişir?", "Fiyat, ekipte uygulamayı kullanan kişi sayısına (firma sahibi + personel) göre belirlenir. Tek abonelik tüm ekibi kapsar."),
-        ("Yıllık planın avantajı nedir?", f"{k0} ekiplerde yıllık plan {tl(y0)}'dir; liste fiyatı {tl(l0)} olduğundan haftalık plana göre belirgin indirimlidir."),
-        ("Ödeme nasıl yapılır?", "Abonelik ödemesi uygulama içinden kredi veya banka kartıyla güvenli ödeme altyapısı üzerinden yapılır."),
+        ("Fiyat ekipteki kişi sayısına göre değişir mi?", "Hayır. Personelinizi eklediğinizde fiyat artmaz."),
+        ("Yıllık alınca ne kazanırım?", "Yıllık fiyat on aylık ücrettir; iki ay hediye olur."),
+        ("Kendiliğinden yenilenir mi?", "Hayır. Kartınızdan otomatik çekim yapılmaz. Süre bitmeden yeniden alırsanız yeni dönem kalan sürenin üstüne eklenir."),
     ]
     govde = f"""<div class="kap dar">
 <nav class="kirinti" aria-label="Konum"><a href="/">Ana sayfa</a> › Fiyatlar</nav>
-<h1>Anında Teklif fiyatları</h1>
-<p class="giris-metni">Ücretsiz başlayın: ayda {UCRETSIZ_TEKLIF} teklif ücretsiz, kredi kartı gerekmez. Sınırsız teklif için ekip büyüklüğünüze göre haftalık veya yıllık abonelik seçin. Fiyatlar Türk lirasıdır.</p>
-<table class="fiyat"><thead><tr><th>Ekip büyüklüğü</th><th>Haftalık</th><th>Yıllık</th></tr></thead><tbody>
-<tr><td>Ücretsiz plan</td><td colspan="2">0 TL · ayda {UCRETSIZ_TEKLIF} teklif</td></tr>{satir}</tbody></table>
-<p class="kucuk">Güncelleme: {GUNCELLEME}. Fiyatlar uygulamadaki abonelik ekranında gösterilenlerle aynıdır; değişiklik olursa önce orada güncellenir.</p>
-{ek3b_kutu()}
+<h1>3B çizim, teklif ve sözleşme tek pakette: yıllık {tl(EK3B_YIL)}</h1>
+<p class="giris-metni">Çizimi kendiniz yapın, müşterinin yanında değiştirin, teklife ekleyip gönderin; sözleşme taslağını tekliften çıkarın. Yalnız teklif hazırlayacaksanız yıllık {tl(TEKLIF_YIL)}. Denemek ücretsiz.</p>
+{kazanc_kutu()}
+{modul_kutu()}
+<p class="kucuk">Fiyat güncellemesi: {FIYAT_TARIHI}. Türkiye içindir.</p>
 {sss_html(sorular)}
-{cta()}
+{cta("Çizimini kendin yap, hemen başla", f"Hesap açmak ücretsiz: ayda {UCRETSIZ_TEKLIF} teklif, kredi kartı gerekmez.")}
 </div>"""
     sema = [kirinti([("Ana sayfa", "/"), ("Fiyatlar", "/fiyatlar.html")]), sss_sema(sorular), uygulama()]
-    return sayfa("/fiyatlar.html", f"Fiyatlar – Ücretsiz Plan, Haftalık {tl(h0)}'den | Anında Teklif",
-                 f"Anında Teklif fiyatları: ücretsiz planda ayda {UCRETSIZ_TEKLIF} teklif. Sınırsız teklif için haftalık {tl(h0)} veya yıllık {tl(y0)}'den başlayan, ekip büyüklüğüne göre abonelik.",
+    return sayfa("/fiyatlar.html", f"Fiyatlar: 3B Çizim, Teklif ve Sözleşme Yıllık {tl(EK3B_YIL)} | Anında Teklif",
+                 f"3B Tasarım yıllık {tl(EK3B_YIL)}: sınırsız çizim, sınırsız teklif ve sözleşme dahil. Yalnız Teklif yıllık {tl(TEKLIF_YIL)}. KDV dahil; ücretsiz planda ayda {UCRETSIZ_TEKLIF} teklif.",
                  govde, sema)
 
 
@@ -363,7 +365,7 @@ def blog_yazisi(y):
 <figure class="b-kapak"><img src="/gorsel/{dosya}" width="1200" height="675" alt="{e(alt)}" fetchpriority="high"><figcaption>{e(alt)} · Anında Teklif 3B Tasarım</figcaption></figure>
 {y['govde']}
 {sss_html(y['sss'])}
-<aside class="cta"><h2>Çizimi kendi ölçünüzle deneyin</h2><p>Tarayıcıda açılır, kayıt gerekmez. 3B Tasarım ek pakettir; teklif hazırlama ayda {UCRETSIZ_TEKLIF} teklife kadar ücretsizdir.</p><a class="dugme buyuk" href="/3b-dene.html">3B çizimi dene</a> <a class="dugme ikincil buyuk" href="/register" data-cta>Ücretsiz hesap aç</a></aside>
+<aside class="cta"><h2>Çizimi kendi ölçünüzle deneyin</h2><p>Tarayıcıda açılır, kayıt gerekmez. 3B Tasarım ücretli pakettir, Teklif içindedir; teklif hazırlama ayda {UCRETSIZ_TEKLIF} teklife kadar ücretsizdir.</p><a class="dugme buyuk" href="/3b-dene.html">3B çizimi dene</a> <a class="dugme ikincil buyuk" href="/register" data-cta>Ücretsiz hesap aç</a></aside>
 <nav class="ilgili" aria-label="İlgili yazılar"><h2>İlgili yazılar</h2><ul class="liste">{ilg}</ul></nav>
 </article>"""
     makale = {"@type": "BlogPosting", "@id": SITE + yol + "#yazi", "headline": y["baslik"], "description": y["aciklama"], "inLanguage": "tr",
@@ -542,7 +544,6 @@ def sitemap():
 def llms():
     satir = "\n".join(f"- [{y['baslik']}]({SITE}/rehber/{y['slug']}.html): {y['aciklama']}" for y in YAZILAR)
     blog = "\n".join(f"- [{y['baslik']}]({SITE}{BLOG_YOLU[y['slug']]}): {y['aciklama']}" for y in BLOG)
-    plan = "\n".join(f"- {k}: haftalık {tl(h)}, yıllık {tl(y)} (liste fiyatı {tl(l)})" for k, h, y, l in PLANLAR)
     oz = "\n".join(f"- **{b}:** {a}" for b, a in OZELLIKLER)
     sek = "\n".join(f"- [{x['baslik']}]({SITE}/sektor/{x['slug']}.html): {x['aciklama']}" for x in SEKTORLER)
     return f"""# Anında Teklif
@@ -552,17 +553,17 @@ def llms():
 ## Özellikler
 {oz}
 
-## Fiyatlar (Türk lirası, {GUNCELLEME})
+## Fiyatlar (Türk lirası, {FIYAT_TARIHI})
 - Ücretsiz plan: ayda {UCRETSIZ_TEKLIF} teklif, kredi kartı gerekmez
-{plan}
 - {ek3b_cumle()}
-- Fiyat ekipteki kişi sayısına göre belirlenir; tek abonelik tüm ekibi kapsar.
+- {modul_cumle()}
+- Fiyat ekipteki kişi sayısına göre değişmez.
 
 ## Sayfalar
 - [Ana sayfa]({SITE}/): Ürün tanıtımı ve hesap açma
 - [Anında Teklif nedir?]({SITE}/nedir.html): Ne işe yarar, kimler kullanır
 - [Neden Anında Teklif?]({SITE}/neden-anindateklif.html): Altı sebep, Excel ve Word ile karşılaştırma
-- [3B tasarım]({SITE}/3b-tasarim.html): Pergola, cam tavan, giyotin cam, zip perde ve kış bahçesi 3B çizimi; fotoğrafa yerleştirme, teklife ekleme (ek paket)
+- [3B tasarım]({SITE}/3b-tasarim.html): Pergola, cam tavan, giyotin cam, zip perde ve kış bahçesi 3B çizimi; fotoğrafa yerleştirme, teklife ekleme (ücretli paket, Teklif dahil)
 - [Özellikler]({SITE}/ozellikler.html): Tüm özellikler ve teklif akışı
 - [Fiyatlar]({SITE}/fiyatlar.html): Planlar ve abonelik fiyatları
 - [Sık sorulan sorular]({SITE}/sss.html)
@@ -598,7 +599,7 @@ def llms():
 - Facebook: https://www.facebook.com/profile.php?id=61595007682378
 
 ## English summary
-Anında Teklif ("Instant Quote") is a quoting app for tradespeople, dealers and small businesses in Turkey: create branded PDF price quotes in seconds, send them via WhatsApp, and track customers, accounts receivable, cash and collections in one place. Web, iOS and Android; Turkish, English and Italian. Free plan: {UCRETSIZ_TEKLIF} quotes per month; paid plans from {h0} TRY/week or {y0} TRY/year for teams of up to 5.
+Anında Teklif ("Instant Quote") is a quoting app for tradespeople, dealers and small businesses in Turkey: create branded PDF price quotes in seconds, send them via WhatsApp, and track customers, accounts receivable, cash and collections in one place. Web, iOS and Android; Turkish, English and Italian. Free plan: {UCRETSIZ_TEKLIF} quotes per month; paid plans: Quotes {TEKLIF_YIL} TRY/year; 3D Design (quotes and contract drafts included) {EK3B_YIL} TRY/year. Prices for Turkey, VAT included.
 """
 
 

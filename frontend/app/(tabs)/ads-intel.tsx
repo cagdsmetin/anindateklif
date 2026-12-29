@@ -9,6 +9,7 @@ import type { McpInfoT } from '@/src/lib/api';
 import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
 import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
+import ModulKilit from '@/src/components/ModulKilit';
 import { MotionScrollView, SheetModal, themedStyles } from '@/src/components/motion';
 import HesapSec from '@/src/components/reklam/HesapSec';
 import HarcamaGrafik from '@/src/components/reklam/HarcamaGrafik';
@@ -188,6 +189,7 @@ export default function ReklamMerkeziScreen() {
   return (
     <SafeAreaView style={s.container} edges={['top']}>
       {ust}
+      <ModulKilit modul="reklam" />
       <MotionScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 110, gap: 24 }} showsVerticalScrollIndicator={false}>
         <View style={s.giris}>
           <Text style={s.girisBaslik}>Birkaç soru, reklamınız hazır.</Text>

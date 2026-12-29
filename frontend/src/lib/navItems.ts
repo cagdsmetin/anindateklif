@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { theme } from '@/src/lib/theme';
 import { BOLUMLER, aktifBolum, bolumYolu } from '@/src/components/yonetim/bolumler';
 import { tx } from '@/src/lib/metin';
@@ -10,7 +11,7 @@ export type NavItem = { name: string; title: string; icon: string; color: string
 // sync automatically.
 // `t`: i18n.tsx'teki useLanguage().t fonksiyonu -- verilmezse (LanguageProvider
 // disinda bir cagri) Turkce sabit basliklara geri duser, hicbir cagri yeri kirmaz.
-export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; isAdmin?: boolean; tasarim3d?: boolean; yurtDisi?: boolean; t?: (key: string) => string }): NavItem[] {
+export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; isAdmin?: boolean; tasarim3d?: boolean; modulSatis?: boolean; yurtDisi?: boolean; t?: (key: string) => string }): NavItem[] {
   // Platform yöneticisi bu hesapla teklif hazırlamaz: sol menü doğrudan Yönetim Paneli'nin bölümleridir.
   // Gerçek engel backend'de (403).
   if (opts?.isAdmin) {
@@ -66,6 +67,8 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
   // Tedarikçi carisi firmanın alış maliyetlerini gösterir: yalnız yöneticiler
   // (backend'de de 403). Çekirdek madde, modül listesine bağlı değil.
   if (!opts?.restricted) items.push({ name: 'tedarikciler', title: tt('nav.tedarikci'), icon: 'cube', color: m.tedarikci });
+  // Modül satın alma yalnız webde ve firma sahibinde (mağaza kuralları).
+  if (opts?.modulSatis && opts?.isOwner && Platform.OS === 'web') items.push({ name: 'moduller', title: tx('Modüller'), icon: 'apps', color: theme.colors.primary });
   items.push({ name: 'company', title: tt('nav.firma'), icon: 'business', color: m.firma });
   // AI Asistan artık sol menüde ayrı bir madde olarak gösterilmiyor (kullanıcı
   // isteğiyle kaldırıldı) — sayfaya route hâlâ var (app/(tabs)/assistant),

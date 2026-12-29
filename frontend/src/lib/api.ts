@@ -463,6 +463,8 @@ export const api = {
     req(`/services/${id}/status`, { method: 'PATCH', body: JSON.stringify({ durum }) }),
   assignService: (id: string, atananId: string) =>
     req(`/services/${id}/assign`, { method: 'PATCH', body: JSON.stringify({ atananId }) }),
+  addServiceNote: (id: string, metin: string) =>
+    req(`/services/${id}/islemler`, { method: 'POST', body: JSON.stringify({ metin }) }),
   deleteService: (id: string) => req(`/services/${id}`, { method: 'DELETE' }),
 
   // Campaigns (Kampanya)
@@ -523,9 +525,9 @@ export const api = {
     req('/team/messages', { method: 'POST', body: JSON.stringify({ companyId, recipientId, text }) }),
   deleteTeamThread: (companyId: string, withUserId: string) =>
     req(`/team/messages?company_id=${encodeURIComponent(companyId)}&with=${encodeURIComponent(withUserId)}`, { method: 'DELETE' }),
-  ek3bDurum: (companyId: string): Promise<Ek3bT> => req(`/tasarim3d/paket?company_id=${encodeURIComponent(companyId)}`),
-  ek3bCheckout: (data: { company_id: string; beklenen_fiyat: number; buyer_identity_number: string; billing_address: string; billing_city: string; billing_zip?: string }) =>
-    req('/tasarim3d/checkout', { method: 'POST', body: JSON.stringify(data) }),
+  moduller: (companyId: string): Promise<ModullerT> => req(`/moduller?company_id=${encodeURIComponent(companyId)}`),
+  modulCheckout: (data: { company_id: string; moduller: ModulKey[]; donem: ModulDonem; beklenen_fiyat: number; buyer_identity_number: string; billing_address: string; billing_city: string; billing_zip?: string }) =>
+    req('/moduller/checkout', { method: 'POST', body: JSON.stringify(data) }),
   subscriptionCheckout: (data: { plan: string; buyer_identity_number: string; billing_address: string; billing_city: string; billing_zip?: string }) =>
     req('/subscription/checkout', { method: 'POST', body: JSON.stringify(data) }),
 
@@ -542,6 +544,8 @@ export const api = {
     req(`/mcp/request/${encodeURIComponent(reqId)}/deny`, { method: 'POST' }),
   adminSetAsistanPaketi: (companyId: string, enabled: boolean): Promise<{ ok: boolean; asistanPaketi: boolean }> =>
     req(`/admin/companies/${companyId}/asistan-paketi`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
+  adminSetModul: (companyId: string, modul: 'kasa' | 'reklam', enabled: boolean): Promise<{ ok: boolean }> =>
+    req(`/admin/companies/${companyId}/modul/${modul}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
   adminSetTasarim3dPaketi: (companyId: string, enabled: boolean): Promise<{ ok: boolean; tasarim3dPaketi: boolean }> =>
     req(`/admin/companies/${companyId}/tasarim3d-paketi`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
   // 3B tasarımı müşteriye üyeliksiz açılan link olarak paylaş
@@ -743,8 +747,16 @@ export type UserT = {
 
 export type AdminHedefT = 'hepsi' | 'ucretli' | 'hediye' | 'abonesiz' | 'bitiyor';
 export type AdminAbonelikT = 'ucretli' | 'hediye' | 'limitsiz' | 'bitmis' | 'yok';
-export type Ek3bT = { fiyat: number; normal_fiyat: number; kalan_indirim: number; odeme_acik: boolean; acik: boolean; suresiz: boolean; bitis?: string | null };
-export type AdminModulT = 'albertGenauEnabled' | 'zipPerdeEnabled' | 'asistanPaketi' | 'tasarim3dPaketi';
+export type ModulKey = 'teklif' | 'kasa' | 'reklam' | 'tasarim3d';
+export type ModulDonem = 'aylik' | 'yillik';
+export type ModullerT = {
+  satis: boolean; odeme_acik: boolean;
+  moduller: Record<ModulKey, { acik: boolean; bitis?: string | null; suresiz: boolean; alinabilir: boolean; dahil?: boolean }>; // dahil: 3B Tasarım'ın içinde açık
+  fiyat: Record<ModulDonem, Record<ModulKey, number>>;
+  liste_fiyat_3b: number; kalan_indirim_3b: number; ikili_indirim: number;
+  hepsi: Record<ModulDonem, number>;
+};
+export type AdminModulT = 'albertGenauEnabled' | 'zipPerdeEnabled' | 'asistanPaketi' | 'tasarim3dPaketi' | 'kasaPaketi' | 'reklamPaketi';
 export type AdminSatirT = { user_id: string; ad: string; email: string; bitis?: string | null; kayit?: string | null };
 export type AdminSeriT = { gun: string; n: number }[]; // gun: YYYY-AA-GG veya YYYY-AA
 export type AdminOzetT = {
@@ -918,6 +930,10 @@ export type CompanyT = {
   zipPerdeEnabled?: boolean;
   // Ücretli 3B Tasarım eki -- sadece admin açar; admin hesabında hep açık gelir.
   tasarim3dPaketi?: boolean;
+  // Ücretli modüller: "şu an açık mı". Eski sunucu göndermez (tanımsız = açık).
+  kasaPaketi?: boolean;
+  reklamPaketi?: boolean;
+  modulSatis?: boolean;
   /** 7 günlük ücretsiz 3B denemenin bitişi (ISO). */
   tasarim3dDenemeBitis?: string | null;
   // Katalogdaki alış fiyatı teklif maliyetine otomatik geçsin mi (varsayılan açık).
@@ -1255,6 +1271,11 @@ export type ServiceT = {
   atananAd?: string;
   atayanAd?: string;
   atamaTarihi?: string;
+  // Detay paneli alanları; eski sunucuda gelmeyebilir.
+  urun?: string;
+  tutar?: number;
+  tamamlanmaTarihi?: string;
+  islemler?: { id: string; tarih: string; tur: string; metin: string; kim: string }[];
   createdAt: string;
   updatedAt: string;
 };

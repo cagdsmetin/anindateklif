@@ -26,6 +26,7 @@ function SubscriptionResultScreenInner() {
   const params = useLocalSearchParams<{ status?: string; ek?: string }>();
   const ok = params.status === 'success';
   const ek3b = params.ek === '3b';
+  const modul = params.ek === 'modul';
   const { width } = useWindowDimensions();
   const wide = Platform.OS === 'web' && width >= 900;
   const [refreshing, setRefreshing] = useState(ok && !!user);
@@ -39,7 +40,7 @@ function SubscriptionResultScreenInner() {
   }, [ok]);
 
   const goApp = () => router.replace(user ? (ok && ek3b ? '/(tabs)/tasarim-3d' : '/(tabs)') as any : '/login');
-  const goSubscription = () => router.replace(user ? (ek3b ? '/(tabs)/paket-3b' : '/(tabs)/subscription') as any : '/login');
+  const goSubscription = () => router.replace(user ? (ek3b ? '/(tabs)/paket-3b' : modul ? '/(tabs)/moduller' : '/(tabs)/subscription') as any : '/login');
 
   return (
     <SafeAreaView style={s.container} edges={['top', 'bottom']}>
@@ -56,7 +57,7 @@ function SubscriptionResultScreenInner() {
         <Text style={s.title}>{ok ? tx('Ödemeniz alındı') : tx('Ödeme tamamlanamadı')}</Text>
         <Text style={s.subtitle}>
           {ok
-            ? ek3b ? tx('3B Tasarım firmanızda 1 yıl açıldı. Teşekkür ederiz!') : tx('Aboneliğiniz hesabınıza tanımlandı. Teşekkür ederiz!')
+            ? ek3b ? tx('3B Tasarım firmanızda 1 yıl açıldı. Teşekkür ederiz!') : modul ? tx('Modülleriniz açıldı. Teşekkür ederiz!') : tx('Aboneliğiniz hesabınıza tanımlandı. Teşekkür ederiz!')
             : tx('Kartınızdan para çekilmedi. Bilgileri kontrol edip tekrar deneyebilirsiniz.')}
         </Text>
 

@@ -99,6 +99,9 @@ SEAT_TIERS = [
     {"max_seats": None, "weekly_price": 110.0, "yearly_price": 4400.0, "yearly_list_price": 5300.0},  # 31+
 ]
 DEFAULT_SUBSCRIPTION_PLAN = "yearly"
+# TL fiyatı ekip büyüklüğünden bağımsızdır (29.12.2026); yukarıdaki kademeler
+# yalnız sabit $/€ fiyatlarının oranı için durur. Aylık = yıllığın onda biri.
+TEKLIF_YILLIK_TRY = 990.0
 
 # İngilizce (USD) / İtalyanca (EUR) kullanan müşteriler için SABİT fiyatlar --
 # kur ne olursa olsun hep aynı $/€ tutarı ödenir (TL kullanıcıları etkilenmez,
@@ -149,9 +152,16 @@ def _plans_for_tier(tier: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
             "label": "Haftalık Abonelik",
             "iyzico_item_id": "anindateklif_weekly",
         },
+        # Yalnız modül sepetinden satılır (yıllığın onda biri); abonelik
+        # ekranındaki plan listesinde gösterilmez.
+        "monthly": {
+            "price_try": TEKLIF_YILLIK_TRY / 10,
+            "duration_days": 30,
+            "label": "Aylık Abonelik",
+            "iyzico_item_id": "anindateklif_monthly",
+        },
         "yearly": {
-            "price_try": tier["yearly_price"],
-            "list_price_try": tier["yearly_list_price"],
+            "price_try": TEKLIF_YILLIK_TRY,
             "price_usd": tier["yearly_price_usd"],
             "list_price_usd": tier["yearly_list_price_usd"],
             "price_eur": tier["yearly_price_eur"],
@@ -935,11 +945,22 @@ def _is_ios_app_user_agent(ua: str) -> bool:
 IOS_NO_SIGNUP_MSG = "Yeni hesap bu uygulamadan açılamıyor. Mevcut hesabınızla giriş yapın."
 
 
+async def _teklif_3b_ile(user: Dict[str, Any]) -> bool:
+    """Teklif, 3B Tasarım'ın içindedir: firmalardan birinde 3B açıksa sınırsızdır.
+    Yurt dışında 3B ayrı ek pakettir (sabit $/€ abonelik TL fiyatına düşmesin)."""
+    return not _yurt_disi(user) and bool(await db.companies.find_one(
+        {"userId": user["user_id"], "$or": [{"tasarim3dPaketi": True}, {"tasarim3dBitis": {"$gt": utc_now_iso()}}]}, {"_id": 0, "id": 1}))
+
+
+async def _teklif_acik(user: Dict[str, Any]) -> bool:
+    return _is_subscription_active(user) or await _teklif_3b_ile(user)
+
+
 async def _get_quota_state(user: Dict[str, Any]) -> Dict[str, Any]:
     period = _current_period_key()
     stored_period = user.get("monthly_quote_period")
     count = user.get("monthly_quote_count", 0) if stored_period == period else 0
-    active = _is_subscription_active(user)
+    active = await _teklif_acik(user)
     remaining = None if (active or _ios_app_request.get()) else max(0, FREE_MONTHLY_QUOTE_LIMIT - count)
     return {
         "period": period,
@@ -956,7 +977,7 @@ async def _enforce_and_increment_quota(user: Dict[str, Any]):
     period = _current_period_key()
     stored_period = user.get("monthly_quote_period")
     count = user.get("monthly_quote_count", 0) if stored_period == period else 0
-    active = _is_subscription_active(user)
+    active = await _teklif_acik(user)
     if not active and count >= FREE_MONTHLY_QUOTE_LIMIT and not _ios_app_request.get():
         raise HTTPException(
             status_code=402,
@@ -1453,6 +1474,13 @@ class Company(BaseModel):
     tasarim3dDenemeBitis: Optional[str] = None
     # Uygulamadan satin alinan 3B Tasarim ekinin bitisi (ISO zaman). CompanyCreate'de YOK.
     tasarim3dBitis: Optional[str] = None
+    # Ucretli moduller (bkz. MODUL_HAKLARI): *Paketi yonetici acar (suresiz), *Bitis satin alinan
+    # surenin sonu (ISO). Istemciye giden *Paketi hesaplanmis "su an acik mi" degeridir. CompanyCreate'de YOK.
+    kasaPaketi: bool = False
+    kasaBitis: Optional[str] = None
+    reklamPaketi: bool = False
+    reklamBitis: Optional[str] = None
+    modulSatis: bool = False  # yalniz cikista doldurulur: modul satisi bu istemcide gosterilsin mi
     # Firmayi getiren site (3B denemeden gelir, or. skyart). CompanyCreate'de YOK.
     kaynak: Optional[str] = None
     # Katalogdan eklenen kalemlerin alış fiyatı teklif maliyetine otomatik
@@ -1757,6 +1785,12 @@ class Service(BaseModel):
     atayanId: str = ""
     atayanAd: str = ""
     atamaTarihi: str = ""
+    urun: str = ""               # servis verilen ürün / sistem
+    tutar: float = 0
+    tamamlanmaTarihi: str = ""   # durum "Tamamlandı" olunca kendiliğinden yazılır
+    # Detay panelindeki işlem geçmişi: {id, tarih, tur, metin, kim}. Yalnız
+    # sunucu yazar; durum/atama değişiklikleri kendiliğinden, notlar /islemler ile.
+    islemler: List[Dict[str, Any]] = Field(default_factory=list)
     createdAt: str = Field(default_factory=utc_now_iso)
     updatedAt: str = Field(default_factory=utc_now_iso)
 
@@ -1775,6 +1809,13 @@ class ServiceCreate(BaseModel):
     # None = atamaya dokunma (alanı hiç göndermeyen eski istemciler mevcut
     # atamayı silmesin); "" = atamayı kaldır.
     atananId: Optional[str] = None
+    # None = dokunma (bu alanları bilmeyen eski istemciler silmesin).
+    urun: Optional[str] = Field(default=None, max_length=300)
+    tutar: Optional[float] = Field(default=None, ge=0, le=1e12, allow_inf_nan=False)
+
+
+class ServiceNoteCreate(BaseModel):
+    metin: str = Field(min_length=1, max_length=2000)
 
 
 class ServiceStatusUpdate(BaseModel):
@@ -2091,10 +2132,70 @@ def ek3b_acik(company: Dict[str, Any]) -> bool:
     return bool(company.get("tasarim3dPaketi")) or (company.get("tasarim3dBitis") or "") > utc_now_iso()
 
 
+# ============ ÜCRETLİ MODÜLLER ============
+# Kasa & Cari ile Reklam Merkezi firma başına ayrı satılır (Teklif = abonelik,
+# 3B Tasarım = ek3b). MODUL_SATIS=1 olmadıkça hiçbir şey kilitlenmez: önce ödeme
+# açılır, sonra bu değişken girilir; o an var olan firmalara geçiş süresi yazılır.
+MODUL_SATIS = os.environ.get("MODUL_SATIS", "").strip() == "1"
+MODUL_DENEME_GUN = 7
+MODUL_GECIS_GUN = 30
+MODUL_HAKLARI = {  # anahtar: (yöneticinin açtığı süresiz alan, satın alınan bitiş alanı, ad)
+    "kasa": ("kasaPaketi", "kasaBitis", "Kasa & Cari"),
+    "reklam": ("reklamPaketi", "reklamBitis", "Reklam Merkezi"),
+}
+
+
+def _yurt_disi(user: Dict[str, Any]) -> bool:
+    """Modüller yalnız TL ile satılır; alamayacak firmanın ekranı kilitlenmez."""
+    return (user.get("country") or "TR") not in ("TR", "Turkey")
+
+
+def modul_acik(user: Dict[str, Any], company: Dict[str, Any], anahtar: str) -> bool:
+    # iOS: uygulama içi satın alma gelene dek hiçbir modül kilitlenmez (App Store 3.1.1).
+    if not MODUL_SATIS or _ios_app_request.get() or _yurt_disi(user):
+        return True
+    if (user.get("email") or "").strip().lower() in ADMIN_EMAILS | FREE_ACCESS_EMAILS:
+        return True
+    paket, bitis, _ = MODUL_HAKLARI[anahtar]
+    return bool(company.get(paket)) or (company.get(bitis) or "") > utc_now_iso()
+
+
+def modul_gerekli(user: Dict[str, Any], company: Dict[str, Any], anahtar: str) -> None:
+    """Yeni kayıt uçlarının başında çağrılır; okuma ve silme hep açıktır."""
+    if not modul_acik(user, company, anahtar):
+        raise HTTPException(status_code=403, detail=f"{MODUL_HAKLARI[anahtar][2]} modülü kapalı. Kayıtlarınız duruyor; yeni kayıt için modülü açın.")
+
+
+async def _modul_gecis() -> None:
+    """Satış ilk açıldığında var olan firmalar bir anda kilitlenmesin: 30 gün ya da
+    sahibinin abonelik bitişi, hangisi geçse. Firma başına bir kez yazılır."""
+    if not MODUL_SATIS:
+        return
+    taban = (utc_now() + timedelta(days=MODUL_GECIS_GUN)).isoformat()
+    async for c in db.companies.find({"modulGecis": {"$exists": False}}, {"_id": 0, "id": 1, "userId": 1, "kasaBitis": 1, "reklamBitis": 1}):
+        u = await db.users.find_one({"user_id": c["userId"]}, {"_id": 0, "subscription_expires_at": 1}) or {}
+        son = _iso_utc(u.get("subscription_expires_at"))
+        yeni = max(taban, son.isoformat() if son else "")
+        await db.companies.update_one({"id": c["id"], "modulGecis": {"$exists": False}}, {"$set": {
+            "modulGecis": utc_now_iso(),
+            "kasaBitis": max(c.get("kasaBitis") or "", yeni), "reklamBitis": max(c.get("reklamBitis") or "", yeni)}})
+
+
+def _iso_utc(v: Any) -> Optional[datetime]:
+    try:
+        d = datetime.fromisoformat(v) if isinstance(v, str) else v
+        return (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone(timezone.utc) if d else None
+    except ValueError:
+        return None
+
+
 def _company_out(doc: Dict[str, Any], user: Dict[str, Any]) -> Company:
     """3B Tasarim eki platform admininin kendi firmasinda hep acik gorunur."""
     out = Company(**doc)
     out.tasarim3dPaketi = ek3b_acik(doc)
+    out.modulSatis = MODUL_SATIS and not _ios_app_request.get() and not _yurt_disi(user)
+    out.kasaPaketi = modul_acik(user, doc, "kasa")
+    out.reklamPaketi = modul_acik(user, doc, "reklam")
     if (user.get("email") or "").strip().lower() in ADMIN_EMAILS:
         out.tasarim3dPaketi = True
     if out.tasarim3dPaketi or _ios_app_request.get():
@@ -2129,8 +2230,15 @@ async def create_company(payload: CompanyCreate, user=Depends(get_current_user))
     # Bayi hediyesini firması yokken alan üye: 3B hakkı ilk firmasına bir kez yazılır.
     if (await db.users.update_one({"user_id": user["user_id"], "hediye3b": True}, {"$unset": {"hediye3b": ""}})).modified_count:
         obj.tasarim3dBitis = _3b_uzat(None)
-    await db.companies.insert_one(obj.dict())
-    return _company_out(obj.dict(), user) if obj.tasarim3dBitis else obj
+    kayit = obj.dict()
+    if MODUL_SATIS:
+        # Deneme yalnız ilk firmada: yeni firma açarak deneme yenilenmesin.
+        kayit["modulGecis"] = utc_now_iso()
+        ilk = await db.users.update_one({"user_id": user["user_id"], "modulDenemesi": {"$exists": False}}, {"$set": {"modulDenemesi": utc_now_iso()}})
+        if ilk.modified_count and not await db.companies.count_documents({"userId": user["user_id"]}):
+            kayit["kasaBitis"] = kayit["reklamBitis"] = (utc_now() + timedelta(days=MODUL_DENEME_GUN)).isoformat()
+    await db.companies.insert_one(dict(kayit))
+    return _company_out(kayit, user)
 
 
 @api_router.get("/companies/{company_id}", response_model=Company)
@@ -2955,7 +3063,7 @@ async def list_ad_records(company_id: str, user=Depends(get_current_user)):
 @api_router.post("/ads-intel/records")
 async def create_ad_record(payload: AdRecordCreate, user=Depends(get_current_user)):
     _require_manager(user)
-    await _own_company(user, payload.companyId)
+    modul_gerekli(user, await _own_company(user, payload.companyId), "reklam")
     obj = AdRecord(
         userId=user["user_id"],
         companyId=payload.companyId,
@@ -2975,7 +3083,7 @@ async def create_ad_record(payload: AdRecordCreate, user=Depends(get_current_use
 @api_router.post("/ads-intel/records/import")
 async def import_ad_records(payload: AdBulkImportRequest, user=Depends(get_current_user)):
     _require_manager(user)
-    await _own_company(user, payload.companyId)
+    modul_gerekli(user, await _own_company(user, payload.companyId), "reklam")
     if len(payload.items) > 500:
         raise HTTPException(400, "Tek seferde en fazla 500 kayıt içe aktarılabilir")
     created = []
@@ -3051,7 +3159,7 @@ async def list_ad_watchlist(company_id: str, user=Depends(get_current_user)):
 @api_router.post("/ads-intel/watchlist", response_model=AdWatchItem)
 async def create_ad_watchlist_item(payload: AdWatchItemCreate, user=Depends(get_current_user)):
     _require_manager(user)
-    await _own_company(user, payload.companyId)
+    modul_gerekli(user, await _own_company(user, payload.companyId), "reklam")
     existing = await db.ad_watchlist.count_documents({"companyId": payload.companyId, "userId": user["user_id"]})
     if existing >= 100:
         raise HTTPException(400, "İzleme listesi dolu (en fazla 100 terim)")
@@ -5119,8 +5227,9 @@ async def _require_customer_access(user: Dict[str, Any], doc: Dict[str, Any]):
 # ============ KASA (GELİR/GİDER) ROUTES ============
 @api_router.get("/kasa/{company_id}", response_model=List[KasaEntry])
 async def list_kasa(company_id: str, user=Depends(get_current_user)):
-    await _own_company(user, company_id)
-    await _materialize_recurring(user["user_id"], company_id)
+    firma = await _own_company(user, company_id)
+    if modul_acik(user, firma, "kasa"):  # kapalıyken üretilmez, açılınca geriye dönük tamamlanır
+        await _materialize_recurring(user["user_id"], company_id)
     docs = await db.kasa.find({"companyId": company_id, "userId": user["user_id"]}, {"_id": 0}).to_list(5000)
     if not _is_manager(user):
         # Kısıtlı personel firmanın kasasını görmez: yalnız kendi girdiği
@@ -5133,7 +5242,7 @@ async def list_kasa(company_id: str, user=Depends(get_current_user)):
 
 @api_router.post("/kasa", response_model=KasaEntry)
 async def create_kasa_entry(payload: KasaEntryCreate, user=Depends(get_current_user)):
-    await _own_company(user, payload.companyId)
+    modul_gerekli(user, await _own_company(user, payload.companyId), "kasa")
     obj = KasaEntry(userId=user["user_id"], personelId="" if _is_manager(user) else _self_id(user), **payload.dict())
     await db.kasa.insert_one(obj.dict())
     return obj
@@ -5192,7 +5301,7 @@ async def get_kasa_settings(company_id: str, user=Depends(get_current_user)):
 @api_router.put("/kasa-settings", response_model=KasaSettings)
 async def put_kasa_settings(payload: KasaSettings, user=Depends(get_current_user)):
     _require_manager(user)
-    await _own_company(user, payload.companyId)
+    modul_gerekli(user, await _own_company(user, payload.companyId), "kasa")
     obj = KasaSettings(
         companyId=payload.companyId,
         gelirKategorileri=_clean_names(payload.gelirKategorileri),
@@ -5320,7 +5429,7 @@ async def list_kasa_recurring(company_id: str, user=Depends(get_current_user)):
 @api_router.post("/kasa-recurring", response_model=KasaRecurring)
 async def create_kasa_recurring(payload: KasaRecurringCreate, user=Depends(get_current_user)):
     _require_manager(user)
-    await _own_company(user, payload.companyId)
+    modul_gerekli(user, await _own_company(user, payload.companyId), "kasa")
     if payload.tur not in ("gelir", "gider"):
         raise HTTPException(status_code=422, detail="Tür gelir veya gider olmalı")
     if payload.tutar <= 0:
@@ -5341,6 +5450,8 @@ async def patch_kasa_recurring(rule_id: str, payload: KasaRecurringPatch, user=D
     if not doc:
         raise HTTPException(status_code=404, detail="Kural bulunamadı")
     patch = {k: v for k, v in payload.dict().items() if v is not None}
+    if patch != {"aktif": False}:  # kuralı durdurmak modül kapalıyken de serbest
+        modul_gerekli(user, await _own_company(user, doc["companyId"]), "kasa")
     await db.kasa_recurring.update_one({"id": rule_id, "userId": user["user_id"]}, {"$set": patch})
     doc.update(patch)
     return KasaRecurring(**doc)
@@ -5363,7 +5474,7 @@ async def list_tahsilat(company_id: str, user=Depends(get_current_user)):
 
 @api_router.post("/tahsilat", response_model=TahsilatEntry)
 async def create_tahsilat_entry(payload: TahsilatEntryCreate, user=Depends(get_current_user)):
-    await _own_company(user, payload.companyId)
+    modul_gerekli(user, await _own_company(user, payload.companyId), "kasa")
     personel_id = ""
     if not _is_manager(user):
         # Personel yalnız kendi müşterisine (ya da henüz kimsenin olmayan yeni
@@ -5820,7 +5931,7 @@ def _hizli_iz(p: HizliKayitCreate) -> str:
 
 @api_router.post("/hizli-kayit")
 async def create_hizli_kayit(payload: HizliKayitCreate, user=Depends(get_current_user)):
-    await _own_company(user, payload.companyId)
+    modul_gerekli(user, await _own_company(user, payload.companyId), "kasa")
     _hizli_dogrula(payload)
     anahtar = f"{user['user_id']}:{payload.companyId}:{payload.istekId}"
     try:
@@ -6027,13 +6138,43 @@ def _notify_service_status(user: Dict[str, Any], doc: Dict[str, Any]):
                      "/services", kind="servis-durum"))
 
 
+def _servis_olay(user: Dict[str, Any], tur: str, metin: str) -> Dict[str, Any]:
+    return {"id": str(uuid.uuid4()), "tarih": utc_now_iso(), "tur": tur, "metin": metin,
+            "kim": _actor_name(user) or _actor_email(user) or ""}
+
+
+def _servis_durum_yaz(user: Dict[str, Any], doc: Dict[str, Any], eski: Optional[str]) -> List[Dict[str, Any]]:
+    """Durum değiştiyse tamamlanma tarihini ayarlar, geçmiş kaydını döndürür."""
+    yeni = doc.get("durum", "")
+    if yeni == eski:
+        return []
+    doc["tamamlanmaTarihi"] = _bugun_tr() if yeni == "Tamamlandı" else ""
+    return [_servis_olay(user, "durum", yeni)] if eski is not None else []
+
+
+async def _servis_kaydet(user: Dict[str, Any], doc: Dict[str, Any], olaylar: List[Dict[str, Any]]) -> Service:
+    """Alanları yazar, geçmişe ekler. Geçmiş $push ile eklenir ki aynı anda
+    yazılan bir not, eski kopyanın üzerine yazılmasıyla kaybolmasın."""
+    doc["updatedAt"] = utc_now_iso()
+    degisim: Dict[str, Any] = {"$set": {k: v for k, v in doc.items() if k not in ("_id", "id", "userId", "islemler")}}
+    if olaylar:
+        degisim["$push"] = {"islemler": {"$each": olaylar, "$slice": -200}}
+    q = {"id": doc["id"], "userId": user["user_id"]}
+    await db.services.update_one(q, degisim)
+    return Service(**(await db.services.find_one(q, {"_id": 0}) or doc))
+
+
 @api_router.post("/services", response_model=Service)
 async def create_service(payload: ServiceCreate, user=Depends(get_current_user)):
     await _own_company(user, payload.companyId)
     data = payload.dict()
     wanted = data.pop("atananId")
-    doc = Service(userId=user["user_id"], **data).dict()
+    doc = Service(userId=user["user_id"], **{k: v for k, v in data.items() if v is not None}).dict()
+    _servis_durum_yaz(user, doc, None)
+    doc["islemler"] = [_servis_olay(user, "olustu", "")]
     assigned = await _apply_service_assignment(user, doc, wanted)
+    if assigned:
+        doc["islemler"].append(_servis_olay(user, "atama", doc.get("atananAd", "")))
     await db.services.insert_one(dict(doc))
     if assigned:
         _notify_service_assigned(user, doc)
@@ -6046,26 +6187,28 @@ async def update_service(service_id: str, payload: ServiceCreate, user=Depends(g
     doc = await _own_service(user, service_id)
     data = payload.dict()
     wanted = data.pop("atananId")
-    updated = {**doc, **data, "updatedAt": utc_now_iso()}
+    updated = {**doc, **{k: v for k, v in data.items() if v is not None}}
+    olaylar = _servis_durum_yaz(user, updated, doc.get("durum", ""))
     assigned = await _apply_service_assignment(user, updated, wanted)
-    await db.services.replace_one({"id": service_id, "userId": user["user_id"]}, updated)
+    if assigned:
+        olaylar.append(_servis_olay(user, "atama", updated.get("atananAd", "")))
+    out = await _servis_kaydet(user, updated, olaylar)
     if assigned:
         _notify_service_assigned(user, updated)
     elif updated.get("durum") != doc.get("durum"):
         _notify_service_status(user, updated)
-    return Service(**updated)
+    return out
 
 
 @api_router.patch("/services/{service_id}/status", response_model=Service)
 async def update_service_status(service_id: str, payload: ServiceStatusUpdate, user=Depends(get_current_user)):
     doc = await _own_service(user, service_id)
-    changed = doc.get("durum") != payload.durum
+    eski = doc.get("durum", "")
     doc["durum"] = payload.durum
-    doc["updatedAt"] = utc_now_iso()
-    await db.services.replace_one({"id": service_id, "userId": user["user_id"]}, doc)
-    if changed:
+    out = await _servis_kaydet(user, doc, _servis_durum_yaz(user, doc, eski))
+    if eski != payload.durum:
         _notify_service_status(user, doc)
-    return Service(**doc)
+    return out
 
 
 @api_router.patch("/services/{service_id}/assign", response_model=Service)
@@ -6076,10 +6219,19 @@ async def assign_service(service_id: str, payload: ServiceAssignUpdate, user=Dep
         return Service(**doc)
     if not await _apply_service_assignment(user, doc, payload.atananId):
         raise HTTPException(status_code=403, detail="Görev atamasını sadece yöneticiler yapabilir")
-    doc["updatedAt"] = utc_now_iso()
-    await db.services.replace_one({"id": service_id, "userId": user["user_id"]}, doc)
+    out = await _servis_kaydet(user, doc, [_servis_olay(user, "atama", doc.get("atananAd", ""))])
     _notify_service_assigned(user, doc)
-    return Service(**doc)
+    return out
+
+
+@api_router.post("/services/{service_id}/islemler", response_model=Service)
+async def add_service_note(service_id: str, payload: ServiceNoteCreate, user=Depends(get_current_user)):
+    """Detay panelindeki işlem geçmişine not ekler."""
+    doc = await _own_service(user, service_id)
+    metin = payload.metin.strip()
+    if not metin:
+        raise HTTPException(status_code=422, detail="Not boş olamaz")
+    return await _servis_kaydet(user, doc, [_servis_olay(user, "not", metin)])
 
 
 @api_router.delete("/services/{service_id}")
@@ -7501,7 +7653,7 @@ class AppConfig(BaseModel):
     subscription_price_try: float = SUBSCRIPTION_PRICE_TRY
     subscription_weekly_price_try: float = SUBSCRIPTION_PLANS["weekly"]["price_try"]
     subscription_yearly_price_try: float = SUBSCRIPTION_PLANS["yearly"]["price_try"]
-    subscription_yearly_list_price_try: float = SUBSCRIPTION_PLANS["yearly"]["list_price_try"]
+    subscription_yearly_list_price_try: float = TEKLIF_YILLIK_TRY
     payment_enabled: bool = False
 
 
@@ -7524,7 +7676,7 @@ async def get_app_config():
         subscription_price_try=SUBSCRIPTION_PRICE_TRY,
         subscription_weekly_price_try=SUBSCRIPTION_PLANS["weekly"]["price_try"],
         subscription_yearly_price_try=SUBSCRIPTION_PLANS["yearly"]["price_try"],
-        subscription_yearly_list_price_try=SUBSCRIPTION_PLANS["yearly"]["list_price_try"],
+        subscription_yearly_list_price_try=TEKLIF_YILLIK_TRY,
         payment_enabled=bool(IYZICO_API_KEY and IYZICO_SECRET_KEY),
     )
 
@@ -7797,6 +7949,9 @@ async def subscription_status(user=Depends(get_current_user)):
             free_limit=state["free_limit"],
             remaining_free=None,
         )
+    ucbd = await _teklif_3b_ile(user)
+    if ucbd:  # Teklif için ayrıca ödeme ya da yenileme çağrısı gösterilmesin
+        plan_id, plan_label, days_left = None, "3B Tasarım (Teklif dahil)", None
     return SubscriptionStatus(
         subscription_active=state["subscription_active"],
         subscription_expires_at=user.get("subscription_expires_at"),
@@ -7805,11 +7960,11 @@ async def subscription_status(user=Depends(get_current_user)):
         days_left=days_left,
         promo_days_total=user.get("promo_days_total") if plan_id == "promo" else None,
         promo_code=user.get("promo_code") if plan_id == "promo" else None,
-        renewal_due_soon=state["subscription_active"] and not user.get("auto_renew") and _renewal_due_soon(user, days_left),
+        renewal_due_soon=state["subscription_active"] and not ucbd and not user.get("auto_renew") and _renewal_due_soon(user, days_left),
         auto_renew=bool(user.get("auto_renew")),
         next_renewal_tier=(user.get("iyzico_sub_tier_change") or {}).get("label") if user.get("auto_renew") else None,
         plan_price_try=plans[DEFAULT_SUBSCRIPTION_PLAN]["price_try"],
-        plans=_plans_out(plans),
+        plans=_plans_out({k: v for k, v in plans.items() if k == "yearly" or (k == "weekly" and currencyForLang(user.get("language", "tr")) != "TRY")}),
         seat_count=seats,
         period=state["period"],
         quotes_used_this_month=state["count"],
@@ -7843,8 +7998,10 @@ async def create_subscription_checkout(payload: SubscriptionCheckoutRequest, use
     seats = await _seat_count(user["user_id"])
     tier = _seat_tier(seats)
     plans = _plans_for_tier(tier)
-    plan_id = payload.plan if payload.plan in plans else DEFAULT_SUBSCRIPTION_PLAN
+    plan_id = payload.plan if payload.plan in plans and payload.plan != "monthly" else DEFAULT_SUBSCRIPTION_PLAN
     plan_cfg = plans[plan_id]
+    if plan_id == "weekly" and currencyForLang(user.get("language", "tr")) == "TRY":
+        raise HTTPException(status_code=400, detail="Haftalık plan kaldırıldı. Sayfayı yenileyip aylık ya da yıllık seçin.")
     # Kullanıcının uygulama dili İngilizce ise $, İtalyanca ise € ile sabit
     # fiyattan tahsil edilir; Türkçe (veya bilinmeyen bir dil) için her zaman
     # TL. Ekranda gösterilen fiyatla (subscription.tsx) burada tahsil edilen
@@ -7995,6 +8152,14 @@ async def subscription_callback(token: str = Form(...)):
         sonuc = "success" if success or already_processed else "failed"
         return RedirectResponse(url=f"{FRONTEND_BASE_URL.rstrip('/')}/subscription-result?status={sonuc}&ek=3b", status_code=302)
 
+    if pending and pending.get("plan") == MODUL_PLAN:
+        if success:
+            await _modul_odemesini_isle(pending, response.get("paymentId"))
+        elif not already_processed:
+            await db.subscription_payments.update_one({"token": token, "status": {"$ne": "paid"}}, {"$set": {"status": "failed"}})
+        sonuc = "success" if success or already_processed else "failed"
+        return RedirectResponse(url=f"{FRONTEND_BASE_URL.rstrip('/')}/subscription-result?status={sonuc}&ek=modul", status_code=302)
+
     if success and user_id and not already_processed:
         plan_id = (pending or {}).get("plan")
         plan_cfg = SUBSCRIPTION_PLANS.get(plan_id) or SUBSCRIPTION_PLANS[DEFAULT_SUBSCRIPTION_PLAN]
@@ -8045,9 +8210,9 @@ async def subscription_callback(token: str = Form(...)):
 # ============ 3B TASARIM EKİ (yıllık, tek ödeme, firma başına) ============
 # Fiyat frontend/scripts/seo/ortak.py EK3B_YIL / EK3B_ILK ile aynı tutulmalı.
 EK3B_PLAN = "tasarim3d_yearly"
-EK3B_FIYAT = 2900.0
+EK3B_FIYAT = 1490.0
 EK3B_ILK_FIYAT = 1450.0
-EK3B_ILK_ADET = 20
+EK3B_ILK_ADET = 0  # ilk 20 firma indirimi, normal fiyat 1.490'a inince kapandı (açmak için 20)
 
 
 def _ek3b_odeme_acik() -> bool:
@@ -8059,7 +8224,8 @@ def _ek3b_odeme_acik() -> bool:
 
 async def _ek3b_fiyat(company_id: str) -> Tuple[float, int]:
     """(bu firmanın ödeyeceği tutar, indirimli kalan yer). İndirim ilk 20 firmanın ilk yılı içindir."""
-    alanlar = await db.subscription_payments.distinct("company_id", {"plan": EK3B_PLAN, "status": "paid", "sandbox": False})
+    alanlar = await db.subscription_payments.distinct("company_id", {"status": "paid", "sandbox": False, "$or": [
+        {"plan": EK3B_PLAN}, {"plan": MODUL_PLAN, "sepet": "tasarim3d", "donem": "yillik"}]})
     kalan = max(0, EK3B_ILK_ADET - len(alanlar))
     if company_id in alanlar or not kalan:
         return EK3B_FIYAT, kalan
@@ -8113,11 +8279,153 @@ async def ek3b_checkout(payload: Ek3bCheckoutRequest, user=Depends(get_current_u
     company = await _own_company(user, payload.company_id)
     if company.get("tasarim3dPaketi"):
         raise HTTPException(status_code=400, detail="3B Tasarım bu firmada zaten açık")
+    _block_if_auto_renew(user)
     fiyat, _ = await _ek3b_fiyat(payload.company_id)
     if abs(fiyat - payload.beklenen_fiyat) > 0.001:  # ekran açıkken indirim bittiyse sessizce pahalıya satılmasın
         raise HTTPException(status_code=409, detail="Fiyat değişti. Sayfayı yenileyip tekrar deneyin.")
     return await _tek_odeme_baslat(user, payload, EK3B_PLAN, fiyat, "TRY", "anindateklif_3b_yearly",
                                    "Anında Teklif 3B Tasarım eki (yıllık)", on_ek="ek3b", ek_kayit={"company_id": payload.company_id})
+
+
+# ============ MODÜL SEPETİ (tek ödemede birden çok modül) ============
+MODUL_PLAN = "modul_sepeti"
+MODUL_SIRA = ["tasarim3d", "teklif", "kasa", "reklam"]
+MODUL_GUN = {"aylik": 30, "yillik": 365}
+# KDV dahil TL. 3B Tasarım Teklif'i ek ücretsiz içerir; Teklif 3B'yi içermez.
+# Aylık = yıllığın onda biri (yıllıkta 2 ay hediye).
+MODUL_YILLIK = {"teklif": TEKLIF_YILLIK_TRY, "kasa": 490.0, "reklam": 790.0, "tasarim3d": EK3B_FIYAT}
+MODUL_IKILI_INDIRIM = 190.0   # 3B'siz Teklif + Kasa birlikte: 1.480 yerine 1.290 (yıllık)
+
+
+def _sepet_tutari(fiyat: Dict[str, float], secim: List[str], donem: str) -> float:
+    """3B seçiliyse Teklif ücretsizdir; 3B yoksa Teklif + Kasa birlikte indirimlidir."""
+    secilen = set(secim)
+    if "tasarim3d" in secilen:
+        secilen.discard("teklif")
+    toplam = sum(fiyat[m] for m in secilen)
+    if {"teklif", "kasa"} <= secilen:
+        toplam -= MODUL_IKILI_INDIRIM / (1 if donem == "yillik" else 10)
+    return round(toplam, 2)
+
+
+async def _modul_fiyatlari(company_id: str) -> Dict[str, Dict[str, float]]:
+    ek3b, _ = await _ek3b_fiyat(company_id)
+    return {"aylik": {k: v / 10 for k, v in MODUL_YILLIK.items()}, "yillik": {**MODUL_YILLIK, "tasarim3d": ek3b}}
+
+
+async def _modul_durumlari(user: Dict[str, Any], company: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    """suresiz/otomatik olan modül sepete konamaz."""
+    ucretsiz = (user.get("email") or "").strip().lower() in FREE_ACCESS_EMAILS
+    tl = currencyForLang(user.get("language", "tr")) == "TRY"
+    out = {"teklif": {
+        "acik": _is_subscription_active(user), "bitis": user.get("subscription_expires_at"), "suresiz": ucretsiz,
+        "alinabilir": tl and not ucretsiz and not user.get("auto_renew")}}
+    for k, (paket, bitis, _) in {**MODUL_HAKLARI, "tasarim3d": ("tasarim3dPaketi", "tasarim3dBitis", "")}.items():
+        suresiz = bool(company.get(paket))
+        out[k] = {"acik": suresiz or (company.get(bitis) or "") > utc_now_iso(), "bitis": company.get(bitis),
+                  "suresiz": suresiz, "alinabilir": not suresiz}
+    if _yurt_disi(user):
+        out["teklif"]["alinabilir"] = False  # sabit $/€ abonelikten alınır
+    elif out["tasarim3d"]["acik"]:
+        out["teklif"].update(acik=True, dahil=True, alinabilir=False)
+    return out
+
+
+def _sonraki_bitis(eski: Any, gun: int) -> str:
+    """Kalan süre yanmaz: yeni dönem eskisinin sonuna eklenir."""
+    e = _iso_utc(eski)
+    return ((max(utc_now(), e) if e else utc_now()) + timedelta(days=gun)).isoformat()
+
+
+async def _modul_haklarini_uzat(user_id: str, company_id: str, sepet: List[str], gun: int, islem: str, plan: str) -> bool:
+    """Aynı ödeme (islem) ikinci kez süre eklemez; yarıda kalırsa tekrar çağrılınca tamamlanır."""
+    tamam = True
+    alanlar = {"kasa": "kasaBitis", "reklam": "reklamBitis", "tasarim3d": "tasarim3dBitis"}
+    if any(m in alanlar for m in sepet):
+        firma = await db.companies.find_one({"id": company_id}, {"_id": 0}) or {}
+        yeni = {alanlar[m]: _sonraki_bitis(firma.get(alanlar[m]), gun) for m in sepet if m in alanlar}
+        await db.companies.update_one({"id": company_id, "modulOdemeler": {"$ne": islem}},
+                                      {"$set": {**yeni, "updatedAt": utc_now_iso()}, "$push": {"modulOdemeler": islem}})
+        tamam = bool(firma)
+    u = await db.users.find_one({"user_id": user_id}, {"_id": 0, "subscription_expires_at": 1, "country": 1}) or {}
+    # 3B alan, elinde kalan Teklif süresini yakmaz: o süre 3B kadar ileri kayar.
+    if ("teklif" in sepet and "tasarim3d" not in sepet) or ("tasarim3d" in sepet and _is_subscription_active(u) and not _yurt_disi(u)):
+        await db.users.update_one({"user_id": user_id, "modulOdemeler": {"$ne": islem}}, {
+            "$set": {"subscription_status": "active", **({"subscription_plan": plan} if "tasarim3d" not in sepet else {}),
+                     "subscription_expires_at": _sonraki_bitis(u.get("subscription_expires_at"), gun)},
+            "$push": {"modulOdemeler": islem}})
+    return tamam
+
+
+async def _modul_haklarini_geri_al(user_id: str, company_id: str, sepet: List[str], gun: int, islem: str) -> None:
+    """İade: yalnız bu işlemin eklediği gün düşer; aynı iade ikinci kez düşmez."""
+    alanlar = {"kasa": "kasaBitis", "reklam": "reklamBitis", "tasarim3d": "tasarim3dBitis"}
+
+    def geri(eski: Any) -> str:
+        return ((_iso_utc(eski) or utc_now()) - timedelta(days=gun)).isoformat()
+    firma = await db.companies.find_one({"id": company_id, "modulOdemeler": islem}, {"_id": 0})
+    if firma:
+        await db.companies.update_one({"id": company_id, "modulOdemeler": islem}, {
+            "$set": {alanlar[m]: geri(firma.get(alanlar[m])) for m in sepet if m in alanlar} | {"updatedAt": utc_now_iso()},
+            "$pull": {"modulOdemeler": islem}})
+    u = await db.users.find_one({"user_id": user_id, "modulOdemeler": islem}, {"_id": 0})
+    if u:
+        await db.users.update_one({"user_id": user_id, "modulOdemeler": islem}, {
+            "$set": {"subscription_expires_at": geri(u.get("subscription_expires_at"))}, "$pull": {"modulOdemeler": islem}})
+
+
+async def _modul_odemesini_isle(pending: Dict[str, Any], payment_id: Any) -> None:
+    donem = pending["donem"]
+    if not await _modul_haklarini_uzat(pending["user_id"], pending["company_id"], pending["sepet"], MODUL_GUN[donem],
+                                       pending["token"], "yearly" if donem == "yillik" else "monthly"):
+        logger.error(f"[modul] ödeme alındı ama firma bulunamadı: {pending['company_id']} {payment_id}")
+    await db.subscription_payments.update_one({"token": pending["token"]}, {"$set": {"status": "paid", "payment_id": payment_id}})
+
+
+@api_router.get("/moduller")
+async def modul_durum(company_id: str = Query(...), user=Depends(get_current_user)):
+    if _ios_app_request.get():
+        raise HTTPException(status_code=403, detail="Bu işlem uygulamada yapılamaz.")
+    company = await _own_company(user, company_id)
+    fiyat = await _modul_fiyatlari(company_id)
+    _, kalan = await _ek3b_fiyat(company_id)
+    return {"satis": MODUL_SATIS, "odeme_acik": _ek3b_odeme_acik(), "moduller": await _modul_durumlari(user, company), "fiyat": fiyat,
+            "liste_fiyat_3b": EK3B_FIYAT, "kalan_indirim_3b": kalan, "ikili_indirim": MODUL_IKILI_INDIRIM,
+            "hepsi": {d: _sepet_tutari(fiyat[d], MODUL_SIRA, d) for d in fiyat}}
+
+
+class ModulCheckoutRequest(SubscriptionCheckoutRequest):
+    plan: str = MODUL_PLAN
+    company_id: str
+    moduller: List[Literal["teklif", "kasa", "reklam", "tasarim3d"]] = Field(min_length=1, max_length=4)
+    donem: Literal["aylik", "yillik"]
+    beklenen_fiyat: float
+
+
+@api_router.post("/moduller/checkout", response_model=SubscriptionCheckoutResponse)
+async def modul_checkout(payload: ModulCheckoutRequest, user=Depends(get_current_user)):
+    if _ios_app_request.get():
+        raise HTTPException(status_code=403, detail="Bu işlem uygulamada yapılamaz.")
+    if user.get("is_staff"):
+        raise HTTPException(status_code=403, detail="Satın alma işlemini sadece firma sahibi yapabilir")
+    if not MODUL_SATIS or not _ek3b_odeme_acik():
+        raise HTTPException(status_code=503, detail="Kartla ödeme henüz açık değil")
+    company = await _own_company(user, payload.company_id)
+    sepet = [m for m in MODUL_SIRA if m in payload.moduller]
+    durum = await _modul_durumlari(user, company)
+    if "tasarim3d" in sepet:
+        sepet = [m for m in sepet if m != "teklif"]  # 3B'ye dahil: ikinci kez ücret alınmaz
+        _block_if_auto_renew(user)
+    if any(not durum[m]["alinabilir"] for m in sepet):
+        raise HTTPException(status_code=400, detail="Seçtiğiniz modüllerden biri zaten sürekli açık. Sayfayı yenileyin.")
+    tutar = _sepet_tutari((await _modul_fiyatlari(payload.company_id))[payload.donem], sepet, payload.donem)
+    if abs(tutar - payload.beklenen_fiyat) > 0.001:
+        raise HTTPException(status_code=409, detail="Fiyat değişti. Sayfayı yenileyip tekrar deneyin.")
+    adlar = {"teklif": "Teklif", "kasa": "Kasa & Cari", "reklam": "Reklam Merkezi", "tasarim3d": "3B Tasarım" if _yurt_disi(user) else "3B Tasarım (Teklif dahil)"}
+    return await _tek_odeme_baslat(
+        user, payload, MODUL_PLAN, tutar, "TRY", "anindateklif_modul",
+        f"Anında Teklif {' + '.join(adlar[m] for m in sepet)} ({'yıllık' if payload.donem == 'yillik' else 'aylık'})",
+        on_ek="modul", ek_kayit={"company_id": payload.company_id, "sepet": sepet, "donem": payload.donem})
 
 
 # ============ OTOMATİK YENİLENEN ABONELİK (iyzico Abonelik API) ============
@@ -9318,6 +9626,17 @@ async def admin_set_tasarim3d_paketi(company_id: str, payload: AlbertGenauEnable
         raise HTTPException(status_code=404, detail="Firma bulunamadı")
     await _audit_module(user, company_id, "3B Tasarım", bool(payload.enabled))
     return {"ok": True, "companyId": company_id, "tasarim3dPaketi": bool(payload.enabled)}
+
+
+@api_router.patch("/admin/companies/{company_id}/modul/{anahtar}")
+async def admin_set_modul(company_id: str, anahtar: Literal["kasa", "reklam"], payload: AlbertGenauEnabledRequest, user=Depends(get_current_user)):
+    _require_admin(user)
+    paket, _, ad = MODUL_HAKLARI[anahtar]
+    result = await db.companies.update_one({"id": company_id}, {"$set": {paket: bool(payload.enabled), "updatedAt": utc_now_iso()}})
+    if not result.matched_count:
+        raise HTTPException(status_code=404, detail="Firma bulunamadı")
+    await _audit_module(user, company_id, ad, bool(payload.enabled))
+    return {"ok": True, "companyId": company_id, paket: bool(payload.enabled)}
 
 
 @api_router.post("/admin/impersonate/{target_user_id}", response_model=ImpersonateResponse)
@@ -13365,6 +13684,10 @@ mcp_server.register(sys.modules[__name__])
 # Yönetim Paneli uçları (özet, firma detayı, ödemeler, kampanya, kayıtlar).
 admin_panel.register(sys.modules[__name__])
 
+import apple_odeme  # noqa: E402
+
+apple_odeme.register(sys.modules[__name__])
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -13468,6 +13791,10 @@ async def on_startup():
         logger.info("[Kapasite] " + ", ".join(f"{k}={v}" for k, v in snap.items()))
     except Exception as e:
         logger.warning(f"Kapasite olcumu alinamadi: {e}")
+    try:
+        await _modul_gecis()
+    except Exception as e:
+        logger.error(f"[modul] geçiş süresi yazılamadı: {e}")
     try:
         await db.users.create_index("email", unique=True)
         await db.users.create_index("user_id", unique=True)

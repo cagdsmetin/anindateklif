@@ -36,7 +36,7 @@ def iyzico(monkeypatch):
         def retrieve(self, req, _):
             return io.StringIO(json.dumps(SONUC))
     monkeypatch.setitem(sys.modules, "iyzipay", types.SimpleNamespace(CheckoutFormInitialize=Baslat, CheckoutForm=Oku))
-    monkeypatch.setattr(S, "IYZICO_API_KEY", "x"); monkeypatch.setattr(S, "IYZICO_SECRET_KEY", "x")
+    monkeypatch.setattr(S, "EK3B_ILK_ADET", 20); monkeypatch.setattr(S, "IYZICO_API_KEY", "x"); monkeypatch.setattr(S, "IYZICO_SECRET_KEY", "x")
     monkeypatch.setattr(S, "IYZICO_BASE_URL", "https://api.iyzipay.com")
 
 
@@ -75,11 +75,11 @@ def test_satin_alma_bir_kez_islenir_ve_sure_uzar():
         assert (await S.db.subscription_payments.find_one({"token": "t1"}))["status"] == "paid"
         SONUC["status"] = "success"
         # ikinci yıl: normal fiyat, kalan sürenin üstüne eklenir; genel abonelik değişmez
-        assert (await S.ek3b_durum("c1", U))["fiyat"] == 2900.0
+        assert (await S.ek3b_durum("c1", U))["fiyat"] == 1490.0
         with pytest.raises(HTTPException) as e:
             await S.ek3b_checkout(_istek(1450), U)
         assert e.value.status_code == 409
-        await S.ek3b_checkout(_istek(2900), U)
+        await S.ek3b_checkout(_istek(1490), U)
         await S.subscription_callback("t2")
         assert (datetime.fromisoformat((await _firma())["tasarim3dBitis"]) - datetime.now(timezone.utc)).days >= 729
         assert "subscription_expires_at" not in await S.db.users.find_one({"user_id": "u1"})
@@ -104,7 +104,7 @@ def test_ilk_20_firmadan_sonra_normal_fiyat():
             + [{"plan": S.EK3B_PLAN, "status": "paid", "sandbox": True, "company_id": "deneme"}])
         assert await S._ek3b_fiyat("c1") == (1450.0, 1)
         await S.db.subscription_payments.insert_one({"plan": S.EK3B_PLAN, "status": "paid", "sandbox": False, "company_id": "x19"})
-        assert await S._ek3b_fiyat("c1") == (2900.0, 0)
+        assert await S._ek3b_fiyat("c1") == (1490.0, 0)
     asyncio.run(_())
 
 

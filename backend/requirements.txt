@@ -28,3 +28,4 @@ http-ece==1.2.1
 aiohttp>=3.9
 # Reklam videosu: ffmpeg'i kendi icinde getirir (sistemde kurulu degilse).
 imageio-ffmpeg==0.6.0
+app-store-server-library==4.0.0

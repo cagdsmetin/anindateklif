@@ -18,6 +18,7 @@ import { theme } from '@/src/lib/theme';
 import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
 import { api, AdRecordT, AdWatchItemT } from '@/src/lib/api';
+import ModulKilit from '@/src/components/ModulKilit';
 import { MotionScrollView, ScreenHero, themedStyles } from '@/src/components/motion';
 import { yerelTarih } from '@/src/lib/quote-utils';
 
@@ -283,6 +284,7 @@ export default function RakipReklamlarScreen() {
       </View>
       <View style={s.divider} />
 
+      <ModulKilit modul="reklam" />
       <MotionScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
         <ScreenHero
           icon="megaphone"

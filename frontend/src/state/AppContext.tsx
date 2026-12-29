@@ -544,6 +544,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       bakimTarihi: data.bakimTarihi || '',
       durum: data.durum || 'Açık',
       atananId: data.atananId || '',
+      urun: data.urun || '',
+      tutar: data.tutar || 0,
     });
     await reloadServices();
   }, [activeCompanyId, reloadServices]);
@@ -564,6 +566,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       bakimTarihi: merged.bakimTarihi || '',
       durum: merged.durum || 'Açık',
       atananId: merged.atananId || '',
+      urun: merged.urun || '',
+      tutar: merged.tutar || 0,
     });
     await reloadServices();
   }, [activeCompanyId, services, reloadServices]);

@@ -1,8 +1,6 @@
 # Tanıtım sayfaları: Anında Teklif nedir, neden tercih edilmeli, 3B Tasarım vitrini.
 # Üretim uret.py içinden çağrılır. Görseller public/gorsel/ altında (3B sayfadan alınmış gerçek ekran görüntüleri).
-from ortak import EK3B_YIL, UCRETSIZ_TEKLIF, PLANLAR, cta, e, ek3b_cumle, ek3b_kutu, kirinti, sayfa, sss_html, sss_sema, tl, uygulama
-
-k0, h0, y0, l0 = PLANLAR[0]
+from ortak import EK3B_YIL, TEKLIF_YIL, UCRETSIZ_TEKLIF, cta, e, ek3b_cumle, kazanc_kutu, modul_kutu, kirinti, sayfa, sss_html, sss_sema, tl, uygulama
 
 # Düğme: giriş yapmış ziyaretçide ortak betik bunu "Panele git"e çevirir (ortak.py CTA_BETIK).
 def dugme(metin="Hemen başla", yol="/register", sinif="buyuk", ek=""):
@@ -66,7 +64,7 @@ def nedir_sayfasi():
 <h2>Daha fazlası</h2>
 <ul class="kartlar"><li><a href="/neden-anindateklif.html"><h2>Neden Anında Teklif?</h2><p>Excel ve Word ile karşılaştırma, tercih etmeniz için altı sebep.</p></a></li>
 <li><a href="/3b-tasarim.html"><h2>3B tasarım ve çizim</h2><p>Müşterinize ürünü çizerek gösterin; çizimi teklife ekleyin.</p></a></li>
-<li><a href="/fiyatlar.html"><h2>Fiyatlar</h2><p>Ücretsiz plan ve ekip büyüklüğüne göre abonelik.</p></a></li></ul>
+<li><a href="/fiyatlar.html"><h2>Fiyatlar</h2><p>Ücretsiz plan, Teklif ve 3B Tasarım paketleri.</p></a></li></ul>
 {sss_html(NEDIR_SSS)}
 {bant("İlk teklifinizi şimdi hazırlayın", f"Ücretsiz hesapla ayda {UCRETSIZ_TEKLIF} teklif, kredi kartı gerekmez.")}
 </div>"""
@@ -94,14 +92,14 @@ KARSILASTIRMA = [
     ("Teklif durumu", "Akılda ya da kağıtta", "Bekliyor / onaylandı / reddedildi"),
     ("Müşteri cari ve tahsilat", "Ayrı tablo", "Aynı uygulamada"),
     ("Ekip çalışması", "Dosya paylaşımı, sürüm karmaşası", "Personel daveti, yetki, ortak veri"),
-    ("Ürün çizimi", "Yok", "3B tasarım ve fotoğrafa yerleştirme (ek paket)"),
+    ("Ürün çizimi", "Yok", "3B tasarım ve fotoğrafa yerleştirme (3B Tasarım paketi)"),
 ]
 
 NEDEN_SSS = [
     ("Excel veya Word ile aynı işi yapamaz mıyım?", "Yapabilirsiniz; ancak her teklifte biçim, hesap ve gönderim işini elle yaparsınız. Anında Teklif aynı işi saniyelere indirir ve teklifi müşteri, cari ve tahsilatla bağlar. İsterseniz önce <a href=\"/teklif-olustur.html\">kayıtsız teklif oluşturucuyu</a> deneyin."),
-    ("Ücretsiz plan yeterli mi?", f"Başlamak ve denemek için evet: ayda {UCRETSIZ_TEKLIF} teklif ücretsiz. Daha fazlası için {k0} ekiplerde haftalık {tl(h0)} veya yıllık {tl(y0)} abonelik var; ayrıntılar <a href=\"/fiyatlar.html\">fiyatlar</a> sayfasında."),
+    ("Ücretsiz plan yeterli mi?", f"Başlamak ve denemek için evet: ayda {UCRETSIZ_TEKLIF} teklif ücretsiz. Sınırsız teklif yıllık {tl(TEKLIF_YIL)}, 3B çizimle birlikte yıllık {tl(EK3B_YIL)}; ayrıntılar <a href=\"/fiyatlar.html\">fiyatlar</a> sayfasında."),
     ("Verilerim güvende mi?", "Veriler bulutta saklanır ve her gece yedeklenir. Ayrıntılar <a href=\"/gizlilik.html\">gizlilik politikasında</a>."),
-    ("3B tasarım pakete dahil mi?", "3B Tasarım ayrı bir ek pakettir; hesabınızda etkinleştirilir. Tarayıcıda <a href=\"/3b-tasarim.html\">3B tasarımı deneyebilirsiniz</a>."),
+    ("3B tasarım pakete dahil mi?", "Tersi geçerli: 3B Tasarım paketini alan, Teklif'i ek ücretsiz kullanır. Yalnız Teklif alanda 3B çizim açılmaz. Tarayıcıda <a href=\"/3b-tasarim.html\">3B tasarımı deneyebilirsiniz</a>."),
 ]
 
 
@@ -119,7 +117,7 @@ def neden_sayfasi():
 <h2>Excel ve Word ile karşılaştırma</h2>
 <table class="l-tablo"><thead><tr><th></th><th>Excel / Word</th><th class="l-biz">Anında Teklif</th></tr></thead><tbody>{satir}</tbody></table>
 <h2>Önce ücretsiz deneyin</h2>
-<p>Ücretsiz planda ayda {UCRETSIZ_TEKLIF} teklif hazırlarsınız; beğenmezseniz hiçbir şey ödemezsiniz. Beğenirseniz ekip büyüklüğüne göre haftalık {tl(h0)}'den başlayan planlar var.</p>
+<p>Ücretsiz planda ayda {UCRETSIZ_TEKLIF} teklif hazırlarsınız; beğenmezseniz hiçbir şey ödemezsiniz. Beğenirseniz sınırsız teklif yıllık {tl(TEKLIF_YIL)}, 3B çizimle birlikte yıllık {tl(EK3B_YIL)}.</p>
 <p>{dugme("Ücretsiz hesap aç")} <a class="dugme ikincil buyuk" href="/fiyatlar.html">Fiyatları gör</a></p>
 {sss_html(NEDEN_SSS)}
 {bant("Teklif vermeyi kolaylaştırın", f"Hesap açmak üç dakika. Ücretsiz planda ayda {UCRETSIZ_TEKLIF} teklif.")}
@@ -176,18 +174,19 @@ def sistem3b_sayfasi():
     govde = f"""<section class="l-kahraman"><div class="kap">
 <nav class="kirinti" aria-label="Konum"><a href="/">Ana sayfa</a> › 3B tasarım</nav>
 <div class="l-merkez"><p class="rozet">3B tasarım ve çizim</p>
-<h1>Ürünü çizin, müşterinin yerinde gösterin, teklife ekleyin</h1>
-<p class="giris-metni">Pergola, cam tavan, giyotin cam, zip perde ve daha fazlasını ölçüleriyle 3B çizin; müşterinin kendi fotoğrafına yerleştirin. Müşteri neyi satın aldığını görür, siz daha hızlı kapatırsınız.</p>
-<p class="l-cta-sira">{dugme("Hemen başla")}<a class="dugme ikincil buyuk" href="/3b-dene.html">Tarayıcıda dene</a></p>
-<p class="kucuk">Canlı denemede kayıt gerekmez · <a href="#3b-fiyat">3B Tasarım eki yıllık {tl(EK3B_YIL)}</a></p></div>
+<h1>3B çizimi kendiniz yapın, müşterinin yanında gösterin</h1>
+<p class="giris-metni">Pergola, cam tavan, giyotin cam, zip perde ve daha fazlasını ölçüleriyle 3B çizin; müşterinin kendi fotoğrafına yerleştirin. Tasarımcıyı beklemezsiniz; müşteri değişiklik isterse orada yaparsınız. Teklif ve sözleşme aynı pakette.</p>
+<p class="l-cta-sira"><a class="dugme buyuk" href="/3b-dene.html">Çizimini kendin yap, hemen başla</a><a class="dugme ikincil buyuk" href="#kazanc">Ne kazandırır?</a></p>
+<p class="kucuk">Canlı denemede kayıt gerekmez · <a href="#3b-fiyat">3B Tasarım yıllık {tl(EK3B_YIL)}, Teklif dahil</a></p></div>
 <figure class="l-ana-gorsel"><img src="/gorsel/3b-arayuz.jpg" width="1500" height="900" alt="Anında Teklif 3B tasarım arayüzü: sistem seçimi ve bioklimatik pergola çizimi" fetchpriority="high"></figure>
 </div></section>
 <div class="kap">
+<div class="kap dar" style="padding:0">{kazanc_kutu()}</div>
 <h2>Üç adımda çizimden teklife</h2><ol class="adimlar">{ad}</ol>
 <h2>Neler çizebilirsiniz?</h2><div class="l-galeri">{gal}</div>
 <div class="kap dar" style="padding:0"><h2>Özellikler</h2><ul class="liste l-tik">{oz}</ul>
 <p>{dugme("Hemen başla")} <a class="dugme ikincil buyuk" href="/3b-dene.html">3B tasarımı dene</a></p>
-{ek3b_kutu()}
+{modul_kutu()}
 {sss_html(SSS3B)}</div>
 {bant("Müşterinize ürünü görerek karar verdirin", "Üyeliksiz deneyin; denemeden hesap açarsanız 3B Tasarım 7 gün ücretsiz.", "3B tasarımı dene", "/3b-dene.html")}
 </div>"""

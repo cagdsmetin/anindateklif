@@ -12,12 +12,13 @@ export type Ton = 'yesil' | 'sari' | 'kirmizi' | 'mavi' | 'gri';
 
 export const MODUL_ADI: Record<AdminModulT, string> = {
   albertGenauEnabled: 'Albert Genau', zipPerdeEnabled: 'Zip Perde', asistanPaketi: 'Asistanla Teklif', tasarim3dPaketi: '3B Tasarım',
+  kasaPaketi: 'Kasa & Cari', reklamPaketi: 'Reklam Merkezi',
 };
 export const ABONELIK: Record<AdminAbonelikT, { ad: string; ton: Ton }> = {
   ucretli: { ad: 'Ücretli', ton: 'yesil' }, hediye: { ad: 'Hediye', ton: 'mavi' }, limitsiz: { ad: 'Limitsiz', ton: 'mavi' },
   bitmis: { ad: 'Süresi bitti', ton: 'sari' }, yok: { ad: 'Ücretsiz', ton: 'gri' },
 };
-export const PLAN_ADI: Record<string, string> = { weekly: 'Haftalık', yearly: 'Yıllık', promo: 'Hediye' };
+export const PLAN_ADI: Record<string, string> = { weekly: 'Haftalık', yearly: 'Yıllık', promo: 'Hediye', monthly: 'Aylık', modul_sepeti: 'Modül sepeti', tasarim3d_yearly: '3B Tasarım' };
 
 export const sayi = (n?: number) => (n ?? 0).toLocaleString('tr-TR');
 export const para = (n: number | undefined, cur: string) => {

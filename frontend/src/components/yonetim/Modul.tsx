@@ -8,6 +8,7 @@ import { MODUL_ADI } from './ui';
 export const MODUL_UCU: Record<AdminModulT, (id: string, on: boolean) => Promise<any>> = {
   albertGenauEnabled: api.adminSetAlbertGenauEnabled, zipPerdeEnabled: api.adminSetZipPerdeEnabled,
   asistanPaketi: api.adminSetAsistanPaketi, tasarim3dPaketi: api.adminSetTasarim3dPaketi,
+  kasaPaketi: (id, on) => api.adminSetModul(id, 'kasa', on), reklamPaketi: (id, on) => api.adminSetModul(id, 'reklam', on),
 };
 
 export function ModulAnahtar({ m, acik, disabled, degis, testID, firma }: { m: AdminModulT; acik: boolean; disabled: boolean; degis: (v: boolean) => void; testID?: string; firma?: string }) {

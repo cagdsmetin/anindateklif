@@ -217,7 +217,7 @@ export default function TabsLayout() {
 
   const { t: tNav } = useLanguage();
   const { activeCompany, reloadCompanies } = useApp();
-  const navItems: NavItem[] = buildNavItems({ restricted, isOwner, isAdmin, tasarim3d: !!activeCompany?.tasarim3dPaketi, yurtDisi: yurtDisi(user), t: tNav });
+  const navItems: NavItem[] = buildNavItems({ restricted, isOwner, isAdmin, tasarim3d: !!activeCompany?.tasarim3dPaketi, modulSatis: !!activeCompany?.modulSatis, yurtDisi: yurtDisi(user), t: tNav });
 
   // Bildirimler: izin verilmişse push aboneliğini eşitle; bildirime dokunulunca
   // (telefon) ya da web push'tan ?nid= ile gelince okundu say ve ekrana git.
@@ -310,6 +310,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="tedarikci-cari" options={{ href: null }} />
       <Tabs.Screen name="borclu-musteriler" options={{ href: null }} />
       <Tabs.Screen name="subscription" options={{ href: null }} />
+      <Tabs.Screen name="moduller" options={{ href: null }} />
       <Tabs.Screen name="paket-3b" options={{ href: null }} />
       <Tabs.Screen name="reports" options={{ href: null }} />
       <Tabs.Screen name="admin-customers" options={{ href: null }} />

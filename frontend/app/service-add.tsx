@@ -14,6 +14,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import SayfaZemin from '@/src/components/asistan-figur/SayfaZemin';
+import { parseAmount } from '@/src/lib/tedarikci';
+import { tx } from '@/src/lib/metin';
 import { theme } from '@/src/lib/theme';
 import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
@@ -46,6 +48,8 @@ export default function ServiceAddScreen() {
   const [musTelefon, setMusTelefon] = useState(editing?.musTelefon || '');
   const [baslik, setBaslik] = useState(editing?.baslik || '');
   const [aciklama, setAciklama] = useState(editing?.aciklama || '');
+  const [urun, setUrun] = useState(editing?.urun || '');
+  const [tutar, setTutar] = useState(editing?.tutar ? String(editing.tutar).replace('.', ',') : '');
   const [servisTarihi, setServisTarihi] = useState(editing?.servisTarihi || '');
   const [garantiBitis, setGarantiBitis] = useState(editing?.garantiBitis || '');
   const [bakimTarihi, setBakimTarihi] = useState(editing?.bakimTarihi || '');
@@ -99,9 +103,16 @@ export default function ServiceAddScreen() {
       showToast(t('serviceAdd.s007'));
       return;
     }
+    const tutarSayi = tutar.trim() ? parseAmount(tutar) : 0;
+    if (!Number.isFinite(tutarSayi) || tutarSayi < 0) {
+      showToast(tx('Tutarı kontrol edin'));
+      return;
+    }
     setBusy(true);
     try {
       const payload = {
+        urun: urun.trim(),
+        tutar: tutarSayi,
         musFirma: musFirma.trim(),
         musYetkili: musYetkili.trim(),
         musTelefon: musTelefon.trim(),
@@ -253,6 +264,28 @@ export default function ServiceAddScreen() {
               multiline
               testID="svcadd-aciklama"
             />
+            <View style={s.row}>
+              <FieldRow
+                rowStyle={{ flex: 1 }}
+                label={tx('Ürün')}
+                icon="cube-outline"
+                placeholder={tx('Örn. zip perde')}
+                value={urun}
+                onChange={setUrun}
+                maxLength={300}
+                testID="svcadd-urun"
+              />
+              <FieldRow
+                rowStyle={{ flex: 1 }}
+                label={tx('Tutar')}
+                icon="cash-outline"
+                placeholder="0,00"
+                keyboardType="decimal-pad"
+                value={tutar}
+                onChange={setTutar}
+                testID="svcadd-tutar"
+              />
+            </View>
             <View style={s.row}>
               <FieldRow
                 rowStyle={{ flex: 1 }}

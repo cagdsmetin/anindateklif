@@ -15,6 +15,7 @@ import { useRouter } from 'expo-router';
 import { theme, statusColor } from '@/src/lib/theme';
 import { useApp } from '@/src/state/AppContext';
 import TopHeader from '@/src/components/TopHeader';
+import ServisDetay from '@/src/components/ServisDetay';
 import { IconBadge, MotionScrollView, Reveal, ScreenHero, themedStyles } from '@/src/components/motion';
 import { api, ServiceT, TeamDirectoryMemberT } from '@/src/lib/api';
 import { useAuth } from '@/src/state/AuthContext';
@@ -45,7 +46,7 @@ function trDate(iso: string): string {
 
 export default function ServicesScreen() {
   const { t, lang } = useLanguage();
-  const { services, activeCompany, deleteService, updateServiceStatus, assignService, showToast } = useApp();
+  const { services, activeCompany, deleteService, updateServiceStatus, assignService, reloadServices, showToast } = useApp();
   const { user: me } = useAuth();
   // Atamayı yönetici yapar; kısıtlı personel yalnız kendine atanan işleri görür.
   const restricted = !!me?.is_staff && me?.staff_role !== 'admin';
@@ -59,6 +60,7 @@ export default function ServicesScreen() {
   // null = herkes, '' = atanmamış, aksi halde görevlinin user_id'si
   const [assignee, setAssignee] = useState<string | null>(null);
   const [assignFor, setAssignFor] = useState<ServiceT | null>(null);
+  const [detayId, setDetayId] = useState<string | null>(null);
 
   const companyId = activeCompany?.id;
   useEffect(() => {
@@ -241,7 +243,7 @@ export default function ServicesScreen() {
           const bWarn = bDays !== null && bDays <= 7;
           return (
             <Reveal key={svc.id} variant={idx % 2 === 0 ? 'left' : 'right'} distance={20}>
-            <View style={s.card} testID={`service-card-${svc.id}`}>
+            <TouchableOpacity activeOpacity={0.92} onPress={() => setDetayId(svc.id)} style={s.card} testID={`service-card-${svc.id}`}>
               <View style={[s.cardStripe, { backgroundColor: c.text }]} />
               <View style={s.cardTop}>
                 <IconBadge icon="construct" color={c.text} size={38} motion="pop" />
@@ -305,7 +307,7 @@ export default function ServicesScreen() {
                   <Ionicons name="trash-outline" size={16} color={theme.colors.red} />
                 </TouchableOpacity>
               </View>
-            </View>
+            </TouchableOpacity>
             </Reveal>
           );
         })}
@@ -318,6 +320,15 @@ export default function ServicesScreen() {
       style={[s.fab, { bottom: insets.bottom + 18 + 66 }]} onPress={openAdd} testID="svc-add-fab">
         <Ionicons name="add" size={26} color="#fff" />
       </TouchableOpacity>
+
+      <ServisDetay
+        servis={services.find((x) => x.id === detayId) || null}
+        onClose={() => setDetayId(null)}
+        onEdit={(id) => { setDetayId(null); openEdit(id); }}
+        onRemind={remind}
+        onStatus={updateServiceStatus}
+        onNote={async (id, metin) => { await api.addServiceNote(id, metin); await reloadServices(); }}
+      />
 
       <Modal visible={!!statusMenuFor} transparent animationType="fade">
         <TouchableOpacity style={s.menuOverlay} activeOpacity={1} onPress={() => setStatusMenuFor(null)}>

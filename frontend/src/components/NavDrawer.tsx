@@ -31,6 +31,7 @@ export default function NavDrawer({ visible, onClose }: { visible: boolean; onCl
     isOwner: !user?.is_staff,
     isAdmin: !!user?.is_platform_admin,
     tasarim3d: !!activeCompany?.tasarim3dPaketi,
+    modulSatis: !!activeCompany?.modulSatis,
     yurtDisi: yurtDisi(user),
     t,
   });

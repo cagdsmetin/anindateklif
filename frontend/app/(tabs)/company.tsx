@@ -418,7 +418,7 @@ export default function CompanyScreen() {
                   </>
                 ) : (
                   <Text style={s.subCardHint}>
-                    {typeof subStatus?.remaining_free === 'number'
+                    {subStatus?.subscription_active ? tx('Süreyi görmek için dokunun') : typeof subStatus?.remaining_free === 'number'
                       ? tx('{0} ücretsiz teklif hakkınız kaldı', Math.max(0, subStatus.remaining_free))
                       : tx('Plan seçmek için dokunun')}
                   </Text>

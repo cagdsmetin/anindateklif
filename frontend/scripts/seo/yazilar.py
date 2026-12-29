@@ -128,7 +128,7 @@ YAZILAR = [
 <p><a href="/">Anında Teklif</a> web tarayıcısında ve iOS/Android uygulamasında çalışan bir teklif hazırlama programıdır. Kalemleri katalogdan seçip miktarı girersiniz, logolu PDF otomatik oluşur, WhatsApp'tan gönderirsiniz. Ücretsiz planda ayda 5 teklif hazırlanabilir; abonelik fiyatları <a href="/fiyatlar.html">fiyatlar sayfasında</a>.</p>
 """,
         "sss": [
-            ("Ücretsiz teklif hazırlama programı var mı?", "Evet. Anında Teklif'in ücretsiz planıyla kredi kartı girmeden ayda 5 PDF teklif hazırlayabilirsiniz. Daha fazlası için haftalık veya yıllık abonelik vardır."),
+            ("Ücretsiz teklif hazırlama programı var mı?", "Evet. Anında Teklif'in ücretsiz planıyla kredi kartı girmeden ayda 5 PDF teklif hazırlayabilirsiniz. Daha fazlası için aylık veya yıllık Teklif paketi vardır."),
             ("Teklif programı telefondan kullanılabilir mi?", "Anında Teklif iOS ve Android uygulaması olarak ve web tarayıcısından çalışır; aynı hesapla telefon ve bilgisayardan aynı verilere erişilir."),
             ("Excel'deki ürün listemi teklif programına aktarabilir miyim?", "Evet. Anında Teklif kataloğuna ürün ve hizmetlerinizi Excel veya CSV dosyasından toplu olarak aktarabilir, teklif hazırlarken listeden seçebilirsiniz."),
         ],

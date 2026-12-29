@@ -17,6 +17,7 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import { theme } from '@/src/lib/theme';
+import { tx } from '@/src/lib/metin';
 import { useApp } from '@/src/state/AppContext';
 import TopHeader from '@/src/components/TopHeader';
 import { api, ContractStatusT, ContractT, CustomerT, QuoteT } from '@/src/lib/api';
@@ -447,6 +448,7 @@ export default function ContractsScreen() {
                   <Text style={[s.ghostBtnText, { color }]}>{tc('template')}</Text>
                 </TouchableOpacity>
               </View>
+              <Text style={[s.aiSub, { marginTop: 10 }]}>{tx('Hazırlanan metin genel bir taslaktır, hukuki danışmanlık değildir. İmzadan önce kontrol ettirin.')}</Text>
             </View>
 
             <View style={s.card}>

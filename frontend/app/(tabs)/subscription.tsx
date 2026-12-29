@@ -17,12 +17,14 @@ import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { theme } from '@/src/lib/theme';
 import { api, RatesT } from '@/src/lib/api';
 import { refreshProBanner } from '@/src/components/ProBanner';
+import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
 import { storage } from '@/src/utils/storage';
 import { useLanguage, upper } from '@/src/lib/i18n';
 import { Aurora, BorderBeam, CountUp, MotionInput, MotionScrollView, Reveal, themedStyles } from '@/src/components/motion';
 import { LinearGradient } from 'expo-linear-gradient';
 import { tx } from '@/src/lib/metin';
+import { yurtDisi } from '@/src/lib/ulke';
 
 type PlanT = {
   id: string;
@@ -61,8 +63,7 @@ const FALLBACK_PLANS: PlanT[] = [
   {
     id: 'yearly',
     label: 'Yıllık Abonelik',
-    price_try: 2000,
-    list_price_try: 2400,
+    price_try: 990,
     price_usd: 400,
     list_price_usd: 480,
     price_eur: 400,
@@ -107,7 +108,12 @@ function approxTryLabel(plan: PlanT, lang: 'tr' | 'en' | 'it' | 'de', rates: Rat
 
 // iOS: abonelik/fiyat/ödeme ekranı gösterilmez (App Store 3.1.1).
 export default function SubscriptionScreen() {
+  const { user } = useAuth();
+  const { activeCompany } = useApp();
+  const { lang } = useLanguage();
   if (IOS_STORE_MODE) return <Redirect href="/(tabs)" />;
+  // Türkiye'de tek satın alma ekranı Modüller'dir; burası sabit $/€ fiyatlı hesaplara kalır.
+  if (Platform.OS === 'web' && activeCompany && lang === 'tr' && !yurtDisi(user)) return <Redirect href={'/(tabs)/moduller?ek=teklif' as any} />;
   return <SubscriptionScreenInner />;
 }
 
@@ -115,6 +121,7 @@ function SubscriptionScreenInner() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const { activeCompany } = useApp();
   const { lang } = useLanguage();
 
   const [status, setStatus] = useState<StatusT | null>(null);
@@ -433,7 +440,17 @@ function SubscriptionScreenInner() {
               </View>
             )}
 
-            {Platform.OS === 'web' && !user?.is_staff && (
+            {Platform.OS === 'web' && !user?.is_staff && activeCompany?.modulSatis && (
+              <TouchableOpacity style={s.ek3b} onPress={() => router.push('/(tabs)/moduller' as any)} activeOpacity={0.85} testID="sub-moduller">
+                <Ionicons name="apps-outline" size={22} color={theme.colors.primary} />
+                <View style={{ flex: 1 }}>
+                  <Text style={s.ek3bBas}>{tx('Modüller')}</Text>
+                  <Text style={s.ek3bAlt}>{tx('Teklif, kasa, reklam ve 3B: istediğinizi açın')}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+              </TouchableOpacity>
+            )}
+            {Platform.OS === 'web' && !user?.is_staff && !activeCompany?.modulSatis && (
               <TouchableOpacity style={s.ek3b} onPress={() => router.push('/(tabs)/paket-3b' as any)} activeOpacity={0.85} testID="sub-ek-3b">
                 <Ionicons name="cube-outline" size={22} color={theme.colors.primary} />
                 <View style={{ flex: 1 }}>

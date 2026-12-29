@@ -623,6 +623,12 @@ def register(S) -> None:
         S._require_manager(user)
         return await S._own_company(user, company_id)
 
+    async def yetki_yaz(user: Dict[str, Any], company_id: str) -> Dict[str, Any]:
+        """Yeni iş üreten uçlar: modül açık olmalı. Rapor, duraklatma ve silme yetki() ile serbest kalır."""
+        firma = await yetki(user, company_id)
+        S.modul_gerekli(user, firma, "reklam")
+        return firma
+
     def onbellek_sil(company_id: str) -> None:
         for k in [k for k in rapor_onbellek if k.startswith(company_id + ":")]:
             rapor_onbellek.pop(k, None)
@@ -754,7 +760,7 @@ def register(S) -> None:
 
     @api.post("/reklam/meta/baslat")
     async def meta_baslat(payload: BaslatIstek, user=Depends(App)):
-        await yetki(user, payload.companyId)
+        await yetki_yaz(user, payload.companyId)
         if not META_ON:
             raise ReklamHatasi("Facebook ve Instagram bağlantısı henüz açılmadı.", 503)
         if not S._allowed_app_redirect(payload.redirect):
@@ -802,7 +808,7 @@ def register(S) -> None:
 
     @api.post("/reklam/google/baslat")
     async def google_baslat(payload: BaslatIstek, user=Depends(App)):
-        await yetki(user, payload.companyId)
+        await yetki_yaz(user, payload.companyId)
         if not GOOGLE_ON:
             raise ReklamHatasi("Google Ads bağlantısı henüz açılmadı.", 503)
         if not S._allowed_app_redirect(payload.redirect):
@@ -1018,11 +1024,11 @@ def register(S) -> None:
                 "firma": {"telefon": firma.get("telefon") or "", "site": firma.get("website") or ""}}
 
     # ---------------- taslak ----------------
-    async def reklam_bul(user, reklam_id: str) -> Dict[str, Any]:
+    async def reklam_bul(user, reklam_id: str, yaz: bool = False) -> Dict[str, Any]:
         ad = await db.reklamlar.find_one({"id": reklam_id, "userId": user["user_id"]}, {"_id": 0})
         if not ad:
             raise ReklamHatasi("Reklam bulunamadı", 404)
-        await yetki(user, ad["companyId"])
+        await (yetki_yaz if yaz else yetki)(user, ad["companyId"])
         return ad
 
     async def reklam_out(user, ad: Dict[str, Any]) -> Dict[str, Any]:
@@ -1084,7 +1090,7 @@ def register(S) -> None:
 
     @api.post("/reklam/hazirla")
     async def hazirla(payload: HazirlaIstek, user=Depends(App)):
-        firma = await yetki(user, payload.companyId)
+        firma = await yetki_yaz(user, payload.companyId)
         if not S._anthropic_client:
             raise ReklamHatasi("Yapay zekâ henüz açılmadı.", 503)
         a = alanlar(payload)
@@ -1111,7 +1117,7 @@ def register(S) -> None:
     @api.post("/reklam/anlat")
     async def anlat(payload: AnlatIstek, user=Depends(App)):
         """Sesle ya da yaziyla anlatilan reklami forma cevirir; hicbir sey kaydetmez."""
-        firma = await yetki(user, payload.companyId)
+        firma = await yetki_yaz(user, payload.companyId)
         if not S._anthropic_client:
             raise ReklamHatasi("Yapay zekâ henüz açılmadı.", 503)
         S._rate_limit(f"reklam-anlat:{user['user_id']}", 40, 24 * 3600)
@@ -1134,7 +1140,7 @@ def register(S) -> None:
 
     @api.post("/reklam/fikir")
     async def fikir(payload: FikirIstek, user=Depends(App)):
-        firma = await yetki(user, payload.companyId)
+        firma = await yetki_yaz(user, payload.companyId)
         if not S._anthropic_client:
             raise ReklamHatasi("Yapay zekâ henüz açılmadı.", 503)
         S._rate_limit(f"reklam-fikir:{user['user_id']}", 30, 24 * 3600)
@@ -1165,7 +1171,7 @@ def register(S) -> None:
 
     async def mcp_taslak(user, company_id: str, args: Dict[str, Any]) -> Dict[str, Any]:
         """Musterinin kendi asistani (Claude vb.) planla birlikte taslak birakir."""
-        await yetki(user, company_id)
+        await yetki_yaz(user, company_id)
         a = alanlar(HazirlaIstek(companyId=company_id, **{
             k: args[k] for k in HazirlaIstek.model_fields if k in args and k not in ("companyId", "taslakId")}))
         plan = plan_temizle(args.get("plan") if isinstance(args.get("plan"), dict) else {})
@@ -1193,7 +1199,7 @@ def register(S) -> None:
 
     @api.patch("/reklam/ilan/{reklam_id}")
     async def guncelle(reklam_id: str, payload: GuncelleIstek, user=Depends(App)):
-        ad = await reklam_bul(user, reklam_id)
+        ad = await reklam_bul(user, reklam_id, yaz=True)
         if ad["durum"] != "taslak":
             raise ReklamHatasi("Yayınlanan reklam buradan değiştirilemez.")
         up = payload.model_dump(exclude_none=True)
@@ -1223,7 +1229,7 @@ def register(S) -> None:
 
     @api.post("/reklam/ilan/{reklam_id}/gorsel")
     async def gorsel_yukle(reklam_id: str, payload: GorselIstek, user=Depends(App)):
-        ad = await reklam_bul(user, reklam_id)
+        ad = await reklam_bul(user, reklam_id, yaz=True)
         if ad["durum"] != "taslak":
             raise ReklamHatasi("Yayınlanan reklamın fotoğrafı buradan değiştirilemez.")
         S._rate_limit(f"reklam-gorsel:{user['user_id']}", 60, 3600)
@@ -1300,7 +1306,7 @@ def register(S) -> None:
     @api.post("/reklam/ilan/{reklam_id}/video")
     async def video_yukle(reklam_id: str, request: Request, user=Depends(App)):
         """Govde videonun kendisidir; parca parca diske yazilir."""
-        ad = await reklam_bul(user, reklam_id)
+        ad = await reklam_bul(user, reklam_id, yaz=True)
         if ad["durum"] != "taslak" or "meta" in (ad.get("dis") or {}):
             raise ReklamHatasi("Yayınlanan reklamın videosu buradan değiştirilemez.")
         conn = await baglanti(user, ad["companyId"], "meta")
@@ -1511,7 +1517,7 @@ def register(S) -> None:
 
     @api.post("/reklam/ilan/{reklam_id}/yayinla")
     async def yayinla(reklam_id: str, payload: YayinIstek, user=Depends(App)):
-        ad = await reklam_bul(user, reklam_id)
+        ad = await reklam_bul(user, reklam_id, yaz=True)
         if ad["durum"] == "yayinda":
             raise ReklamHatasi("Bu reklam zaten yayında.")
         out = await reklam_out(user, ad)
@@ -1554,7 +1560,8 @@ def register(S) -> None:
 
     @api.post("/reklam/kampanya/durum")
     async def kampanya_durum(payload: KampanyaDurumIstek, user=Depends(App)):
-        await yetki(user, payload.companyId)
+        # Harcamayı durdurmak hep serbest; yeniden başlatmak modül ister.
+        await (yetki_yaz if payload.aktif else yetki)(user, payload.companyId)
         conn = await baglanti(user, payload.companyId, payload.platform, True)
         if payload.platform == "meta":
             # Kampanya gercekten secili hesapta mi?
@@ -1703,7 +1710,7 @@ def register(S) -> None:
 
     @api.post("/reklam/yorum")
     async def yorum(payload: YorumIstek, user=Depends(App)):
-        await yetki(user, payload.companyId)
+        await yetki_yaz(user, payload.companyId)
         if not S._anthropic_client:
             raise ReklamHatasi("Yapay zekâ henüz açılmadı.", 503)
         S._rate_limit(f"reklam-yorum:{user['user_id']}", 20, 24 * 3600)

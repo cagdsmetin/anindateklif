@@ -20,6 +20,7 @@ AUDIENCE_LABELS = {
 MODULES = {
     "albertGenauEnabled": "Albert Genau", "zipPerdeEnabled": "Zip Perde",
     "asistanPaketi": "Asistanla Teklif", "tasarim3dPaketi": "3B Tasarım",
+    "kasaPaketi": "Kasa & Cari", "reklamPaketi": "Reklam Merkezi",
 }
 NOT_DELETED = {"$in": [None, ""]}
 TR = timezone(timedelta(hours=3))

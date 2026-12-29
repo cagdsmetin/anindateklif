@@ -7,6 +7,7 @@ import { theme } from '@/src/lib/theme';
 import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
 import TopHeader from '@/src/components/TopHeader';
+import ModulKilit from '@/src/components/ModulKilit';
 import { api, HizliKayitSonuc, KasaEntryT, KasaSettingsT, RatesT, TedarikciHareketT, TedarikciT } from '@/src/lib/api';
 import KasaAnaliz from '@/src/components/kasa/KasaAnaliz';
 import KasaRecurring from '@/src/components/kasa/KasaRecurring';
@@ -340,6 +341,7 @@ export default function KasaScreen() {
   return (
     <SafeAreaView style={s.kap} edges={['top']}>
       <TopHeader title={t('kc.baslik')} />
+      <ModulKilit modul="kasa" />
       <View style={s.secim}>
         <View style={s.sekmeler} accessibilityRole="tablist">
           {(['kasa', 'cari'] as const).map((b) => {

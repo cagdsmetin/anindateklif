@@ -4,6 +4,7 @@
 
 ## Özellikler
 - **Profesyonel PDF teklifler:** Klasik, modern, kurumsal ve daha fazla şablondan seçin; logonuz ve firma bilgilerinizle saniyeler içinde PDF fiyat teklifi oluşturun.
+- **Tekliften sözleşmeye:** Onaylanan tekliften imza alanlı sözleşme taslağını birkaç dakikada hazırlayın; Teklif ve 3B Tasarım paketlerinde ek ücretsiz. Taslak hukuki danışmanlık yerine geçmez.
 - **WhatsApp ile tek dokunuşta gönderim:** Teklifi WhatsApp'tan doğrudan müşterinize gönderin; e-posta ve indirme seçenekleri de hazır.
 - **Teklif durumu ve müşteri geçmişi:** Tüm müşterilerinizi, geçmiş tekliflerinizi ve durumlarını (onaylandı, beklemede, reddedildi) tek listede takip edin.
 - **Kasa, tahsilat ve cari hesap:** Gelir-gider kayıtlarını tutun; müşteri bazında alacak-borç durumunu ve cari hesapları anlık görün.
@@ -12,20 +13,17 @@
 - **Türkçe, İngilizce, Almanca, İtalyanca:** Uygulamayı ve teklifleri kendi dilinizde ya da müşterinizin dilinde hazırlayın.
 - **Web, iOS ve Android:** Sahada telefondan, ofiste bilgisayardan aynı hesapla çalışın; verileriniz bulutta.
 
-## Fiyatlar (Türk lirası, 2026-10-16)
+## Fiyatlar (Türk lirası, 29 Aralık 2026)
 - Ücretsiz plan: ayda 5 teklif, kredi kartı gerekmez
-- 1–5 kişi: haftalık 50 TL, yıllık 2.000 TL (liste fiyatı 2.400 TL)
-- 6–10 kişi: haftalık 70 TL, yıllık 2.800 TL (liste fiyatı 3.400 TL)
-- 11–30 kişi: haftalık 80 TL, yıllık 3.200 TL (liste fiyatı 3.900 TL)
-- 31+ kişi: haftalık 110 TL, yıllık 4.400 TL (liste fiyatı 5.300 TL)
-- 3B Tasarım eki yıllık 2.900 TL'dir (KDV dahil) ve abonelikten ayrı ücretlendirilir. İlk 20 firmaya ilk yıl 1.450 TL; sonraki yıllar 2.900 TL.
-- Fiyat ekipteki kişi sayısına göre belirlenir; tek abonelik tüm ekibi kapsar.
+- 3B Tasarım yıllık 1.490 TL ya da aylık 149 TL (KDV dahil). Sınırsız teklif ve sözleşme hazırlama bu fiyatın içindedir.
+- Yıllık fiyatlar (KDV dahil): 3B Tasarım 1.490 TL, Teklif 990 TL. 3B Tasarım alan, Teklif için ayrıca ödemez.
+- Fiyat ekipteki kişi sayısına göre değişmez.
 
 ## Sayfalar
 - [Ana sayfa](https://www.anindateklif.co/): Ürün tanıtımı ve hesap açma
 - [Anında Teklif nedir?](https://www.anindateklif.co/nedir.html): Ne işe yarar, kimler kullanır
 - [Neden Anında Teklif?](https://www.anindateklif.co/neden-anindateklif.html): Altı sebep, Excel ve Word ile karşılaştırma
-- [3B tasarım](https://www.anindateklif.co/3b-tasarim.html): Pergola, cam tavan, giyotin cam, zip perde ve kış bahçesi 3B çizimi; fotoğrafa yerleştirme, teklife ekleme (ek paket)
+- [3B tasarım](https://www.anindateklif.co/3b-tasarim.html): Pergola, cam tavan, giyotin cam, zip perde ve kış bahçesi 3B çizimi; fotoğrafa yerleştirme, teklife ekleme (ücretli paket, Teklif dahil)
 - [Özellikler](https://www.anindateklif.co/ozellikler.html): Tüm özellikler ve teklif akışı
 - [Fiyatlar](https://www.anindateklif.co/fiyatlar.html): Planlar ve abonelik fiyatları
 - [Sık sorulan sorular](https://www.anindateklif.co/sss.html)
@@ -125,7 +123,7 @@
 - Facebook: https://www.facebook.com/profile.php?id=61595007682378
 
 ## English summary
-Anında Teklif ("Instant Quote") is a quoting app for tradespeople, dealers and small businesses in Turkey: create branded PDF price quotes in seconds, send them via WhatsApp, and track customers, accounts receivable, cash and collections in one place. Web, iOS and Android; Turkish, English and Italian. Free plan: 5 quotes per month; paid plans from 50 TRY/week or 2000 TRY/year for teams of up to 5.
+Anında Teklif ("Instant Quote") is a quoting app for tradespeople, dealers and small businesses in Turkey: create branded PDF price quotes in seconds, send them via WhatsApp, and track customers, accounts receivable, cash and collections in one place. Web, iOS and Android; Turkish, English and Italian. Free plan: 5 quotes per month; paid plans: Quotes 990 TRY/year; 3D Design (quotes and contract drafts included) 1490 TRY/year. Prices for Turkey, VAT included.
 
 ---
 
@@ -135,7 +133,7 @@ Anında Teklif ("Instant Quote") is a quoting app for tradespeople, dealers and 
 Anında Teklif; ustaların, bayilerin ve küçük işletmelerin saniyeler içinde logolu PDF fiyat teklifi hazırlayıp WhatsApp ile göndermesini, müşteri, cari hesap, kasa ve tahsilatı aynı yerde takip etmesini sağlayan bir teklif hazırlama uygulamasıdır. Web tarayıcısında, iOS ve Android'de çalışır.
 
 ## Anında Teklif ücretsiz mi?
-Evet, ücretsiz planla kredi kartı girmeden ayda 5 teklif hazırlayabilirsiniz. Sınırsız kullanım için 1–5 kişi ekiplerde haftalık 50 TL veya yıllık 2.000 TL abonelik vardır. Ayrıntılar fiyatlar sayfasında.
+Evet, ücretsiz planla kredi kartı girmeden ayda 5 teklif hazırlayabilirsiniz. Sınırsız teklif yıllık 990 TL, 3B çizimle birlikte yıllık 1.490 TL. Ayrıntılar fiyatlar sayfasında.
 
 ## Teklifleri WhatsApp'tan gönderebilir miyim?
 Evet. Teklif kaydedildiğinde PDF otomatik oluşur ve tek dokunuşla müşterinin WhatsApp'ına gönderilir. E-posta ve indirme seçenekleri de vardır.
@@ -144,13 +142,13 @@ Evet. Teklif kaydedildiğinde PDF otomatik oluşur ve tek dokunuşla müşterini
 Evet. Anında Teklif web tarayıcısında, iPhone/iPad ve Android'de çalışır; aynı hesapla tüm cihazlarda aynı verilere erişirsiniz.
 
 ## Ekibimle birlikte kullanabilir miyim?
-Evet. Personelinizi davet edip yetkilerini belirleyebilirsiniz. Abonelik fiyatı ekipteki kişi sayısına göre belirlenir ve tek abonelik tüm ekibi kapsar.
+Evet. Personelinizi davet edip yetkilerini belirleyebilirsiniz. Fiyat ekipteki kişi sayısına göre değişmez.
 
 ## Ölçüye göre fiyat hesaplıyor mu?
 Genel katalogda m², metre ya da adet miktarını siz girersiniz; tutar, iskonto, KDV ve toplam hesaplanır. En ve boydan otomatik fiyat, Albert Genau ve Zip Perde bayi modüllerinde vardır; bu modüller firmaya özel açılır.
 
 ## Anında Teklif ile 3B pergola çizilir mi?
-Evet. 3B Tasarım ek paketiyle pergola, bioklimatik pergola, cam tavan, giyotin cam, zip perde ve kış bahçesi ölçüsüyle çizilir, müşterinin fotoğrafına yerleştirilir ve teklif PDF'ine eklenir. Tarayıcıda kayıtsız deneyebilirsiniz.
+Evet. 3B Tasarım paketiyle pergola, bioklimatik pergola, cam tavan, giyotin cam, zip perde ve kış bahçesi ölçüsüyle çizilir, müşterinin fotoğrafına yerleştirilir ve teklif PDF'ine eklenir. Tarayıcıda kayıtsız deneyebilirsiniz.
 
 ## Yapay zekâ ile teklif hazırlanabilir mi?
 Evet. Asistanla Teklif ek paketiyle Claude hesabınızı bağlar, müşteri ve kataloğunuzdan teklif taslağını yazışarak oluşturursunuz. Ayrıntılar yapay zekâ ile teklif hazırlama yazısında.
@@ -168,7 +166,7 @@ Doğrudan DWG vermez, DXF verir. DXF, AutoCAD ve benzeri programlarda açılır;
 Kat planı, ön ve yan görünüş, ölçüler ve ayrı katmanlar vardır. Birim milimetredir. Profil kesiti ve birleşim detayı içermez.
 
 ## DXF almak ücretsiz mi?
-Kendi tasarımınızın DXF'i 3B Tasarım ek paketindedir. Üyeliksiz denemeden hesap açan firma 7 gün ücretsiz kullanır.
+Kendi tasarımınızın DXF'i 3B Tasarım paketindedir. Üyeliksiz denemeden hesap açan firma 7 gün ücretsiz kullanır.
 
 ## Bu çizimle imalata girilir mi?
 Hayır, ön tasarımdır. Ölçü, kesit, ankraj ve cam seçimi yerinde ölçü ve statik kontrolden sonra kesinleşir.
@@ -201,7 +199,7 @@ Evet, 30 gün içinde geri alabilirsiniz.
 Hayır. Alış fiyatı ve kâr yalnız yetkili kullanıcılara görünür; PDF'e ve müşteri bağlantısına girmez.
 
 ## Tekliften sözleşme hazırlanır mı?
-Evet. Tekliften imza alanlı sözleşme PDF'i oluşur. Metin genel bir taslaktır; kullanmadan önce kendi işinize göre kontrol ettirin.
+Evet. Tekliften imza alanlı sözleşme PDF'i oluşur. Teklif ve 3B Tasarım paketlerine dahildir, ek ücreti yoktur. Metin genel bir taslaktır, hukuki danışmanlık değildir; imzadan önce kontrol ettirin.
 
 ## Zip perde fiyatını hesaplar mı?
 Zip Perde bayi modülü açılan firmalarda en ve boy girilince fiyat tablodan gelir. Modül her hesapta açık değildir.
@@ -400,7 +398,7 @@ Ekipte ortak kullanım | Dosya paylaşımı | Dosya paylaşımı | Kullanıcı v
 
 Anında Teklif web tarayıcısında ve iOS/Android uygulamasında çalışan bir teklif hazırlama programıdır. Kalemleri katalogdan seçip miktarı girersiniz, logolu PDF otomatik oluşur, WhatsApp'tan gönderirsiniz. Ücretsiz planda ayda 5 teklif hazırlanabilir; abonelik fiyatları fiyatlar sayfasında.
 
-**Ücretsiz teklif hazırlama programı var mı?** Evet. Anında Teklif'in ücretsiz planıyla kredi kartı girmeden ayda 5 PDF teklif hazırlayabilirsiniz. Daha fazlası için haftalık veya yıllık abonelik vardır.
+**Ücretsiz teklif hazırlama programı var mı?** Evet. Anında Teklif'in ücretsiz planıyla kredi kartı girmeden ayda 5 PDF teklif hazırlayabilirsiniz. Daha fazlası için aylık veya yıllık Teklif paketi vardır.
 
 **Teklif programı telefondan kullanılabilir mi?** Anında Teklif iOS ve Android uygulaması olarak ve web tarayıcısından çalışır; aynı hesapla telefon ve bilgisayardan aynı verilere erişilir.
 
@@ -2038,7 +2036,7 @@ Satış çizimi müşteriyle aynı şeyi konuştuğunuzu gösterir; imalata gitm
 
 3B Tasarım aracında cam pavyon / kış bahçesi hazır sistemlerden biridir: beşik çatı, sürme ve giyotin cepheler birlikte kurulur, plan görünümünde bina ve duvar çizilir. Tasarım kaydedilince teklif kalemine bağlanır ve PDF'e girer. 3B Tasarım ek pakettir; temel kurulumu kayıtsız denemede görebilirsiniz.
 
-**Ücretsiz kış bahçesi çizim programı var mı?** Genel amaçlı 3B programların ücretsiz sürümleriyle çizilebilir ama profil, cam ve açılır sistemleri kendiniz modellersiniz. Anında Teklif'in 3B denemesi tarayıcıda kayıtsız açılır; tam araç ek pakettir.
+**Ücretsiz kış bahçesi çizim programı var mı?** Genel amaçlı 3B programların ücretsiz sürümleriyle çizilebilir ama profil, cam ve açılır sistemleri kendiniz modellersiniz. Anında Teklif'in 3B denemesi tarayıcıda kayıtsız açılır; tam araç ücretli pakettir.
 
 **Kış bahçesini telefonda çizebilir miyim?** Evet. Anında Teklif'in 3B aracı telefonda da çalışır; keşifte ölçüyü girip müşteriye yerinde gösterebilirsiniz. Ayrıntılı plan çalışması için büyük ekran daha rahattır.
 
@@ -2458,9 +2456,9 @@ Dosyayı AutoCAD'de ya da DXF açan başka bir CAD programında açıp "farklı 
 - Sonuç işinize yararsa denemeden hesap açın. Tasarım hesabınıza taşınır, 3B Tasarım 7 gün ücretsiz açılır.
 - Teknik çizim bölümünden DXF ya da ölçülü PDF alın.
 
-7 günden sonra 3B Tasarım ücretli ek pakettir. Çizim programı seçerken nelere bakılacağını pergola çizim programı yazısında, izin konusunu pergola izni yazısında bulursunuz.
+7 günden sonra 3B Tasarım ücretli pakettir, sınırsız teklif de içindedir. Çizim programı seçerken nelere bakılacağını pergola çizim programı yazısında, izin konusunu pergola izni yazısında bulursunuz.
 
-**Bu DXF dosyaları ücretsiz mi?** Evet. Bu sayfadaki örnek dosyalar üyelik olmadan indirilir. Kendi ölçünüzde DXF almak 3B Tasarım ek paketindedir; denemeden hesap açan firma 7 gün ücretsiz kullanır.
+**Bu DXF dosyaları ücretsiz mi?** Evet. Bu sayfadaki örnek dosyalar üyelik olmadan indirilir. Kendi ölçünüzde DXF almak 3B Tasarım paketindedir; denemeden hesap açan firma 7 gün ücretsiz kullanır.
 
 **DXF ile DWG arasındaki fark nedir?** İkisi de çizim dosyasıdır. DWG, AutoCAD'in kendi biçimidir; DXF programlar arasında aktarım için kullanılır. DXF'i açıp DWG olarak kaydedebilirsiniz.
 
@@ -2506,7 +2504,7 @@ Müşteriye satış için plan ve görünüş yeter. Şu üç durumda sistem kes
 
 ## Kendi ölçünüzde çizin
 
-3B denemede yeri ve ölçüyü girip cam tavanı üyeliksiz kurabilirsiniz. DXF ve ölçülü PDF almak için hesap gerekir; denemeden hesap açan firma 3B Tasarım'ı 7 gün ücretsiz kullanır, sonrası ücretli ek pakettir.
+3B denemede yeri ve ölçüyü girip cam tavanı üyeliksiz kurabilirsiniz. DXF ve ölçülü PDF almak için hesap gerekir; denemeden hesap açan firma 3B Tasarım'ı 7 gün ücretsiz kullanır, sonrası ücretli pakettir.
 
 **Cam tavan DWG dosyası var mı?** Bu sayfadaki dosya DXF'tir. AutoCAD ve benzeri programlarda açılır, oradan DWG olarak kaydedilir. Profil kesiti içermez.
 

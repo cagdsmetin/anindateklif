@@ -2,9 +2,12 @@
 """Yasal sayfaları üretir/günceller: kunye.html, mesafeli-satis.html, gizlilik.html (KVKK), footer linkleri.
 Satıcı bilgisini aşağıdaki SATICI sözlüğüne yaz, sonra: python3 scripts/yasal_sayfalar.py
 Boş alanlar sayfaya yazılmaz ve uyarı basılır (uydurma bilgi yayınlanmaz)."""
-import re, pathlib, html
+import re, pathlib, html, sys
 PUB = pathlib.Path(__file__).resolve().parent.parent / "frontend" / "public"
-TARIH = "19 Aralık 2026"
+sys.path.insert(0, str(PUB.parent / "scripts" / "seo"))
+from ortak import FIYAT_TARIHI, MODUL_SATIS_TARIHI
+MODUL = bool(MODUL_SATIS_TARIHI)
+TARIH = MODUL_SATIS_TARIHI or FIYAT_TARIHI
 SATICI = {
     "unvan": "",            # örn. Çağdaş Metin  /  X Ltd. Şti.
     "adres": "",
@@ -15,6 +18,7 @@ SATICI = {
 EPOSTA = "ncagdasm@gmail.com"
 eksik = [k for k in ("unvan", "adres", "vergi", "telefon") if not SATICI[k]]
 if eksik: print("UYARI: eksik satıcı alanı ->", ", ".join(eksik))
+if eksik and MODUL: sys.exit("DURDU: satıcı bilgisi olmadan satış sözleşmesi yayınlanmaz.")
 
 def satir(etiket, deger):
     return f"<tr><th scope='row'>{etiket}</th><td>{html.escape(deger)}</td></tr>" if deger else ""
@@ -47,11 +51,16 @@ sayfa("kunye.html", "Künye ve İletişim",
 
 sayfa("mesafeli-satis.html", "Mesafeli Satış Sözleşmesi ve Ön Bilgilendirme",
       "Anında Teklif abonelik satışı için ön bilgilendirme formu ve mesafeli satış sözleşmesi: satıcı, ücret, ödeme, yenileme, cayma ve iptal.",
-      "<p>Bu metin, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği kapsamında, ücretli abonelik veya 3B Tasarım eki satın almadan önce size sunulan ön bilgilendirme ve sözleşme şartlarıdır. Ödeme ekranındaki onay kutusunu işaretleyerek bu metni okuduğunuzu ve kabul ettiğinizi beyan edersiniz.</p>"
+      "<p>Bu metin, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği kapsamında, ücretli bir paket satın almadan önce size sunulan ön bilgilendirme ve sözleşme şartlarıdır. Ödeme ekranındaki onay kutusunu işaretleyerek bu metni okuduğunuzu ve kabul ettiğinizi beyan edersiniz.</p>"
       "<h2>1. Satıcı</h2>" + satici_tablo() +
-      "<h2>2. Hizmetin Konusu ve Nitelikleri</h2><p>Anında Teklif uygulamasında sınırsız teklif hazırlama ve ilgili özelliklerin, seçilen plan süresi boyunca kullanılması (dijital hizmet). 3B Tasarım eki ayrıca satın alınır; seçilen firma için 1 yıl boyunca 3B çizim ve teknik çizim özelliklerini açar, abonelik süresini değiştirmez. Plan kapsamı ve fiyatlar <a href='/fiyatlar.html'>Fiyatlar</a> sayfası ve ödeme ekranında gösterilir.</p>"
-      "<h2>3. Ücret ve Ödeme</h2><p>Ücret, ödeme ekranında seçtiğiniz plana göre (haftalık veya yıllık, ekip büyüklüğüne bağlı) vergiler dahil gösterilen tutardır. 3B Tasarım ekinin ücreti yıllıktır ve ödeme ekranında vergiler dahil gösterilir; ilk yıl indirimi uygulanırsa sonraki yılın fiyatı da aynı ekranda yazar. Ödeme, iyzico güvenli ödeme sayfasında kredi/banka kartıyla yapılır; kart bilgileriniz bizde saklanmaz.</p>"
-      "<h2>4. Yenileme</h2><p>Abonelik <strong>otomatik olarak yenilenmez</strong> ve kartınızdan otomatik çekim yapılmaz; bu, 3B Tasarım eki için de geçerlidir. Dönem sonunda dilerseniz uygulamadan yeni bir ödeme yaparak süreyi uzatırsınız; yapmazsanız hesabınız ücretsiz plana döner ve verileriniz silinmez.</p>"
+      "<h2>2. Hizmetin Konusu ve Nitelikleri</h2><p>Anında Teklif uygulamasındaki ücretli paketlerin, seçilen süre boyunca kullanılması (dijital hizmet). Aylık alımda süre 30 gün, yıllık alımda 365 gündür. Süre bitmeden yapılan alımda yeni dönem kalan sürenin sonuna eklenir.</p>"
+      "<ul><li><strong>Teklif:</strong> hesabın tamamında sınırsız teklif ve sözleşme taslağı hazırlama. 3B çizim içermez.</li>"
+      "<li><strong>3B Tasarım:</strong> satın alma sırasında seçilen firmada 3B çizim ve teknik çizim. Teklif paketi, aynı süre boyunca ek ücretsiz içindedir. Çizimler teklif ve sunum amaçlıdır; statik hesap ya da resmî proje yerine geçmez.</li>"
+      + ("<li><strong>Kasa &amp; Cari:</strong> seçilen firmada gelir gider, tahsilat ve cari hesap kaydı.</li><li><strong>Reklam Merkezi:</strong> seçilen firmada reklam hazırlama ve yayınlama. Google ve Meta'ya ödenen reklam bütçesi ücrete dahil değildir, ilgili platforma ayrıca ödenir.</li>" if MODUL else "") +
+      "</ul><p>Sözleşme hazırlama özelliği genel bir taslak üretir; hukuki danışmanlık değildir. Paket kapsamı ve fiyatlar <a href='/fiyatlar.html'>Fiyatlar</a> sayfası ve ödeme ekranında gösterilir.</p>"
+      "<h2>3. Ücret ve Ödeme</h2><p>Ücret, ödeme ekranında seçtiğiniz paket ve dönem için vergiler dahil gösterilen toplam tutardır; birlikte alım indirimi varsa bu toplama yansıtılır. Ödeme, iyzico güvenli ödeme sayfasında kredi/banka kartıyla yapılır; kart bilgileriniz bizde saklanmaz.</p>"
+      "<h2>4. Yenileme</h2><p>Paketler <strong>otomatik olarak yenilenmez</strong> ve kartınızdan otomatik çekim yapılmaz. Dönem sonunda dilerseniz uygulamadan yeni bir ödeme yaparak süreyi uzatırsınız; yapmazsanız hesabınız ücretsiz plana döner ve verileriniz silinmez."
+      + (" Süresi biten Kasa &amp; Cari ve Reklam Merkezi'nde eski kayıtlarınız görüntülenebilir kalır, yeni kayıt eklenemez." if MODUL else "") + "</p>"
       "<h2>5. İfa ve Teslim</h2><p>Hizmet, ödemenin onaylanmasının ardından hesabınızda anında etkinleştirilir; fiziksel teslimat yoktur.</p>"
       "<h2>6. Cayma Hakkı</h2><p>Hizmet, ödeme sonrası anında ifa edilen bir dijital hizmettir. Mesafeli Sözleşmeler Yönetmeliği m.15 uyarınca, tüketicinin onayıyla ifasına başlanan hizmetlerde cayma hakkı kullanılamaz. Ödeme ekranındaki onayla, hizmetin hemen başlamasını kabul ettiğinizi ve bu nedenle cayma hakkınızın bulunmadığını bildiğinizi beyan edersiniz. Hizmetin eksik veya hatalı sunulması halinde yasal haklarınız saklıdır.</p>"
       "<h2>7. İptal ve İade Talepleri</h2><p>Her türlü talebinizi " + EPOSTA + " adresine iletebilirsiniz.</p>"

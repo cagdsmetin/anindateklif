@@ -8,6 +8,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { theme } from '@/src/lib/theme';
 import { api } from '@/src/lib/api';
 import { useApp } from '@/src/state/AppContext';
+import ModulKilit from '@/src/components/ModulKilit';
 import { MotionInput, MotionScrollView, SheetModal, themedStyles } from '@/src/components/motion';
 import { GonderiOnizleme, GoogleOnizleme } from '@/src/components/reklam/Onizleme';
 import Mikrofon from '@/src/components/reklam/Mikrofon';
@@ -92,6 +93,7 @@ function Cerceve({ geri, sag, children, alt, ilerleme }: { geri: () => void; sag
         <View style={s.headerBtn}>{sag ? <Text style={s.kucuk}>{sag}</Text> : null}</View>
       </View>
       {ilerleme !== undefined ? <View style={s.ray}><View style={[s.rayDolu, { width: `${ilerleme * 100}%` }]} /></View> : null}
+      <ModulKilit modul="reklam" />
       <MotionScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40, gap: 18 }} contentMaxWidth={ilerleme === undefined ? 960 : 620} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {children}
       </MotionScrollView>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Tabs, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import { Alert, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -191,6 +192,16 @@ const ib = themedStyles(() => StyleSheet.create({
 const INSANLI = ['/kasa', '/reklam-olustur', '/ai-baglanti'];
 const ZEMINSIZ = ['/assistant', '/tasarim-3d'];
 
+// Sayfa zemini (SayfaZemin) görünsün diye sekme sahneleri şeffaf. Web'de ise
+// react-navigation odakta olmayan sekmeyi gizlemez, yalnız arkaya (zIndex -1)
+// atar; şeffaf sahnede o ekran öndekinin içinden görünür ve ikisi karışır.
+// visibility kullanılıyor: ekran takılı kalır, form ve kaydırma konumu korunur.
+function OdakDisiGizle({ children }: { children: React.ReactNode }) {
+  const odakta = useIsFocused();
+  if (Platform.OS !== 'web') return <>{children}</>;
+  return <View style={[{ flex: 1 }, !odakta && ({ visibility: 'hidden' } as object)]}>{children}</View>;
+}
+
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -244,6 +255,7 @@ export default function TabsLayout() {
     {!ZEMINSIZ.includes(yol) && <SayfaZemin sekil={INSANLI.includes(yol) ? 'insan' : 'ev'} acik={koyuSayfa ? false : undefined} />}
     <Tabs
       initialRouteName="index"
+      screenLayout={({ children }) => <OdakDisiGizle>{children}</OdakDisiGizle>}
       // Masaüstünde alt bar hiç render edilmiyor (sol sidebar var); mobilde
       // ve mobil web'de özel yüzen (floating) pil bar kullanılıyor -- bkz.
       // src/components/FloatingTabBar.tsx.

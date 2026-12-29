@@ -594,7 +594,12 @@ export default function EditorScreen() {
   // teklif düzenlenirken taslak karışmasın diye devre dışı.
   useEffect(() => {
     if (!activeCompany?.id || editingId) return;
-    const hasContent = !!musFirma.trim() || items.length > 0 || !!notlar.trim() || !!musTelefon.trim();
+    // Geri yükleme sorusu cevaplanmadan kayıtlı taslağın üstüne yazılmaz.
+    if (draftBanner) return;
+    // Firmanın varsayılan notu forma kendiliğinden gelir; tek başına içerik sayılmaz,
+    // yoksa boş form sayfa açılır açılmaz taslağı siler.
+    const notVar = !!notlar.trim() && notlar.trim() !== (activeCompany.ozelNotlar || '').trim();
+    const hasContent = !!musFirma.trim() || items.length > 0 || notVar || !!musTelefon.trim();
     if (!hasContent) return;
     const timer = setTimeout(() => {
       saveQuoteDraft(activeCompany.id, currentQuote());
@@ -604,7 +609,7 @@ export default function EditorScreen() {
   }, [
     activeCompany?.id, editingId, teklifNo, tarih, gecerlilik, musFirma, musYetkili, musTelefon,
     musEmail, musAdres, projeAdi, nakliye, paraBirimi, odemeSekli, mensei, teslimGun, iskonto,
-    kdvOrani, notlar, items,
+    kdvOrani, notlar, items, draftBanner,
   ]);
 
   const applyDraft = (d: QuoteDraft) => {
@@ -614,7 +619,10 @@ export default function EditorScreen() {
     setProjeAdi(d.projeAdi || ''); setNakliye(d.nakliye || 'EXW'); setParaBirimi(d.paraBirimi || 'USD');
     setOdemeSekli(d.odemeSekli || odemeSekli); setMensei(d.mensei || mensei); setTeslimGun(d.teslimGun || teslimGun);
     setIskonto(String(d.iskonto ?? '0')); setKdvOrani(String(d.kdvOrani ?? '20'));
-    setNotlar(d.notlar || ''); setItems(Array.isArray(d.items) ? d.items : []);
+    setNotlar(d.notlar || '');
+    // Soru beklerken forma eklenen kalemler (ör. hesaplayıcıdan gelen) silinmez, sona eklenir.
+    const eski: QuoteItemT[] = Array.isArray(d.items) ? d.items : [];
+    setItems((yeni) => [...eski, ...yeni.filter((y) => !eski.some((e) => e.id === y.id))]);
     teklifNoManualRef.current = true;
     setDraftBanner(null);
     showToast(tx('Taslak geri yüklendi'));

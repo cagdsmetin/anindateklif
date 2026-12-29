@@ -60,6 +60,9 @@
 - [Alüminyum Doğrama Programı: Çizim, Hesaplama, Teklif Farkı](https://www.anindateklif.co/blog/aluminyum-dograma-programi.html): Alüminyum doğrama programı ararken üç ayrı iş karışır: kesim ve metraj, çizim, teklif. Hangisi size gerekir, denerken neye bakılır, Anında Teklif neyi yapar, neyi yapmaz?
 - [Kapora Ne Kadar Alınır, Teklife Nasıl Yazılır?](https://www.anindateklif.co/blog/kapora-ne-kadar-alinir.html): Kapora tutarını yüzdeyle değil iptalde cebinizden çıkacak parayla hesaplayın. Örnek hesap, teklife yazılacak cümleler ve evde imzada 14 gün kuralı.
 - [Teklif Revizyonu: Eski Fiyatla Yeni Fiyat Nasıl Karışmaz?](https://www.anindateklif.co/blog/teklif-revizyonu-nasil-yapilir.html): Gönderilmiş teklifin üstüne yazmayın: yeni sürüm açın, neyin değiştiğini yazın, onayı sürüm numarasıyla alın. Hazır mesajlar ve süresi dolmamış teklif uyarısı.
+- [Fiyat Teklifi Nasıl İstenir? Ustaya Yazılacak Mesaj Örneği](https://www.anindateklif.co/blog/fiyat-teklifi-nasil-istenir.html): Ustadan ya da firmadan fiyat teklifi isterken ne yazılır? Kopyalanabilir mesaj, işe göre verilecek bilgiler ve teklifleri karşılaştırmayı sağlayan sorular.
+- [Excel ile Teklif Hazırlarken Yapılan 7 Hata ve Düzeltmesi](https://www.anindateklif.co/blog/excel-teklif-hazirlama-hatalari.html): Excel teklif şablonunda toplam dışında kalan satır, her gün değişen tarih, kuruş farkı ve yanlış KDV hücresi nasıl bulunur, nasıl düzeltilir?
+- [Usta Sonradan Fiyat Artırabilir mi? Götürü ve Yaklaşık Bedel](https://www.anindateklif.co/blog/teklif-sonrasi-fiyat-artisi-ek-ucret.html): Anlaşılan fiyat sonradan artar mı? Türk Borçlar Kanunu 480-482: götürü bedel, yaklaşık bedel, ek iş ve teklife yazılacak cümleler.
 
 ## Rehber
 - [Fiyat Teklifi Nasıl Hazırlanır? 9 Adımda Profesyonel Teklif](https://www.anindateklif.co/rehber/fiyat-teklifi-nasil-hazirlanir.html): Fiyat teklifinde hangi bilgiler olmalı? Firma bilgisi, kalemler, KDV, geçerlilik süresi, ödeme ve teslim koşullarıyla 9 adımda profesyonel teklif hazırlama rehberi.
@@ -2702,6 +2705,159 @@ Anında Teklif: Geçmiş ekranında teklifi Düzenle ile açarsanız aynı kayı
 **Revize teklifte tarih değişir mi?** Evet. Düzenleme tarihi ve geçerlilik tarihi yenilenir. Yalnız ana teklif numarası korunur, sonuna sürüm eklenir.
 
 **Müşteri eski fiyattan yapmamı isterse ne derim?** Önce eski teklifin geçerlilik tarihine bakın. Süre dolmadıysa o fiyatla bağlı olabilirsiniz. Dolduysa değişen kalemi göstererek yeni fiyatı yazılı teyit edin.
+
+---
+
+# Fiyat Teklifi Nasıl İstenir? Ustaya Yazılacak Mesaj Örneği
+Kaynak: https://www.anindateklif.co/blog/fiyat-teklifi-nasil-istenir.html
+
+**Kısa cevap:** "Fiyat ne kadar?" yazmayın. İşi, yaklaşık ölçüyü, yeri, istediğiniz tarihi ve teklifte neyin ayrı yazılmasını istediğinizi tek mesajda verin, iki fotoğraf ekleyin. Aynı mesajı herkese gönderin; yoksa gelen fiyatları karşılaştıramazsınız.
+## Kopyalayıp doldurabileceğiniz mesaj
+
+Merhaba, [iş] için yazılı fiyat teklifi almak istiyorum.Yer: [ilçe / mahalle], [kaçıncı kat, asansör var mı].Yaklaşık ölçü: [en × boy].Şu an: [mevcut durum]. İstediğim: [sonuç].Ne zamana: [ay / tarih].Teklifte malzeme markası, işçilik, nakliye ve KDV ayrı görünsün; kaç gün geçerli olduğu ve ödeme planı yazsın.Fotoğraflar ektedir. Keşif gerekiyorsa uygun olduğunuz gün nedir, keşif ücretli mi?
+Son cümleyi atlamayın. Keşif ücretini sonradan öğrenmek iki tarafı da gerer.
+
+## İşe göre hangi bilgiyi verirsiniz?
+
+İş | Mesaja ekleyin | Fotoğraf | 
+
+Cam balkon | Toplam cephe uzunluğu, yükseklik, köşe sayısı | İçeriden boydan boya, bir de korkuluk | 
+
+Pergola | En ve derinlik, duvara mı bağlanacak, zemin ne | Alanın tamamı ve bağlanacak duvar | 
+
+Boya | Oda sayısı, tavan dahil mi, eşyalı mı | Çatlak, rutubet, kabarma olan yerler | 
+
+Mutfak dolabı | Duvar uzunlukları, ankastre cihazlar | Su, gaz ve priz noktaları | 
+
+Klima | Oda m², iç ve dış ünitenin yeri arası mesafe | Dış ünitenin konacağı yer | 
+
+Ölçünüz kaba olabilir, bunu belirtin: "adımla ölçtüm, yaklaşık 4 metre". Kesin ölçüyü işi yapacak kişi almalıdır. Cam işinde neye bakıldığını cam balkon ölçüsü yazısında anlattık.
+
+## Bütçe söylenir mi?
+
+Elinizde kesin bir üst sınır varsa söyleyin ve "bu bütçeyle neyi yapabilirsiniz, neyi yapamazsınız" diye sorun. Fikriniz yoksa uydurmayın; önce iki teklif görün.
+
+## Teklif gelince bakılacak beş şey
+
+- Malzemenin markası ve modeli yazıyor mu?
+- Neler dahil değil? Elektrik, iskele, moloz, izin.
+- Fiyat KDV dahil mi?
+- Teklif hangi tarihe kadar geçerli?
+- Ödeme ve kapora ne zaman, teslim kaç iş günü?
+
+Eksik olanı seçmeden önce yazılı sorun. Üç teklifi yan yana koymak için karşılaştırma tablosunu indirebilirsiniz. Firma olarak tedarikçiden teklif istiyorsanız talep formu daha uygundur.
+
+## Usta ya da firmaysanız
+
+Yukarıdaki mesajı, size yalnız "fiyat?" yazan müşteriye soru listesi olarak gönderin. Cevap gelince teklifi Excel'de, kâğıtta ya da Anında Teklif'te kalem kalem hazırlayabilirsiniz; önemli olan sorduğunuz bilgilerin teklifte de görünmesidir.
+
+**Keşif yapılmadan teklif istenir mi?** Ön fiyat istenebilir. Ölçüye özel işlerde kesin teklif yerinde ölçüden sonra verilir; mesajınızda ön fiyat istediğinizi belirtin ve gelen rakamı kesin sanmayın.
+
+**Kaç firmadan teklif almalı?** Belirli bir kural yoktur. İki ya da üç teklif, aynı bilgiyle istenmişse farkları görmeye çoğu işte yeter.
+
+**WhatsApp'tan yazılan fiyat teklif sayılır mı?** Yazışmayı saklayın, ama kalemleri, geçerlilik süresini ve ödeme koşullarını gösteren bir belge isteyin. Tek satırlık rakam neyin dahil olduğunu göstermez.
+
+---
+
+# Excel ile Teklif Hazırlarken Yapılan 7 Hata ve Düzeltmesi
+Kaynak: https://www.anindateklif.co/blog/excel-teklif-hazirlama-hatalari.html
+
+**Kısa cevap:** Göndermeden önce üç şeye bakın: toplam formülü bütün kalem satırlarını kapsıyor mu, tarih sabit mi (=BUGÜN() değil), müşteriye giden dosya PDF mi. Teklif hataları çoğu zaman hesaptan değil, eski dosyanın üstüne yazmaktan çıkar.
+## 1. Toplamın dışında kalan satır
+
+Toplam =TOPLA(F9:F23) ise 24. satıra yazdığınız kalem toplama girmez. Kalem eklerken satırı aralığın içine ekleyin, sonuna değil. Hızlı kontrol: tutar sütununu fareyle seçin; ekranın altında görünen toplam, teklifteki ara toplamla aynı olmalı.
+
+## 2. Her açışta değişen tarih
+
+=BUGÜN() dosya yeniden hesaplandığında o günün tarihini yazar. Üç hafta sonra açtığınız teklif bugün verilmiş gibi görünür ve "15 gün geçerlidir" cümlesi anlamsızlaşır. Tarih hücresine elle yazın ya da Ctrl ve noktalı virgül tuşlarıyla sabit tarih ekleyin. Bizim indirilebilir teklif şablonumuzda da tarih =BUGÜN() ile gelir; göndermeden önce üstüne sabit tarih yazın.
+
+## 3. KDV hücresine yüzde işareti
+
+Bazı şablonlarda KDV tutarı =AraToplam*Oran/100 diye hesaplanır. Bizim şablon da böyledir. Bu hücreye 20 yazılır. "%20" yazarsanız Excel bunu 0,20 sayar, bir de 100'e böler: 50.000 TL'lik işte KDV 10.000 TL yerine 100 TL çıkar.
+
+## 4. Elle toplayınca tutmayan kuruş
+
+Ekranda iki hane görünür, Excel arkada hepsini saklar. Üç kalemin her biri 10,125 TL ise satırlar 10,13 görünür, toplam ise 30,38 çıkar. Müşteri 10,13'leri toplayıp 30,39 bulur. Satır formülünü =YUVARLA(C9*E9;2) yapın.
+
+## 5. Önceki müşteriden kalanlar
+
+Eski dosyayı kopyalayınca gizli satır, hücre notu, eski iskonto ve bazen başka müşterinin adı gelir. Her zaman boş bir ana şablondan başlayın; o dosyaya müşteri bilgisi kaydetmeyin.
+
+## 6. Excel dosyasını göndermek
+
+Gizlediğiniz maliyet sütunu karşı tarafta tek tıkla açılır. Dosya telefonda kayar ve değiştirilebilir. Müşteriye PDF gönderin; PDF'i de gönderdiğiniz hâliyle saklayın.
+
+## 7. Aynı adla üstüne kaydetmek
+
+Müşteri eski rakamı sorduğunda elinizde kalmaz. Dosya adına numara ve sürüm yazın: 142-R2. Ayrıntısı teklif revizyonu yazısında.
+
+## Göndermeden önce bir dakikalık kontrol
+
+Bak | Nasıl | 
+
+Ara toplam | Tutar sütununu seç, alttaki toplamla karşılaştır | 
+
+KDV | KDV hesaplama ile bir kez sağlama yap | 
+
+Tarih | Hücreye tıkla; formül görünmemeli | 
+
+Müşteri adı | PDF'te Ctrl+F ile önceki müşteriyi ara | 
+
+## Excel ne zaman yeter?
+
+Teklifi tek kişi hazırlıyorsa, kalemler az değişiyorsa ve bilgisayar başındaysanız Excel yeter; program almanız şart değil. Sahada telefondan teklif veriyorsanız, iki kişi aynı dosyayı kullanıyorsa ya da bekleyen teklifleri unutuyorsanız zorlanmaya başlarsınız. Anında Teklif'te toplam ve KDV kendiliğinden hesaplanır, teklif PDF olarak gider ve durumuyla listede kalır. Fiyatları yine sizin doğru girmeniz gerekir.
+
+**Excel'de teklif formülü nasıl yazılır?** Satırda miktar ile birim fiyatı çarpıp yuvarlayın: =YUVARLA(C9*E9;2). Ara toplam için =TOPLA aralığı bütün kalem satırlarını kapsamalı; KDV ve genel toplam ayrı hücrelerde olmalı.
+
+**Excel teklifini PDF olarak nasıl gönderirim?** Dosya menüsünden farklı kaydet ya da dışa aktar seçip PDF'i seçin. Göndermeden önce PDF'i açıp sayfaya sığdığını ve gizli kalması gereken sütunun çıkmadığını kontrol edin.
+
+---
+
+# Usta Sonradan Fiyat Artırabilir mi? Götürü ve Yaklaşık Bedel
+Kaynak: https://www.anindateklif.co/blog/teklif-sonrasi-fiyat-artisi-ek-ucret.html
+
+**Kısa cevap:** Kesin (götürü) bir fiyatta anlaşıldıysa kural olarak hayır: iş beklenenden fazla emek ve masraf istese de Türk Borçlar Kanunu 480'e göre yüklenici artış isteyemez. Fiyat "yaklaşık" verildiyse durum farklıdır. Müşterinin sonradan istediği ek iş ise ayrı konudur; ayrıca fiyatlanıp yazılı onaylanmalıdır.
+## Önce teklifte ne yazdığına bakın
+
+Teklifte yazan | Ne anlama gelir? | 
+
+"Bu işin tamamı 80.000 TL" | Götürü bedel: fiyat sabittir (TBK 480) | 
+
+"Yaklaşık 80.000 TL" ya da fiyat hiç konuşulmadı | Bedel, işin değerine ve yüklenicinin giderine göre belirlenir (TBK 481) | 
+
+"Keşif sonrası netleşir" | Henüz kesin fiyat yok; keşiften sonra yazılı kesin teklif isteyin | 
+
+Rakamlar örnektir. Kaynak: 6098 sayılı Türk Borçlar Kanunu, eser sözleşmesi bölümü.
+
+## Götürü bedelin istisnası
+
+480. madde kapıyı tamamen kapatmaz. Başlangıçta öngörülemeyen (ya da öngörülebilip iki tarafça da hesaba katılmayan) bir durum işi o bedelle yapmayı engelliyor veya son derece güçleştiriyorsa yüklenici hâkimden sözleşmenin uyarlanmasını isteyebilir; bu mümkün değilse dönme hakkı doğar. Yani tek taraflı "malzeme pahalandı, farkı ver" mesajı bu maddenin tarif ettiği yol değildir. Aynı madde tersini de söyler: iş daha ucuza mal olsa da müşteri anlaşılan bedelin tamamını öder.
+
+## Yaklaşık fiyat çok aşılırsa
+
+482. maddeye göre yaklaşık bedelin, müşterinin kusuru olmadan aşırı ölçüde aşılacağı anlaşılırsa müşteri sözleşmeden dönebilir. İş kendi arsasında yapılıyorsa uygun bir indirim isteyebilir ya da iş bitmeden durdurup yapılan kısım için hakkaniyete uygun bir bedel ödeyerek sözleşmeyi feshedebilir. Kanun "aşırı" için bir yüzde vermez.
+
+## Ek iş, fiyat artışı değildir
+
+Teklifte beyaz profil yazıyor, müşteri sonradan antrasit istiyorsa ya da iki priz daha ekletiyorsa anlaşılan iş değişmiştir. İşe başlamadan yazın:
+
+Merhaba, istediğiniz ek iş: [iş]. Ek tutar: [tutar] TL, teslim [gün] gün uzar. Onaylıyorsanız "onay" yazın; onaydan sonra başlayacağız.
+
+## Sürprizi teklifte kapatın
+
+- "Fiyata dahil olmayanlar: elektrik hattı çekilmesi, zemin düzeltme, vinç."
+- "Keşifte görülemeyen tesisat ya da zemin sorunu çıkarsa iş durur, ek teklif onaylanmadan devam edilmez."
+- "Birim fiyatlı kalemler gerçekleşen ölçüye göre hesaplanır." Bunu yalnız gerçekten öyle anlaştıysanız yazın.
+
+Müşteriyseniz aynı cümleleri teklifte arayın. Ödeme tarafı için kapora yazısına, boş düzen için teklif örneğine bakın. Anında Teklif'te ek işi, asıl teklifi değiştirmeden ayrı bir teklif olarak hazırlayabilirsiniz; kâğıtta da aynı ayrımı yapın.
+
+Bu yazı genel bilgidir, hukuki görüş değildir. İşi veren tüketiciyse tüketici mevzuatındaki korumalar da devreye girebilir; anlaşmazlıkta avukata ya da tüketici hakem heyetine danışın.
+
+**Malzemeye zam geldi, usta fiyatı artırabilir mi?** Götürü bedelde kural olarak tek taraflı artıramaz. Öngörülemeyen ağır bir durum varsa TBK 480 uyarlamayı hâkimden istemeyi öngörür. Teklifte geçerlilik süresi ve fiyatın neye bağlı olduğu yazıyorsa ona da bakılır.
+
+**Sözlü anlaşmada fiyat ne olur?** Ne konuşulduğunu ispatlamak zorlaşır. Fiyat belirlenmemiş ya da yaklaşık kalmışsa TBK 481'e göre işin değerine ve yüklenicinin giderine bakılır. Bu yüzden kalemli yazılı teklif iki tarafı da korur.
+
+**Ek işi onaylamadım, parasını isteyebilir mi?** Duruma ve ispata göre değişir. İşi yazılı onay vermeden başlatmamak en güvenli yoldur; yapılmışsa yazışmaları saklayıp hukuki destek alın.
 
 ---
 

@@ -89,6 +89,23 @@ function dosyaBul(yol) {
   return null;
 }
 
+// Çerez onaylı ölçüm (public/olcum.js) yalnız tanıtım sayfalarına eklenir; uygulama ekranları,
+// bağlantı dönüş sayfaları ve 3B çizim ekranı dışarıda kalır.
+const OLCUM_GA = 'G-TGSRQ98RVW';
+const OLCUM_CLARITY = '10143y6schc';
+const OLCUM_DISI = /^(baglan-|asistan-figur\/|tasarim3d\/|google|yandex_)/;
+function olcumlu(goreli, yol, govde) {
+  if (OLCUM_DISI.test(goreli)) return null;
+  const uygulama = goreli === 'index.html'; // ana sayfa uygulamanın içinde: yalnız "/" ve "/landing", Clarity yok
+  if (uygulama && yol !== '/' && yol !== '/landing') return null;
+  const gizli = goreli.startsWith('de/') || goreli === 'de.html' ? '/de/datenschutz.html'
+    : goreli.startsWith('en/') || goreli === 'en.html' ? '/en/privacy.html' : '/gizlilik.html';
+  let e = `<script src="/olcum.js" defer data-ga="${OLCUM_GA}" data-gizlilik="${gizli}"`;
+  if (uygulama) e += ' data-yalniz="/,/landing" data-oturum="session_token_v1"';
+  else if (goreli !== 'teklif-olustur.html') e += ` data-clarity="${OLCUM_CLARITY}"`;
+  return Buffer.from(govde.toString('utf8').replace('</head>', () => e + '></script>\n</head>'));
+}
+
 function gonder(req, res, { tam, st }, durum, gorunenYol) {
   const goreli = path.relative(DIST, tam).split(path.sep).join('/');
   const tur = TUR[path.extname(tam).toLowerCase()] || 'application/octet-stream';
@@ -104,7 +121,14 @@ function gonder(req, res, { tam, st }, durum, gorunenYol) {
   }
   let govde = null;
   const kabul = String(req.headers['accept-encoding'] || '');
-  if (SIKISTIR.test(tur) && st.size > 1024) {
+  const etiketli = path.extname(tam) === '.html' ? olcumlu(goreli, gorunenYol, fs.readFileSync(tam)) : null;
+  if (etiketli) {
+    delete basliklar.ETag; delete basliklar['Last-Modified'];
+    basliklar['Cache-Control'] ||= 'no-cache';
+    govde = etiketli;
+    if (/\bgzip\b/.test(kabul)) { govde = zlib.gzipSync(etiketli); basliklar['Content-Encoding'] = 'gzip'; }
+  }
+  if (!etiketli && SIKISTIR.test(tur) && st.size > 1024) {
     let k = onbellek.get(tam);
     if (!k || k.mtime !== st.mtimeMs) {
       k = { mtime: st.mtimeMs, ham: fs.readFileSync(tam) };

@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Linking, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { theme } from '@/src/lib/theme';
 import { api, AdminFirmaDetayT, AdminModulT } from '@/src/lib/api';
 import { useAuth } from '@/src/state/AuthContext';
-import { themedStyles } from '@/src/components/motion';
 import BroadcastCard from '@/src/components/BroadcastCard';
 import { OdemeSatiri } from './Odemeler';
-import { ABONELIK, Bos, Cip, CubukGrafik, Dugme, Durum, Kart, MODUL_ADI, PLAN_ADI, Rozet, Uyari, hataMetni, kalanGun, once, onayla, sayi, tarih, u } from './ui';
+import { ABONELIK, Bos, Cip, Dugme, Durum, Kart, MODUL_ADI, PLAN_ADI, Rozet, Uyari, hataMetni, kalanGun, once, onayla, sayi, tarih, u } from './ui';
+import { cb, cbStyles } from './cb';
+import { CubukGrafik } from './grafik';
 import { ModulAnahtar, MODUL_UCU } from './Modul';
 import { useYukle } from './useYukle';
 
@@ -18,7 +17,7 @@ function Bilgi({ ad, deger }: { ad: string; deger: string }) {
   return <View style={s.bilgi}><Text style={u.alt}>{ad}</Text><Text style={s.bilgiD} selectable>{deger}</Text></View>;
 }
 
-export default function FirmaDetay({ id, kapat }: { id: string; kapat: () => void }) {
+export default function FirmaDetay({ id, kapat, adKoy }: { id: string; kapat: (degisti?: boolean) => void; adKoy?: (ad: string) => void }) {
   const router = useRouter();
   const { enterAsCustomer } = useAuth();
   const { veri: d, hata, yukleniyor, yenile } = useYukle<AdminFirmaDetayT>(() => api.adminFirm(id));
@@ -29,6 +28,8 @@ export default function FirmaDetay({ id, kapat }: { id: string; kapat: () => voi
   const [mesajAcik, setMesajAcik] = useState(false);
   const kayitliNot = d?.not;
   useEffect(() => { setNot(kayitliNot || ''); }, [kayitliNot]);
+  const gorunenAd = d ? d.firmalar.find((f) => f.sirketAdi)?.sirketAdi || d.ad || d.email : '';
+  useEffect(() => { adKoy?.(gorunenAd); }, [gorunenAd, adKoy]);
 
   // Tek kapı: onay → işlem → sonuç → tazele. Aynı anda tek işlem.
   const yap = async (anahtar: string, is: () => Promise<any>, soru?: [string, string, string, boolean?], basari?: string) => {
@@ -41,10 +42,9 @@ export default function FirmaDetay({ id, kapat }: { id: string; kapat: () => voi
     } catch (e) { setSonuc({ ok: false, metin: hataMetni(e) }); } finally { setBusy(''); }
   };
 
-  const geri = <TouchableOpacity style={s.geri} onPress={kapat} testID="firma-kapat"><Ionicons name="chevron-back" size={16} color={theme.colors.primary} /><Text style={s.geriT}>Firmalar</Text></TouchableOpacity>;
-  if (!d) return <View style={{ gap: 12 }}>{geri}<Durum yukleniyor={yukleniyor} hata={hata} tekrar={yenile} /></View>;
+  if (!d) return <Durum yukleniyor={yukleniyor} hata={hata} tekrar={yenile} />;
 
-  const ad = d.firmalar.find((f) => f.sirketAdi)?.sirketAdi || d.ad || d.email;
+  const ad = gorunenAd;
   const ab = ABONELIK[d.abonelik];
   const gunN = parseInt(gun, 10);
   const gunOk = gunN >= 1 && gunN <= 3650;
@@ -60,16 +60,14 @@ export default function FirmaDetay({ id, kapat }: { id: string; kapat: () => voi
   const sil = async () => {
     if (busy || !(await onayla('Hesabı sil', `"${ad}" hesabı hemen giriş yapamaz hale gelir. Veriler 30 gün saklanır, bu sürede geri alabilirsin. 30 gün sonra kalıcı silinir.`, 'Sil', true))) return;
     setBusy('sil'); setSonuc(null);
-    try { await api.adminDeleteCustomer(id); kapat(); } catch (e) { setSonuc({ ok: false, metin: hataMetni(e) }); setBusy(''); }
+    try { await api.adminDeleteCustomer(id); kapat(true); } catch (e) { setSonuc({ ok: false, metin: hataMetni(e) }); setBusy(''); }
   };
 
   return (
     <View style={{ gap: 14 }}>
-      {geri}
       <Kart>
         <View style={[u.grup, { justifyContent: 'space-between', gap: 14 }]}>
           <View style={{ flexGrow: 1, flexBasis: 260, gap: 6 }}>
-            <Text style={s.baslik}>{ad}</Text>
             <Text style={u.alt} selectable>{[d.ad, d.email, d.telefon].filter(Boolean).join(', ')}</Text>
             <View style={u.grup}>
               <Rozet ad={ab.ad} ton={ab.ton} />
@@ -134,7 +132,7 @@ export default function FirmaDetay({ id, kapat }: { id: string; kapat: () => voi
 
           <Kart baslik="Yönetici notu" ikon="document-text-outline">
             <TextInput style={[u.giris, { minHeight: 84, paddingVertical: 10, textAlignVertical: 'top' }]} multiline value={not} onChangeText={setNot} maxLength={4000}
-              placeholder="Yalnız sen görürsün: görüşme, söz verilen indirim, takip tarihi" placeholderTextColor={theme.colors.textMuted} testID="not" />
+              placeholder="Yalnız sen görürsün: görüşme, söz verilen indirim, takip tarihi" placeholderTextColor={cb().faint} testID="not" />
             <View style={{ alignItems: 'flex-start', marginTop: 10 }}>
               <Dugme ad="Notu kaydet" tur="ikincil" busy={busy === 'not'} disabled={!!busy || not.trim() === (d.not || '')} onPress={() => yap('not', () => api.adminFirmNote(id, not), undefined, 'Not kaydedildi')} testID="not-kaydet" />
             </View>
@@ -196,15 +194,12 @@ export default function FirmaDetay({ id, kapat }: { id: string; kapat: () => voi
   );
 }
 
-const s = themedStyles(() => StyleSheet.create({
-  geri: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 32 },
-  geriT: { fontSize: 13.5, fontWeight: '800', color: theme.colors.primary },
-  baslik: { fontSize: 20, fontWeight: '800', color: theme.colors.text },
+const s = cbStyles((c) => StyleSheet.create({
   kolonlar: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, alignItems: 'flex-start' },
   kolon: { flexGrow: 1, flexShrink: 1, flexBasis: 400, minWidth: 280, gap: 14 },
   bilgiler: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, columnGap: 12 },
   bilgi: { flexGrow: 1, flexBasis: 120, gap: 2 },
-  bilgiD: { fontSize: 14, fontWeight: '700', color: theme.colors.text },
-  etiket: { fontSize: 12.5, fontWeight: '800', color: theme.colors.textSoft, marginTop: 16, marginBottom: 8 },
-  islem: { fontSize: 12.5, color: theme.colors.text, lineHeight: 18 },
+  bilgiD: { fontSize: 14, fontWeight: '600', color: c.text },
+  etiket: { fontSize: 12.5, fontWeight: '600', color: c.muted, marginTop: 16, marginBottom: 8 },
+  islem: { fontSize: 12.5, color: c.text, lineHeight: 18 },
 }));

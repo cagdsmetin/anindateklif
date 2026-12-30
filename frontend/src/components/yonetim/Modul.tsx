@@ -1,6 +1,6 @@
 import React from 'react';
 import { Switch } from 'react-native';
-import { theme } from '@/src/lib/theme';
+import { cb } from './cb';
 import { api, AdminModulT } from '@/src/lib/api';
 import { MODUL_ADI } from './ui';
 
@@ -13,7 +13,7 @@ export const MODUL_UCU: Record<AdminModulT, (id: string, on: boolean) => Promise
 
 export function ModulAnahtar({ m, acik, disabled, degis, testID, firma }: { m: AdminModulT; acik: boolean; disabled: boolean; degis: (v: boolean) => void; testID?: string; firma?: string }) {
   return (
-    <Switch value={acik} disabled={disabled} onValueChange={degis} trackColor={{ false: theme.colors.lineDark, true: theme.colors.primary }} thumbColor="#fff"
+    <Switch value={acik} disabled={disabled} onValueChange={degis} trackColor={{ false: cb().line2, true: cb().primary }} thumbColor="#fff"
       {...({ activeThumbColor: '#fff' } as object)} testID={testID} accessibilityLabel={firma ? `${firma}: ${MODUL_ADI[m]}` : MODUL_ADI[m]} />
   );
 }

@@ -46,6 +46,10 @@ class CampaignIn(BaseModel):
     active: bool = True
 
 
+class TargetIn(BaseModel):
+    hedef: int = Field(ge=0, le=1_000_000)
+
+
 def _dt(raw: Any) -> Optional[datetime]:
     if not raw:
         return None
@@ -157,6 +161,8 @@ def register(S) -> None:
 
         signups, quotes = dict.fromkeys(days, 0), dict.fromkeys(days, 0)
         quotes_m = dict.fromkeys(months, 0)
+        # Teklif saatleri: 4 dilim (0-8, 8-12, 12-18, 18-24) x haftanın 7 günü, İstanbul saati, son 12 ay.
+        hours = [[0] * 7 for _ in range(4)]
         top: Dict[str, int] = {}
         for u in us:
             d = _dt(u.get("createdAt"))
@@ -168,6 +174,9 @@ def register(S) -> None:
             key = d.astimezone(TR).date().isoformat() if d else ""
             if q.get("userId") not in own_ids:
                 continue
+            if d:
+                loc = d.astimezone(TR)
+                hours[0 if loc.hour < 8 else 1 if loc.hour < 12 else 2 if loc.hour < 18 else 3][loc.weekday()] += 1
             if key[:7] in quotes_m:
                 quotes_m[key[:7]] += 1
             if key in quotes:
@@ -211,6 +220,7 @@ def register(S) -> None:
             "enCokTeklif": [{"user_id": u["user_id"], "ad": row(u)["ad"], "n": top[u["user_id"]]}
                             for u in sorted((u for u in us if u["user_id"] in top), key=lambda u: -top[u["user_id"]])[:5]],
             "gelir": revenue, "odemeTestModu": "sandbox" in S.IYZICO_BASE_URL,
+            "teklifSaat": hours, "hedef": int((await db.admin_settings.find_one({"_id": "panel"}) or {}).get("hedef") or 0),
             "moduller": [{"key": k, "ad": v, "n": sum(1 for uid, c in comp.items() if uid in own_ids and c.get(k))} for k, v in MODULES.items()],
             "bitiyor": [row(u) for u in us if ends_soon(u)],
             "agBekleyen": [row(u) for u in us if (comp.get(u["user_id"]) or {}).get("albertGenauClaimed") and not (comp.get(u["user_id"]) or {}).get("albertGenauEnabled")],
@@ -218,6 +228,13 @@ def register(S) -> None:
             "askida": [row(u) for u in us if u.get("suspended_at")],
             "sonKayitlar": [row(u) for u in us[:6]],
         }
+
+    @router.put("/admin/target")
+    async def admin_target(payload: TargetIn, user=Depends(admin_user)):
+        """Panodaki göstergenin hedefi: ulaşılmak istenen ücretli abone sayısı. 0 hedefi kaldırır."""
+        await db.admin_settings.update_one({"_id": "panel"}, {"$set": {"hedef": payload.hedef}}, upsert=True)
+        await S._admin_audit(user, "sistem", f"Ücretli abone hedefi {payload.hedef} olarak kaydedildi" if payload.hedef else "Ücretli abone hedefi kaldırıldı")
+        return {"ok": True}
 
     # ---------------- Firmalar ----------------
     @router.get("/admin/firms")

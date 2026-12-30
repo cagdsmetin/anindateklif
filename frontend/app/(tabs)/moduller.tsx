@@ -172,7 +172,7 @@ function Ekran() {
     </View>
   );
 
-  const kartAcik = !!d?.satis && !!d?.odeme_acik;
+  const kartAcik = !!d?.odeme_acik; // Kasa/Reklam satışı kapalıyken de 3B ve Teklif kartla alınır
   const m = MODUL[bakilan];
   const adlar = secim.map((k) => tx(MODUL[k].ad)).join(' + ');
 

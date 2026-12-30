@@ -226,3 +226,34 @@ def test_yurt_disi_kilitlenmez():
         assert S.modul_acik(de, c, "kasa") and not S.modul_acik({**U, "country": "TR"}, c, "kasa")
         assert not S._company_out(c, de).modulSatis
     calistir(t)
+
+
+def test_satis_kapaliyken_3b_ve_teklif_kartla_alinir(monkeypatch):
+    """iyzico formu açılır, dönüşte modül açılır; ücretsiz olan Kasa/Reklam satılmaz."""
+    import io
+    import json
+    import types
+    istekler = []
+
+    class Baslat:
+        def create(self, r, o):
+            istekler.append((r, o))
+            return io.StringIO(json.dumps({"status": "success", "token": "tk", "paymentPageUrl": "https://ornek.test/ode"}))
+
+    class Sorgu:
+        def retrieve(self, r, o):
+            return io.StringIO(json.dumps({"status": "success", "paymentStatus": "SUCCESS", "paymentId": "p1"}))
+    monkeypatch.setitem(sys.modules, "iyzipay", types.SimpleNamespace(CheckoutFormInitialize=Baslat, CheckoutForm=Sorgu))
+    monkeypatch.setattr(S, "MODUL_SATIS", False)
+
+    async def t():
+        assert await kod(S.modul_checkout(istek(["kasa"], 490), U)) == 400
+        assert await kod(S.modul_checkout(istek(["tasarim3d", "reklam"], 2280), U)) == 400
+        assert not istekler
+        r = await S.modul_checkout(istek(["tasarim3d"], 1490), U)
+        assert r.payment_page_url and istekler[0][0]["paidPrice"] == "1490.00" and istekler[0][1]["base_url"] == "api.iyzipay.com"
+        for _ in range(2):
+            y = await S.subscription_callback(token="tk")
+            assert "status=success" in y.headers["location"]
+        assert kac_gun((await firma())["tasarim3dBitis"]) == 365
+    calistir(t)

@@ -8430,8 +8430,10 @@ async def modul_checkout(payload: ModulCheckoutRequest, user=Depends(get_current
         raise HTTPException(status_code=403, detail="Bu işlem uygulamada yapılamaz.")
     if user.get("is_staff"):
         raise HTTPException(status_code=403, detail="Satın alma işlemini sadece firma sahibi yapabilir")
-    if not MODUL_SATIS or not _ek3b_odeme_acik():
+    if not _ek3b_odeme_acik():
         raise HTTPException(status_code=503, detail="Kartla ödeme henüz açık değil")
+    if not MODUL_SATIS and any(m in payload.moduller for m in MODUL_HAKLARI):
+        raise HTTPException(status_code=400, detail="Kasa ve Reklam şu an ücretsiz, ödeme gerekmiyor")
     sepet, tutar = await _sepeti_dogrula(payload, user)
     adlar = {**MODUL_ADLARI, "tasarim3d": "3B Tasarım" if _yurt_disi(user) else "3B Tasarım (Teklif dahil)"}
     return await _tek_odeme_baslat(

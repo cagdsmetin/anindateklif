@@ -12,7 +12,8 @@ SATICI = {
     "unvan": "SkyArt Group Gölgelendirme Sistemleri Sanayi ve Ticaret Anonim Şirketi",
     "adres": "Uskumruköy Mah. 1. Cad. No: 125 İç Kapı No: 9, Sarıyer / İstanbul",
     "vergi": "Sarıyer Vergi Dairesi, 7721597804",
-    "mersis": "",           # varsa
+    "mersis": "0772159780400001",
+    "sicil": "İstanbul Ticaret Sicili Müdürlüğü, 456269-5",
     "telefon": "0850 606 05 32",
 }
 EPOSTA = "ncagdasm@gmail.com"
@@ -25,6 +26,7 @@ def satir(etiket, deger):
 def satici_tablo():
     return ("<table><tbody>" + satir("Unvan", SATICI["unvan"]) + satir("Adres", SATICI["adres"]) +
             satir("Vergi dairesi / No", SATICI["vergi"]) + satir("MERSİS No", SATICI["mersis"]) +
+            satir("Ticaret sicil no", SATICI["sicil"]) +
             satir("Telefon", SATICI["telefon"]) +
             f"<tr><th scope='row'>E-posta</th><td><a href='mailto:{EPOSTA}'>{EPOSTA}</a></td></tr>"
             "<tr><th scope='row'>Web sitesi</th><td><a href='https://www.anindateklif.co/'>www.anindateklif.co</a></td></tr></tbody></table>")

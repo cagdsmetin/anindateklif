@@ -43,7 +43,7 @@ export default function Ozet({ git, firmaAc }: { git: Git; firmaAc: (id: string)
   const { veri: o, hata, yukleniyor, yenile } = useYukle(api.adminOverview);
   if (!o) return <Durum yukleniyor={yukleniyor} hata={hata} tekrar={yenile} />;
   const gelir = Object.entries(o.gelir);
-  const isVar = o.bitiyor.length + o.agBekleyen.length + o.dogrulanmamis.length + o.askida.length > 0;
+  const isVar = o.bitiyor.length + o.agBekleyen.length + o.dogrulanmamis.length + o.askida.length + (o.havaleBekleyen || 0) > 0;
   return (
     <View style={{ gap: 14 }}>
       {o.odemeTestModu ? <Uyari ton="sari" metin="Ödeme sistemi test modunda: müşterilerden gerçek tahsilat yapılmıyor. Canlıya geçmek için iyzico canlı anahtarlarını Railway'e girmen gerekiyor." /> : null}
@@ -59,6 +59,11 @@ export default function Ozet({ git, firmaAc }: { git: Git; firmaAc: (id: string)
       <Text style={s.bolum}>İlgilenmen gerekenler</Text>
       {!isVar ? <Kart><Bos metin="Şu an bekleyen bir iş yok." /></Kart> : (
         <View style={s.yanyana}>
+          {o.havaleBekleyen ? (
+            <Kart baslik={`Onay bekleyen havale (${o.havaleBekleyen})`} ikon="hourglass-outline" style={s.yarim} sag={<TouchableOpacity onPress={() => git('odemeler')} hitSlop={10} testID="ozet-havale"><Text style={s.tumu}>Aç</Text></TouchableOpacity>}>
+              <Text style={u.alt}>Para hesaba geçtiyse Ödemeler bölümünden onayla; onaylamadan modül açılmaz.</Text>
+            </Kart>
+          ) : null}
           {o.bitiyor.length ? <Liste baslik={`Süresi 7 gün içinde bitiyor (${o.bitiyor.length})`} ikon="hourglass-outline" satirlar={o.bitiyor} yan={(x) => `${kalanGun(x.bitis)} gün`} firmaAc={firmaAc} tumu={() => git('firmalar', 'bitiyor')} /> : null}
           {o.agBekleyen.length ? <Liste baslik={`Albert Genau başvurusu (${o.agBekleyen.length})`} ikon="flag-outline" satirlar={o.agBekleyen} yan={() => 'Onay bekliyor'} firmaAc={firmaAc} tumu={() => git('bayilikler')} /> : null}
           {o.dogrulanmamis.length ? <Liste baslik={`E-postasını doğrulamadı (${o.dogrulanmamis.length})`} ikon="mail-unread-outline" satirlar={o.dogrulanmamis} yan={(x) => tarih(x.kayit)} firmaAc={firmaAc} tumu={() => git('firmalar', 'dogrulanmamis')} /> : null}

@@ -255,6 +255,9 @@ export const api = {
     req(`/admin/firms/${id}/account`, { method: 'POST', body: JSON.stringify(data) }),
   adminFirmNote: (id: string, note: string) => req(`/admin/firms/${id}/note`, { method: 'PUT', body: JSON.stringify({ note }) }),
   adminPayments: (): Promise<{ testModu: boolean; odemeler: AdminOdemeT[] }> => req('/admin/payments'),
+  adminHavale: (): Promise<AdminHavaleT> => req('/admin/havale'),
+  adminHavaleHesap: (data: AdminHavaleT['hesap']) => req('/admin/havale', { method: 'PUT', body: JSON.stringify(data) }),
+  adminHavaleKarar: (kod: string, islem: 'onayla' | 'reddet', neden = '') => req(`/admin/havale/${kod}`, { method: 'POST', body: JSON.stringify({ islem, neden }) }),
   adminCampaigns: (): Promise<AdminKampanyaT[]> => req('/admin/campaigns'),
   adminPutCampaign: (code: string, data: { duration_days: number; max_uses: number; active: boolean }) =>
     req(`/admin/campaigns/${encodeURIComponent(code)}`, { method: 'PUT', body: JSON.stringify(data) }),
@@ -526,8 +529,10 @@ export const api = {
   deleteTeamThread: (companyId: string, withUserId: string) =>
     req(`/team/messages?company_id=${encodeURIComponent(companyId)}&with=${encodeURIComponent(withUserId)}`, { method: 'DELETE' }),
   moduller: (companyId: string): Promise<ModullerT> => req(`/moduller?company_id=${encodeURIComponent(companyId)}`),
-  modulCheckout: (data: { company_id: string; moduller: ModulKey[]; donem: ModulDonem; beklenen_fiyat: number; buyer_identity_number: string; billing_address: string; billing_city: string; billing_zip?: string }) =>
+  modulCheckout: (data: ModulSiparisT) =>
     req('/moduller/checkout', { method: 'POST', body: JSON.stringify(data) }),
+  modulHavale: (data: ModulSiparisT): Promise<HavaleTalebiT> => req('/moduller/havale', { method: 'POST', body: JSON.stringify({ plan: 'modul_sepeti', ...data }) }),
+  modulHavaleIptal: (companyId: string) => req(`/moduller/havale?company_id=${encodeURIComponent(companyId)}`, { method: 'DELETE' }),
   subscriptionCheckout: (data: { plan: string; buyer_identity_number: string; billing_address: string; billing_city: string; billing_zip?: string }) =>
     req('/subscription/checkout', { method: 'POST', body: JSON.stringify(data) }),
 
@@ -755,6 +760,16 @@ export type ModullerT = {
   fiyat: Record<ModulDonem, Record<ModulKey, number>>;
   liste_fiyat_3b: number; kalan_indirim_3b: number; ikili_indirim: number;
   hepsi: Record<ModulDonem, number>;
+  havale_acik?: boolean; havale_talebi?: HavaleTalebiT | null; // sunucu eski sürümdeyken gelmeyebilir
+};
+export type HavaleTalebiT = { kod: string; tutar: number; sepet: ModulKey[]; donem: ModulDonem; tarih: string; iban: string; unvan: string; banka: string };
+export type ModulSiparisT = { company_id: string; moduller: ModulKey[]; donem: ModulDonem; beklenen_fiyat: number; buyer_identity_number: string; billing_address: string; billing_city: string; billing_zip?: string };
+export type AdminHavaleT = {
+  hesap: { iban: string; unvan: string; banka: string; aktif: boolean };
+  talepler: {
+    kod: string; user_id: string; firma: string; email: string; telefon: string; moduller: string[]; donem: ModulDonem; tutar: number; tarih?: string | null;
+    fatura: { kimlik_no?: string; adres?: string; sehir?: string; posta?: string };
+  }[];
 };
 export type AdminModulT = 'albertGenauEnabled' | 'zipPerdeEnabled' | 'asistanPaketi' | 'tasarim3dPaketi' | 'kasaPaketi' | 'reklamPaketi';
 export type AdminSatirT = { user_id: string; ad: string; email: string; bitis?: string | null; kayit?: string | null };
@@ -766,7 +781,7 @@ export type AdminOzetT = {
   // Sunucu eski sürümdeyken gelmeyebilir.
   firmaAylik?: AdminSeriT; teklifAylik?: AdminSeriT; gelirAylik?: Record<string, AdminSeriT>; enCokTeklif?: { user_id: string; ad: string; n: number }[];
   gelir: Record<string, number>; odemeTestModu: boolean; moduller: { key: AdminModulT; ad: string; n: number }[];
-  bitiyor: AdminSatirT[]; agBekleyen: AdminSatirT[]; dogrulanmamis: AdminSatirT[]; askida: AdminSatirT[]; sonKayitlar: AdminSatirT[];
+  bitiyor: AdminSatirT[]; agBekleyen: AdminSatirT[]; dogrulanmamis: AdminSatirT[]; askida: AdminSatirT[]; havaleBekleyen?: number; sonKayitlar: AdminSatirT[];
 };
 export type AdminFirmaT = {
   user_id: string; firma: string; ad: string; email: string; telefon: string; kayit?: string | null; sonGorulme?: string | null;
@@ -777,7 +792,7 @@ export type AdminFirmaT = {
 };
 export type AdminOdemeT = {
   user_id?: string; firma?: string; plan?: string; tutar?: number; para: string; durum?: string; otomatik: boolean;
-  tarih?: string | null; odemeNo?: string | null; tur: 'gercek' | 'test' | 'bilinmiyor';
+  tarih?: string | null; odemeNo?: string | null; havaleKodu?: string | null; tur: 'gercek' | 'test' | 'bilinmiyor';
 };
 export type AdminIslemT = { id: string; at: string; admin_email: string; action: string; summary: string; target_user_id?: string };
 export type AdminFirmaDetayT = {

@@ -1218,4 +1218,100 @@ BLOG = [
             ("Ek işi onaylamadım, parasını isteyebilir mi?", "Duruma ve ispata göre değişir. İşi yazılı onay vermeden başlatmamak en güvenli yoldur; yapılmışsa yazışmaları saklayıp hukuki destek alın."),
         ],
     },
+    {
+        "slug": "telefondan-fiyat-teklifi-hazirlama",
+        "tarih": "2026-12-30",
+        "etiket": "Teklif hazırlama",
+        "gorsel": ("blog-teras.jpg", "Terasta bioklimatik pergola tasarımı"),
+        "baslik": "Telefondan Fiyat Teklifi Hazırlama: Sahada PDF Nasıl Çıkar?",
+        "h1": "Telefondan fiyat teklifi nasıl hazırlanır?",
+        "aciklama": "Bilgisayar açmadan cep telefonundan teklif: WhatsApp mesajı, Excel ve uygulama yolları, adımlar, göndermeden önceki kontrol.",
+        "kisa": "Telefonda teklifi düz mesaj olarak değil, tek sayfalık PDF olarak hazırlayın: müşteri adı, kalemler (miktar × birim fiyat), KDV, toplam, geçerlilik süresi ve ödeme koşulu. Fiyat listeniz telefonda hazırsa iş yerinde yapılır; ölçüden emin değilseniz kesin fiyat yerine ne zaman göndereceğinizi söyleyin.",
+        "govde": """
+<h2>Üç yol, hangisi ne zaman?</h2>
+<table><thead><tr><th>Yol</th><th>İşe yaradığı durum</th><th>Takıldığı yer</th></tr></thead><tbody>
+<tr><td>WhatsApp'a yazmak</td><td>Tek kalemli küçük iş, ön bilgi</td><td>Mesaj kayar; hangi fiyatın son olduğu karışır</td></tr>
+<tr><td>Telefonda Excel ya da Word</td><td>Hazır şablonunuz var, yalnız rakam değişecek</td><td>Küçük ekranda hücre kayar, formül silinebilir</td></tr>
+<tr><td>Teklif uygulaması</td><td>Sahadan sık teklif veriyorsunuz</td><td>Fiyat listesini bir kez girmek gerekir</td></tr>
+</tbody></table>
+<h2>Yola çıkmadan telefonda dursun</h2>
+<ul><li>En çok sattığınız kalemlerin adı, birimi (m², metre, adet) ve birim fiyatı</li><li>Hazır ödeme, teslim ve geçerlilik cümleleri</li><li>Firma adı, telefon ve logo</li></ul>
+<h2>Sahada sıra</h2>
+<ol><li>Ölçüyü alın ve hemen not edin; birimini yazın (cm mi, mm mi).</li><li>Kalemleri listeden seçin, miktarı girin.</li><li>İskonto ve KDV'yi ayrı satırda gösterin.</li><li>Fiyata dahil olmayanları yazın (ör. elektrik hattı, vinç).</li><li>PDF'i açıp bir kez okuyun, sonra gönderin.</li></ol>
+<h2>PDF'in yanına yazılacak mesaj</h2>
+<blockquote>Merhaba [ad], [iş] için teklifimiz ektedir. Toplam [tutar] TL, KDV [dahil/hariç]. [tarih] gününe kadar geçerlidir. Sorunuz olursa buradan yazabilirsiniz.</blockquote>
+<h2>Arayan "telefonda bir fiyat söyleyin" derse</h2>
+<p>Ölçü ve malzeme belli değilse rakam vermek yerine şunu söyleyin: "Yanlış rakam söylemek istemem. Ölçüyü ve iki fotoğrafı gönderin, [gün] gününe kadar yazılı teklif yollayayım." Aralık söylerseniz bunun keşif öncesi tahmin olduğunu aynı gün yazıyla da belirtin.</p>
+<h2>Göndermeden önce 30 saniye</h2>
+<ul><li>PDF'te önceki müşterinin adı kalmış mı?</li><li>Miktar birimi doğru mu (12 m² ile 12 metre)?</li><li>Geçerlilik tarihi geçmişte mi kalmış?</li></ul>
+<p><a href="/ozellikler.html">Anında Teklif</a> telefonda ve tarayıcıda çalışır: kalemi katalogdan seçip miktarı girersiniz, toplam ve KDV hesaplanır, PDF WhatsApp'tan gönderilir. Uygulama istemiyorsanız <a href="/teklif-olustur.html">kayıtsız teklif oluşturucuyu</a> telefonun tarayıcısında deneyebilirsiniz. Mesaj örnekleri için <a href="/rehber/whatsapp-ile-teklif-gonderme.html">WhatsApp ile teklif gönderme</a> rehberine bakın.</p>
+""",
+        "sss": [
+            ("Cep telefonundan PDF teklif nasıl yapılır?", "Excel ya da Word uygulamasında şablonu doldurup PDF olarak dışa aktarabilir ya da PDF üreten bir teklif uygulaması kullanabilirsiniz. Göndermeden önce PDF'i açıp sayfaya sığdığını kontrol edin."),
+            ("Teklifi ekran görüntüsü olarak göndersem olur mu?", "Önermeyiz: görüntü bulanıklaşır, sayfalar ayrılır ve müşteri başkasına iletirken bir parçası eksik kalabilir. Tek dosya PDF gönderin."),
+        ],
+    },
+    {
+        "slug": "kesif-formu-ornegi",
+        "tarih": "2026-12-30",
+        "etiket": "Keşif",
+        "gorsel": ("blog-kafe-teras.jpg", "Cam cepheli kapalı teras pavyonunun 3B çizimi"),
+        "baslik": "Keşif Formu Örneği: Yerinde Ne Sorulur, Ne Fotoğraflanır?",
+        "h1": "Keşif formunda ne olmalı?",
+        "aciklama": "Kopyalanabilir keşif formu örneği: ölçü, zemin ve duvar, erişim, elektrik, müşteri kararı ve çekilecek fotoğraflar.",
+        "kisa": "Keşif formu, teklifi yazarken müşteriyi tekrar aramanızı önleyecek kadar bilgi toplamalı: ölçü, bağlanacağı yüzey, erişim, elektrik ve su, seçilen malzeme ve renk, istenen tarih ve kararı kimin vereceği. Aşağıdaki formu telefona ya da kâğıda kopyalayın; kendi işinizde kullanmadığınız satırı silin.",
+        "govde": """
+<h2>Kopyalanacak form</h2>
+<blockquote>Tarih / keşfi yapan:<br>Müşteri, telefon, adres, kat:<br>İstenen iş (müşterinin kendi cümlesiyle):<br>Ölçüler (en × boy × yükseklik, birim):<br>Zemin ve duvar (beton, tuğla, mantolama, ahşap):<br>Terazi ve gönye durumu:<br>Erişim (asansör, merdiven, vinç, otopark):<br>Elektrik / su noktası ve mesafesi:<br>Sökülecek eski imalat:<br>Malzeme, renk, aksesuar tercihi:<br>Site yönetimi ya da belediye izni soruldu mu:<br>İstenen teslim tarihi:<br>Kararı kim veriyor:<br>Teklif ne gün gönderilecek:</blockquote>
+<h2>Çekilecek fotoğraflar</h2>
+<table><thead><tr><th>Fotoğraf</th><th>Teklifte neyi kurtarır?</th></tr></thead><tbody>
+<tr><td>Alanın karşıdan tamamı</td><td>Hangi cepheden söz edildiği karışmaz</td></tr>
+<tr><td>Bağlantı yapılacak duvar ve tavan yakından</td><td>Ankraj ve ek işçilik tahmini</td></tr>
+<tr><td>Zemin köşeleri</td><td>Kot farkı ve su gideri görünür</td></tr>
+<tr><td>Malzemenin çıkacağı merdiven ya da asansör</td><td>Taşıma ve vinç ihtiyacı</td></tr>
+<tr><td>Metre tutulmuş hâlde ölçü</td><td>Ofiste rakamı doğrulayabilirsiniz</td></tr>
+</tbody></table>
+<p>Müşterinin evinde fotoğraf çekmeden önce izin isteyin; yalnız işle ilgili alanı çekin.</p>
+<h2>Ayrılmadan okuyun</h2>
+<p>Notu müşteriye kısaca geri söyleyin: "Şu cephe, beyaz profil, eski doğrama sökülecek, elektrik hattı bize ait değil. Doğru mu?" Yanlış anlaşılan kalem o anda düzelir.</p>
+<h2>Formdan teklife</h2>
+<p>Ölçüler kalem miktarına, "sökülecek eski imalat" ayrı satıra, sizin yapmayacağınız işler "fiyata dahil değildir" notuna geçsin. Zip perde işi yapıyorsanız daha ayrıntılı <a href="/blog/motorlu-zip-perde-kesif-formu.html">motorlu zip perde keşif formuna</a> bakın. Müşteriden keşif öncesi bilgi toplamak için <a href="/rehber/fiyat-teklifi-talep-formu.html">teklif talep formu</a> rehberi var.</p>
+<p>Formu kâğıtta tutmak yeter; önemli olan teklifle birlikte saklamanız. <a href="/ozellikler.html">Anında Teklif</a> kullanıyorsanız müşteriyi kaydedip teklifi yerinde hazırlayabilirsiniz.</p>
+""",
+        "sss": [
+            ("Keşif ücretli olur mu?", "Firmadan firmaya değişir. Ücret alacaksanız randevu vermeden önce tutarı ve iş onaylanırsa toplamdan düşülüp düşülmeyeceğini yazılı bildirin."),
+            ("Keşif ölçüsü imalat ölçüsü sayılır mı?", "Teklif için alınan ölçü ile imalat ölçüsü aynı olmayabilir. Ölçüye özel üretimde onaydan sonra, imalattan önce ölçüyü yeniden alın ve teklife bunu yazın."),
+        ],
+    },
+    {
+        "slug": "teklif-programi-secerken-sorulacak-sorular",
+        "tarih": "2026-12-30",
+        "etiket": "Program seçimi",
+        "gorsel": ("blog-gece.jpg", "LED aydınlatmalı bioklimatik pergolanın gece 3B görünümü"),
+        "baslik": "Teklif Programı Almadan Önce: İptal, Veri ve Destek Soruları",
+        "h1": "Teklif programı seçmeden önce neyi sormalı?",
+        "aciklama": "Ödeme yapmadan önce sorulacaklar: abonelik nasıl iptal edilir, teklifleriniz dışarı alınır mı, desteğe nasıl ulaşılır? 15 dakikalık deneme.",
+        "kisa": "Özellik listesinden önce çıkış kapısını kontrol edin: aboneliği kendiniz iptal edebiliyor musunuz, iptalden sonra tekliflerinize erişebiliyor musunuz, onları hangi biçimde indirebiliyorsunuz ve sorun olunca kime yazıyorsunuz? Cevabı yazılı bulamadığınız soruyu ödemeden önce sorun.",
+        "govde": """
+<h2>Sorulacak sorular</h2>
+<table><thead><tr><th>Konu</th><th>Soru</th><th>İyi cevap neye benzer?</th></tr></thead><tbody>
+<tr><td>İptal</td><td>Aramadan, kendim iptal edebilir miyim?</td><td>Adımları yazılı</td></tr>
+<tr><td>Yenileme</td><td>Kendiliğinden yenileniyor mu, ne zaman, kaça?</td><td>Ödeme ekranında açıkça yazıyor</td></tr>
+<tr><td>İade</td><td>Yıllık ödeyip vazgeçersem ne olur?</td><td>Satış sözleşmesinde koşulu var</td></tr>
+<tr><td>Veri</td><td>Teklif, müşteri ve fiyat listemi nasıl alırım?</td><td>PDF ya da Excel; tek tek mi toplu mu olduğu belli</td></tr>
+<tr><td>İptal sonrası</td><td>Eski tekliflerimi açabilecek miyim?</td><td>Süresiyle yazılı</td></tr>
+<tr><td>Destek</td><td>Hangi kanaldan, hangi saatlerde?</td><td>Ödeme öncesi yazıp cevap alabiliyorsunuz</td></tr>
+</tbody></table>
+<h2>Mağazadan aldıysanız uygulamayı silmek yetmez</h2>
+<p>Google Play, uygulamayı kaldırmanın aboneliği iptal etmediğini açıkça yazıyor; iptal <a href="https://support.google.com/googleplay/answer/7018481?hl=tr" rel="nofollow noopener">Play abonelikleri sayfasından</a> yapılıyor ve ödenmiş dönemin sonuna kadar erişim sürüyor. iPhone'da Ayarlar, adınız, Abonelikler yolu izleniyor (<a href="https://support.apple.com/tr-tr/118428" rel="nofollow noopener">Apple destek sayfası</a>). Web sitesinden kartla ya da havaleyle aldıysanız satıcının kendi koşulları geçerlidir.</p>
+<h2>15 dakikalık deneme</h2>
+<ol><li>Gerçek bir eski teklifinizi yeniden girin.</li><li>PDF'i telefonda açın; Türkçe karakter, KDV ve toplamı kontrol edin.</li><li>Aynı teklifi dışarı indirin ve dosyayı başka bir programda açın.</li><li>İptal adımlarını ve satış koşullarını bulun.</li><li>Desteğe bir soru yazın; cevabın ne zaman geldiğine bakın.</li></ol>
+<h2>Aynı soruları bize de sorun</h2>
+<p><a href="/ozellikler.html">Anında Teklif</a>'te teklifler tek tek PDF ya da Excel olarak indirilebilir. Bütün teklifleri tek dosyada dışarı alma özelliği şu an yok; bu sizin için şartsa bunu bilerek karar verin. Ücretsiz hesapta ayda 5 teklif hazırlanabilir; denemeyi onunla yapabilirsiniz. Ayrıntı <a href="/fiyatlar.html">fiyatlar</a> sayfasında. Program gerekip gerekmediğinden emin değilseniz önce <a href="/rehber/teklif-hazirlama-programi.html">Word, Excel ve program karşılaştırmasına</a> bakın.</p>
+""",
+        "sss": [
+            ("Uygulamayı silersem abonelik iptal olur mu?", "Google Play'de olmaz; aboneliği Play üzerinden ayrıca iptal etmeniz gerekir. iPhone'da da iptali Ayarlar'daki Abonelikler bölümünden yapın ve listede bitiş tarihini kontrol edin."),
+            ("Programı bırakırsam tekliflerim ne olur?", "Programa göre değişir. Ödemeyi kesmeden önce ihtiyacınız olan teklifleri PDF ya da Excel olarak indirip kendi bilgisayarınızda saklayın."),
+        ],
+    },
 ]

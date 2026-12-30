@@ -61,6 +61,9 @@
 - [Fiyat Teklifi Nasıl İstenir? Ustaya Yazılacak Mesaj Örneği](https://www.anindateklif.co/blog/fiyat-teklifi-nasil-istenir.html): Ustadan ya da firmadan fiyat teklifi isterken ne yazılır? Kopyalanabilir mesaj, işe göre verilecek bilgiler ve teklifleri karşılaştırmayı sağlayan sorular.
 - [Excel ile Teklif Hazırlarken Yapılan 7 Hata ve Düzeltmesi](https://www.anindateklif.co/blog/excel-teklif-hazirlama-hatalari.html): Excel teklif şablonunda toplam dışında kalan satır, her gün değişen tarih, kuruş farkı ve yanlış KDV hücresi nasıl bulunur, nasıl düzeltilir?
 - [Usta Sonradan Fiyat Artırabilir mi? Götürü ve Yaklaşık Bedel](https://www.anindateklif.co/blog/teklif-sonrasi-fiyat-artisi-ek-ucret.html): Anlaşılan fiyat sonradan artar mı? Türk Borçlar Kanunu 480-482: götürü bedel, yaklaşık bedel, ek iş ve teklife yazılacak cümleler.
+- [Telefondan Fiyat Teklifi Hazırlama: Sahada PDF Nasıl Çıkar?](https://www.anindateklif.co/blog/telefondan-fiyat-teklifi-hazirlama.html): Bilgisayar açmadan cep telefonundan teklif: WhatsApp mesajı, Excel ve uygulama yolları, adımlar, göndermeden önceki kontrol.
+- [Keşif Formu Örneği: Yerinde Ne Sorulur, Ne Fotoğraflanır?](https://www.anindateklif.co/blog/kesif-formu-ornegi.html): Kopyalanabilir keşif formu örneği: ölçü, zemin ve duvar, erişim, elektrik, müşteri kararı ve çekilecek fotoğraflar.
+- [Teklif Programı Almadan Önce: İptal, Veri ve Destek Soruları](https://www.anindateklif.co/blog/teklif-programi-secerken-sorulacak-sorular.html): Ödeme yapmadan önce sorulacaklar: abonelik nasıl iptal edilir, teklifleriniz dışarı alınır mı, desteğe nasıl ulaşılır? 15 dakikalık deneme.
 
 ## Rehber
 - [Fiyat Teklifi Nasıl Hazırlanır? 9 Adımda Profesyonel Teklif](https://www.anindateklif.co/rehber/fiyat-teklifi-nasil-hazirlanir.html): Fiyat teklifinde hangi bilgiler olmalı? Firma bilgisi, kalemler, KDV, geçerlilik süresi, ödeme ve teslim koşullarıyla 9 adımda profesyonel teklif hazırlama rehberi.
@@ -2856,6 +2859,138 @@ Bu yazı genel bilgidir, hukuki görüş değildir. İşi veren tüketiciyse tü
 **Sözlü anlaşmada fiyat ne olur?** Ne konuşulduğunu ispatlamak zorlaşır. Fiyat belirlenmemiş ya da yaklaşık kalmışsa TBK 481'e göre işin değerine ve yüklenicinin giderine bakılır. Bu yüzden kalemli yazılı teklif iki tarafı da korur.
 
 **Ek işi onaylamadım, parasını isteyebilir mi?** Duruma ve ispata göre değişir. İşi yazılı onay vermeden başlatmamak en güvenli yoldur; yapılmışsa yazışmaları saklayıp hukuki destek alın.
+
+---
+
+# Telefondan Fiyat Teklifi Hazırlama: Sahada PDF Nasıl Çıkar?
+Kaynak: https://www.anindateklif.co/blog/telefondan-fiyat-teklifi-hazirlama.html
+
+**Kısa cevap:** Telefonda teklifi düz mesaj olarak değil, tek sayfalık PDF olarak hazırlayın: müşteri adı, kalemler (miktar × birim fiyat), KDV, toplam, geçerlilik süresi ve ödeme koşulu. Fiyat listeniz telefonda hazırsa iş yerinde yapılır; ölçüden emin değilseniz kesin fiyat yerine ne zaman göndereceğinizi söyleyin.
+## Üç yol, hangisi ne zaman?
+
+Yol | İşe yaradığı durum | Takıldığı yer | 
+
+WhatsApp'a yazmak | Tek kalemli küçük iş, ön bilgi | Mesaj kayar; hangi fiyatın son olduğu karışır | 
+
+Telefonda Excel ya da Word | Hazır şablonunuz var, yalnız rakam değişecek | Küçük ekranda hücre kayar, formül silinebilir | 
+
+Teklif uygulaması | Sahadan sık teklif veriyorsunuz | Fiyat listesini bir kez girmek gerekir | 
+
+## Yola çıkmadan telefonda dursun
+
+- En çok sattığınız kalemlerin adı, birimi (m², metre, adet) ve birim fiyatı
+- Hazır ödeme, teslim ve geçerlilik cümleleri
+- Firma adı, telefon ve logo
+
+## Sahada sıra
+
+- Ölçüyü alın ve hemen not edin; birimini yazın (cm mi, mm mi).
+- Kalemleri listeden seçin, miktarı girin.
+- İskonto ve KDV'yi ayrı satırda gösterin.
+- Fiyata dahil olmayanları yazın (ör. elektrik hattı, vinç).
+- PDF'i açıp bir kez okuyun, sonra gönderin.
+
+## PDF'in yanına yazılacak mesaj
+
+Merhaba [ad], [iş] için teklifimiz ektedir. Toplam [tutar] TL, KDV [dahil/hariç]. [tarih] gününe kadar geçerlidir. Sorunuz olursa buradan yazabilirsiniz.
+
+## Arayan "telefonda bir fiyat söyleyin" derse
+
+Ölçü ve malzeme belli değilse rakam vermek yerine şunu söyleyin: "Yanlış rakam söylemek istemem. Ölçüyü ve iki fotoğrafı gönderin, [gün] gününe kadar yazılı teklif yollayayım." Aralık söylerseniz bunun keşif öncesi tahmin olduğunu aynı gün yazıyla da belirtin.
+
+## Göndermeden önce 30 saniye
+
+- PDF'te önceki müşterinin adı kalmış mı?
+- Miktar birimi doğru mu (12 m² ile 12 metre)?
+- Geçerlilik tarihi geçmişte mi kalmış?
+
+Anında Teklif telefonda ve tarayıcıda çalışır: kalemi katalogdan seçip miktarı girersiniz, toplam ve KDV hesaplanır, PDF WhatsApp'tan gönderilir. Uygulama istemiyorsanız kayıtsız teklif oluşturucuyu telefonun tarayıcısında deneyebilirsiniz. Mesaj örnekleri için WhatsApp ile teklif gönderme rehberine bakın.
+
+**Cep telefonundan PDF teklif nasıl yapılır?** Excel ya da Word uygulamasında şablonu doldurup PDF olarak dışa aktarabilir ya da PDF üreten bir teklif uygulaması kullanabilirsiniz. Göndermeden önce PDF'i açıp sayfaya sığdığını kontrol edin.
+
+**Teklifi ekran görüntüsü olarak göndersem olur mu?** Önermeyiz: görüntü bulanıklaşır, sayfalar ayrılır ve müşteri başkasına iletirken bir parçası eksik kalabilir. Tek dosya PDF gönderin.
+
+---
+
+# Keşif Formu Örneği: Yerinde Ne Sorulur, Ne Fotoğraflanır?
+Kaynak: https://www.anindateklif.co/blog/kesif-formu-ornegi.html
+
+**Kısa cevap:** Keşif formu, teklifi yazarken müşteriyi tekrar aramanızı önleyecek kadar bilgi toplamalı: ölçü, bağlanacağı yüzey, erişim, elektrik ve su, seçilen malzeme ve renk, istenen tarih ve kararı kimin vereceği. Aşağıdaki formu telefona ya da kâğıda kopyalayın; kendi işinizde kullanmadığınız satırı silin.
+## Kopyalanacak form
+
+Tarih / keşfi yapan:Müşteri, telefon, adres, kat:İstenen iş (müşterinin kendi cümlesiyle):Ölçüler (en × boy × yükseklik, birim):Zemin ve duvar (beton, tuğla, mantolama, ahşap):Terazi ve gönye durumu:Erişim (asansör, merdiven, vinç, otopark):Elektrik / su noktası ve mesafesi:Sökülecek eski imalat:Malzeme, renk, aksesuar tercihi:Site yönetimi ya da belediye izni soruldu mu:İstenen teslim tarihi:Kararı kim veriyor:Teklif ne gün gönderilecek:
+
+## Çekilecek fotoğraflar
+
+Fotoğraf | Teklifte neyi kurtarır? | 
+
+Alanın karşıdan tamamı | Hangi cepheden söz edildiği karışmaz | 
+
+Bağlantı yapılacak duvar ve tavan yakından | Ankraj ve ek işçilik tahmini | 
+
+Zemin köşeleri | Kot farkı ve su gideri görünür | 
+
+Malzemenin çıkacağı merdiven ya da asansör | Taşıma ve vinç ihtiyacı | 
+
+Metre tutulmuş hâlde ölçü | Ofiste rakamı doğrulayabilirsiniz | 
+
+Müşterinin evinde fotoğraf çekmeden önce izin isteyin; yalnız işle ilgili alanı çekin.
+
+## Ayrılmadan okuyun
+
+Notu müşteriye kısaca geri söyleyin: "Şu cephe, beyaz profil, eski doğrama sökülecek, elektrik hattı bize ait değil. Doğru mu?" Yanlış anlaşılan kalem o anda düzelir.
+
+## Formdan teklife
+
+Ölçüler kalem miktarına, "sökülecek eski imalat" ayrı satıra, sizin yapmayacağınız işler "fiyata dahil değildir" notuna geçsin. Zip perde işi yapıyorsanız daha ayrıntılı motorlu zip perde keşif formuna bakın. Müşteriden keşif öncesi bilgi toplamak için teklif talep formu rehberi var.
+
+Formu kâğıtta tutmak yeter; önemli olan teklifle birlikte saklamanız. Anında Teklif kullanıyorsanız müşteriyi kaydedip teklifi yerinde hazırlayabilirsiniz.
+
+**Keşif ücretli olur mu?** Firmadan firmaya değişir. Ücret alacaksanız randevu vermeden önce tutarı ve iş onaylanırsa toplamdan düşülüp düşülmeyeceğini yazılı bildirin.
+
+**Keşif ölçüsü imalat ölçüsü sayılır mı?** Teklif için alınan ölçü ile imalat ölçüsü aynı olmayabilir. Ölçüye özel üretimde onaydan sonra, imalattan önce ölçüyü yeniden alın ve teklife bunu yazın.
+
+---
+
+# Teklif Programı Almadan Önce: İptal, Veri ve Destek Soruları
+Kaynak: https://www.anindateklif.co/blog/teklif-programi-secerken-sorulacak-sorular.html
+
+**Kısa cevap:** Özellik listesinden önce çıkış kapısını kontrol edin: aboneliği kendiniz iptal edebiliyor musunuz, iptalden sonra tekliflerinize erişebiliyor musunuz, onları hangi biçimde indirebiliyorsunuz ve sorun olunca kime yazıyorsunuz? Cevabı yazılı bulamadığınız soruyu ödemeden önce sorun.
+## Sorulacak sorular
+
+Konu | Soru | İyi cevap neye benzer? | 
+
+İptal | Aramadan, kendim iptal edebilir miyim? | Adımları yazılı | 
+
+Yenileme | Kendiliğinden yenileniyor mu, ne zaman, kaça? | Ödeme ekranında açıkça yazıyor | 
+
+İade | Yıllık ödeyip vazgeçersem ne olur? | Satış sözleşmesinde koşulu var | 
+
+Veri | Teklif, müşteri ve fiyat listemi nasıl alırım? | PDF ya da Excel; tek tek mi toplu mu olduğu belli | 
+
+İptal sonrası | Eski tekliflerimi açabilecek miyim? | Süresiyle yazılı | 
+
+Destek | Hangi kanaldan, hangi saatlerde? | Ödeme öncesi yazıp cevap alabiliyorsunuz | 
+
+## Mağazadan aldıysanız uygulamayı silmek yetmez
+
+Google Play, uygulamayı kaldırmanın aboneliği iptal etmediğini açıkça yazıyor; iptal Play abonelikleri sayfasından yapılıyor ve ödenmiş dönemin sonuna kadar erişim sürüyor. iPhone'da Ayarlar, adınız, Abonelikler yolu izleniyor (Apple destek sayfası). Web sitesinden kartla ya da havaleyle aldıysanız satıcının kendi koşulları geçerlidir.
+
+## 15 dakikalık deneme
+
+- Gerçek bir eski teklifinizi yeniden girin.
+- PDF'i telefonda açın; Türkçe karakter, KDV ve toplamı kontrol edin.
+- Aynı teklifi dışarı indirin ve dosyayı başka bir programda açın.
+- İptal adımlarını ve satış koşullarını bulun.
+- Desteğe bir soru yazın; cevabın ne zaman geldiğine bakın.
+
+## Aynı soruları bize de sorun
+
+Anında Teklif'te teklifler tek tek PDF ya da Excel olarak indirilebilir. Bütün teklifleri tek dosyada dışarı alma özelliği şu an yok; bu sizin için şartsa bunu bilerek karar verin. Ücretsiz hesapta ayda 5 teklif hazırlanabilir; denemeyi onunla yapabilirsiniz. Ayrıntı fiyatlar sayfasında. Program gerekip gerekmediğinden emin değilseniz önce Word, Excel ve program karşılaştırmasına bakın.
+
+**Uygulamayı silersem abonelik iptal olur mu?** Google Play'de olmaz; aboneliği Play üzerinden ayrıca iptal etmeniz gerekir. iPhone'da da iptali Ayarlar'daki Abonelikler bölümünden yapın ve listede bitiş tarihini kontrol edin.
+
+**Programı bırakırsam tekliflerim ne olur?** Programa göre değişir. Ödemeyi kesmeden önce ihtiyacınız olan teklifleri PDF ya da Excel olarak indirip kendi bilgisayarınızda saklayın.
 
 ---
 

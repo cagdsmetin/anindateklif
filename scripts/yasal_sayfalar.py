@@ -9,11 +9,11 @@ from ortak import FIYAT_TARIHI, MODUL_SATIS_TARIHI
 MODUL = bool(MODUL_SATIS_TARIHI)
 TARIH = MODUL_SATIS_TARIHI or FIYAT_TARIHI
 SATICI = {
-    "unvan": "",            # örn. Çağdaş Metin  /  X Ltd. Şti.
-    "adres": "",
-    "vergi": "",            # vergi dairesi + vergi no (veya TC)
+    "unvan": "SkyArt Group Gölgelendirme Sistemleri Sanayi ve Ticaret Anonim Şirketi",
+    "adres": "Uskumruköy Mah. 1. Cad. No: 125 İç Kapı No: 9, Sarıyer / İstanbul",
+    "vergi": "Sarıyer Vergi Dairesi, 7721597804",
     "mersis": "",           # varsa
-    "telefon": "",
+    "telefon": "0850 606 05 32",
 }
 EPOSTA = "ncagdasm@gmail.com"
 eksik = [k for k in ("unvan", "adres", "vergi", "telefon") if not SATICI[k]]
@@ -23,7 +23,7 @@ if eksik and MODUL: sys.exit("DURDU: satıcı bilgisi olmadan satış sözleşme
 def satir(etiket, deger):
     return f"<tr><th scope='row'>{etiket}</th><td>{html.escape(deger)}</td></tr>" if deger else ""
 def satici_tablo():
-    return ("<table><tbody>" + satir("Unvan / Ad soyad", SATICI["unvan"]) + satir("Adres", SATICI["adres"]) +
+    return ("<table><tbody>" + satir("Unvan", SATICI["unvan"]) + satir("Adres", SATICI["adres"]) +
             satir("Vergi dairesi / No", SATICI["vergi"]) + satir("MERSİS No", SATICI["mersis"]) +
             satir("Telefon", SATICI["telefon"]) +
             f"<tr><th scope='row'>E-posta</th><td><a href='mailto:{EPOSTA}'>{EPOSTA}</a></td></tr>"

@@ -318,6 +318,7 @@ function Ekran() {
                             {bekle === 'kart' ? <ActivityIndicator color="#fff" /> : <><Ionicons name="lock-closed" size={16} color="#fff" /><Text style={s.dugmeYazi}>{tx('{0} öde ve aç', tl(tutar))}</Text></>}
                           </TouchableOpacity>
                           <Text style={[s.not, { textAlign: 'center' }]}>{tx('Ödeme iyzico sayfasında tamamlanır. Kartınız saklanmaz, kendiliğinden yenilenmez.')}</Text>
+                          <Image source={{ uri: '/gorsel/odeme-iyzico-beyaz.png' }} style={s.odemeLogo} resizeMode="contain" accessibilityLabel="iyzico ile Öde, Mastercard, Visa, American Express, Troy" />
                         </>
                       ) : null}
                       {d.havale_acik ? (
@@ -469,6 +470,7 @@ const s = StyleSheet.create({
   havaleSatir: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 9, borderTopWidth: 1, borderTopColor: R.cizgi },
   havaleDeger: { color: '#fff', fontSize: 16, lineHeight: 23, fontWeight: '800' },
   havaleBag: { minHeight: 40, justifyContent: 'center' },
+  odemeLogo: { width: '100%', maxWidth: 400, height: 28, alignSelf: 'center' },
   pasif: { opacity: 0.45 },
   dugmeYazi: { color: '#fff', fontSize: 16, fontWeight: '800' },
 });

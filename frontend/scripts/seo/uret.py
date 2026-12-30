@@ -457,7 +457,7 @@ KDV_SSS = [
 
 
 # ------------------------------------------------------ makine okur dosyalar
-STATIK = (["/", "/nedir.html", "/neden-anindateklif.html", "/3b-tasarim.html", "/albert-genau-bayileri.html", "/ozellikler.html", "/fiyatlar.html", "/teklif-olustur.html", "/kdv-hesaplama.html", "/sektorler.html", "/sss.html", "/rehber.html", "/blog.html", "/3b-dene.html", "/gizlilik.html", "/kullanim-sartlari.html", "/kunye.html", "/mesafeli-satis.html"]
+STATIK = (["/", "/nedir.html", "/neden-anindateklif.html", "/3b-tasarim.html", "/albert-genau-bayileri.html", "/ozellikler.html", "/fiyatlar.html", "/teklif-olustur.html", "/kdv-hesaplama.html", "/sektorler.html", "/sss.html", "/rehber.html", "/blog.html", "/3b-dene.html", "/gizlilik.html", "/kullanim-sartlari.html", "/kunye.html", "/mesafeli-satis.html", "/hakkimizda.html", "/teslimat-iade.html"]
           + [f"/sektor/{x['slug']}.html" for x in SEKTORLER] + [f"/rehber/{y['slug']}.html" for y in YAZILAR] + list(BLOG_YOLU.values()))
 
 
@@ -534,6 +534,7 @@ def sitemap():
     tarih["/3b-dene.html"] = tarih["/gizlilik.html"] = "2026-12-20"
     tarih["/kunye.html"] = "2026-12-19"
     tarih["/mesafeli-satis.html"] = "2026-12-26"
+    tarih["/hakkimizda.html"] = tarih["/teslimat-iade.html"] = "2026-12-30"
     tarih.update(yabanci.tarihler())
     tarih["/albert-genau-bayileri.html"] = "2026-10-18"
     tarih["/"] = tarih["/nedir.html"] = tarih["/neden-anindateklif.html"] = tarih["/3b-tasarim.html"] = "2026-12-20"
@@ -754,7 +755,7 @@ table.fiyat{display:table}s{color:var(--soluk);font-size:13px}
 .cta{text-align:center;background:linear-gradient(135deg,#1E3A8A,#0B1220);border:1px solid var(--cizgi);border-radius:20px;padding:30px 20px;margin:44px 0}.cta h2{margin-top:0}
 .alt{border-top:1px solid var(--cizgi);margin-top:40px;padding:34px 0 16px;background:var(--yumusak)}
 .alt .kap{display:grid;grid-template-columns:2fr 1fr 1.4fr 1fr;gap:24px}.alt h2{font-size:14px;margin:0 0 8px;color:var(--soluk);text-transform:uppercase;letter-spacing:.06em}
-.alt a{display:block;margin:4px 0;font-size:14px;text-decoration:none}.alt p{color:var(--soluk);font-size:14px}.telif{display:block!important;font-size:13px;color:var(--soluk);margin-top:20px}
+.alt a{display:block;margin:4px 0;font-size:14px;text-decoration:none}.alt p{color:var(--soluk);font-size:14px}.alt .odeme{display:block;margin-top:22px;margin-bottom:0}.odeme img{display:block;max-width:100%;height:auto}.telif{display:block!important;font-size:13px;color:var(--soluk);margin-top:20px}
 @media (max-width:720px){.ust nav{order:3;flex-basis:100%;overflow-x:auto;padding-bottom:8px}.alt .kap{grid-template-columns:1fr 1fr}.giris-metni{font-size:17px}}
 """
 
@@ -804,7 +805,7 @@ def main():
     # KVKK metni scripts/yasal_sayfalar.py ve elle güncellenir: gövdeye dokunma, yalnız menü ve alt bilgiyi yenile.
     import re
     from ortak import ALT, UST
-    for ad in ("gizlilik.html", "kunye.html", "mesafeli-satis.html"):
+    for ad in ("gizlilik.html", "kunye.html", "mesafeli-satis.html", "hakkimizda.html", "teslimat-iade.html"):
         h = open(os.path.join(KOK, ad), encoding="utf-8").read()
         h = re.sub(r'<header class="ust">.*?</header>', lambda _: UST, h, flags=re.S)
         h = re.sub(r'<footer class="alt">.*?</footer>', lambda _: ALT, h, flags=re.S)

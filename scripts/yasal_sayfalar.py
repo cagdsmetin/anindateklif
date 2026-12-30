@@ -68,6 +68,26 @@ sayfa("mesafeli-satis.html", "Mesafeli Satış Sözleşmesi ve Ön Bilgilendirme
       "<h2>7. İptal ve İade Talepleri</h2><p>Her türlü talebinizi " + EPOSTA + " adresine iletebilirsiniz.</p>"
       "<h2>8. Uyuşmazlık</h2><p>Uyuşmazlıklarda, parasal sınırlar dahilinde tüketicinin yerleşim yerindeki Tüketici Hakem Heyetleri ve Tüketici Mahkemeleri yetkilidir.</p>")
 
+sayfa("hakkimizda.html", "Hakkımızda",
+      "Anında Teklif'i kim geliştiriyor, ne işe yarar ve bize nasıl ulaşırsınız: SkyArt Group Gölgelendirme Sistemleri A.Ş.",
+      "<p>Anında Teklif; ustaların, bayilerin ve küçük işletmelerin fiyat teklifi hazırlayıp müşterisine göndermesi, müşteri ve tahsilat takibini aynı yerde yapması için geliştirilmiş bir uygulamadır. Web tarayıcısında, iOS'ta ve Android'de çalışır.</p>"
+      "<h2>Kimiz?</h2><p>Uygulamanın sahibi ve hizmet sağlayıcısı, İstanbul Sarıyer merkezli <strong>" + html.escape(SATICI["unvan"]) + "</strong>'dir.</p>"
+      "<h2>Ne sunuyoruz?</h2><ul><li>Logolu PDF fiyat teklifi hazırlama ve WhatsApp ya da e-posta ile gönderme</li><li>Tekliften sözleşme taslağı oluşturma</li><li>Müşteri, cari hesap, kasa ve tahsilat takibi</li><li>Pergola, cam tavan, giyotin cam ve zip perde için 3B çizim</li></ul>"
+      "<p>Ücretsiz planla başlayabilirsiniz. Ücretli paketler <a href='/fiyatlar.html'>Fiyatlar</a> sayfasındadır.</p>"
+      "<h2>Şirket ve İletişim Bilgileri</h2>" + satici_tablo())
+
+sayfa("teslimat-iade.html", "Teslimat ve İade Şartları",
+      "Anında Teklif ücretli paketlerinde teslimat, hizmetin açılması, iptal, cayma ve iade şartları.",
+      "<p>Anında Teklif'te satılan paketler dijital hizmettir. Bu sayfa <a href='/mesafeli-satis.html'>Mesafeli Satış Sözleşmesi</a>'ndeki teslimat ve iade şartlarını özetler.</p>"
+      "<h2>1. Teslimat</h2><p>Fiziksel ürün gönderilmez, kargo ücreti yoktur. Hizmet hesabınızda elektronik olarak açılır:</p>"
+      "<ul><li><strong>Kartla ödemede:</strong> ödeme onaylanınca hemen açılır.</li><li><strong>Havale/EFT'de:</strong> tutar hesabımıza geçip tarafımızca onaylanınca açılır.</li></ul>"
+      "<p>Ödemeniz alındığı halde paketiniz açılmadıysa aşağıdaki iletişim bilgilerinden bize yazın.</p>"
+      "<h2>2. Süre ve Yenileme</h2><p>Aylık alımda süre 30 gün, yıllık alımda 365 gündür. Paketler otomatik olarak yenilenmez, kartınızdan kendiliğinden çekim yapılmaz.</p>"
+      "<h2>3. Cayma Hakkı</h2><p>Hizmet, onayınızla ödeme sonrasında hemen başlayan bir dijital hizmettir. Mesafeli Sözleşmeler Yönetmeliği m.15 uyarınca, tüketicinin onayıyla ifasına başlanan hizmetlerde cayma hakkı kullanılamaz. Bu bilgi ödeme ekranında da onayınıza sunulur.</p>"
+      "<h2>4. İptal ve İade</h2><p>Hizmetin eksik ya da hatalı sunulması, mükerrer ödeme alınması veya ödemesi alınan paketin açılmaması halinde yasal haklarınız saklıdır. İade talebinizi, hesabınızın e-posta adresini ve ödeme tarihini yazarak <a href='mailto:" + EPOSTA + "'>" + EPOSTA + "</a> adresine iletebilirsiniz.</p>"
+      "<p>Kabul edilen iadeler, ödemenin yapıldığı yönteme yapılır: kart ödemeleri aynı karta, havale/EFT ödemeleri bildirdiğiniz banka hesabına. Tutarın karta yansıma süresi bankanıza bağlıdır.</p>"
+      "<h2>5. İletişim</h2>" + satici_tablo())
+
 # gizlilik: bölüm 1, 4, 6, 7 yenile
 g = (PUB / "gizlilik.html").read_text(encoding="utf-8")
 if "KVKK m.11" not in g:
@@ -99,7 +119,7 @@ for p in PUB.rglob("*.html"):
 print("footer güncellenen:", n)
 
 sm = PUB / "sitemap.xml"; s = sm.read_text(encoding="utf-8")
-for d in ("kunye.html", "mesafeli-satis.html"):
+for d in ("kunye.html", "mesafeli-satis.html", "hakkimizda.html", "teslimat-iade.html"):
     if d not in s:
         s = s.replace("</urlset>", f"<url><loc>https://www.anindateklif.co/{d}</loc><lastmod>2026-12-19</lastmod><priority>0.4</priority></url>\n</urlset>")
 sm.write_text(s, encoding="utf-8")

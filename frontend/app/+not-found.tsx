@@ -11,6 +11,9 @@ const YONLENDIR: Record<string, string> = {
   '/gizlilik-politikasi': '/gizlilik.html',
   '/kullanim-sartlari': '/kullanim-sartlari.html',
   '/kullanim-kosullari': '/kullanim-sartlari.html',
+  '/hakkimizda': '/hakkimizda.html',
+  '/teslimat-iade': '/teslimat-iade.html',
+  '/iade': '/teslimat-iade.html',
   '/terms': '/kullanim-sartlari.html',
   '/terms-of-service': '/kullanim-sartlari.html',
 };

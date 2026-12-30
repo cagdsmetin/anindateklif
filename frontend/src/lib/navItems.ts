@@ -24,7 +24,7 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
   const tt = opts?.t || ((k: string) => {
     const fallback: Record<string, string> = {
       'nav.panel': 'Panel', 'nav.teklif': tx('Teklif'), 'nav.katalog': 'Katalog', 'nav.gecmis': 'Gecmis',
-      'nav.musteri': 'Musteri', 'nav.servis': 'Servis', 'nav.kampanya': 'Kampanya', 'nav.musteriAvcisi': 'Musteri Avcisi',
+      'nav.musteri': 'Musteri', 'nav.servis': 'Servis ve Garanti', 'nav.kampanya': 'Kampanya', 'nav.musteriAvcisi': 'Musteri Avcisi',
       'nav.hatirlatmalar': 'Hatirlatmalar', 'nav.takvim': 'Takvim', 'nav.kasa': 'Kasa & Cari', 'nav.tahsilat': 'Tahsilat',
       'nav.firma': 'Firma', 'nav.ekipSohbeti': 'Ekip Sohbeti', 'nav.personel': 'Personel', 'nav.hediyeKodu': 'Hediye Kodu',
       'nav.raporlar': 'Raporlar', 'nav.musteriOlarakGir': 'Musteri Olarak Gir', 'nav.personelTeklifleri': 'Personel Teklifleri',

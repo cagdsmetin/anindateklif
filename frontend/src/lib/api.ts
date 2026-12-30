@@ -471,6 +471,14 @@ export const api = {
     req(`/services/${id}/islemler`, { method: 'POST', body: JSON.stringify({ metin }) }),
   deleteService: (id: string) => req(`/services/${id}`, { method: 'DELETE' }),
 
+  // Teslim tutanakları (Servis & Garanti'den hazırlanır; kaydedilince servis kaydı ve garanti açılır)
+  listTutanaklar: (companyId: string): Promise<TutanakT[]> => req(`/delivery-reports/${companyId}`),
+  createTutanak: (data: TutanakGirdiT & { companyId: string }): Promise<TutanakT> =>
+    req('/delivery-reports', { method: 'POST', body: JSON.stringify(data) }),
+  updateTutanak: (id: string, data: TutanakGirdiT & { companyId: string }): Promise<TutanakT> =>
+    req(`/delivery-reports/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteTutanak: (id: string) => req(`/delivery-reports/${id}`, { method: 'DELETE' }),
+
   // Campaigns (Kampanya)
   listCampaigns: (companyId: string) => req(`/campaigns/${companyId}`),
   createCampaign: (data: any) => req('/campaigns', { method: 'POST', body: JSON.stringify(data) }),
@@ -1292,7 +1300,59 @@ export type ServiceT = {
   urun?: string;
   tutar?: number;
   tamamlanmaTarihi?: string;
+  // Bu kaydı açan teslim tutanağı; yoksa boş.
+  tutanakId?: string;
   islemler?: { id: string; tarih: string; tur: string; metin: string; kim: string }[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type TutanakKalemT = { urun: string; ozellik: string; adet: string; seri: string };
+export type TutanakEksikT = { aciklama: string; tarih: string };
+/** Kontrol sonucu: u = uygun, d = uygun değil, y = yok. Anahtar "<liste>-<sıra>". */
+export type TutanakKontrolT = 'u' | 'd' | 'y';
+export type TutanakGirdiT = {
+  quoteId: string;
+  serviceId: string;
+  teklifNo: string;
+  musFirma: string;
+  musYetkili: string;
+  musTelefon: string;
+  musEmail: string;
+  musTur: '' | 'tuketici' | 'isletme';
+  projeAdi: string;
+  montajAdresi: string;
+  montajBaslangic: string;
+  montajBitis: string;
+  teslimTarihi: string;
+  teslimSaati: string;
+  kalemler: TutanakKalemT[];
+  // Tutanağa eklenen kontrol listeleri; boşsa "Teslim kontrolleri" bölümü hiç basılmaz.
+  urunTipleri: string[];
+  kontroller: Record<string, TutanakKontrolT>;
+  kumandaAdet: string;
+  anahtarAdet: string;
+  kilavuzVerildi: boolean;
+  garantiBelgesiVerildi: boolean;
+  egitimVerildi: boolean;
+  faturaNo: string;
+  eksikler: TutanakEksikT[];
+  notlar: string;
+  gorus: string;
+  fotoRiza: boolean;
+  garantiYil: number;
+  teslimEden: string;
+  teslimEdenGorev: string;
+  teslimAlan: string;
+  teslimAlanUnvan: string;
+  imzalandi: boolean;
+};
+export type TutanakT = TutanakGirdiT & {
+  id: string;
+  companyId: string;
+  tutanakNo: string;
+  garantiBitis: string;
+  olusturanAd: string;
   createdAt: string;
   updatedAt: string;
 };

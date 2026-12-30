@@ -107,9 +107,10 @@ function Panel({ svc, onClose, onEdit, onRemind, onStatus, onNote }: Omit<Props,
     tur === 'olustu' ? tx('Kayıt oluşturuldu')
       : tur === 'durum' ? tx('Durum: {0}', statusLabel(lang, metin))
         : tur === 'atama' ? (metin ? tx('Görevli: {0}', metin) : tx('Görevli kaldırıldı'))
-          : metin;
+          : tur === 'tutanak' ? tx('Teslim tutanağı hazırlandı: {0}', metin)
+            : metin;
   const ikon = (tur: string) =>
-    (tur === 'olustu' ? 'add' : tur === 'durum' ? 'swap-horizontal' : tur === 'atama' ? 'person' : 'chatbubble') as any;
+    (tur === 'olustu' ? 'add' : tur === 'durum' ? 'swap-horizontal' : tur === 'atama' ? 'person' : tur === 'tutanak' ? 'clipboard' : 'chatbubble') as any;
 
   const giris = genis ? SlideInRight : SlideInDown;
   return (

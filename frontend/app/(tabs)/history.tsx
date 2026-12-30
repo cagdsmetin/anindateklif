@@ -629,6 +629,16 @@ export default function HistoryScreen() {
                     <Text style={[s.actText, { color: theme.colors.modules.sozlesme }]}>{t('contracts.single')}</Text>
                   </TouchableOpacity>
                 )}
+                {quote.durum === 'Onaylandı' && (
+                  <TouchableOpacity
+                    style={[s.actBtn, { backgroundColor: theme.colors.modules.servis + '18' }]}
+                    onPress={() => router.push({ pathname: '/(tabs)/tutanak', params: { quoteId: quote.id } } as any)}
+                    testID={`tutanak-${quote.id}`}
+                  >
+                    <Ionicons name="clipboard-outline" size={14} color={theme.colors.modules.servis} />
+                    <Text style={[s.actText, { color: theme.colors.modules.servis }]}>{tx('Tutanak')}</Text>
+                  </TouchableOpacity>
+                )}
                 {quote.durum === 'Onaylandı' && canInvoice && (
                   <TouchableOpacity
                     style={[s.actBtn, { backgroundColor: theme.colors.modules.efatura + '18' }]}

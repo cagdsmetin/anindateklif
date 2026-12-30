@@ -938,6 +938,16 @@ def _renewal_due_soon(user: Dict[str, Any], days_left: Optional[int]) -> bool:
 _ios_app_request: ContextVar[bool] = ContextVar("ios_app_request", default=False)
 
 
+# Modülleri App Store'dan satabilen iOS sürümü (X-App-Iap). Satış açıksa bu
+# sürümde kilitler webdeki gibidir; eski sürümlerde her şey açık kalır.
+_ios_iap: ContextVar[bool] = ContextVar("ios_iap", default=False)
+
+
+def _ios_kilitsiz() -> bool:
+    """Satın alma yolu olmayan iOS sürümü: hiçbir modül kilitlenmez (App Store 3.1.1)."""
+    return _ios_app_request.get() and not (_ios_iap.get() and apple_odeme.ACIK and apple_odeme.APP_ID)
+
+
 def _is_ios_app_user_agent(ua: str) -> bool:
     return "CFNetwork/" in ua and "Darwin/" in ua
 
@@ -961,7 +971,7 @@ async def _get_quota_state(user: Dict[str, Any]) -> Dict[str, Any]:
     stored_period = user.get("monthly_quote_period")
     count = user.get("monthly_quote_count", 0) if stored_period == period else 0
     active = await _teklif_acik(user)
-    remaining = None if (active or _ios_app_request.get()) else max(0, FREE_MONTHLY_QUOTE_LIMIT - count)
+    remaining = None if (active or _ios_kilitsiz()) else max(0, FREE_MONTHLY_QUOTE_LIMIT - count)
     return {
         "period": period,
         "count": count,
@@ -978,7 +988,7 @@ async def _enforce_and_increment_quota(user: Dict[str, Any]):
     stored_period = user.get("monthly_quote_period")
     count = user.get("monthly_quote_count", 0) if stored_period == period else 0
     active = await _teklif_acik(user)
-    if not active and count >= FREE_MONTHLY_QUOTE_LIMIT and not _ios_app_request.get():
+    if not active and count >= FREE_MONTHLY_QUOTE_LIMIT and not _ios_kilitsiz():
         raise HTTPException(
             status_code=402,
             detail="Bu ay için 5 ücretsiz teklif hakkınızı kullandınız. Devam etmek için aboneliği başlatın.",
@@ -997,7 +1007,7 @@ async def _enforce_and_increment_quota(user: Dict[str, Any]):
             # letting this request through.
             fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0})
             fresh_count = fresh.get("monthly_quote_count", 0) if fresh and fresh.get("monthly_quote_period") == period else 0
-            if fresh_count >= FREE_MONTHLY_QUOTE_LIMIT and not _ios_app_request.get():
+            if fresh_count >= FREE_MONTHLY_QUOTE_LIMIT and not _ios_kilitsiz():
                 raise HTTPException(
                     status_code=402,
                     detail="Bu ay için 5 ücretsiz teklif hakkınızı kullandınız. Devam etmek için aboneliği başlatın.",
@@ -2152,8 +2162,8 @@ def _yurt_disi(user: Dict[str, Any]) -> bool:
 
 
 def modul_acik(user: Dict[str, Any], company: Dict[str, Any], anahtar: str) -> bool:
-    # iOS: uygulama içi satın alma gelene dek hiçbir modül kilitlenmez (App Store 3.1.1).
-    if not MODUL_SATIS or _ios_app_request.get() or _yurt_disi(user):
+    # Satın alma yolu olmayan iOS sürümünde hiçbir modül kilitlenmez (App Store 3.1.1).
+    if not MODUL_SATIS or _ios_kilitsiz() or _yurt_disi(user):
         return True
     if (user.get("email") or "").strip().lower() in ADMIN_EMAILS | FREE_ACCESS_EMAILS:
         return True
@@ -2194,19 +2204,20 @@ def _company_out(doc: Dict[str, Any], user: Dict[str, Any]) -> Company:
     """3B Tasarim eki platform admininin kendi firmasinda hep acik gorunur."""
     out = Company(**doc)
     out.tasarim3dPaketi = ek3b_acik(doc)
-    out.modulSatis = MODUL_SATIS and not _ios_app_request.get() and not _yurt_disi(user)
+    out.modulSatis = MODUL_SATIS and not _ios_kilitsiz() and not _yurt_disi(user)
     out.kasaPaketi = modul_acik(user, doc, "kasa")
     out.reklamPaketi = modul_acik(user, doc, "reklam")
     if (user.get("email") or "").strip().lower() in ADMIN_EMAILS:
         out.tasarim3dPaketi = True
-    if out.tasarim3dPaketi or _ios_app_request.get():
+    if out.tasarim3dPaketi or _ios_kilitsiz():
         out.tasarim3dDenemeBitis = None  # paket zaten açık: ekranda deneme süresi gösterilmesin
     elif out.tasarim3dDenemeBitis:
         out.tasarim3dPaketi = out.tasarim3dDenemeBitis > utc_now_iso()
-    # iOS uygulamasinda satin alma yok (App Store 3.1.1): ucretli ekler
-    # simdilik herkese acik. Uygulama ici satin alma gelince kaldirilir.
-    if _ios_app_request.get():
+    # Satin alma yolu olmayan iOS surumunde ucretli ekler herkese acik (App Store
+    # 3.1.1). Asistan App Store'da satilmadigi icin iOS'ta hep acik.
+    if _ios_kilitsiz():
         out.tasarim3dPaketi = True
+    if _ios_app_request.get():
         out.asistanPaketi = True
     return out
 
@@ -14040,6 +14051,7 @@ async def _mark_ios_app(request: Request, call_next):
         (request.headers.get("x-app-platform", "").lower() == "ios")
         or _is_ios_app_user_agent(request.headers.get("user-agent", ""))
     )
+    _ios_iap.set(request.headers.get("x-app-iap", "") == "1")
     return await call_next(request)
 
 

@@ -257,3 +257,23 @@ def test_satis_kapaliyken_3b_ve_teklif_kartla_alinir(monkeypatch):
             assert "status=success" in y.headers["location"]
         assert kac_gun((await firma())["tasarim3dBitis"]) == 365
     calistir(t)
+
+
+@pytest.mark.parametrize("basliklar,satis_acik,kilitli", [
+    ({"x-app-platform": "ios"}, True, False),                    # eski iPhone sürümü: her şey açık
+    ({"x-app-platform": "ios", "x-app-iap": "1"}, True, True),   # satın alabilen sürüm: webdeki gibi
+    ({"x-app-platform": "ios", "x-app-iap": "1"}, False, False),  # Apple satışı kapalı: kilit yok
+])
+def test_iphone_kilidi_yalniz_satin_alabilen_surumde(monkeypatch, basliklar, satis_acik, kilitli):
+    monkeypatch.setattr(S.apple_odeme, "ACIK", satis_acik)
+    monkeypatch.setattr(S.apple_odeme, "APP_ID", 1)
+
+    class Istek:
+        headers = basliklar
+
+    async def t():
+        async def sonraki(_):
+            assert S.modul_acik(U, {"id": "c1"}, "kasa") is (not kilitli)
+            assert S._company_out(await firma(), U).modulSatis is kilitli
+        await S._mark_ios_app(Istek(), sonraki)
+    calistir(t)

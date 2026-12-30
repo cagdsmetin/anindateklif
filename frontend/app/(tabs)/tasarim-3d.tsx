@@ -135,8 +135,8 @@ export default function Tasarim3dScreen() {
         <View style={s.center}>
           <Ionicons name="lock-closed-outline" size={28} color={theme.colors.textMuted} />
           <Text style={s.muted}>{denemeBitti && !IOS_STORE_MODE ? (Platform.OS === 'web' ? tx('7 günlük ücretsiz 3B Tasarım denemeniz doldu. Devam etmek için ek paketi satın alın.') : y.bitti) : y.kapali}</Text>
-          {Platform.OS === 'web' ? !user?.is_staff && (
-            <TouchableOpacity style={s.paket} testID="tasarim3d-satin-al" onPress={() => router.push('/(tabs)/paket-3b' as any)}>
+          {Platform.OS === 'web' || (Platform.OS === 'ios' && activeCompany?.modulSatis) ? !user?.is_staff && (
+            <TouchableOpacity style={s.paket} testID="tasarim3d-satin-al" onPress={() => router.push((Platform.OS === 'web' ? '/(tabs)/paket-3b' : '/(tabs)/moduller') as any)}>
               <Ionicons name="cube-outline" size={18} color="#fff" />
               <Text style={s.paketYazi}>{tx('Paketi satın al')}</Text>
             </TouchableOpacity>

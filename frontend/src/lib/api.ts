@@ -116,7 +116,8 @@ async function req(path: string, opts: RequestInit = {}, timeoutMs: number = 200
     ...((opts.headers as any) || {}),
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
-  if (Platform.OS === 'ios') headers['X-App-Platform'] = 'ios';
+  // X-App-Iap: bu sürüm modülleri App Store'dan satabiliyor; sunucu kilitleri buna göre açar.
+  if (Platform.OS === 'ios') { headers['X-App-Platform'] = 'ios'; headers['X-App-Iap'] = '1'; }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -542,6 +543,8 @@ export const api = {
     req('/moduller/checkout', { method: 'POST', body: JSON.stringify(data) }),
   modulHavale: (data: ModulSiparisT): Promise<HavaleTalebiT> => req('/moduller/havale', { method: 'POST', body: JSON.stringify({ plan: 'modul_sepeti', ...data }) }),
   modulHavaleIptal: (companyId: string) => req(`/moduller/havale?company_id=${encodeURIComponent(companyId)}`, { method: 'DELETE' }),
+  modulApple: (companyId: string): Promise<ModulAppleT> => req(`/moduller/apple?company_id=${encodeURIComponent(companyId)}`),
+  modulAppleIslem: (imzali: string) => req('/moduller/apple/islem', { method: 'POST', body: JSON.stringify({ imzali }) }),
   subscriptionCheckout: (data: { plan: string; buyer_identity_number: string; billing_address: string; billing_city: string; billing_zip?: string }) =>
     req('/subscription/checkout', { method: 'POST', body: JSON.stringify(data) }),
 
@@ -772,6 +775,7 @@ export type ModullerT = {
   havale_acik?: boolean; havale_talebi?: HavaleTalebiT | null; // sunucu eski sürümdeyken gelmeyebilir
 };
 export type HavaleTalebiT = { kod: string; tutar: number; sepet: ModulKey[]; donem: ModulDonem; tarih: string; iban: string; unvan: string; banka: string };
+export type ModulAppleT = { kimlik: string; urunler: { id: string; sepet: ModulKey[]; donem: ModulDonem }[] };
 export type ModulSiparisT = { company_id: string; moduller: ModulKey[]; donem: ModulDonem; beklenen_fiyat: number; buyer_identity_number: string; billing_address: string; billing_city: string; billing_zip?: string };
 export type AdminHavaleT = {
   hesap: { iban: string; unvan: string; banka: string; aktif: boolean };

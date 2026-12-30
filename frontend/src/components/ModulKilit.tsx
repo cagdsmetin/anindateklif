@@ -9,8 +9,8 @@ import { tx } from '@/src/lib/metin';
 import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
 
-// Kapalı modülün ekranındaki şerit. Satın alma düğmesi yalnız webde ve firma
-// sahibinde çıkar; telefonda mağaza kuralları gereği yönlendirme yapılmaz.
+// Kapalı modülün ekranındaki şerit. Satın alma düğmesi webde ve iPhone'da firma
+// sahibinde çıkar; Android'de mağaza kuralları gereği yönlendirme yapılmaz.
 export default function ModulKilit({ modul }: { modul: 'kasa' | 'reklam' }) {
   const { activeCompany } = useApp();
   const { user } = useAuth();
@@ -23,7 +23,7 @@ export default function ModulKilit({ modul }: { modul: 'kasa' | 'reklam' }) {
         <Text style={s.bas}>{modul === 'kasa' ? tx('Kasa & Cari modülü kapalı') : tx('Reklam Merkezi modülü kapalı')}</Text>
         <Text style={s.alt}>{modul === 'kasa' ? tx('Kayıtlarınız duruyor. Yeni kayıt eklemek için modülü açın.') : tx('Raporları görebilir, yayındaki reklamı durdurabilirsiniz. Yeni reklam için modülü açın.')}</Text>
       </View>
-      {Platform.OS === 'web' && !user?.is_staff ? (
+      {Platform.OS !== 'android' && !user?.is_staff ? (
         <TouchableOpacity style={s.btn} onPress={() => router.push(`/(tabs)/moduller?ek=${modul}` as any)} testID={`modul-kilit-ac-${modul}`}>
           <Text style={s.btnYazi}>{tx('Modülü aç')}</Text>
         </TouchableOpacity>

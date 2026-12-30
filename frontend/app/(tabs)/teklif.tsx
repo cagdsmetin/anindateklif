@@ -885,6 +885,7 @@ export default function EditorScreen() {
       if (e?.status === 402) {
         showToast(IOS_STORE_MODE ? t('teklifPage.s017') : t('teklifPage.s016'), 'error');
         if (!IOS_STORE_MODE) router.push('/subscription');
+        else if (activeCompany?.modulSatis) router.push('/(tabs)/moduller' as any);
         return null;
       }
       showToast(t('teklifPage.s017') + (e?.message || ''), 'error');

@@ -67,8 +67,8 @@ export function buildNavItems(opts?: { restricted?: boolean; isOwner?: boolean; 
   // Tedarikçi carisi firmanın alış maliyetlerini gösterir: yalnız yöneticiler
   // (backend'de de 403). Çekirdek madde, modül listesine bağlı değil.
   if (!opts?.restricted) items.push({ name: 'tedarikciler', title: tt('nav.tedarikci'), icon: 'cube', color: m.tedarikci });
-  // Modül satın alma yalnız webde ve firma sahibinde (mağaza kuralları).
-  if (opts?.modulSatis && opts?.isOwner && Platform.OS === 'web') items.push({ name: 'moduller', title: tx('Modüller'), icon: 'apps', color: theme.colors.primary });
+  // Modül satın alma firma sahibinde: webde iyzico, iPhone'da App Store. Android'de gösterilmez.
+  if (opts?.modulSatis && opts?.isOwner && Platform.OS !== 'android') items.push({ name: 'moduller', title: tx('Modüller'), icon: 'apps', color: theme.colors.primary });
   items.push({ name: 'company', title: tt('nav.firma'), icon: 'business', color: m.firma });
   // AI Asistan artık sol menüde ayrı bir madde olarak gösterilmiyor (kullanıcı
   // isteğiyle kaldırıldı) — sayfaya route hâlâ var (app/(tabs)/assistant),

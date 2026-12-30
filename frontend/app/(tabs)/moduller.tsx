@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { api, type HavaleTalebiT, type ModulDonem, type ModulKey, type ModullerT } from '@/src/lib/api';
+import ModulApple from '@/src/components/ModulApple';
 import { BorderBeam, CountUp } from '@/src/components/motion';
 import { MODUL_SIRA, sepetTutari } from '@/src/lib/moduller';
 import { tx } from '@/src/lib/metin';
@@ -52,7 +53,14 @@ const hataMesaji = (e: any, yedek: string) => {
   try { const d = JSON.parse(e?.body || '').detail; return typeof d === 'string' ? d : yedek; } catch { return yedek; }
 };
 
+// Sunucu satışı açmadıysa (modulSatis yok) iPhone'da ekran hiç görünmez.
+function IosEkran() {
+  const { activeCompany } = useApp();
+  return activeCompany?.modulSatis ? <ModulApple /> : <Redirect href="/(tabs)" />;
+}
+
 export default function ModullerEkrani() {
+  if (Platform.OS === 'ios') return <IosEkran />;
   if (Platform.OS !== 'web') return <Redirect href="/(tabs)" />;
   return <Ekran />;
 }

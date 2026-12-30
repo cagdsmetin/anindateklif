@@ -1,3 +1,4 @@
+import { pickedFileBase64 } from '@/src/lib/read-base64';
 import React, { useCallback, useEffect, useState } from 'react';
 import { upper } from '@/src/lib/i18n';
 import {
@@ -77,7 +78,7 @@ export default function AlbertGenauAdminScreen() {
       const asset = res.assets?.[0];
       if (!asset) return;
       setUploading(true);
-      const b64 = await FileSystem.readAsStringAsync(asset.uri, { encoding: FileSystem.EncodingType.Base64 });
+      const b64 = await pickedFileBase64(asset);
       const dataUri = `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${b64}`;
       const result = await api.uploadAlbertGenauPriceList(dataUri);
       setSuccessMsg(`Fiyat listesi güncellendi: ${result.skuCount} kalem`);
@@ -102,7 +103,7 @@ export default function AlbertGenauAdminScreen() {
       const asset = res.assets?.[0];
       if (!asset) return;
       setYpUploading(true);
-      const b64 = await FileSystem.readAsStringAsync(asset.uri, { encoding: FileSystem.EncodingType.Base64 });
+      const b64 = await pickedFileBase64(asset);
       const dataUri = `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${b64}`;
       const result = await api.uploadAlbertGenauYedekParcaCatalog(dataUri);
       setYpSuccessMsg(`Yedek parça kataloğu güncellendi: ${result.itemCount} kalem`);

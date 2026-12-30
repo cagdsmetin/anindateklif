@@ -216,6 +216,9 @@ def _duvar_bosluk(k: str, L: float, H: float) -> Dict[str, Any]:
     return {"en": round(en, 3), "alt": alt, "h": round(max(0.4, min(h, H - alt - 0.2)), 3), "u": round((L - en) / 2, 3), "dolgu": k}
 
 
+BOSTA = ("surme", "giyotin")
+
+
 def _duvar_kur(s: Dict[str, Any], args: Dict[str, Any], bicim: Optional[str]) -> None:
     """Yalniz duvar: en = on duvarin boyu, derinlik = yan duvarlarin boyu, on/sol/sag/arka = o duvardaki urun."""
     W, D, H = s["en"], s["derinlik"], s["h1"]
@@ -242,7 +245,9 @@ def _duvar_kur(s: Dict[str, Any], args: Dict[str, Any], bicim: Optional[str]) ->
         if k in ("egik", "ucgen"):
             raise ToolError("Duvara eğimli ya da üçgen cam buradan eklenemez; çizim 3B sayfasında düzenlenebilir.")
         d: Dict[str, Any] = dict(zip(("x1", "z1", "x2", "z2"), uc[y]), h=H, k=0.2)
-        if k != "bos":
+        if k in BOSTA and bicim == "duz":  # tek basina surme / giyotin: verilen olcunun tamami urundur, duvar cizilmez
+            d["bosluk"] = [{"en": round(boy, 3), "alt": 0, "h": round(H, 3), "u": 0, "dolgu": k}]
+        elif k != "bos":
             d["bosluk"] = [_duvar_bosluk(k, boy, H)]
         s["duvarlar"].append(d)
     s["duvarBicimi"], s["duvarYuzleri"] = bicim, list(yuzler)
@@ -258,6 +263,9 @@ def cizim_satirlar(s: Dict[str, Any]) -> List[List[str]]:
         if "duvarBicimi" not in s:  # ilk surumde cizilmis tek duvar
             s = {**s, "duvarBicimi": "duz", "duvarYuzleri": ["on"]}
         L = [["Sistem", "Yalnız duvar"], ["Duvar biçimi", DUVAR_AD[s["duvarBicimi"]]], ["Yükseklik", f"{_m(s['h1'])} m"], ["Renk", s["renkAd"]]]
+        b = s["duvarlar"][0].get("bosluk") if s["duvarBicimi"] == "duz" else None
+        if b and b[0]["dolgu"] in BOSTA and b[0]["en"] >= s["en"] - 0.02 and b[0]["h"] >= s["h1"] - 0.02:
+            return [["Sistem", DOLGULAR[b[0]["dolgu"]]], ["Ölçü (en × yükseklik)", f"{_m(s['en'])} × {_m(s['h1'])} m"], ["Renk", s["renkAd"]]]
         for y, d in zip(s["duvarYuzleri"], s["duvarlar"]):
             urun = "".join(f" · {DOLGULAR[b['dolgu']]} {_m(b['en'])} × {_m(b['h'])} m" for b in d.get("bosluk", []))
             L.append([f"{CEPHELER[y]} duvar", f"{_m(s['en'] if y in ('on', 'arka') else s['derinlik'])} m{urun or ' · boş'}"])

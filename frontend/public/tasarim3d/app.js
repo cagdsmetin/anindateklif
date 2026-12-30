@@ -1,7 +1,7 @@
 import { cevir, cevir as T, cevirHtml, dil, YEREL, DIL } from './dil.js'; // ilk sırada: dil, sayfa kurulmadan hazır olsun
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { DOLGULAR, ORTULER, SISTEMLER, ISIKLAR, ISIK_RENK, PAH_KOSE, hazirSpec, normalize, olustur, hesapla, citaYazi, FILM_KAM, moduller, kapsam, ortaklar, yuzNokta, duvarSolda0, EGIMLI, DOGRAMALAR, LOGO_RENK, yalnizMi, duvarOlcu, duvarKur, duvarBoy, SISTEM_TIP, sistemDegis, modulCikar, koseDon, koseEsle, koseCam, dondur, coz, cerceveKose, ustUste, ogeDondur, modulSabitle } from './model.js';
+import { DOLGULAR, ORTULER, SISTEMLER, ISIKLAR, ISIK_RENK, PAH_KOSE, hazirSpec, normalize, olustur, hesapla, citaYazi, FILM_KAM, moduller, kapsam, ortaklar, yuzNokta, duvarSolda0, EGIMLI, DOGRAMALAR, LOGO_RENK, yalnizMi, bostaMi, duvarOlcu, duvarKur, duvarBoy, SISTEM_TIP, sistemDegis, modulCikar, koseDon, koseEsle, koseCam, dondur, coz, cerceveKose, ustUste, ogeDondur, modulSabitle } from './model.js';
 import { BOSLUK_DOLGU, cakisma, yerBul } from './bosluk.js';
 import { RAL, RAL_POPULER, CAMLAR, DOKULAR, ZIP_RENK, ZIP_SERI } from './renkler.js';
 import { teknikCizimler, teknikFoy, teknikDetay } from './cizim.js';
@@ -827,7 +827,7 @@ const dugme = (yazi, basili, fn, ad) => {
   b.onclick = fn; return b;
 };
 const sec = () => hesapla(spec, model.bilgi);
-const baslikYazi = () => (spec.bos ? 'Boş plan' : SISTEMLER[spec.sistem].ad);
+const baslikYazi = () => (spec.bos ? 'Boş plan' : bostaMi(spec) ? [...new Set(spec.duvarlar.map((d) => DOLGULAR[d.bosluk[0].dolgu]))].join(' + ') : SISTEMLER[spec.sistem].ad);
 let aracAcik = false; // 3B çubuğunda az kullanılan araçlar
 const sy = (v) => v.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
 const olcuYazi = () => { if (spec.bos) return ''; if (yalnizMi(spec)) return `${spec.duvarlar.length > 1 ? `${spec.duvarlar.length} duvar · ` : ''}${duvarOlcu(spec)}`; const k = kapsam(spec); return k.n > 1 ? `${k.n} modül · ${sy(k.W)} × ${sy(k.D)} m` : `${sy(spec.en)} × ${sy(spec.derinlik)} m`; };

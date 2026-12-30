@@ -86,6 +86,11 @@ export const SISTEMLER = {
 
 // ---------- yalnız duvar: ana yapı yoktur; duvarlar (s.duvarlar) ve içlerindeki kapı, pencere, camlar tasarımın kendisidir ----------
 export const yalnizMi = (s) => s?.sistem === 'duvar';
+/** Sürme / giyotin cam duvarın tamamını kaplıyorsa ortada duvar yoktur: ürün tek başına (boşta) çizilir ve anlatılır. */
+export const bostaMi = (s) => yalnizMi(s) && !!s.duvarlar?.length && s.duvarlar.every((d) => {
+  const b = d.bosluk?.length === 1 && d.bosluk[0];
+  return !!b && ['surme', 'giyotin'].includes(b.dolgu) && !b.kemer && b.h2 == null && b.u < 0.02 && b.alt < 0.02 && b.en > Math.hypot(d.x2 - d.x1, d.z2 - d.z1) - 0.02 && b.h > d.h - 0.02;
+});
 export const duvarBoy = (d) => Math.hypot(d.x2 - d.x1, d.z2 - d.z1);
 /** Ürüne göre hazır boşluk ölçüsü (konumu hariç); H: duvar yüksekliği. */
 export function duvarBosluk(dolgu, L, H) {
@@ -1383,11 +1388,11 @@ export const citaYazi = (c) => `${[c.y && `${c.y} yatay`, c.d && `${c.d} dikey`]
 /** Cam çıtası metresi (tek yüz): kanat eni ve yüksekliği yaklaşık cephe bilgisinden. */
 const citaMetre = (cb) => cb.cita.y * cb.L + cb.cita.d * cb.kanat * cb.H;
 /** Duvar boşluklarındaki ürünleri özete yazar, cam alanını döndürür. */
-function boslukSatir(bsl, satir) {
+function boslukSatir(bsl, satir, bosta = false) {
   let cam = 0;
   bsl.forEach((x, i) => {
     const b = x.b, kk = x.parca.length ? x.parca.filter((c) => c.tip !== 'sabit').length : x.kanat;
-    satir.push([`Duvar boşluğu ${i + 1}`, `${x.ad} · ${DOLGULAR[x.dolgu]} · ${f2(b.en)} × ${b.h2 != null ? `${f2(x.solda0 ? b.h : b.h2)} / ${f2(x.solda0 ? b.h2 : b.h)}` : f2(b.h)} m${b.kemer ? ' · kemerli' : ''}${b.alt ? ` · yerden ${f2(b.alt)} m` : ''}${kk && x.dolgu !== 'sabit' && x.dolgu !== 'zip' ? ` · ${kk} kanatlı` : ''}`]);
+    satir.push([bosta ? `Ürün ${i + 1}` : `Duvar boşluğu ${i + 1}`, `${bosta ? '' : `${x.ad} · `}${DOLGULAR[x.dolgu]} · ${f2(b.en)} × ${b.h2 != null ? `${f2(x.solda0 ? b.h : b.h2)} / ${f2(x.solda0 ? b.h2 : b.h)}` : f2(b.h)} m${b.kemer ? ' · kemerli' : ''}${b.alt ? ` · yerden ${f2(b.alt)} m` : ''}${kk && x.dolgu !== 'sabit' && x.dolgu !== 'zip' ? ` · ${kk} kanatlı` : ''}`]);
     if (x.dolgu !== 'zip') cam += x.parca.length ? parcaAlan(x.parca) : x.L * x.H;
     if (x.ust) cam += parcaAlan(x.ust);
   });
@@ -1395,9 +1400,10 @@ function boslukSatir(bsl, satir) {
 }
 function duvarHesap(s, bilgi) {
   const satir = [], L = duvarListe(s, bilgi), top = L.reduce((t, d) => t + d.boy, 0), alan = L.reduce((t, d) => t + d.boy * d.duv, 0);
-  if (L.length === 1) satir.push(['Ölçü', `${m(L[0].boy)} × ${m(L[0].duv)} · ${f2(alan)} m²`], ['Duvar kalınlığı', `${Math.round(L[0].k * 100)} cm`]);
+  const bosta = bostaMi(s);
+  if (L.length === 1) { satir.push(['Ölçü', `${m(L[0].boy)} × ${m(L[0].duv)} · ${f2(alan)} m²`]); if (!bosta) satir.push(['Duvar kalınlığı', `${Math.round(L[0].k * 100)} cm`]); }
   else { satir.push(['Ölçü', `${L.length} duvar · toplam ${m(top)} · ${f2(alan)} m²`]); for (const d of L) satir.push([d.ad, `${m(d.boy)} × ${m(d.duv)} · ${Math.round(d.k * 100)} cm`]); }
-  const bsl = (bilgi?.bosluklar || []).filter((x) => x.dolgu !== 'bos'), cam = boslukSatir(bsl, satir);
+  const bsl = (bilgi?.bosluklar || []).filter((x) => x.dolgu !== 'bos'), cam = boslukSatir(bsl, satir, bosta);
   if (bsl.length) satir.push(['Profil rengi', `${s.renkAd} · ${DOKULAR[s.doku].ad.toLocaleLowerCase('tr')} boya`]);
   if (bsl.some((x) => x.dolgu === 'zip')) { const z = ZIP_RENK[s.zipRenk]; satir.push(['Zip kumaş', z.marka ? `${z.marka} ${ZIP_SERI[z.seri]} · ${z.ad}` : z.ad]); }
   if (cam > 0) satir.push(['Cam', `${s.cam} · ${CAMLAR[s.camTip].ad.toLocaleLowerCase('tr')} · toplam ≈ ${f2(cam)} m²`]);

@@ -37,9 +37,12 @@ async def karar(k, islem, neden=""):
     return await uc("/admin/havale/{kod}", "POST")(k, HavaleKararIn(islem=islem, neden=neden), ADMIN)
 
 
-async def hesap(**k):
+async def hesap(*ek, iban="tr33 0006 1005 1978 6457 8413 26", unvan="Örnek A.Ş.", aktif=True):
+    """ek: (para, iban, swift)"""
     from admin_panel import HavaleHesapIn
-    return await uc("/admin/havale", "PUT")(HavaleHesapIn(**{"iban": "tr33 0006 1005 1978 6457 8413 26", "unvan": "Örnek A.Ş.", "aktif": True, **k}), ADMIN)
+    liste = [("TRY", iban, "")] + list(ek)
+    return await uc("/admin/havale", "PUT")(HavaleHesapIn(unvan=unvan, aktif=aktif, hesaplar=[
+        {"para": p, "iban": i, "swift": w, "banka": "Banka"} for p, i, w in liste]), ADMIN)
 
 
 async def bosalt():
@@ -70,7 +73,7 @@ def talep(**k):
 def test_talep_kendiliginden_acmaz_onay_bir_kez_acar():
     async def t():
         r = await talep()
-        assert r["iban"] == IBAN and r["tutar"] == 1490 and r["kod"].startswith("AT") and "token" not in r
+        assert r["hesaplar"][0]["iban"] == IBAN and r["tutar"] == 1490 and r["kod"].startswith("AT") and "token" not in r
         assert not (await firma()).get("tasarim3dBitis")
         await bosalt()
         n = await S.db.user_notifications.find_one({"userId": "adm"})
@@ -168,3 +171,61 @@ def test_uclar_yalniz_yoneticiye():
     for y, m in (("/admin/havale", "GET"), ("/admin/havale", "PUT"), ("/admin/havale/{kod}", "POST")):
         r = next(r for r in S.api_router.routes if r.path.endswith(y) and m in r.methods)
         assert any(d.call.__name__ == "admin_user" for d in r.dependant.dependencies)
+
+
+EUR, USD = "TR060006100519786457841327", "TR760006100519786457841328"  # uydurma, kontrol haneleri tutar
+DE = {**U, "language": "de", "country": "DE"}
+
+
+def abone(user=DE, fiyat=400, para="EUR"):
+    return S.abone_havale(S.AboneHavaleRequest(buyer_identity_number="DE12345", billing_address="Str. 1", billing_city="Berlin",
+                                               beklenen_fiyat=fiyat, para=para), user)
+
+
+def test_yurt_disi_abonelik_kendi_hesabina():
+    async def t():
+        assert (await S.abone_havale_durum(DE))["acik"] is False  # euro hesabı yok
+        await hesap(("EUR", EUR, ""), ("USD", USD, ""))
+        assert (await S.abone_havale_durum(DE))["acik"] is False and await kod(abone()) == 503  # SWIFT yok
+        await hesap(("EUR", EUR, "abcdtrisxxx"), ("USD", USD, "ABCDTRIS"))
+        await S.db.users.update_one({"user_id": "u1"}, {"$set": {"language": "de", "country": "DE"}})
+        assert (await S.abone_havale_durum({**DE, "language": "en"}))["para"] == "USD"
+        assert await kod(abone(fiyat=399)) == 409 and await kod(abone(para="USD")) == 409
+        assert await kod(abone(user=U, fiyat=990, para="TRY")) == 503  # Türkiye bu yoldan almaz
+        assert await kod(abone(user={**DE, "is_staff": True})) == 403
+        r = await abone()
+        assert (r["hesaplar"], r["para"], r["tutar"]) == ([{"iban": EUR, "swift": "ABCDTRISXXX", "banka": "Banka"}], "EUR", 400)
+        assert await kod(abone()) == 409
+        d = (await uc("/admin/havale", "GET")(ADMIN))["talepler"][0]
+        assert d["para"] == "EUR" and d["firma"] == "A <b>"
+        await karar(r["kod"], "onayla")
+        u = await S.db.users.find_one({"user_id": "u1"})
+        assert kac_gun(u["subscription_expires_at"]) == 365 and u["subscription_plan"] == "yearly"
+        assert await kod(karar(r["kod"], "onayla")) == 409
+        await bosalt()
+        assert (await S.db.user_notifications.find_one({"userId": "u1"}))["baslik"] == "Ihr Abonnement ist aktiv"
+        r = await abone(user={**DE, "language": "en"}, para="USD")
+        assert [h["iban"] for h in r["hesaplar"]] == [USD]
+        await S.abone_havale_iptal(DE)
+        x = S._ios_app_request.set(True)
+        assert await kod(abone()) == 403
+        S._ios_app_request.reset(x)
+    calistir(t)
+
+
+def test_birden_cok_banka_ve_eski_kayit():
+    async def t():
+        assert await kod(hesap(("EUR", IBAN, ""))) == 422  # aynı IBAN iki kez
+        assert await kod(hesap(("EUR", EUR, "X1"))) == 422
+        # ilk sürümün tek hesaplı kaydı çalışmaya devam eder
+        await S.db.app_settings.replace_one({"_id": "havale"}, {"_id": "havale", "iban": IBAN, "unvan": "Örnek", "banka": "B", "aktif": True})
+        d = await uc("/admin/havale", "GET")(ADMIN)
+        assert d["hesap"]["hesaplar"] == [{"para": "TRY", "iban": IBAN, "banka": "B", "swift": ""}]
+        assert (await talep())["hesaplar"][0]["iban"] == IBAN
+        await S.db.subscription_payments.update_one({}, {"$set": {"havale_hesabi": {"iban": IBAN, "unvan": "Örnek", "banka": "B"}}})
+        assert (await S.modul_durum("c1", U))["havale_talebi"]["hesaplar"][0]["banka"] == "B"
+        await S.modul_havale_iptal("c1", U)
+        await hesap(("TRY", EUR, ""), ("USD", USD, ""))
+        assert [h["iban"] for h in (await talep())["hesaplar"]] == [IBAN, EUR]
+        assert (await S.modul_durum("c1", DE))["havale_acik"] is False
+    calistir(t)

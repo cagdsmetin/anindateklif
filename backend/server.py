@@ -8458,35 +8458,51 @@ def iban_gecerli(iban: str) -> bool:
     return int("".join(str(int(c, 36)) for c in iban[4:] + iban[:4])) % 97 == 1
 
 
-async def _havale_hesabi() -> Optional[Dict[str, str]]:
+def havale_hesaplari(d: Dict[str, Any]) -> List[Dict[str, str]]:
+    """Kayıtlı hesap listesi. İlk sürüm tek TL hesabı saklıyordu, o kayıt da okunur."""
+    if "hesaplar" in d:
+        return d["hesaplar"]
+    return [{"para": "TRY", "iban": d["iban"], "banka": d.get("banka") or "", "swift": ""}] if d.get("iban") else []
+
+
+async def _havale_hesabi(para: str = "TRY") -> Optional[Dict[str, Any]]:
+    """Seçenek kapalıysa ya da o para biriminde hesap yoksa None. $/€ yurt dışından gelir, SWIFT kodu olmayan hesap gösterilmez."""
     d = await db.app_settings.find_one({"_id": "havale"}) or {}
-    if not d.get("aktif") or not d.get("iban") or not d.get("unvan"):
+    uygun = [{k: h[k] for k in ("iban", "banka", "swift")} for h in havale_hesaplari(d) if h["para"] == para and (para == "TRY" or h["swift"])]
+    if not d.get("aktif") or not uygun or not d.get("unvan"):
         return None
-    return {"iban": d["iban"], "unvan": d["unvan"], "banka": d.get("banka") or ""}
+    return {"unvan": d["unvan"], "hesaplar": uygun}
 
 
-async def _havale_talebi(company_id: str) -> Optional[Dict[str, Any]]:
-    """Firmanın açık talebi. Hesap bilgisi talep anındaki hâliyle döner."""
-    t = await db.subscription_payments.find_one({"company_id": company_id, "status": {"$in": [HAVALE_BEKLIYOR, "havale_isleniyor"]}}, {"_id": 0})
-    return t and {"kod": t["havale_kodu"], "tutar": t["amount"], "sepet": t["sepet"], "donem": t["donem"],
-                  "tarih": t["created_at"], **t["havale_hesabi"]}
+async def _havale_talebi(anahtar: str) -> Optional[Dict[str, Any]]:
+    """Açık talep (firma ya da abonelik anahtarıyla). Hesap bilgisi talep anındaki hâliyle döner."""
+    t = await db.subscription_payments.find_one({"acik_talep": anahtar, "status": {"$in": [HAVALE_BEKLIYOR, "havale_isleniyor"]}}, {"_id": 0})
+    if not t:
+        return None
+    h = t["havale_hesabi"]
+    hesaplar = h.get("hesaplar") or [{"iban": h["iban"], "banka": h.get("banka") or "", "swift": ""}]
+    # iban ve banka: yayından önce açılmış sayfalar tek hesap bekliyor.
+    return {"kod": t["havale_kodu"], "tutar": t["amount"], "para": t["currency"], "sepet": t["sepet"], "donem": t["donem"], "tarih": t["created_at"],
+            "unvan": h["unvan"], "hesaplar": hesaplar, "iban": hesaplar[0]["iban"], "banka": hesaplar[0]["banka"]}
 
 
-@api_router.post("/moduller/havale")
-async def modul_havale(payload: ModulCheckoutRequest, user=Depends(get_current_user)):
+def _havale_yetki(user: Dict[str, Any]) -> None:
     if _ios_app_request.get():
         raise HTTPException(status_code=403, detail="Bu işlem uygulamada yapılamaz.")
     if user.get("is_staff"):
         raise HTTPException(status_code=403, detail="Satın alma işlemini sadece firma sahibi yapabilir")
-    hesap = await _havale_hesabi()
-    if not hesap or _yurt_disi(user):
-        raise HTTPException(status_code=503, detail="Havale ile ödeme şu an açık değil")
-    if not MODUL_SATIS and any(m in payload.moduller for m in MODUL_HAKLARI):
-        raise HTTPException(status_code=400, detail="Kasa ve Reklam şu an ücretsiz, ödeme gerekmiyor")
-    if len(payload.buyer_identity_number.strip()) < 5 or not payload.billing_address.strip() or not payload.billing_city.strip():
+
+
+def _havale_fatura(p: "SubscriptionCheckoutRequest") -> Dict[str, str]:
+    if len(p.buyer_identity_number.strip()) < 5 or not p.billing_address.strip() or not p.billing_city.strip():
         raise HTTPException(status_code=400, detail="Fatura bilgileri eksik")
-    sepet, tutar = await _sepeti_dogrula(payload, user)
-    if await _havale_talebi(payload.company_id):
+    return {"kimlik_no": p.buyer_identity_number.strip()[:20], "adres": p.billing_address.strip()[:400],
+            "sehir": p.billing_city.strip()[:80], "posta": p.billing_zip.strip()[:12]}
+
+
+async def _havale_ac(user: Dict[str, Any], anahtar: str, company_id: str, plan: str, sepet: List[str], donem: str,
+                     tutar: float, para: str, hesap: Dict[str, Any], fatura: Dict[str, str]) -> Optional[Dict[str, Any]]:
+    if await _havale_talebi(anahtar):
         raise HTTPException(status_code=409, detail="Bekleyen bir havale talebiniz var. Yenisi için önce onu iptal edin.")
     dun = (utc_now() - timedelta(days=1)).isoformat()
     if await db.subscription_payments.count_documents({"user_id": user["user_id"], "yontem": "havale", "created_at": {"$gte": dun}}) >= HAVALE_GUNLUK_SINIR:
@@ -8495,24 +8511,38 @@ async def modul_havale(payload: ModulCheckoutRequest, user=Depends(get_current_u
     kod = "AT" + "".join(py_secrets.choice(_KOD_HARF) for _ in range(6))
     try:
         await db.subscription_payments.insert_one({
-            "user_id": user["user_id"], "company_id": payload.company_id, "token": token, "conversation_id": token,
-            "plan": MODUL_PLAN, "sepet": sepet, "donem": payload.donem, "amount": tutar, "currency": "TRY",
+            "user_id": user["user_id"], "company_id": company_id, "token": token, "conversation_id": token,
+            "plan": plan, "sepet": sepet, "donem": donem, "amount": tutar, "currency": para,
             "status": HAVALE_BEKLIYOR, "yontem": "havale", "havale_kodu": kod, "havale_hesabi": hesap, "sandbox": False,
-            "acik_talep": payload.company_id, "created_at": utc_now_iso(),
-            "fatura": {"kimlik_no": payload.buyer_identity_number.strip()[:20], "adres": payload.billing_address.strip()[:400],
-                       "sehir": payload.billing_city.strip()[:80], "posta": payload.billing_zip.strip()[:12]}})
+            "acik_talep": anahtar, "created_at": utc_now_iso(), "fatura": fatura})
     except DuplicateKeyError:
         raise HTTPException(status_code=409, detail="Bekleyen bir havale talebiniz var. Yenisi için önce onu iptal edin.")
-    firma = await _account_label(user["user_id"])
-    ozet = f"{firma}: {' + '.join(MODUL_ADLARI[m] for m in sepet)} ({'1 yıl' if payload.donem == 'yillik' else '1 ay'}), {tutar:.2f} TL, kod {kod}"
+    ozet = (f"{await _account_label(user['user_id'])}: {' + '.join(MODUL_ADLARI[m] for m in sepet)} "
+            f"({'1 yıl' if donem == 'yillik' else '1 ay'}), {tutar:.2f} {'TL' if para == 'TRY' else para}, kod {kod}")
     _bg(_havale_yoneticiye(token, ozet))
-    return await _havale_talebi(payload.company_id)
+    return await _havale_talebi(anahtar)
 
 
-async def _havale_yoneticiye(token: str, ozet: str) -> None:
-    async for a in db.users.find({"email": {"$in": sorted(ADMIN_EMAILS)}}, {"_id": 0, "user_id": 1}):
-        await _notify_user(a["user_id"], f"{token}:{a['user_id']}", "olay", "Havale onayı bekliyor", ozet, "/yonetim?b=odemeler")
-    await _send_admin_email("Havale onayı bekliyor", f"<p>{esc(ozet)}</p><p>Para hesaba geçince Yönetim Paneli, Ödemeler bölümünden onaylayın. Onaylamadan modül açılmaz.</p>")
+async def _havale_iptal(user: Dict[str, Any], anahtar: str) -> Dict[str, bool]:
+    r = await db.subscription_payments.update_one(
+        {"acik_talep": anahtar, "user_id": user["user_id"], "status": HAVALE_BEKLIYOR},
+        {"$set": {"status": "iptal"}, "$unset": {"acik_talep": ""}})
+    if not r.modified_count:
+        raise HTTPException(status_code=409, detail="Bekleyen talep yok ya da onaylanmak üzere. Sayfayı yenileyin.")
+    return {"ok": True}
+
+
+@api_router.post("/moduller/havale")
+async def modul_havale(payload: ModulCheckoutRequest, user=Depends(get_current_user)):
+    _havale_yetki(user)
+    hesap = await _havale_hesabi()
+    if not hesap or _yurt_disi(user):
+        raise HTTPException(status_code=503, detail="Havale ile ödeme şu an açık değil")
+    if not MODUL_SATIS and any(m in payload.moduller for m in MODUL_HAKLARI):
+        raise HTTPException(status_code=400, detail="Kasa ve Reklam şu an ücretsiz, ödeme gerekmiyor")
+    fatura = _havale_fatura(payload)
+    sepet, tutar = await _sepeti_dogrula(payload, user)
+    return await _havale_ac(user, payload.company_id, payload.company_id, MODUL_PLAN, sepet, payload.donem, tutar, "TRY", hesap, fatura)
 
 
 @api_router.delete("/moduller/havale")
@@ -8520,12 +8550,53 @@ async def modul_havale_iptal(company_id: str = Query(...), user=Depends(get_curr
     if user.get("is_staff"):
         raise HTTPException(status_code=403, detail="Satın alma işlemini sadece firma sahibi yapabilir")
     await _own_company(user, company_id)
-    r = await db.subscription_payments.update_one(
-        {"company_id": company_id, "user_id": user["user_id"], "status": HAVALE_BEKLIYOR},
-        {"$set": {"status": "iptal"}, "$unset": {"acik_talep": ""}})
-    if not r.modified_count:
-        raise HTTPException(status_code=409, detail="Bekleyen talep yok ya da onaylanmak üzere. Sayfayı yenileyin.")
-    return {"ok": True}
+    return await _havale_iptal(user, company_id)
+
+
+# Sabit $/€ fiyatlı (yurt dışı) yıllık abonelik. Firmaya değil hesaba aittir.
+# Haftalık planda yok: banka masrafı tutarı geçer.
+class AboneHavaleRequest(SubscriptionCheckoutRequest):
+    plan: Literal["yearly"] = "yearly"
+    beklenen_fiyat: float
+    para: str
+
+
+async def _abone_havale_fiyati(user: Dict[str, Any]) -> Tuple[float, str]:
+    plan = _plans_for_tier(_seat_tier(await _seat_count(user["user_id"])))["yearly"]
+    return _plan_price_for_currency(plan, currencyForLang(user.get("language", "tr")))
+
+
+@api_router.get("/subscription/havale")
+async def abone_havale_durum(user=Depends(get_current_user)):
+    _havale_yetki(user)
+    tutar, para = await _abone_havale_fiyati(user)
+    return {"acik": para != "TRY" and bool(await _havale_hesabi(para)), "tutar": tutar, "para": para,
+            "talep": await _havale_talebi(f"abone:{user['user_id']}")}
+
+
+@api_router.post("/subscription/havale")
+async def abone_havale(payload: AboneHavaleRequest, user=Depends(get_current_user)):
+    _havale_yetki(user)
+    tutar, para = await _abone_havale_fiyati(user)
+    hesap = await _havale_hesabi(para)
+    if para == "TRY" or not hesap:
+        raise HTTPException(status_code=503, detail="Havale ile ödeme şu an açık değil")
+    _block_if_auto_renew(user)
+    if payload.para != para or abs(tutar - payload.beklenen_fiyat) > 0.001:
+        raise HTTPException(status_code=409, detail="Fiyat değişti. Sayfayı yenileyip tekrar deneyin.")
+    return await _havale_ac(user, f"abone:{user['user_id']}", "", "yearly", ["teklif"], "yillik", tutar, para, hesap, _havale_fatura(payload))
+
+
+@api_router.delete("/subscription/havale")
+async def abone_havale_iptal(user=Depends(get_current_user)):
+    _havale_yetki(user)
+    return await _havale_iptal(user, f"abone:{user['user_id']}")
+
+
+async def _havale_yoneticiye(token: str, ozet: str) -> None:
+    async for a in db.users.find({"email": {"$in": sorted(ADMIN_EMAILS)}}, {"_id": 0, "user_id": 1}):
+        await _notify_user(a["user_id"], f"{token}:{a['user_id']}", "olay", "Havale onayı bekliyor", ozet, "/yonetim?b=odemeler")
+    await _send_admin_email("Havale onayı bekliyor", f"<p>{esc(ozet)}</p><p>Para hesaba geçince Yönetim Paneli, Ödemeler bölümünden onaylayın. Onaylamadan modül açılmaz.</p>")
 
 
 # ============ OTOMATİK YENİLENEN ABONELİK (iyzico Abonelik API) ============
@@ -14173,7 +14244,7 @@ async def on_startup():
         await db.admin_audit.create_index([("at", -1)])
         await db.admin_audit.create_index([("target_user_id", 1), ("at", -1)])
         await db.promo_redemptions.create_index([("code", 1), ("user_id", 1)], unique=True)
-        await db.subscription_payments.create_index("acik_talep", unique=True, sparse=True)  # firma başına tek açık havale talebi
+        await db.subscription_payments.create_index("acik_talep", unique=True, sparse=True)  # firma (ya da abonelik) başına tek açık havale talebi
         await db.users.create_index("iyzico_sub_ref", sparse=True)
         await db.users.create_index("iyzico_sub_prev_refs", sparse=True)
         await db.users.create_index("google_sub", unique=True, sparse=True)

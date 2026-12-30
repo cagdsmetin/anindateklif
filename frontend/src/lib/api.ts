@@ -541,6 +541,9 @@ export const api = {
   modulCheckout: (data: ModulSiparisT) =>
     req('/moduller/checkout', { method: 'POST', body: JSON.stringify(data) }),
   modulHavale: (data: ModulSiparisT): Promise<HavaleTalebiT> => req('/moduller/havale', { method: 'POST', body: JSON.stringify({ plan: 'modul_sepeti', ...data }) }),
+  aboneHavale: (): Promise<AboneHavaleT> => req('/subscription/havale'),
+  aboneHavaleAc: (data: Omit<ModulSiparisT, 'company_id' | 'moduller' | 'donem'> & { para: ParaT }): Promise<HavaleTalebiT> => req('/subscription/havale', { method: 'POST', body: JSON.stringify({ plan: 'yearly', ...data }) }),
+  aboneHavaleIptal: () => req('/subscription/havale', { method: 'DELETE' }),
   modulHavaleIptal: (companyId: string) => req(`/moduller/havale?company_id=${encodeURIComponent(companyId)}`, { method: 'DELETE' }),
   subscriptionCheckout: (data: { plan: string; buyer_identity_number: string; billing_address: string; billing_city: string; billing_zip?: string }) =>
     req('/subscription/checkout', { method: 'POST', body: JSON.stringify(data) }),
@@ -771,12 +774,14 @@ export type ModullerT = {
   hepsi: Record<ModulDonem, number>;
   havale_acik?: boolean; havale_talebi?: HavaleTalebiT | null; // sunucu eski sürümdeyken gelmeyebilir
 };
-export type HavaleTalebiT = { kod: string; tutar: number; sepet: ModulKey[]; donem: ModulDonem; tarih: string; iban: string; unvan: string; banka: string };
+export type HavaleTalebiT = { kod: string; tutar: number; sepet: ModulKey[]; donem: ModulDonem; tarih: string; para: ParaT; unvan: string; hesaplar: { iban: string; banka: string; swift: string }[] };
+export type ParaT = 'TRY' | 'EUR' | 'USD';
+export type AboneHavaleT = { acik: boolean; tutar: number; para: ParaT; talep: HavaleTalebiT | null };
 export type ModulSiparisT = { company_id: string; moduller: ModulKey[]; donem: ModulDonem; beklenen_fiyat: number; buyer_identity_number: string; billing_address: string; billing_city: string; billing_zip?: string };
 export type AdminHavaleT = {
-  hesap: { iban: string; unvan: string; banka: string; aktif: boolean };
+  hesap: { hesaplar: { para: ParaT; iban: string; banka: string; swift: string }[]; unvan: string; aktif: boolean };
   talepler: {
-    kod: string; user_id: string; firma: string; email: string; telefon: string; moduller: string[]; donem: ModulDonem; tutar: number; tarih?: string | null;
+    kod: string; user_id: string; firma: string; email: string; telefon: string; moduller: string[]; donem: ModulDonem; tutar: number; para: ParaT; tarih?: string | null;
     fatura: { kimlik_no?: string; adres?: string; sehir?: string; posta?: string };
   }[];
 };

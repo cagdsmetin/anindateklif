@@ -85,10 +85,16 @@ def _month_floor(months: List[str]) -> str:
     return (datetime.fromisoformat(f"{months[0]}-01T00:00:00+00:00") - timedelta(days=1)).isoformat()
 
 
-class HavaleHesapIn(BaseModel):
-    iban: str = Field(default="", max_length=40)
-    unvan: str = Field(default="", max_length=160)
+class BankaHesabi(BaseModel):
+    para: Literal["TRY", "EUR", "USD"]
+    iban: str = Field(max_length=40)
     banka: str = Field(default="", max_length=80)
+    swift: str = Field(default="", max_length=20)
+
+
+class HavaleHesapIn(BaseModel):
+    hesaplar: List[BankaHesabi] = Field(max_length=12)
+    unvan: str = Field(default="", max_length=160)
     aktif: bool = False
 
 
@@ -416,23 +422,32 @@ def register(S) -> None:
         rows = await db.subscription_payments.find({"status": {"$in": [S.HAVALE_BEKLIYOR, "havale_isleniyor"]}}, {"_id": 0}).sort("created_at", 1).to_list(300)
         out = []
         for r in rows:
-            c = await db.companies.find_one({"id": r["company_id"]}, {"_id": 0, "sirketAdi": 1}) or {}
+            c = await db.companies.find_one({"id": r["company_id"]} if r["company_id"] else {"userId": r["user_id"]}, {"_id": 0, "sirketAdi": 1}) or {}
             u = await db.users.find_one({"user_id": r["user_id"]}, {"_id": 0, "email": 1, "phone": 1}) or {}
             out.append({"kod": r["havale_kodu"], "user_id": r["user_id"], "firma": c.get("sirketAdi") or u.get("email") or "", "email": u.get("email", ""),
                         "telefon": u.get("phone") or "", "moduller": [S.MODUL_ADLARI[m] for m in r["sepet"]], "donem": r["donem"],
-                        "tutar": r["amount"], "tarih": _iso(r["created_at"]), "fatura": r.get("fatura") or {}})
-        return {"hesap": {"iban": d.get("iban", ""), "unvan": d.get("unvan", ""), "banka": d.get("banka", ""), "aktif": bool(d.get("aktif"))}, "talepler": out}
+                        "tutar": r["amount"], "para": r["currency"], "tarih": _iso(r["created_at"]), "fatura": r.get("fatura") or {}})
+        return {"hesap": {"hesaplar": S.havale_hesaplari(d), "unvan": d.get("unvan", ""), "aktif": bool(d.get("aktif"))}, "talepler": out}
 
     @router.put("/admin/havale")
     async def admin_havale_hesap(payload: HavaleHesapIn, user=Depends(admin_user)):
-        iban = re.sub(r"\s", "", payload.iban).upper()
-        if iban and not S.iban_gecerli(iban):
-            raise HTTPException(422, "IBAN hatalı. TR ile başlayan 26 haneyi kontrol edin.")
-        if payload.aktif and not (iban and payload.unvan.strip()):
-            raise HTTPException(422, "Açmak için IBAN ve alıcı unvanı gerekli")
-        await db.app_settings.update_one({"_id": "havale"}, {"$set": {
-            "iban": iban, "unvan": payload.unvan.strip(), "banka": payload.banka.strip(), "aktif": payload.aktif}}, upsert=True)
-        await S._admin_audit(user, "odeme", f"Havale hesabı kaydedildi (sonu {iban[-4:] or 'boş'}), seçenek {'açık' if payload.aktif else 'kapalı'}")
+        hesaplar = []
+        for i, x in enumerate(payload.hesaplar, 1):
+            iban, swift = (re.sub(r"\s", "", v).upper() for v in (x.iban, x.swift))
+            if not S.iban_gecerli(iban):
+                raise HTTPException(422, f"{i}. hesabın IBAN'ı hatalı. TR ile başlayan 26 haneyi kontrol edin.")
+            if swift and not re.fullmatch(r"[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?", swift):
+                raise HTTPException(422, f"{i}. hesabın SWIFT kodu 8 ya da 11 karakter olmalı")
+            hesaplar.append({"para": x.para, "iban": iban, "banka": x.banka.strip(), "swift": swift})
+        if len({h["iban"] for h in hesaplar}) != len(hesaplar):
+            raise HTTPException(422, "Aynı IBAN iki kez yazılmış")
+        if payload.aktif and not (hesaplar and payload.unvan.strip()):
+            raise HTTPException(422, "Açmak için en az bir IBAN ve alıcı unvanı gerekli")
+        await db.app_settings.update_one({"_id": "havale"}, {
+            "$set": {"hesaplar": hesaplar, "unvan": payload.unvan.strip(), "aktif": payload.aktif},
+            "$unset": {"iban": "", "banka": ""}}, upsert=True)
+        sonlar = ", ".join(f"{h['para']} {h['iban'][-4:]}" for h in hesaplar) or "yok"
+        await S._admin_audit(user, "odeme", f"Havale hesapları kaydedildi ({sonlar}), seçenek {'açık' if payload.aktif else 'kapalı'}")
         return {"ok": True}
 
     @router.post("/admin/havale/{kod}")
@@ -442,16 +457,23 @@ def register(S) -> None:
             raise HTTPException(404, "Talep bulunamadı")
         token, uid = t["token"], t["user_id"]
         modul = " + ".join(S.MODUL_ADLARI[m] for m in t["sepet"])
+        # Sabit $/€ abonelik: müşteri Türkçe bilmeyebilir, bildirim kendi dilinde gider.
+        abone = t["plan"] != S.MODUL_PLAN
+        dil = ((await db.users.find_one({"user_id": uid}, {"_id": 0, "language": 1}) or {}).get("language") or "tr") if abone else "tr"
+        ek_not = payload.neden.strip()
         if payload.islem == "reddet":
             r = await db.subscription_payments.update_one({"token": token, "status": S.HAVALE_BEKLIYOR}, {
                 "$set": {"status": "reddedildi", "red_nedeni": payload.neden.strip(), "karar_at": S.utc_now_iso()}, "$unset": {"acik_talep": ""}})
             if not r.modified_count:
                 raise HTTPException(409, "Bu talep artık beklemiyor. Sayfayı yenileyin.")
-            mesaj = f"{kod} kodlu ödeme talebi onaylanmadı." + (f" {payload.neden.strip()}" if payload.neden.strip() else " Ayrıntı için bize yazın.")
-            S._bg(S._notify_user(uid, f"{token}:red", "olay", "Havale talebi onaylanmadı", mesaj, "/moduller", kind="abonelik"))
+            baslik, mesaj = {
+                "de": ("Überweisung nicht bestätigt", f"Die Zahlungsanfrage {kod} wurde nicht bestätigt. {ek_not or 'Bei Fragen schreiben Sie uns bitte.'}"),
+                "en": ("Bank transfer not confirmed", f"Payment request {kod} was not confirmed. {ek_not or 'Please contact us for details.'}"),
+            }.get(dil, ("Havale talebi onaylanmadı", f"{kod} kodlu ödeme talebi onaylanmadı. {ek_not or 'Ayrıntı için bize yazın.'}"))
+            S._bg(S._notify_user(uid, f"{token}:red", "olay", baslik, mesaj, "/subscription" if abone else "/moduller", kind="abonelik"))
             await S._admin_audit(user, "odeme", f"{await S._account_label(uid)}: {kod} havale talebi reddedildi", uid, {"neden": payload.neden.strip()})
             return {"ok": True}
-        if not await db.companies.find_one({"id": t["company_id"]}, {"_id": 1}) or not await db.users.find_one({"user_id": uid}, {"_id": 1}):
+        if (t["company_id"] and not await db.companies.find_one({"id": t["company_id"]}, {"_id": 1})) or not await db.users.find_one({"user_id": uid}, {"_id": 1}):
             raise HTTPException(409, "Firma ya da hesap silinmiş, modül açılamaz")
         # Önce kilitlenir (müşteri o anda iptal edemesin). Yarıda kalan onay yeniden
         # denenebilir: _modul_haklarini_uzat aynı token için ikinci kez süre eklemez.
@@ -460,8 +482,12 @@ def register(S) -> None:
             raise HTTPException(409, "Bu talep artık beklemiyor. Sayfayı yenileyin.")
         await S._modul_odemesini_isle(t, kod)
         await db.subscription_payments.update_one({"token": token}, {"$set": {"onaylayan": user.get("email", ""), "karar_at": S.utc_now_iso()}, "$unset": {"acik_talep": ""}})
-        S._bg(S._notify_user(uid, f"{token}:onay", "olay", "Modülünüz açıldı", f"Ödemeniz ulaştı. {modul} {'1 yıl' if t['donem'] == 'yillik' else '1 ay'} açık.", "/moduller", kind="abonelik"))
-        await S._admin_audit(user, "odeme", f"{await S._account_label(uid)}: {kod} havalesi onaylandı, {modul} açıldı ({t['amount']:.2f} TL)", uid)
+        baslik, mesaj = {
+            "de": ("Ihr Abonnement ist aktiv", "Ihre Zahlung ist eingegangen. Ihr Jahresabonnement ist freigeschaltet."),
+            "en": ("Your subscription is active", "Your payment has arrived. Your annual subscription is now active."),
+        }.get(dil, ("Modülünüz açıldı", f"Ödemeniz ulaştı. {modul} {'1 yıl' if t['donem'] == 'yillik' else '1 ay'} açık."))
+        S._bg(S._notify_user(uid, f"{token}:onay", "olay", baslik, mesaj, "/subscription" if abone else "/moduller", kind="abonelik"))
+        await S._admin_audit(user, "odeme", f"{await S._account_label(uid)}: {kod} havalesi onaylandı, {modul} açıldı ({t['amount']:.2f} {'TL' if t['currency'] == 'TRY' else t['currency']})", uid)
         return {"ok": True}
 
     # ---------------- Kodlar ve kampanyalar ----------------

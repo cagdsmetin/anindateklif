@@ -7,7 +7,8 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { api, type HavaleTalebiT, type ModulDonem, type ModulKey, type ModullerT } from '@/src/lib/api';
+import HavaleKutusu from '@/src/components/HavaleKutusu';
+import { api, type ModulDonem, type ModulKey, type ModullerT } from '@/src/lib/api';
 import { BorderBeam, CountUp } from '@/src/components/motion';
 import { MODUL_SIRA, sepetTutari } from '@/src/lib/moduller';
 import { tx } from '@/src/lib/metin';
@@ -271,7 +272,7 @@ function Ekran() {
               </View>
 
               {user?.is_staff ? <Text style={s.not}>{tx('Yalnız firma sahibi satın alabilir.')}</Text> : d.havale_talebi ? (
-                <HavaleKutusu t={d.havale_talebi} hata={hata} bekle={!!bekle} iptal={talepIptal} yenile={() => cid && yukle(cid).catch(() => {})} />
+                <HavaleKutusu t={d.havale_talebi} ne={`${d.havale_talebi.sepet.map((k) => tx(MODUL[k].ad)).join(' + ')}, ${d.havale_talebi.donem === 'yillik' ? tx('1 yıl') : tx('30 gün')}`} hata={hata} bekle={!!bekle} iptal={talepIptal} yenile={() => cid && yukle(cid).catch(() => {})} />
               ) : (
                 <>
                   {!kodAcik ? (
@@ -338,44 +339,6 @@ function Ekran() {
         </View>
       </ScrollView>
     </SafeAreaView>
-  );
-}
-
-// Açık havale talebi: gönderilecek hesap, tutar ve açıklama kodu.
-function HavaleKutusu({ t, hata, bekle, iptal, yenile }: { t: HavaleTalebiT; hata: string; bekle: boolean; iptal: () => void; yenile: () => void }) {
-  return (
-    <View style={s.havale} testID="modul-havale-kutu">
-      <Text style={s.havaleBas} accessibilityRole="header">{tx('Havale bekleniyor')}</Text>
-      <Text style={s.havaleYazi}>{t.sepet.map((k) => tx(MODUL[k].ad)).join(' + ')}, {t.donem === 'yillik' ? tx('1 yıl') : tx('30 gün')}</Text>
-      <HavaleSatir ad={tx('Tutar')} deger={tl(t.tutar)} kopya={String(t.tutar)} />
-      <HavaleSatir ad={tx('Alıcı')} deger={t.unvan} />
-      {t.banka ? <HavaleSatir ad={tx('Banka')} deger={t.banka} kopya="" /> : null}
-      <HavaleSatir ad="IBAN" deger={t.iban.replace(/(.{4})(?=.)/g, '$1 ')} kopya={t.iban} />
-      <HavaleSatir ad={tx('Açıklama')} deger={t.kod} />
-      <Text style={s.havaleYazi}>{tx('Açıklamaya yalnız bu kodu yazın, ödemenizi onunla buluyoruz. Para hesaba geçip onaylanınca modülünüz açılır ve bildirim gelir.')}</Text>
-      {hata ? <Text style={s.hata}>{hata}</Text> : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18 }}>
-        <TouchableOpacity onPress={yenile} disabled={bekle} style={s.havaleBag} accessibilityRole="button" testID="modul-havale-yenile"><Text style={s.bag}>{tx('Durumu yenile')}</Text></TouchableOpacity>
-        <TouchableOpacity onPress={iptal} disabled={bekle} style={s.havaleBag} accessibilityRole="button" testID="modul-havale-iptal"><Text style={s.bag}>{tx('Talebi iptal et')}</Text></TouchableOpacity>
-      </View>
-    </View>
-  );
-}
-
-function HavaleSatir({ ad, deger, kopya = deger }: { ad: string; deger: string; kopya?: string }) {
-  const [durum, setDurum] = useState('');
-  const kopyala = async () => {
-    try { await navigator.clipboard.writeText(kopya); setDurum(tx('Kopyalandı')); } catch { setDurum(tx('Elle seçin')); }
-    setTimeout(() => setDurum(''), 2000);
-  };
-  return (
-    <View style={s.havaleSatir}>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={s.kartBirim}>{ad}</Text>
-        <Text style={s.havaleDeger} selectable>{deger}</Text>
-      </View>
-      {kopya ? <TouchableOpacity onPress={kopyala} style={s.havaleBag} accessibilityRole="button" accessibilityLabel={tx('Kopyala: {0}', ad)}><Text style={s.bag}>{durum || tx('Kopyala')}</Text></TouchableOpacity> : null}
-    </View>
   );
 }
 
@@ -463,12 +426,6 @@ const s = StyleSheet.create({
   basari: { color: R.yesil, fontSize: 14, fontWeight: '700' },
   dugme: { flexDirection: 'row', gap: 8, minHeight: 54, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: R.ana },
   dugmeIkinci: { backgroundColor: '#33406A' },
-  havale: { gap: 10, padding: 16, borderRadius: 15, borderWidth: 1, borderColor: '#5B66B8', backgroundColor: R.yuzey },
-  havaleBas: { color: R.yazi, fontSize: 18, fontWeight: '800' },
-  havaleYazi: { color: '#D5DBEA', fontSize: 14, lineHeight: 20 },
-  havaleSatir: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 9, borderTopWidth: 1, borderTopColor: R.cizgi },
-  havaleDeger: { color: '#fff', fontSize: 16, lineHeight: 23, fontWeight: '800' },
-  havaleBag: { minHeight: 40, justifyContent: 'center' },
   pasif: { opacity: 0.45 },
   dugmeYazi: { color: '#fff', fontSize: 16, fontWeight: '800' },
 });

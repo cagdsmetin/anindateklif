@@ -15,7 +15,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useRouter } from 'expo-router';
 import { IOS_STORE_MODE } from '@/src/lib/storePolicy';
 import { theme } from '@/src/lib/theme';
-import { api, RatesT } from '@/src/lib/api';
+import HavaleKutusu from '@/src/components/HavaleKutusu';
+import { api, AboneHavaleT, RatesT } from '@/src/lib/api';
 import { refreshProBanner } from '@/src/components/ProBanner';
 import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
@@ -129,6 +130,7 @@ function SubscriptionScreenInner() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [havale, setHavale] = useState<AboneHavaleT | null>(null);
 
   const [selectedPlan, setSelectedPlan] = useState<string>('yearly');
   const [kimlikNo, setKimlikNo] = useState('');
@@ -141,6 +143,10 @@ function SubscriptionScreenInner() {
   const [promoBusy, setPromoBusy] = useState(false);
   const [promoError, setPromoError] = useState('');
   const [promoSuccess, setPromoSuccess] = useState('');
+
+  // Havale yalnız web'de: uygulama mağazaları dijital hizmette başka ödeme yolu göstermeye izin vermiyor.
+  const havaleYukle = () => (Platform.OS === 'web' && !user?.is_staff ? api.aboneHavale().then(setHavale).catch(() => {}) : Promise.resolve());
+  useEffect(() => { havaleYukle(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     api.rates().then((r) => setRates(r)).catch(() => {});
@@ -220,7 +226,7 @@ function SubscriptionScreenInner() {
     }
   };
 
-  const onSubscribe = async () => {
+  const onSubscribe = async (yol: 'kart' | 'havale' = 'kart') => {
     if (busy || !activePlan) return;
     if (kimlikNo.trim().length < 5) {
       setError('TC Kimlik / Vergi No zorunlu');
@@ -237,6 +243,15 @@ function SubscriptionScreenInner() {
     setError('');
     setBusy(true);
     try {
+      if (yol === 'havale' && havale) {
+        const talep = await api.aboneHavaleAc({
+          beklenen_fiyat: havale.tutar, para: havale.para, buyer_identity_number: kimlikNo.trim(),
+          billing_address: adres.trim(), billing_city: sehir.trim(), billing_zip: posta.trim(),
+        });
+        await storage.setItem(BILLING_INFO_KEY, JSON.stringify({ kimlikNo: kimlikNo.trim(), adres: adres.trim(), sehir: sehir.trim(), posta: posta.trim() }));
+        setHavale({ ...havale, talep });
+        return;
+      }
       const res = await api.subscriptionCheckout({
         plan: activePlan.id,
         buyer_identity_number: kimlikNo.trim(),
@@ -268,6 +283,18 @@ function SubscriptionScreenInner() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const havaleIptal = async () => {
+    if (busy || !window.confirm(tx('Parayı gönderdiyseniz iptal etmeyin. Talep iptal edilsin mi?'))) return;
+    setBusy(true); setError('');
+    try { await api.aboneHavaleIptal(); } catch { setError(tx('Talep iptal edilemedi')); }
+    await havaleYukle();
+    setBusy(false);
+  };
+  const havaleYenile = async () => {
+    await havaleYukle();
+    try { setStatus((await api.subscriptionStatus()) as StatusT); refreshProBanner(); } catch {}
   };
 
   const remaining = status?.subscription_active ? null : status?.remaining_free ?? 0;
@@ -461,7 +488,11 @@ function SubscriptionScreenInner() {
               </TouchableOpacity>
             )}
 
-            {showPlanSection && (
+            {havale?.talep ? (
+              <HavaleKutusu t={havale.talep} ne={tx('Yıllık Abonelik')} hata={error} bekle={busy} iptal={havaleIptal} yenile={havaleYenile} />
+            ) : null}
+
+            {showPlanSection && !havale?.talep && (
               <>
                 {/* Plan picker */}
                 <Text style={s.formLabel}>{upper(tx('Plan Seç'))}</Text>
@@ -565,13 +596,13 @@ function SubscriptionScreenInner() {
                   <Ionicons name={kabul ? 'checkbox' : 'square-outline'} size={22} color={kabul ? theme.colors.green : theme.colors.textMuted} />
                   <Text style={s.consentText}>
                     <Text style={s.consentLink} onPress={() => Linking.openURL('https://www.anindateklif.co/mesafeli-satis.html')}>{tx('Ön bilgilendirme ve mesafeli satış sözleşmesini')}</Text>
-                    {' '}{tx('okudum, onaylıyorum. Aboneliğin otomatik yenilenmediğini, hizmetin ödeme sonrası anında başladığını ve bu nedenle cayma hakkının bulunmadığını kabul ediyorum.')}
+                    {' '}{tx('okudum, onaylıyorum. Aboneliğin otomatik yenilenmediğini, hizmetin ödeme onaylanınca hemen başladığını ve bu nedenle cayma hakkının bulunmadığını kabul ediyorum.')}
                   </Text>
                 </TouchableOpacity>
 
                 {error ? <Text style={s.errorText}>{error}</Text> : null}
 
-                <TouchableOpacity style={[s.cta, busy && s.ctaDisabled]} onPress={onSubscribe} disabled={busy} activeOpacity={0.9} testID="sub-subscribe">
+                <TouchableOpacity style={[s.cta, busy && s.ctaDisabled]} onPress={() => onSubscribe()} disabled={busy} activeOpacity={0.9} testID="sub-subscribe">
                   <LinearGradient
                     colors={['#6366F1', '#4F46E5', '#7C3AED']}
                     start={{ x: 0, y: 0 }}
@@ -597,6 +628,15 @@ function SubscriptionScreenInner() {
                   <Text style={s.ctaApprox}>{approxTryLabel(activePlan, lang, rates)}</Text>
                 ) : null}
                 <Text style={s.footNote}>{tx('Ödeme iyzico güvenli ödeme sayfasına yönlendirilerek tamamlanır.')}</Text>
+                {havale?.acik && activePlan?.id === 'yearly' && havale.para === ({ en: 'USD', de: 'EUR', it: 'EUR', tr: 'TRY' } as const)[lang] ? (
+                  <>
+                    <TouchableOpacity style={[s.havaleBtn, busy && s.ctaDisabled]} onPress={() => onSubscribe('havale')} disabled={busy} accessibilityRole="button" testID="sub-havale">
+                      <Ionicons name="business-outline" size={17} color={theme.colors.primary} />
+                      <Text style={s.havaleBtnText}>{tx('Havale/EFT ile öde')}</Text>
+                    </TouchableOpacity>
+                    <Text style={s.footNote}>{tx('IBAN ve açıklama kodu sonraki adımda çıkar. Ödemeniz hesaba geçip onaylanınca aboneliğiniz başlar.')}</Text>
+                  </>
+                ) : null}
               </>
             )}
           </MotionScrollView>
@@ -827,6 +867,8 @@ const s = themedStyles(() => StyleSheet.create({
   consentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 14 },
   consentText: { flex: 1, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
   consentLink: { color: theme.colors.green, fontWeight: '700', textDecorationLine: 'underline' },
+  havaleBtn: { minHeight: 52, marginTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: 1.5, borderColor: theme.colors.primary },
+  havaleBtnText: { fontSize: 15.5, fontWeight: '800', color: theme.colors.primary },
   footNote: { fontSize: 11.5, color: theme.colors.textMuted, textAlign: 'center', marginTop: 10 },
   promoToggle: {
     flexDirection: 'row',

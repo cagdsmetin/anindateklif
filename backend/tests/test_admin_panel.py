@@ -94,6 +94,12 @@ async def test_ozet_ve_liste(call):
     assert sum(x["n"] for x in o["teklifAylik"]) == 3 and list(o["gelirAylik"]) == ["TRY"]
     assert sum(x["n"] for x in o["gelirAylik"]["TRY"]) == 2000.0
     assert [(x["user_id"], x["n"]) for x in o["enCokTeklif"]] == [("paid", 2), ("free", 1)]
+    assert len(o["teklifSaat"]) == 4 and all(len(r) == 7 for r in o["teklifSaat"]) and sum(map(sum, o["teklifSaat"])) == 3
+    assert o["hedef"] == 0
+    await call("adm", "PUT", "/admin/target", json={"hedef": 25})
+    await call("paid", "PUT", "/admin/target", 403, json={"hedef": 1})
+    await call("adm", "PUT", "/admin/target", 422, json={"hedef": -1})
+    assert (await call("adm", "GET", "/admin/overview"))["hedef"] == 25
     assert sum(x["n"] for x in (await call("adm", "GET", "/admin/firms/paid"))["teklifAylik"]) == 2
     f = {x["user_id"]: x for x in await call("adm", "GET", "/admin/firms")}
     assert f["paid"]["sirketler"] == [{"id": "c1", "ad": "Firma A", "basvurdu": True, "moduller": []}] and f["free"]["sirketler"] == []

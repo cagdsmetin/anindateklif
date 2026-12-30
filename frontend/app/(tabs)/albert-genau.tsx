@@ -1,3 +1,4 @@
+import { pickedFileBase64 } from '@/src/lib/read-base64';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -704,7 +705,7 @@ function AlbertGenauInner() {
       const asset = res.assets?.[0];
       if (!asset) return;
       setPriceListUploading(true);
-      const b64 = await FileSystem.readAsStringAsync(asset.uri, { encoding: FileSystem.EncodingType.Base64 });
+      const b64 = await pickedFileBase64(asset);
       const dataUri = `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${b64}`;
       const result = await api.uploadAlbertGenauCompanyPriceList(activeCompany.id, dataUri);
       showToast(`Fiyat listeniz güncellendi: ${result.skuCount} kalem`);

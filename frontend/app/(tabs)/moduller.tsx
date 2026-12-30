@@ -7,7 +7,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { api, type ModulDonem, type ModulKey, type ModullerT } from '@/src/lib/api';
+import { api, type HavaleTalebiT, type ModulDonem, type ModulKey, type ModullerT } from '@/src/lib/api';
 import { BorderBeam, CountUp } from '@/src/components/motion';
 import { MODUL_SIRA, sepetTutari } from '@/src/lib/moduller';
 import { tx } from '@/src/lib/metin';
@@ -72,7 +72,7 @@ function Ekran() {
   const [bakilan, setBakilan] = useState<ModulKey>('tasarim3d');
   const [f, setF] = useState({ kimlikNo: '', adres: '', sehir: '', posta: '' });
   const [kabul, setKabul] = useState(false);
-  const [bekle, setBekle] = useState(false);
+  const [bekle, setBekle] = useState<'' | 'kart' | 'havale' | 'diger'>('');
   const [hata, setHata] = useState('');
   const [kodAcik, setKodAcik] = useState(false);
   const [kod, setKod] = useState('');
@@ -116,29 +116,44 @@ function Ekran() {
     setSecim((x) => (x.includes(k) ? x.filter((y) => y !== k) : MODUL_SIRA.filter((y) => y === k || (x.includes(y) && !(k === 'tasarim3d' && y === 'teklif')))));
   };
 
-  const ode = async () => {
+  const ode = async (yol: 'kart' | 'havale') => {
     if (bekle || !d || !cid || !secim.length) return;
     if (f.kimlikNo.trim().length < 5) return setHata(tx('TC Kimlik / Vergi No zorunlu'));
     if (!f.adres.trim() || !f.sehir.trim()) return setHata(tx('Adres ve şehir zorunlu'));
     if (!kabul) return setHata(tx('Devam etmek için ön bilgilendirme ve mesafeli satış sözleşmesini onaylayın'));
-    setHata(''); setBekle(true);
+    setHata(''); setBekle(yol);
     try {
-      const r: any = await api.modulCheckout({
+      const siparis = {
         company_id: cid, moduller: secim, donem, beklenen_fiyat: tutar, buyer_identity_number: f.kimlikNo.trim(),
         billing_address: f.adres.trim(), billing_city: f.sehir.trim(), billing_zip: f.posta.trim(),
-      });
+      };
+      if (yol === 'havale') {
+        const talep = await api.modulHavale(siparis);
+        await storage.setItem(FATURA, JSON.stringify(f));
+        setD((x) => x && { ...x, havale_talebi: talep });
+        return;
+      }
+      const r: any = await api.modulCheckout(siparis);
       if (!r?.payment_page_url) throw new Error();
       await storage.setItem(FATURA, JSON.stringify(f));
       await Linking.openURL(r.payment_page_url);
     } catch (e: any) {
-      setHata(hataMesaji(e, tx('Ödeme başlatılamadı, lütfen tekrar deneyin')));
+      setHata(hataMesaji(e, yol === 'kart' ? tx('Ödeme başlatılamadı, lütfen tekrar deneyin') : tx('Talep açılamadı, lütfen tekrar deneyin')));
       if (e?.status === 409) yukle(cid).catch(() => {});
-    } finally { setBekle(false); }
+    } finally { setBekle(''); }
+  };
+
+  const talepIptal = async () => {
+    if (bekle || !cid || !window.confirm(tx('Parayı gönderdiyseniz iptal etmeyin. Talep iptal edilsin mi?'))) return;
+    setBekle('diger'); setHata('');
+    try { await api.modulHavaleIptal(cid); } catch (e: any) { setHata(hataMesaji(e, tx('Talep iptal edilemedi'))); }
+    await yukle(cid).catch(() => {});
+    setBekle('');
   };
 
   const kodUygula = async () => {
     if (!kod.trim() || bekle || !cid) return;
-    setBekle(true); setKodSonuc(null);
+    setBekle('diger'); setKodSonuc(null);
     try {
       const r: any = await api.redeemPromoCode(kod.trim());
       setKodSonuc({ ok: true, m: tx('Kod uygulandı! {0} gün sınırsız teklif hakkı tanımlandı.', r?.duration_days ?? 0) });
@@ -146,7 +161,7 @@ function Ekran() {
       yukle(cid).catch(() => {});
     } catch (e: any) {
       setKodSonuc({ ok: false, m: hataMesaji(e, tx('Kod uygulanamadı')) });
-    } finally { setBekle(false); }
+    } finally { setBekle(''); }
   };
 
   const alan = (k: keyof typeof f, ad: string, sayi = false) => (
@@ -157,6 +172,7 @@ function Ekran() {
     </View>
   );
 
+  const kartAcik = !!d?.satis && !!d?.odeme_acik;
   const m = MODUL[bakilan];
   const adlar = secim.map((k) => tx(MODUL[k].ad)).join(' + ');
 
@@ -254,19 +270,21 @@ function Ekran() {
                 </View>
               </View>
 
-              {user?.is_staff ? <Text style={s.not}>{tx('Yalnız firma sahibi satın alabilir.')}</Text> : (
+              {user?.is_staff ? <Text style={s.not}>{tx('Yalnız firma sahibi satın alabilir.')}</Text> : d.havale_talebi ? (
+                <HavaleKutusu t={d.havale_talebi} hata={hata} bekle={!!bekle} iptal={talepIptal} yenile={() => cid && yukle(cid).catch(() => {})} />
+              ) : (
                 <>
                   {!kodAcik ? (
                     <TouchableOpacity onPress={() => setKodAcik(true)} style={s.kodAc} testID="modul-kod-ac"><Text style={s.bag}>{tx('Hediye kodum var')}</Text></TouchableOpacity>
                   ) : (
                     <View style={{ flexDirection: 'row', gap: 8 }}>
                       <TextInput style={[s.girdi, { flex: 1 }]} value={kod} onChangeText={setKod} autoCapitalize="characters" placeholder={tx('Hediye kodu')} placeholderTextColor={R.soluk} accessibilityLabel={tx('Hediye kodu')} testID="modul-kod" />
-                      <TouchableOpacity style={s.kodBtn} onPress={kodUygula} disabled={bekle} testID="modul-kod-uygula"><Text style={s.dugmeYazi}>{tx('Uygula')}</Text></TouchableOpacity>
+                      <TouchableOpacity style={s.kodBtn} onPress={kodUygula} disabled={!!bekle} testID="modul-kod-uygula"><Text style={s.dugmeYazi}>{tx('Uygula')}</Text></TouchableOpacity>
                     </View>
                   )}
                   {kodSonuc ? <Text style={kodSonuc.ok ? s.basari : s.hata}>{kodSonuc.m}</Text> : null}
 
-                  {!d.satis || !d.odeme_acik ? (
+                  {!kartAcik && !d.havale_acik ? (
                     <>
                       <Text style={s.not}>{tx('Kartla ödeme henüz açık değil. WhatsApp’tan yazın, ödeme bilgisini iletip modüllerinizi açalım.')}</Text>
                       <TouchableOpacity style={[s.dugme, { backgroundColor: '#15803D' }, !secim.length && s.pasif]} disabled={!secim.length} testID="modul-whatsapp"
@@ -290,14 +308,26 @@ function Ekran() {
                         </TouchableOpacity>
                         <Text style={s.onayYazi}>
                           <Text style={s.bag} onPress={() => Linking.openURL('https://www.anindateklif.co/mesafeli-satis.html')}>{tx('Ön bilgilendirme ve mesafeli satış sözleşmesini')}</Text>
-                          {' '}{tx('okudum, onaylıyorum. Modüllerin otomatik yenilenmediğini, hizmetin ödeme sonrası anında başladığını ve bu nedenle cayma hakkının bulunmadığını kabul ediyorum.')}
+                          {' '}{tx('okudum, onaylıyorum. Modüllerin otomatik yenilenmediğini, hizmetin ödeme onaylanınca hemen başladığını ve bu nedenle cayma hakkının bulunmadığını kabul ediyorum.')}
                         </Text>
                       </View>
                       {hata ? <Text style={s.hata} testID="modul-hata">{hata}</Text> : null}
-                      <TouchableOpacity style={[s.dugme, (bekle || !secim.length) && s.pasif]} onPress={ode} disabled={bekle || !secim.length} testID="modul-ode">
-                        {bekle ? <ActivityIndicator color="#fff" /> : <><Ionicons name="lock-closed" size={16} color="#fff" /><Text style={s.dugmeYazi}>{tx('{0} öde ve aç', tl(tutar))}</Text></>}
-                      </TouchableOpacity>
-                      <Text style={[s.not, { textAlign: 'center' }]}>{tx('Ödeme iyzico sayfasında tamamlanır. Kartınız saklanmaz, kendiliğinden yenilenmez.')}</Text>
+                      {kartAcik ? (
+                        <>
+                          <TouchableOpacity style={[s.dugme, (!!bekle || !secim.length) && s.pasif]} onPress={() => ode('kart')} disabled={!!bekle || !secim.length} accessibilityRole="button" testID="modul-ode">
+                            {bekle === 'kart' ? <ActivityIndicator color="#fff" /> : <><Ionicons name="lock-closed" size={16} color="#fff" /><Text style={s.dugmeYazi}>{tx('{0} öde ve aç', tl(tutar))}</Text></>}
+                          </TouchableOpacity>
+                          <Text style={[s.not, { textAlign: 'center' }]}>{tx('Ödeme iyzico sayfasında tamamlanır. Kartınız saklanmaz, kendiliğinden yenilenmez.')}</Text>
+                        </>
+                      ) : null}
+                      {d.havale_acik ? (
+                        <>
+                          <TouchableOpacity style={[s.dugme, kartAcik && s.dugmeIkinci, (!!bekle || !secim.length) && s.pasif]} onPress={() => ode('havale')} disabled={!!bekle || !secim.length} accessibilityRole="button" testID="modul-havale">
+                            {bekle === 'havale' ? <ActivityIndicator color="#fff" /> : <><Ionicons name="business-outline" size={17} color="#fff" /><Text style={s.dugmeYazi}>{tx('Havale/EFT ile öde')}</Text></>}
+                          </TouchableOpacity>
+                          <Text style={[s.not, { textAlign: 'center' }]}>{tx('IBAN ve açıklama kodu sonraki adımda çıkar. Ödemeniz hesaba geçip onaylanınca modülünüz açılır.')}</Text>
+                        </>
+                      ) : null}
                     </>
                   )}
                 </>
@@ -308,6 +338,44 @@ function Ekran() {
         </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+// Açık havale talebi: gönderilecek hesap, tutar ve açıklama kodu.
+function HavaleKutusu({ t, hata, bekle, iptal, yenile }: { t: HavaleTalebiT; hata: string; bekle: boolean; iptal: () => void; yenile: () => void }) {
+  return (
+    <View style={s.havale} testID="modul-havale-kutu">
+      <Text style={s.havaleBas} accessibilityRole="header">{tx('Havale bekleniyor')}</Text>
+      <Text style={s.havaleYazi}>{t.sepet.map((k) => tx(MODUL[k].ad)).join(' + ')}, {t.donem === 'yillik' ? tx('1 yıl') : tx('30 gün')}</Text>
+      <HavaleSatir ad={tx('Tutar')} deger={tl(t.tutar)} kopya={String(t.tutar)} />
+      <HavaleSatir ad={tx('Alıcı')} deger={t.unvan} />
+      {t.banka ? <HavaleSatir ad={tx('Banka')} deger={t.banka} kopya="" /> : null}
+      <HavaleSatir ad="IBAN" deger={t.iban.replace(/(.{4})(?=.)/g, '$1 ')} kopya={t.iban} />
+      <HavaleSatir ad={tx('Açıklama')} deger={t.kod} />
+      <Text style={s.havaleYazi}>{tx('Açıklamaya yalnız bu kodu yazın, ödemenizi onunla buluyoruz. Para hesaba geçip onaylanınca modülünüz açılır ve bildirim gelir.')}</Text>
+      {hata ? <Text style={s.hata}>{hata}</Text> : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18 }}>
+        <TouchableOpacity onPress={yenile} disabled={bekle} style={s.havaleBag} accessibilityRole="button" testID="modul-havale-yenile"><Text style={s.bag}>{tx('Durumu yenile')}</Text></TouchableOpacity>
+        <TouchableOpacity onPress={iptal} disabled={bekle} style={s.havaleBag} accessibilityRole="button" testID="modul-havale-iptal"><Text style={s.bag}>{tx('Talebi iptal et')}</Text></TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+function HavaleSatir({ ad, deger, kopya = deger }: { ad: string; deger: string; kopya?: string }) {
+  const [durum, setDurum] = useState('');
+  const kopyala = async () => {
+    try { await navigator.clipboard.writeText(kopya); setDurum(tx('Kopyalandı')); } catch { setDurum(tx('Elle seçin')); }
+    setTimeout(() => setDurum(''), 2000);
+  };
+  return (
+    <View style={s.havaleSatir}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={s.kartBirim}>{ad}</Text>
+        <Text style={s.havaleDeger} selectable>{deger}</Text>
+      </View>
+      {kopya ? <TouchableOpacity onPress={kopyala} style={s.havaleBag} accessibilityRole="button" accessibilityLabel={tx('Kopyala: {0}', ad)}><Text style={s.bag}>{durum || tx('Kopyala')}</Text></TouchableOpacity> : null}
+    </View>
   );
 }
 
@@ -394,6 +462,13 @@ const s = StyleSheet.create({
   hata: { color: R.hata, fontSize: 14, fontWeight: '700' },
   basari: { color: R.yesil, fontSize: 14, fontWeight: '700' },
   dugme: { flexDirection: 'row', gap: 8, minHeight: 54, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: R.ana },
+  dugmeIkinci: { backgroundColor: '#33406A' },
+  havale: { gap: 10, padding: 16, borderRadius: 15, borderWidth: 1, borderColor: '#5B66B8', backgroundColor: R.yuzey },
+  havaleBas: { color: R.yazi, fontSize: 18, fontWeight: '800' },
+  havaleYazi: { color: '#D5DBEA', fontSize: 14, lineHeight: 20 },
+  havaleSatir: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 9, borderTopWidth: 1, borderTopColor: R.cizgi },
+  havaleDeger: { color: '#fff', fontSize: 16, lineHeight: 23, fontWeight: '800' },
+  havaleBag: { minHeight: 40, justifyContent: 'center' },
   pasif: { opacity: 0.45 },
   dugmeYazi: { color: '#fff', fontSize: 16, fontWeight: '800' },
 });

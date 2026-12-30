@@ -1,3 +1,4 @@
+import { pickedFileBase64 } from '@/src/lib/read-base64';
 import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -234,7 +235,7 @@ export default function CatalogScreen() {
         return;
       }
       setUploadingFile(true);
-      const b64 = await FileSystem.readAsStringAsync(asset.uri, { encoding: FileSystem.EncodingType.Base64 });
+      const b64 = await pickedFileBase64(asset);
       const mime = asset.mimeType || (asset.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png');
       const dataUri = `data:${mime};base64,${b64}`;
       await api.uploadCatalogFile(activeCompany.id, asset.name || 'katalog', dataUri);

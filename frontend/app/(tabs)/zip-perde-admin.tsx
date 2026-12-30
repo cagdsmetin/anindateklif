@@ -1,10 +1,10 @@
+import { pickedFileBase64 } from '@/src/lib/read-base64';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system/legacy';
 import { theme } from '@/src/lib/theme';
 import { upper } from '@/src/lib/i18n';
 import { api, ZipPerdeAdminStatusT } from '@/src/lib/api';
@@ -55,7 +55,7 @@ export default function ZipPerdeAdminScreen() {
       const asset = res.assets?.[0];
       if (!asset) return;
       setUploading(true);
-      const b64 = await FileSystem.readAsStringAsync(asset.uri, { encoding: FileSystem.EncodingType.Base64 });
+      const b64 = await pickedFileBase64(asset);
       const r = await api.uploadZipPerdeTable(`data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${b64}`);
       setSuccessMsg(`Tablo güncellendi: ${r.widthCount} EN × ${r.heightCount} BOY${r.zamPct ? ` (zam %${r.zamPct} uygulandı)` : ''}`);
       await load();

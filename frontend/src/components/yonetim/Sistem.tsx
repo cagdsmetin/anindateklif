@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { theme } from '@/src/lib/theme';
 import { api } from '@/src/lib/api';
-import { themedStyles } from '@/src/components/motion';
+import { cb, cbStyles } from './cb';
 import SystemStatusCard from '@/src/components/SystemStatusCard';
 import { Bos, Dugme, Durum, Ikon, Kart, Rozet, Uyari, hataMetni, sayi, tarih, u } from './ui';
 import { useYukle } from './useYukle';
@@ -52,7 +51,7 @@ export default function Sistem() {
         <Kart baslik="Merkezi veriler" ikon="folder-open-outline">
           {YONET.map(([yol, ad, ikon]) => (
             <TouchableOpacity key={yol} style={u.satir} onPress={() => router.push(yol as any)}>
-              <Ionicons name={ikon} size={17} color={theme.colors.textSoft} /><Text style={[u.ad, { flex: 1 }]}>{ad}</Text><Ionicons name="chevron-forward" size={15} color={theme.colors.textMuted} />
+              <Ionicons name={ikon} size={17} color={cb().muted} /><Text style={[u.ad, { flex: 1 }]}>{ad}</Text><Ionicons name="chevron-forward" size={15} color={cb().faint} />
             </TouchableOpacity>
           ))}
         </Kart>
@@ -68,7 +67,7 @@ export default function Sistem() {
   );
 }
 
-const s = themedStyles(() => StyleSheet.create({
+const s = cbStyles((c) => StyleSheet.create({
   kolonlar: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, alignItems: 'flex-start' },
   kolon: { flexGrow: 1, flexShrink: 1, flexBasis: 400, minWidth: 280, gap: 14 },
 }));

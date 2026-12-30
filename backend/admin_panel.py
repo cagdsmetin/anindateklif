@@ -46,6 +46,10 @@ class CampaignIn(BaseModel):
     active: bool = True
 
 
+class TargetIn(BaseModel):
+    hedef: int = Field(ge=0, le=1_000_000)
+
+
 def _dt(raw: Any) -> Optional[datetime]:
     if not raw:
         return None
@@ -79,6 +83,18 @@ def _last_months(now: datetime, n: int = 12) -> List[str]:
 def _month_floor(months: List[str]) -> str:
     """İlk ayın sorgu sınırı. Kayıtlar UTC olduğundan bir gün pay bırakılır."""
     return (datetime.fromisoformat(f"{months[0]}-01T00:00:00+00:00") - timedelta(days=1)).isoformat()
+
+
+class HavaleHesapIn(BaseModel):
+    iban: str = Field(default="", max_length=40)
+    unvan: str = Field(default="", max_length=160)
+    banka: str = Field(default="", max_length=80)
+    aktif: bool = False
+
+
+class HavaleKararIn(BaseModel):
+    islem: Literal["onayla", "reddet"]
+    neden: str = Field(default="", max_length=300)
 
 
 def register(S) -> None:
@@ -157,6 +173,8 @@ def register(S) -> None:
 
         signups, quotes = dict.fromkeys(days, 0), dict.fromkeys(days, 0)
         quotes_m = dict.fromkeys(months, 0)
+        # Teklif saatleri: 4 dilim (0-8, 8-12, 12-18, 18-24) x haftanın 7 günü, İstanbul saati, son 12 ay.
+        hours = [[0] * 7 for _ in range(4)]
         top: Dict[str, int] = {}
         for u in us:
             d = _dt(u.get("createdAt"))
@@ -168,6 +186,9 @@ def register(S) -> None:
             key = d.astimezone(TR).date().isoformat() if d else ""
             if q.get("userId") not in own_ids:
                 continue
+            if d:
+                loc = d.astimezone(TR)
+                hours[0 if loc.hour < 8 else 1 if loc.hour < 12 else 2 if loc.hour < 18 else 3][loc.weekday()] += 1
             if key[:7] in quotes_m:
                 quotes_m[key[:7]] += 1
             if key in quotes:
@@ -211,13 +232,22 @@ def register(S) -> None:
             "enCokTeklif": [{"user_id": u["user_id"], "ad": row(u)["ad"], "n": top[u["user_id"]]}
                             for u in sorted((u for u in us if u["user_id"] in top), key=lambda u: -top[u["user_id"]])[:5]],
             "gelir": revenue, "odemeTestModu": "sandbox" in S.IYZICO_BASE_URL,
+            "teklifSaat": hours, "hedef": int((await db.admin_settings.find_one({"_id": "panel"}) or {}).get("hedef") or 0),
             "moduller": [{"key": k, "ad": v, "n": sum(1 for uid, c in comp.items() if uid in own_ids and c.get(k))} for k, v in MODULES.items()],
             "bitiyor": [row(u) for u in us if ends_soon(u)],
             "agBekleyen": [row(u) for u in us if (comp.get(u["user_id"]) or {}).get("albertGenauClaimed") and not (comp.get(u["user_id"]) or {}).get("albertGenauEnabled")],
             "dogrulanmamis": [row(u) for u in us if S._email_pending(u)],
             "askida": [row(u) for u in us if u.get("suspended_at")],
+            "havaleBekleyen": await db.subscription_payments.count_documents({"status": {"$in": [S.HAVALE_BEKLIYOR, "havale_isleniyor"]}}),
             "sonKayitlar": [row(u) for u in us[:6]],
         }
+
+    @router.put("/admin/target")
+    async def admin_target(payload: TargetIn, user=Depends(admin_user)):
+        """Panodaki göstergenin hedefi: ulaşılmak istenen ücretli abone sayısı. 0 hedefi kaldırır."""
+        await db.admin_settings.update_one({"_id": "panel"}, {"$set": {"hedef": payload.hedef}}, upsert=True)
+        await S._admin_audit(user, "sistem", f"Ücretli abone hedefi {payload.hedef} olarak kaydedildi" if payload.hedef else "Ücretli abone hedefi kaldırıldı")
+        return {"ok": True}
 
     # ---------------- Firmalar ----------------
     @router.get("/admin/firms")
@@ -362,13 +392,13 @@ def register(S) -> None:
     # ---------------- Ödemeler ----------------
     # token ve checkout_form_content ödeme oturumuna aittir, dışarı verilmez.
     PAY_FIELDS = {"_id": 0, "user_id": 1, "plan": 1, "amount": 1, "currency": 1, "status": 1,
-                  "recurring": 1, "sandbox": 1, "created_at": 1, "payment_id": 1}
+                  "recurring": 1, "sandbox": 1, "created_at": 1, "payment_id": 1, "yontem": 1, "havale_kodu": 1}
 
     def pay_out(p: Dict[str, Any]) -> Dict[str, Any]:
         sb = p.get("sandbox")
         return {"user_id": p.get("user_id"), "plan": p.get("plan"), "tutar": p.get("amount"), "para": p.get("currency") or "TRY",
                 "durum": p.get("status"), "otomatik": bool(p.get("recurring")), "tarih": _iso(p.get("created_at")),
-                "odemeNo": p.get("payment_id"), "tur": "bilinmiyor" if sb is None else ("test" if sb else "gercek")}
+                "odemeNo": p.get("payment_id"), "havaleKodu": p.get("havale_kodu"), "tur": "bilinmiyor" if sb is None else ("test" if sb else "gercek")}
 
     @router.get("/admin/payments")
     async def admin_payments(user=Depends(admin_user), limit: int = Query(300, ge=1, le=1000)):
@@ -378,6 +408,61 @@ def register(S) -> None:
         comps = {c["userId"]: c.get("sirketAdi", "") async for c in db.companies.find({"userId": {"$in": ids}}, {"_id": 0, "userId": 1, "sirketAdi": 1})}
         return {"testModu": "sandbox" in S.IYZICO_BASE_URL,
                 "odemeler": [{**pay_out(r), "firma": comps.get(r.get("user_id")) or names.get(r.get("user_id")) or "Silinmiş hesap"} for r in rows]}
+
+    # ---------------- Havale / EFT ----------------
+    @router.get("/admin/havale")
+    async def admin_havale(user=Depends(admin_user)):
+        d = await db.app_settings.find_one({"_id": "havale"}) or {}
+        rows = await db.subscription_payments.find({"status": {"$in": [S.HAVALE_BEKLIYOR, "havale_isleniyor"]}}, {"_id": 0}).sort("created_at", 1).to_list(300)
+        out = []
+        for r in rows:
+            c = await db.companies.find_one({"id": r["company_id"]}, {"_id": 0, "sirketAdi": 1}) or {}
+            u = await db.users.find_one({"user_id": r["user_id"]}, {"_id": 0, "email": 1, "phone": 1}) or {}
+            out.append({"kod": r["havale_kodu"], "user_id": r["user_id"], "firma": c.get("sirketAdi") or u.get("email") or "", "email": u.get("email", ""),
+                        "telefon": u.get("phone") or "", "moduller": [S.MODUL_ADLARI[m] for m in r["sepet"]], "donem": r["donem"],
+                        "tutar": r["amount"], "tarih": _iso(r["created_at"]), "fatura": r.get("fatura") or {}})
+        return {"hesap": {"iban": d.get("iban", ""), "unvan": d.get("unvan", ""), "banka": d.get("banka", ""), "aktif": bool(d.get("aktif"))}, "talepler": out}
+
+    @router.put("/admin/havale")
+    async def admin_havale_hesap(payload: HavaleHesapIn, user=Depends(admin_user)):
+        iban = re.sub(r"\s", "", payload.iban).upper()
+        if iban and not S.iban_gecerli(iban):
+            raise HTTPException(422, "IBAN hatalı. TR ile başlayan 26 haneyi kontrol edin.")
+        if payload.aktif and not (iban and payload.unvan.strip()):
+            raise HTTPException(422, "Açmak için IBAN ve alıcı unvanı gerekli")
+        await db.app_settings.update_one({"_id": "havale"}, {"$set": {
+            "iban": iban, "unvan": payload.unvan.strip(), "banka": payload.banka.strip(), "aktif": payload.aktif}}, upsert=True)
+        await S._admin_audit(user, "odeme", f"Havale hesabı kaydedildi (sonu {iban[-4:] or 'boş'}), seçenek {'açık' if payload.aktif else 'kapalı'}")
+        return {"ok": True}
+
+    @router.post("/admin/havale/{kod}")
+    async def admin_havale_karar(kod: str, payload: HavaleKararIn, user=Depends(admin_user)):
+        t = await db.subscription_payments.find_one({"havale_kodu": kod}, {"_id": 0})
+        if not t:
+            raise HTTPException(404, "Talep bulunamadı")
+        token, uid = t["token"], t["user_id"]
+        modul = " + ".join(S.MODUL_ADLARI[m] for m in t["sepet"])
+        if payload.islem == "reddet":
+            r = await db.subscription_payments.update_one({"token": token, "status": S.HAVALE_BEKLIYOR}, {
+                "$set": {"status": "reddedildi", "red_nedeni": payload.neden.strip(), "karar_at": S.utc_now_iso()}, "$unset": {"acik_talep": ""}})
+            if not r.modified_count:
+                raise HTTPException(409, "Bu talep artık beklemiyor. Sayfayı yenileyin.")
+            mesaj = f"{kod} kodlu ödeme talebi onaylanmadı." + (f" {payload.neden.strip()}" if payload.neden.strip() else " Ayrıntı için bize yazın.")
+            S._bg(S._notify_user(uid, f"{token}:red", "olay", "Havale talebi onaylanmadı", mesaj, "/moduller", kind="abonelik"))
+            await S._admin_audit(user, "odeme", f"{await S._account_label(uid)}: {kod} havale talebi reddedildi", uid, {"neden": payload.neden.strip()})
+            return {"ok": True}
+        if not await db.companies.find_one({"id": t["company_id"]}, {"_id": 1}) or not await db.users.find_one({"user_id": uid}, {"_id": 1}):
+            raise HTTPException(409, "Firma ya da hesap silinmiş, modül açılamaz")
+        # Önce kilitlenir (müşteri o anda iptal edemesin). Yarıda kalan onay yeniden
+        # denenebilir: _modul_haklarini_uzat aynı token için ikinci kez süre eklemez.
+        r = await db.subscription_payments.update_one({"token": token, "status": {"$in": [S.HAVALE_BEKLIYOR, "havale_isleniyor"]}}, {"$set": {"status": "havale_isleniyor"}})
+        if not r.matched_count:
+            raise HTTPException(409, "Bu talep artık beklemiyor. Sayfayı yenileyin.")
+        await S._modul_odemesini_isle(t, kod)
+        await db.subscription_payments.update_one({"token": token}, {"$set": {"onaylayan": user.get("email", ""), "karar_at": S.utc_now_iso()}, "$unset": {"acik_talep": ""}})
+        S._bg(S._notify_user(uid, f"{token}:onay", "olay", "Modülünüz açıldı", f"Ödemeniz ulaştı. {modul} {'1 yıl' if t['donem'] == 'yillik' else '1 ay'} açık.", "/moduller", kind="abonelik"))
+        await S._admin_audit(user, "odeme", f"{await S._account_label(uid)}: {kod} havalesi onaylandı, {modul} açıldı ({t['amount']:.2f} TL)", uid)
+        return {"ok": True}
 
     # ---------------- Kodlar ve kampanyalar ----------------
     @router.delete("/admin/promo-codes/{code}")

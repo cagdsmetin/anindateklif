@@ -10,6 +10,8 @@ import TopHeader from '@/src/components/TopHeader';
 import { api, StaffMemberT } from '@/src/lib/api';
 import { useLanguage, statusLabel, upper } from '@/src/lib/i18n';
 import { StatusPieChart } from '@/src/components/StatusPieChart';
+import { PERIODS, ks } from '@/src/components/kasa/shared';
+import { PeriodKey, buildPeriod, inRange } from '@/src/lib/finance';
 import { IconBadge, MotionScrollView, Reveal, ScreenHero, TiltOnScroll, themedStyles } from '@/src/components/motion';
 
 // Yönetici, atadığı personel/yöneticilerin tek tek verdiği teklifleri (durum
@@ -35,6 +37,9 @@ function fmt(n: number, cur: string) {
   return `${sym} ${str}`;
 }
 
+// Liste uzayıp gitmesin diye varsayılan dönem "Bu Ay"; 'all' filtreyi kaldırır.
+type DonemKey = PeriodKey | 'all';
+
 type PersonOption = { email: string; label: string; isOwner: boolean };
 
 export default function PersonelTekliflerScreen() {
@@ -51,6 +56,9 @@ export default function PersonelTekliflerScreen() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [selectedEmail, setSelectedEmail] = useState<string | null>(null);
+  const [donem, setDonem] = useState<DonemKey>('thisMonth');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const period = useMemo(() => (donem === 'all' ? null : buildPeriod(donem)), [donem, lang]);
 
   useEffect(() => {
     let alive = true;
@@ -94,10 +102,12 @@ export default function PersonelTekliflerScreen() {
     return quotes
       .filter((q) => {
         const e = (q.hazirlayanEmail || '').toLowerCase();
-        return e ? e === selectedEmail : selectedEmail === ownerEmail;
+        if (!(e ? e === selectedEmail : selectedEmail === ownerEmail)) return false;
+        // Teklif tarihi boşsa oluşturulma anına bakılır.
+        return !period || inRange(q.tarih || q.createdAt || '', period.start, period.end);
       })
       .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-  }, [quotes, selectedEmail, people]);
+  }, [quotes, selectedEmail, people, period]);
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -166,6 +176,20 @@ export default function PersonelTekliflerScreen() {
             })}
           </ScrollView>
 
+          <View style={[ks.chipRow, { marginTop: 10 }]}>
+            {[...PERIODS, { key: 'all' as const, label: 'personelTeklif.s013' }].map((p) => (
+              <TouchableOpacity
+                key={p.key}
+                style={[ks.chip, donem === p.key && s.donemChipActive]}
+                onPress={() => setDonem(p.key)}
+                testID={`staff-quote-period-${p.key}`}
+              >
+                <Text style={[ks.chipText, donem === p.key && ks.chipTextActive]}>{t(p.label)}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {period ? <Text style={s.donemRange}>{period.start} – {period.end}</Text> : null}
+
           <TiltOnScroll>
           <View style={s.card}>
             <StatusPieChart
@@ -228,6 +252,8 @@ const s = themedStyles(() => StyleSheet.create({
   personChipActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
   personChipText: { fontSize: 12.5, fontWeight: '700', color: theme.colors.textSoft, maxWidth: 160 },
   personChipTextActive: { color: '#fff' },
+  donemChipActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
+  donemRange: { fontSize: 11, color: theme.colors.textMuted, marginTop: 6 },
   card: {
     backgroundColor: theme.colors.surface, borderRadius: 16, padding: 16, marginTop: 12,
     borderWidth: 1, borderColor: theme.colors.line, ...theme.shadow.sm,

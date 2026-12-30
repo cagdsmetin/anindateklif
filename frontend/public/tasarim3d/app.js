@@ -18,6 +18,7 @@ import { duzelt } from './duzelt.js';
 import { koseKur, koseOnizle, KOSE_ILK } from './kose.js';
 import './hareket.js';
 import { OBJELER } from './objeler.js';
+import { binaGece, BINA_CATI, BINA_KAPLAMA, BINA_RENK, BINA_DOGRAMA, BINA_KIREMIT } from './bina.js';
 import { DOSEMELER, DUVARLAR, YERLER, dokuluYap, dokuSec, yerDokusu, ornek } from './dokular.js';
 import { modelAyar, modelBekle, dosyaHazirla, bellegeKoy } from './kendimodel.js';
 import { fotoAnaliz, ortamYap, malzemeIsle, golgeMalzeme, hatKur, firca } from './foto.js';
@@ -114,7 +115,7 @@ function camUygula(mt, c) { mt.color.set(c.hex); mt.opacity = c.a; mt.roughness 
 // ---------- durum ----------
 let spec = hazirSpec('camTavan');
 let model = null, firma = '', logo = '';
-let olcuAcik = true, gorunum = '3d', kirli = true, kayitta = false, isikAcik = false, hiz = 1, planAcik = true, planSec = null, editor = null;
+let olcuAcik = true, gorunum = '3d', kirli = true, kayitta = false, isikAcik = false, geceMod = false, hiz = 1, planAcik = true, planSec = null, editor = null;
 const acik = { tavan: 0, surme: 0, giyotin: 0, katlanir: 0, kapi: 0, zip: 0, tavanZip: 0 };
 const hedef = { ...acik };
 let foto = null; // { c, oran, kose:[[x,y]*4], kam, an: çözümleme, tex, firca }
@@ -248,7 +249,7 @@ function isikUygula() {
   M.led.emissiveIntensity = serit ? 0.25 + 6.75 * dm : 0.25;
   for (const l of model?.lambalar || []) l.intensity = on ? (foto ? 1.2 : 2.6) * Math.sqrt(l.userData.alan) * (spot && serit ? 1.25 : 1) * dm : 0;
   model?.root.traverse((o) => { const k = o.material?.userData?.kaynak; if (k?.emissive) { o.material.emissive.copy(k.emissive); o.material.emissiveIntensity = k.emissiveIntensity; } });
-  const gece = on && !foto;
+  const gece = geceMod && !foto;
   sis.color.copy(sisRenk).multiplyScalar(gece ? 0.4 : 1); if (sahne.background?.isColor) sahne.background.copy(sis.color);
   if (!maket) zemin.material.color.copy(yerTon()).multiplyScalar(gece ? 0.55 : 1);
   gunesKur(); kirli = true;
@@ -259,7 +260,7 @@ function gunesKur() {
   const an = foto?.an || { gunesRenk: ro?.gunesRenk || [1, 0.95, 0.86], gokRenk: ro?.gokRenk || [0.8, 0.9, 1], zem: ro?.zem || STUDYO.zem, pay: ro?.pay ?? 0.3, poz: ro?.poz ?? 0.95 };
   const gk = !foto && spec.gunes?.acik && !ro?.gece ? gunesKonumu(spec.gunes) : null; // gerçek güneş: şehir + tarih + saat + cephe yönü
   const a = foto ? foto.kam[3] + der(+$('#gunes').value) : gk ? gk.a : der(ro?.a ?? 215), y = foto ? der(+$('#gunesY').value) : gk ? gk.y : der(ro?.y ?? 46);
-  const gece = isikAcik && spec.isik !== 'yok' && !foto;
+  const gece = geceMod && !foto;
   const ton = foto ? +$('#ton').value / 100 : 0, g = (foto ? +$('#isik').value / 100 : 1) * (gece ? 0.06 : 1), E = Math.PI * an.poz * g, k = an.pay;
   hat.hedef.set((kp.x0 + kp.x1) / 2, kp.H / 2, (kp.z0 + kp.z1) / 2); hat.yon.set(Math.sin(a) * Math.cos(y), Math.sin(y), Math.cos(a) * Math.cos(y)); hat.uzak = r * 2.5;
   for (const l of [gunes, gok]) {
@@ -271,6 +272,7 @@ function gunesKur() {
   renk(gok, an.gokRenk); gok.intensity = (k * E) / 0.55;
   yerIsik.groundColor.setRGB(...an.zem); yerIsik.intensity = Math.PI * 0.6 * g;
   sahne.environmentIntensity = gece ? 0.08 : Math.sqrt(g);
+  binaGece(gece || ro?.gece);
   hat.isikKur(new THREE.Color().copy(gunes.color).multiplyScalar(1 - k), new THREE.Color().copy(gok.color).multiplyScalar(k));
   kuzeyOkuKur(kp);
 }
@@ -865,7 +867,8 @@ function arayuz() {
   $('#ackapa').replaceChildren(
     dugme('⋯ Araçlar', aracAcik, () => { aracAcik = !aracAcik; arayuz(); }, 'Ölçme, not, güneş, kesit, film ve render'),
     dugme('Ölçüler', olcuAcik, () => { olcuAcik = !olcuAcik; model.olcu.visible = olcuAcik; isaretGorunur(); arayuz(); kirli = true; }),
-    ...Object.keys(AC).filter((k) => model.anim[k].length).map((k) => dugme(AC[k][hedef[k] >= 0.5 ? 1 : 0], hedef[k] >= 0.5, () => { topluHedef(k, hedef[k] >= 0.5 ? 0 : 1); konumAnim = k; arayuz(); })),
+    ...Object.keys(AC).filter((k) => model.anim[k].length).map((k) => dugme((k === 'tavan' && spec.ortu === 'tente' ? ['Tenteyi topla', 'Tenteyi aç'] : AC[k])[hedef[k] >= 0.5 ? 1 : 0], hedef[k] >= 0.5, () => { topluHedef(k, hedef[k] >= 0.5 ? 0 : 1); konumAnim = k; arayuz(); })),
+    dugme(geceMod ? '☀️ Gündüz' : '🌙 Gece', geceMod, () => { geceMod = !geceMod; if (geceMod && spec.isik !== 'yok') isikAcik = true; isikUygula(); arayuz(); }, geceMod ? 'Gündüz görünümüne dön' : 'Gece görünümü: binaların pencereleri yanar'),
     ...(MISAFIR && spec.isik === 'yok' ? [] : [dugme(isikAcik ? '💡 Işıkları söndür' : '💡 Işıkları yak', isikAcik, () => { if (spec.isik === 'yok') { degisti(() => { spec.isik = ['panel', 'kompozit'].includes(spec.ortu) ? 'spot' : 'serit'; }); isikAcik = true; } else isikAcik = !isikAcik; isikUygula(); arayuz(); })]),
     ...(isikAcik && spec.isik !== 'yok' ? [dimmerDenetim()] : []),
     dugme(sunum ? '■ Durdur' : '▶ Sunum', !!sunum, () => (sunum ? sunumBitir() : sunumOyna())));
@@ -934,6 +937,7 @@ function kapiAyar(k0, H, yaz) {
 }
 function simge(p) { // sistemin küçük ön/çapraz çizimi; çatı ve cephe tipinden üretilir
   if (p.simge === 'lkose') return '<svg viewBox="0 0 56 38" aria-hidden="true"><path d="M4 22 12 8H32L44 3 52 9 38 22ZM32 8 38 22M32 8 47 13.5M11 22 17 8M20 22 22 8M29 22 27 8M4 22V35M38 22V35M52 9V22M4 35H38L52 22"/></svg>';
+  if (p.simge === 'tente') return '<svg viewBox="0 0 56 38" aria-hidden="true"><path d="M8 4H48V35H8ZM10 9H46L50 22H6ZM6 22V25H50V22M14 9 20 21M42 9 36 21"/></svg>';
   if (p.simge === 'duvar') return '<svg viewBox="0 0 56 38" aria-hidden="true"><path d="M5 6H51V34H5ZM12 34V14H22V34M19.5 24V25.5M30 13H44V24H30ZM37 13V24"/></svg>';
   const on = p.cephe?.on, cati = p.cati || 'tek', y = 15;
   const g = [];
@@ -1102,8 +1106,10 @@ function aynala() {
 }
 
 // ---------- hazır çevre: tek dokunuşla bina, havuz, bahçe, otopark ----------
-const CEVRELER = [['villa', 'Villa önü'], ['havuz', 'Havuz başı'], ['bahce', 'Bahçe duvarlı'], ['otopark', 'Otopark'], ['apartman', 'Apartman önü'], ['balkon', 'Apartman balkonu'], ['teras', 'Çatı terası'], ['temiz', 'Çevreyi temizle']];
+const CEVRELER = [['villa', 'Villa önü'], ['modern', 'Modern villa'], ['tugla', 'Tuğla ev'], ['havuz', 'Havuz başı'], ['bahce', 'Bahçe duvarlı'], ['otopark', 'Otopark'], ['apartman', 'Apartman önü'], ['balkon', 'Apartman balkonu'], ['teras', 'Çatı terası'], ['temiz', 'Çevreyi temizle']];
 const CEVRE_SIMGE = {
+  modern: '<rect x="6" y="3" width="44" height="12"/><path d="M6 9H50"/><rect class="d" x="16" y="17" width="24" height="15"/>',
+  tugla: '<path d="M8 15V6L28 1L48 6V15Z"/><path d="M12 9H44M12 12H44M20 6V9M36 6V9M28 9V12"/><rect class="d" x="16" y="17" width="24" height="15"/>',
   villa: '<rect x="8" y="3" width="40" height="12"/><rect class="d" x="16" y="17" width="24" height="15"/>',
   havuz: '<rect x="8" y="3" width="40" height="9"/><rect class="d" x="18" y="13" width="20" height="9"/><rect x="14" y="25" width="28" height="9"/>',
   bahce: '<rect class="d" x="16" y="12" width="24" height="14"/><path d="M5 4H51V35H34M22 35H5Z"/>',
@@ -1124,10 +1130,10 @@ const duvarCevre = (k) => !['balkon', 'teras', 'bahce'].includes(k);
 function cevreYap(ad) {
   const k = kapsam(spec), cx = (k.x0 + k.x1) / 2, cz = (k.z0 + k.z1) / 2, duvarda = spec.montaj === 'duvar';
   const O = (tip, x, z, aci = 0) => ({ tip, x, z, aci });
-  const ev = (pay = 3) => ({ x: k.x0 - pay, z: duvarda ? k.z1 : k.z1 + 2, en: k.W + 2 * pay, derinlik: 10, h: 7 });
+  const ev = (pay = 3) => ({ x: k.x0 - pay, z: duvarda ? k.z1 : k.z1 + 2, en: k.W + 2 * pay, derinlik: 10, h: 6, katH: 3, cati: 'kirma', kaplama: 'siva', renk: 'krem' });
   spec.binalar = []; spec.duvarlar = []; spec.objeler = []; delete spec.zeminY;
   if (ad === 'temiz') return;
-  const apt = (kat, ek = {}) => ({ x: k.x0 - 4, z: k.z1, en: k.W + 8, derinlik: 12, katH: 3, h: kat * 3, balkon: 'on', ...ek });
+  const apt = (kat, ek = {}) => ({ x: k.x0 - 4, z: k.z1, en: k.W + 8, derinlik: 12, katH: 3, h: kat * 3, balkon: 'on', renk: 'bej', ...ek });
   if (ad === 'apartman') { // zemin kat dükkânlı apartman, tasarım kaldırım önünde (kafe / dükkân önü)
     spec.binalar.push(apt(5, { zemin: 'dukkan' }));
     spec.objeler.push(O('masa', cx, cz), O('insan', k.x1 + 1.2, k.z0 - 1.4), O('agac', k.x0 - 2.5, k.z0 - 1.5));
@@ -1143,6 +1149,14 @@ function cevreYap(ad) {
   if (ad === 'villa') {
     spec.binalar.push(ev());
     spec.objeler.push(O('masa', cx, cz), O('saksi', k.x0 - 0.7, k.z0 - 0.6), O('saksi', k.x1 + 0.7, k.z0 - 0.6), O('agac', k.x1 + 4, k.z0 + 1), O('insan', cx + 1.2, k.z0 - 1.2));
+  }
+  if (ad === 'modern') { // düz çatılı, antrasit doğramalı iki katlı modern villa
+    spec.binalar.push({ ...ev(4), cati: undefined, renk: 'beyaz', dograma: 'antrasit' });
+    spec.objeler.push(O('kanepe', cx, cz), O('saksi', k.x0 - 0.7, k.z0 - 0.6), O('saksi', k.x1 + 0.7, k.z0 - 0.6), O('agac', k.x0 - 4, k.z0 + 1));
+  }
+  if (ad === 'tugla') { // tuğla cepheli, beşik çatılı müstakil ev
+    spec.binalar.push({ ...ev(), cati: 'besik', kaplama: 'tugla', kiremit: 'antrasit', dograma: 'antrasit', renk: undefined });
+    spec.objeler.push(O('masa', cx, cz), O('saksi', k.x0 - 0.7, k.z0 - 0.6), O('agac', k.x1 + 4, k.z0 + 1));
   }
   if (ad === 'havuz') {
     spec.binalar.push(ev());
@@ -1426,7 +1440,11 @@ function cizimKur() {
     sayac('bKH', 'Kat yüksekliği', bina.katH || 3, (v) => { const b = spec.binalar[ps.i], n = Math.max(1, Math.round(b.h / (b.katH || 3))); b.katH = v; b.h = n * v; }),
     secim('bBalkon', 'Balkon', [['yok', 'Yok'], ['on', 'Ön cephede'], ['cevre', 'Dört cephede']], bina.balkon || 'yok', (v) => { const b = spec.binalar[ps.i]; if (v === 'yok') delete b.balkon; else b.balkon = v; }),
     secim('bZemin', 'Zemin kat', [['konut', 'Konut'], ['dukkan', 'Dükkân vitrini']], bina.zemin || 'konut', (v) => { const b = spec.binalar[ps.i]; if (v === 'konut') delete b.zemin; else b.zemin = v; }),
-    secim('bTeras', 'Çatı', [['yok', 'Düz çatı'], ['var', 'Teras korkuluklu']], bina.teras ? 'var' : 'yok', (v) => { const b = spec.binalar[ps.i]; if (v === 'var') b.teras = true; else delete b.teras; }),
+    secim('bTeras', 'Çatı', Object.entries(BINA_CATI), bina.teras ? 'teras' : bina.cati || 'duz', (v) => { const b = spec.binalar[ps.i]; delete b.teras; delete b.cati; if (v === 'teras') b.teras = true; else if (v !== 'duz') b.cati = v; }),
+    ...(bina.cati ? [secim('bKiremit', 'Kiremit', Object.entries(BINA_KIREMIT), bina.kiremit || 'kirmizi', (v) => { spec.binalar[ps.i].kiremit = v; })] : []),
+    secim('bKaplama', 'Cephe kaplaması', Object.entries(BINA_KAPLAMA), bina.kaplama || 'siva', (v) => { spec.binalar[ps.i].kaplama = v; }),
+    ...(!bina.kaplama || ['siva', 'beton'].includes(bina.kaplama) ? [secim('bRenk', 'Cephe rengi', Object.entries(BINA_RENK).map(([k, [a]]) => [k, a]), bina.renk || 'krem', (v) => { spec.binalar[ps.i].renk = v; })] : []),
+    secim('bDograma', 'Pencere doğraması', Object.entries(BINA_DOGRAMA).map(([k, [a]]) => [k, a]), bina.dograma || 'beyaz', (v) => { spec.binalar[ps.i].dograma = v; }),
     sayac('bH', 'Toplam yükseklik', bina.h, (v) => { spec.binalar[ps.i].h = v; }, 50), secim('bYuz', 'Boşluk açılacak cephe', [['on', 'Ön'], ['sol', 'Sol'], ['sag', 'Sağ'], ['arka', 'Arka']], bosYuz, (v) => { bosYuz = v; }),
     boslukAlan({ k: `b${ps.i}${bosYuz}`, ...yuzBosluk(() => spec.binalar[ps.i], bosYuz), boy: bosYuz === 'on' || bosYuz === 'arka' ? bina.en : bina.derinlik, H: bina.h, solda0: false }, { d, secim, sayac }),
     silD('Binayı sil', () => spec.binalar.splice(ps.i, 1)));
@@ -1479,15 +1497,15 @@ function cizimKur() {
   const mOrtu = md.ortu || spec.ortu, perg = mOrtu === 'lamel' || mOrtu === 'kumas';
   const olcu = [modSec(), sayi('en', 'Genişlik'), sayi('derinlik', 'Derinlik'), sayi('h1', md.cati === 'kose' ? 'Dış kenar yüksekliği' : md.cati === 'duz' ? 'Yükseklik' : 'Ön yükseklik', 5)];
   if (md.cati !== 'duz') olcu.push(sayi('h2', md.cati === 'kose' ? 'Ev köşesi yüksekliği' : md.cati === 'besik' ? 'Mahya yüksekliği' : 'Arka yükseklik', 5));
-  if (md.cati !== 'kose' && !['panel', 'kompozit'].includes(mOrtu)) olcu.push(secim('tavanZip', 'Tavan zip perde', [['yok', 'Yok'], ['var', 'Çatı üstüne ekle']], md.tavanZip ? 'var' : 'yok', (v) => { const o = modul(); if (v === 'var') o.tavanZip = true; else delete o.tavanZip; if (v === 'var') { hedef.tavanZip = 0; bildir('Tavan zip eklendi. 3B görünümde alttan açıp kapatın.'); } }));
+  if (md.cati !== 'kose' && !['panel', 'kompozit', 'tente'].includes(mOrtu)) olcu.push(secim('tavanZip', 'Tavan zip perde', [['yok', 'Yok'], ['var', 'Çatı üstüne ekle']], md.tavanZip ? 'var' : 'yok', (v) => { const o = modul(); if (v === 'var') o.tavanZip = true; else delete o.tavanZip; if (v === 'var') { hedef.tavanZip = 0; bildir('Tavan zip eklendi. 3B görünümde alttan açıp kapatın.'); } }));
   if (mOrtu === 'lamel') olcu.push(secim('yon', 'Lamel yönü', [['z', 'Genişlik boyunca'], ['x', 'Derinlik boyunca']], md.yon, (v) => { modul().yon = v; }));
   if (md.cati === 'kose') olcu.push(et('p', 'kucuk', 'Köşe parçası sabittir; ölçüsü ve eğimi yandaki kanatlarla birlikte değişir.'));
-  else if (mOrtu !== 'lamel') olcu.push(secim('cati', 'Çatı biçimi', [['tek', 'Tek eğim'], ...(perg ? [] : [['besik', 'Beşik']]), ['duz', 'Düz']], md.cati, (v) => { const o = modul(); if (v !== 'duz' && o.h2 <= o.h1) o.h2 = o.h1 + 0.5; o.cati = v; }));
-  if (mi === 0) {
+  else if (mOrtu !== 'lamel' && mOrtu !== 'tente') olcu.push(secim('cati', 'Çatı biçimi', [['tek', 'Tek eğim'], ...(perg ? [] : [['besik', 'Beşik']]), ['duz', 'Düz']], md.cati, (v) => { const o = modul(); if (v !== 'duz' && o.h2 <= o.h1) o.h2 = o.h1 + 0.5; o.cati = v; }));
+  if (mi === 0 && mOrtu !== 'tente') {
     olcu.push(sayi('maxAks', mOrtu === 'lamel' ? 'Cam bölmesi en çok' : 'Dikmeler arası en çok'));
     olcu.push(secim('montaj', 'Montaj', [['duvar', 'Duvara bağlı'], ['serbest', 'Bağımsız']], spec.montaj, (v) => { spec.montaj = v; if (v === 'serbest' && spec.cephe.arka === 'duvar') spec.cephe.arka = 'bos'; }));
   }
-  olcu.push(secim('ortu', cok ? `${mi ? `Modül ${mi + 1}` : 'Ana modül'} tavanı` : 'Tavan', Object.entries(ORTULER).filter(([k]) => md.cati !== 'kose' || ['camSabit', 'panel', 'kompozit'].includes(k)), mOrtu, (v) => { modul().ortu = v; }));
+  olcu.push(secim('ortu', cok ? `${mi ? `Modül ${mi + 1}` : 'Ana modül'} tavanı` : 'Tavan', Object.entries(ORTULER).filter(([k]) => (md.cati !== 'kose' || ['camSabit', 'panel', 'kompozit'].includes(k)) && (k !== 'tente' || (mOrtu === 'tente' && !cok))), mOrtu, (v) => { modul().ortu = v; }));
   if (cok) { const t = d('ortuHepsi', 'Bu tavanı tüm modüllere uygula', false, () => degisti(() => { const v = modul().ortu || spec.ortu; spec.ortu = v; spec.ekler.forEach((e) => { e.ortu = v; }); })); t.className = 'ince'; olcu.push(t); }
 
   // cephe
@@ -2121,19 +2139,19 @@ function aciGorunur(b) { // kamera ile yapı arasında bina var mı
 function cekimler(oran) { const L = ACILAR.filter(([a, e, k, kay]) => aciGorunur(aciBakis(a, e, k, oran)) && aciGorunur(aciBakis(a + kay, e, k, oran))); return (L.length >= 2 ? L : ACILAR.slice(0, 4)).slice(0, 4); }
 const engelVar = () => spec.montaj === 'duvar' || (spec.binalar?.length || 0) > 0;
 function animAyarla(k, v) { for (const a in acik) model.anim[a].forEach((f) => f(a === k ? v : 0)); }
-function geceAyarla(v) { if (isikAcik !== v) { isikAcik = v; isikUygula(); } }
+function geceAyarla(v, g = v) { if (isikAcik !== v || geceMod !== g) { isikAcik = v; geceMod = g; isikUygula(); } }
 /** Bir sunum sahnesini modele ve kameraya uygular (video ve canlı sunum ortak); ekran yazılarını döndürür. */
 function sahneUygula(sc, u, oran, cek) {
   let alt1 = '', alt2 = '', kesme = 0;
   if (sc.ad === 'sahne') {
-    const { f, sonra } = sc, o = Math.min(1, u / sc.sure); geceAyarla(f.gece && spec.isik !== 'yok'); model.olcu.visible = false; filmAcik(f, u);
+    const { f, sonra } = sc, o = Math.min(1, u / sc.sure); geceAyarla(!!f.gece && spec.isik !== 'yok', !!f.gece); model.olcu.visible = false; filmAcik(f, u);
     let b = filmBakis(f, oran, sonra ? 0 : o);
     if (sonra) { const c = filmBakis(sonra, oran, 0), e = yumusak(o); b = { fov: b.fov + (c.fov - b.fov) * e, hedef: b.hedef.lerp(c.hedef, e), poz: b.poz.lerp(c.poz, e) }; }
     uygula(b); return { alt1: f.ad, alt2, kesme };
   }
   if (sc.ad === 'gece') { // ışık gösterisi: karanlık → yavaşça yan → söndür → yak
     const t = u, sr = sc.sure, kapali = t < 0.5 || (t > sr * 0.62 && t < sr * 0.62 + 0.35);
-    geceAyarla(!kapali); dimKat = kapali ? 1 : t < 1.6 ? Math.max(0.1, (t - 0.5) / 1.1) : 1; isikUygula();
+    geceAyarla(!kapali, true); dimKat = kapali ? 1 : t < 1.6 ? Math.max(0.1, (t - 0.5) / 1.1) : 1; isikUygula();
   } else { if (dimKat !== 1) { dimKat = 1; isikUygula(); } geceAyarla(false); }
   model.olcu.visible = sc.ad === 'acilis';
   if (sc.ad === 'acilis') { animAyarla(null, 0); uygula(turBakis(-0.55 + u * 0.05, oran)); alt1 = `${baslikYazi()} ${olcuYazi()}`; alt2 = urunYazi(); }
@@ -2169,7 +2187,7 @@ async function videoCek(dikey, film = IZLE && !!spec.film) {
   const tip = ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => window.MediaRecorder?.isTypeSupported(t));
   if (!kod && (!tip || !HTMLCanvasElement.prototype.captureStream)) { bildir('Bu cihaz video kaydını desteklemiyor'); return; }
   $('#dVideo').close(); $('#dKayit').showModal(); iptal = false;
-  const isik0 = isikAcik, t0 = orb.target.clone(), ac0 = { ...acik };
+  const isik0 = isikAcik, gece0 = geceMod, t0 = orb.target.clone(), ac0 = { ...acik };
   const blob = await durumlu(async () => {
     kayitta = true; orb.autoRotate = false;
     R.setPixelRatio(1); R.setSize(w, h, false); kam.aspect = w / h;
@@ -2206,7 +2224,7 @@ async function videoCek(dikey, film = IZLE && !!spec.film) {
     } finally {
       kayitta = false; orb.target.copy(t0); Object.assign(acik, ac0);
       animUygula();
-      if (isikAcik !== isik0) { isikAcik = isik0; isikUygula(); }
+      geceAyarla(isik0, gece0);
       model.olcu.visible = olcuAcik; $('#kayitYazi').textContent = 'Video hazırlanıyor';
     }
   }).finally(() => { $('#dKayit').close(); boyut(); git(gorunum, true); });
@@ -2268,9 +2286,9 @@ function filmKaydet(ciz = true) {
 function filmKucuk(f) { // küçük resim: sahnenin kendi açıklığı ve ışığıyla bir kez çizilir
   const k = imza() + JSON.stringify([f.p, f.h, f.fov, f.acik, f.hrk, f.gece]);
   if (!filmKucukler.has(k)) {
-    const i0 = isikAcik, [, y] = (f.hrk || '').split(':');
-    try { geceAyarla(f.gece && spec.isik !== 'yok'); filmAcik(f, y === 'kapat' ? 0 : f.sure * (y === 'acKapat' ? 0.5 : 1)); filmKucukler.set(k, goruntu(filmBakis(f, 1.6), 192, 120, 0.75)); } finally {
-      animUygula(); geceAyarla(i0); kirli = true;
+    const i0 = isikAcik, g0 = geceMod, [, y] = (f.hrk || '').split(':');
+    try { geceAyarla(!!f.gece && spec.isik !== 'yok', !!f.gece); filmAcik(f, y === 'kapat' ? 0 : f.sure * (y === 'acKapat' ? 0.5 : 1)); filmKucukler.set(k, goruntu(filmBakis(f, 1.6), 192, 120, 0.75)); } finally {
+      animUygula(); geceAyarla(i0, g0); kirli = true;
     }
     if (filmKucukler.size > 60) filmKucukler.delete(filmKucukler.keys().next().value);
   }
@@ -2287,7 +2305,7 @@ function filmEkle() {
   if (planGorunur()) { planGoster(false); bildir('3B görünümde bakışı ayarlayın, sonra ekleyin.'); return; }
   const F = spec.film || []; if (F.length >= 12) { bildir('En çok 12 sahne eklenebilir.'); return; }
   const ac = {}; for (const k in hedef) if (model.anim[k].length && hedef[k] > 0) ac[k] = hedef[k];
-  spec.film = [...F, filmSahne(tween ? tween.b : { poz: kam.position, hedef: orb.target, fov: kam.fov }, { acik: ac, gece: isikAcik && spec.isik !== 'yok' })];
+  spec.film = [...F, filmSahne(tween ? tween.b : { poz: kam.position, hedef: orb.target, fov: kam.fov }, { acik: ac, gece: geceMod })];
   filmKaydet(); $('#filmPanel .filmListe')?.lastElementChild?.scrollIntoView({ block: 'nearest' });
 }
 function filmHazir() { // başlangıç taslağı: otomatik videonun sahneleri düzenlenebilir hale gelir
@@ -2341,7 +2359,7 @@ function sunumOyna(film = IZLE && !!spec.film) { // müşteri linkinde, hazırla
   if (sunum || !model) return;
   if (planGorunur()) planGoster(false);
   const { L, top } = film ? filmSenaryo() : videoSenaryo(true);
-  sunum = { L, top, bas: performance.now(), cek: engelVar() ? cekimler(kam.aspect) : [], isik0: isikAcik, olcu0: model.olcu.visible };
+  sunum = { L, top, bas: performance.now(), cek: engelVar() ? cekimler(kam.aspect) : [], isik0: isikAcik, gece0: geceMod, olcu0: model.olcu.visible };
   tween = null; orb.enabled = false; orb.autoRotate = false;
   $('#sunumKatman').hidden = false; arayuz();
 }
@@ -2349,7 +2367,7 @@ function sunumBitir() {
   if (!sunum) return;
   const s = sunum; sunum = null;
   animUygula();
-  if (isikAcik !== s.isik0) { isikAcik = s.isik0; isikUygula(); }
+  geceAyarla(s.isik0, s.gece0);
   model.olcu.visible = s.olcu0; orb.enabled = !foto; $('#sunumKatman').hidden = true;
   git('3d'); arayuz(); kirli = true;
   if (filmT) { filmT = 0; filmPaneli(true); }
@@ -2501,7 +2519,7 @@ async function canliGonder() {
   // plan, fotoğraf ve video sırasında 3B kamera müşteriye anlamlı değil: son görünüm kalır
   const d = kayitta || foto || planGorunur() ? { ...y.durum } : {
     k: [...kam.position.toArray(), ...orb.target.toArray()].map(yv), f: yv(kam.fov), o: yv(kam.aspect), g: gorunum,
-    a: { ...hedef }, i: isikAcik, l: olcuAcik, s: sunum ? 1 : 0,
+    a: { ...hedef }, i: isikAcik, n: geceMod, l: olcuAcik, s: sunum ? 1 : 0,
   };
   if (d.s) d.k = y.durum?.k || d.k; // sunumu müşteri sayfası kendi oynatır, kare kare gönderilmez
   const metin = JSON.stringify(d), sm = JSON.stringify(spec), specDegisti = sm !== y.specSon;
@@ -2550,7 +2568,7 @@ function canliHedef(d) {
 function canliUygula(d) {
   if (!d) return;
   for (const k in acik) if (typeof d.a?.[k] === 'number') topluHedef(k, d.a[k]);
-  if (isikAcik !== d.i) { isikAcik = d.i; isikUygula(); }
+  if (isikAcik !== d.i || geceMod !== !!d.n) { isikAcik = d.i; geceMod = !!d.n; isikUygula(); }
   if (olcuAcik !== d.l) { olcuAcik = d.l; model.olcu.visible = olcuAcik; isaretGorunur(); }
   if (d.s && !canliSunum) { canliSunum = true; canliKam = null; sunumBitir(); sunumOyna(); }
   if (!d.s) {
@@ -2986,13 +3004,13 @@ function renderEkler(o) { // seçilen sahne objeleri yapının çevresine geçic
   return duvarDisi(L);
 }
 async function gercekciRender(o) {
-  const yedekSpec = structuredClone(spec), yedekIsik = isikAcik, ro = RENDER_ORTAM[o.ortam] || RENDER_ORTAM.gunduz;
+  const yedekSpec = structuredClone(spec), yedekIsik = isikAcik, yedekGece = geceMod, ro = RENDER_ORTAM[o.ortam] || RENDER_ORTAM.gunduz;
   if (ro.gece && spec.isik === 'yok') bildir('Tasarımda aydınlatma yok; gece görüntüsü karanlık çıkar. Renk bölümünden LED ekleyebilirsiniz.', 6000);
   else bildir('Render hazırlanıyor… Birkaç saniye sürebilir.', 30000);
   await new Promise((r) => setTimeout(r, 60));
   const ek = renderEkler(o);
   if (ek.length) { spec.objeler = [...(spec.objeler || []), ...ek]; kur(); }
-  renderOrtam = ro.gece ? null : o.ortam; isikAcik = !!ro.gece; isikUygula();
+  renderOrtam = ro.gece ? null : o.ortam; isikAcik = !!ro.gece; geceMod = !!ro.gece; isikUygula();
   const arka = { bg: sahne.background, fog: sahne.fog, map: zemin.material.map, renk: zemin.material.color.clone() };
   if (!ro.gece) {
     cimen = cimen || cimenDoku();
@@ -3011,7 +3029,7 @@ async function gercekciRender(o) {
   } finally {
     sahne.background = arka.bg; sahne.backgroundIntensity = 1; sahne.fog = arka.fog;
     zemin.material.map = arka.map; zemin.material.color.copy(arka.renk); zemin.material.needsUpdate = true;
-    renderOrtam = null; isikAcik = yedekIsik;
+    renderOrtam = null; isikAcik = yedekIsik; geceMod = yedekGece;
     if (ek.length) { spec = yedekSpec; kur(); }
     isikUygula(); kirli = true;
   }
@@ -3146,7 +3164,7 @@ function deneSor(kayit) {
 }
 function deneKur(sistem, yer, olcu) {
   if (sunum) sunumBitir();
-  deneHazir = true; hakDolu = SKY; isikAcik = false; hepsiKapali();
+  deneHazir = true; hakDolu = SKY; isikAcik = false; geceMod = false; hepsiKapali();
   spec = hazirSpec(sistem, { en: olcu.en, derinlik: olcu.derinlik }); cevreKur(yer);
   kur(); git('3d', true); deneBarCiz(); vitrin();
 }

@@ -228,7 +228,7 @@ function yanCok(s, b) {
 }
 
 // ---------- A-A kesiti: dikme, kiriş, tavan örtüsü, oluk, taban; profil ölçüleri ----------
-const ORTU_AD = { lamel: 'Döner alüminyum lamel', camSurme: 'Açılır temperli lamine cam', camSabit: 'Sabit temperli lamine cam', panel: 'Sandviç panel', kompozit: 'Kompozit panel', kumas: 'Kumaş örtü' };
+const ORTU_AD = { lamel: 'Döner alüminyum lamel', camSurme: 'Açılır temperli lamine cam', camSabit: 'Sabit temperli lamine cam', panel: 'Sandviç panel', kompozit: 'Kompozit panel', kumas: 'Kumaş örtü', tente: 'Kasetli mafsallı tente' };
 function kesit(s, b) {
   const W = 560, D = s.derinlik, tepe = Math.max(s.h1, s.h2), o = Math.min((W - 270) / D, 230 / tepe), x = 150, y0 = 30 + tepe * o;
   const X = (z) => x + z * o, Y = (z) => y0 - catiH(s, z, s.en / 2) * o, P = Math.max(5, b.P * o), bh = Math.max(5, b.BH * o), kes = s.cati === 'besik' ? [0, D / 2, D] : [0, D];
@@ -294,6 +294,7 @@ export function teknikDetay(s, b) {
   });
   if (cok) R.push(['Toplam alan', `${alan.toFixed(2).replace('.', ',')} m² · ${mods.length} modül`]);
   const dk = b.dikmeler || [], on = b.aks?.on;
+  if (s.ortu === 'tente') { const kol = Math.max(2, Math.ceil(s.en / 3.5) + (s.en > 6 ? 1 : 0)); R.push(['Mafsallı kol', `${kol} adet · açılım ${mm(s.derinlik)} mm · duvar konsollu kaset`]); return R; }
   R.push(['Dikme', `${dk.length} adet · ${mm(b.P)}×${mm(b.P)} mm${on ? ` · ön aks aralığı ≈ ${mm(s.en / on)} mm` : ''}`]);
   R.push(['Kiriş', `yükseklik ${mm(b.BH)} mm`]);
   for (const u of b.ustDolgu || []) R.push([`Üçgen dolgu · M${u.i + 1} ${YUZ_AD[u.yuz]}`, `${u.tip === 'cam' ? 'Sabit temperli cam' : 'Kompozit'} · ${u.profil === 'aldox' ? 'Aldox' : 'C60'} kasa · ${mm(u.L)} mm, en yüksek ${mm(u.hMax)} mm · ${u.alan.toFixed(2).replace('.', ',')} m²`]);

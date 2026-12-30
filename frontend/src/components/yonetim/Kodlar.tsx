@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { theme } from '@/src/lib/theme';
 import { api, AdminKampanyaT, PromoCodeT } from '@/src/lib/api';
-import { themedStyles } from '@/src/components/motion';
+import { cb, cbStyles } from './cb';
 import CopyButton from '@/src/components/CopyButton';
 import { Bos, Cip, Dugme, Durum, Kart, Rozet, Uyari, hataMetni, onayla, sayi, tarih, u } from './ui';
 import { useYukle } from './useYukle';
@@ -46,12 +45,12 @@ export default function Kodlar() {
             <Alan ad="Adet (en çok 100)"><TextInput style={u.giris} value={adet} onChangeText={(v) => setAdet(rakam(v))} keyboardType="number-pad" testID="kod-adet" /></Alan>
             <Alan ad="Süre (gün)"><TextInput style={u.giris} value={gun} onChangeText={(v) => setGun(rakam(v))} keyboardType="number-pad" /></Alan>
           </View>
-          <Alan ad="Not (isteğe bağlı)"><TextInput style={u.giris} value={not} onChangeText={setNot} maxLength={120} placeholder="Kime verileceği" placeholderTextColor={theme.colors.textMuted} /></Alan>
+          <Alan ad="Not (isteğe bağlı)"><TextInput style={u.giris} value={not} onChangeText={setNot} maxLength={120} placeholder="Kime verileceği" placeholderTextColor={cb().faint} /></Alan>
           <View style={s.alt}><Dugme ad="Kod üret" ikon="add" busy={busy === 'uret'} disabled={!!busy || adetN < 1 || adetN > 100 || gunN < 1 || gunN > 3650} testID="kod-uret"
             onPress={() => yap('uret', () => api.createPromoCodes({ count: adetN, duration_days: gunN, note: not.trim() || undefined }), `${adetN} kod üretildi`)} /></View>
         </Kart>
         <Kart baslik="Kampanya kodu ekle veya güncelle" ikon="pricetags-outline" style={s.kolon}>
-          <Alan ad="Kod (aynı kodu çok kişi kullanır)"><TextInput style={u.giris} value={k.code} autoCapitalize="characters" onChangeText={(v) => setK({ ...k, code: v.replace(/[ıi]/g, 'I').toUpperCase().replace(/İ/g, 'I').replace(/[^A-Z0-9]/g, '').slice(0, 20) })} placeholder="YENIYIL15" placeholderTextColor={theme.colors.textMuted} testID="kampanya-kod" /></Alan>
+          <Alan ad="Kod (aynı kodu çok kişi kullanır)"><TextInput style={u.giris} value={k.code} autoCapitalize="characters" onChangeText={(v) => setK({ ...k, code: v.replace(/[ıi]/g, 'I').toUpperCase().replace(/İ/g, 'I').replace(/[^A-Z0-9]/g, '').slice(0, 20) })} placeholder="YENIYIL15" placeholderTextColor={cb().faint} testID="kampanya-kod" /></Alan>
           <View style={s.form}>
             <Alan ad="Süre (gün)"><TextInput style={u.giris} value={k.gun} onChangeText={(v) => setK({ ...k, gun: rakam(v) })} keyboardType="number-pad" /></Alan>
             <Alan ad="Kişi sınırı"><TextInput style={u.giris} value={k.kisi} onChangeText={(v) => setK({ ...k, kisi: rakam(v) })} keyboardType="number-pad" /></Alan>
@@ -90,11 +89,11 @@ export default function Kodlar() {
   );
 }
 
-const s = themedStyles(() => StyleSheet.create({
+const s = cbStyles((c) => StyleSheet.create({
   kolonlar: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, alignItems: 'stretch' },
   kolon: { flexGrow: 1, flexBasis: 320, minWidth: 280 },
   form: { flexDirection: 'row', gap: 10 },
   alan: { flex: 1, gap: 5, marginBottom: 10 },
-  alanT: { fontSize: 12, fontWeight: '700', color: theme.colors.textSoft },
+  alanT: { fontSize: 12, fontWeight: '700', color: cb().muted },
   alt: { alignItems: 'flex-start', marginTop: 'auto' },
 }));

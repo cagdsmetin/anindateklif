@@ -1,38 +1,42 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { theme } from '@/src/lib/theme';
-import { api, AdminFirmaT, AdminModulT, DeletedAccountT } from '@/src/lib/api';
-import { themedStyles } from '@/src/components/motion';
-import { ABONELIK, Bos, Cip, Dugme, Durum, Kart, MODUL_ADI, Rozet, Uyari, hataMetni, kalanGun, once, sade, sayi, tarih, u } from './ui';
+import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { api, AdminAbonelikT, AdminFirmaT, AdminModulT, DeletedAccountT } from '@/src/lib/api';
+import { cb, golge } from './cb';
+import { ABONELIK, Ara, Baglanti, Bos, Cip, Dugme, Durum, Gir, Kart, Kutu, MODUL_ADI, Nokta, Rozet, Seg, Uyari, Yuz, hataMetni, kalanGun, once, sade, sayi, tarih, u } from './ui';
 import { useYukle } from './useYukle';
 
 const AY = 30 * 86400000;
 const aktif = (f: AdminFirmaT) => !!f.sonGorulme && Date.now() - new Date(f.sonGorulme).getTime() < AY;
 const modulF = (m: AdminModulT) => (f: AdminFirmaT) => f.moduller.includes(m);
-const FILTRE: [string, string, (f: AdminFirmaT) => boolean][] = [
+type Suzgec = [string, string, (f: AdminFirmaT) => boolean];
+// Üstteki şerit: en çok bakılan dört görünüm. Geri kalanı altında hap olarak durur.
+const ANA: Suzgec[] = [
   ['', 'Tümü', () => true],
   ['aboneler', 'Aboneliği olan', (f) => f.abonelik === 'ucretli' || f.abonelik === 'hediye' || f.abonelik === 'limitsiz'],
+  ['abonesiz', 'Aboneliksiz', (f) => f.abonelik === 'yok' || f.abonelik === 'bitmis'],
+  ['bitiyor', 'Bitiyor', (f) => f.bitiyor],
+];
+const DIGER: Suzgec[] = [
   ['ucretli', 'Ücretli', (f) => f.abonelik === 'ucretli'],
   ['hediye', 'Hediye', (f) => f.abonelik === 'hediye'],
-  ['abonesiz', 'Aboneliksiz', (f) => f.abonelik === 'yok' || f.abonelik === 'bitmis'],
   ['limitsiz', 'Limitsiz', (f) => f.abonelik === 'limitsiz'],
   ['bitmis', 'Süresi bitti', (f) => f.abonelik === 'bitmis'],
   ['ucretsiz', 'Hiç abone olmadı', (f) => f.abonelik === 'yok'],
-  ['bitiyor', 'Bitiyor', (f) => f.bitiyor],
   ['aktif', 'Son 30 gün aktif', aktif],
   ['pasif', '30+ gündür yok', (f) => !aktif(f)],
   ['ag', 'AG başvurusu', (f) => f.agBekliyor],
   ['dogrulanmamis', 'Doğrulanmamış', (f) => f.dogrulanmamis],
   ['askida', 'Askıda', (f) => f.askida],
-  ...(Object.keys(MODUL_ADI) as AdminModulT[]).map((m) => [m, MODUL_ADI[m], modulF(m)] as [string, string, (f: AdminFirmaT) => boolean]),
+  ...(Object.keys(MODUL_ADI) as AdminModulT[]).map((m) => [m, MODUL_ADI[m], modulF(m)] as Suzgec),
 ];
+const FILTRE = [...ANA, ...DIGER];
 const SIRA: [string, string, (a: AdminFirmaT, b: AdminFirmaT) => number][] = [
   ['yeni', 'En yeni', (a, b) => (b.kayit || '').localeCompare(a.kayit || '')],
   ['gorulme', 'Son görülme', (a, b) => (b.sonGorulme || '').localeCompare(a.sonGorulme || '')],
   ['teklif', 'En çok teklif', (a, b) => b.teklif - a.teklif],
   ['bitis', 'Bitişi yakın', (a, b) => (a.bitis || '9').localeCompare(b.bitis || '9')],
 ];
+const aboneRengi = (a: AdminAbonelikT) => { const c = cb(); return { ucretli: c.up, hediye: c.sea, limitsiz: c.primary, bitmis: c.warn, yok: c.faint }[a]; };
 
 // Excel formülü gibi çalışabilecek hücreler metne çevrilir.
 const hucre = (v: any) => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`; return `"${t.replace(/"/g, '""')}"`; };
@@ -48,8 +52,8 @@ function csvIndir(l: AdminFirmaT[]) {
 function Etiketler({ f }: { f: AdminFirmaT }) {
   const a = ABONELIK[f.abonelik];
   return (
-    <View style={[u.grup, { gap: 5 }]}>
-      <Rozet ad={f.bitiyor ? `${a.ad}, ${kalanGun(f.bitis)} gün` : a.ad} ton={f.bitiyor ? 'sari' : a.ton} />
+    <View style={[u.grup, { gap: 6 }]}>
+      <Nokta ad={f.bitiyor ? `${a.ad}, ${kalanGun(f.bitis)} gün` : a.ad} renk={f.bitiyor ? cb().warn : aboneRengi(f.abonelik)} />
       {f.askida ? <Rozet ad="Askıda" ton="kirmizi" /> : null}
       {f.agBekliyor ? <Rozet ad="AG başvurusu" ton="sari" /> : null}
       {f.dogrulanmamis ? <Rozet ad="Doğrulanmamış" ton="sari" /> : null}
@@ -78,15 +82,17 @@ function Silinenler({ degisti }: { degisti: () => void }) {
             <Text style={u.ad} numberOfLines={1}>{d.company_name || d.name || d.email}</Text>
             <Text style={u.alt}>{d.email}, {d.days_left} gün sonra kalıcı silinecek</Text>
           </View>
-          <Dugme ad="Geri al" ikon="arrow-undo-outline" tur="ikincil" busy={busy === d.user_id} disabled={!!busy} onPress={() => geriAl(d)} testID={`admin-restore-${d.user_id}`} />
+          <Dugme ad="Geri al" ikon="arrow-undo-outline" tur="ikincil" kucuk busy={busy === d.user_id} disabled={!!busy} onPress={() => geriAl(d)} testID={`admin-restore-${d.user_id}`} />
         </View>
       ))}
     </Kart>
   );
 }
 
-export default function Firmalar({ ilkFiltre, firmaAc, filtreDegisti }: { ilkFiltre?: string; firmaAc: (id: string) => void; filtreDegisti: (f: string) => void }) {
-  const { veri, hata, yukleniyor, yenile } = useYukle(api.adminFirms);
+const KOLON = [3, 2.4, 1.1, 0.8, 1.2, 1];
+
+export default function Firmalar({ ilkFiltre, firmaAc, filtreDegisti, tetik }: { ilkFiltre?: string; firmaAc: (id: string) => void; filtreDegisti: (f: string) => void; tetik?: number }) {
+  const { veri, hata, yukleniyor, yenile } = useYukle(api.adminFirms, tetik);
   const { width } = useWindowDimensions();
   const genis = width >= 1100;
   const [q, setQ] = useState('');
@@ -103,68 +109,73 @@ export default function Firmalar({ ilkFiltre, firmaAc, filtreDegisti }: { ilkFil
   }, [veri, q, sira, filtre]);
 
   if (!veri) return <Durum yukleniyor={yukleniyor} hata={hata} tekrar={yenile} />;
+  const say = (k: string) => veri.filter(FILTRE.find((x) => x[0] === k)![2]).length;
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 16 }}>
       {hata ? <Uyari metin={hata} /> : null}
-      <View style={u.grup}>
-        <TextInput style={[u.giris, { flexGrow: 1, flexBasis: 240 }]} placeholder="Firma, isim, e-posta veya telefon ara" placeholderTextColor={theme.colors.textMuted} value={q} onChangeText={setQ} testID="firma-ara" />
-        <Dugme ad="Yenile" ikon="refresh" tur="ikincil" onPress={yenile} />
-        {Platform.OS === 'web' ? <Dugme ad="Excel'e aktar" ikon="download-outline" tur="ikincil" onPress={() => csvIndir(liste)} disabled={!liste.length} testID="firma-csv" /> : null}
-      </View>
-      <View style={[u.grup, { gap: 6 }]}>
-        {FILTRE.map(([k, ad, test]) => <Cip key={k} ad={`${ad} ${veri.filter(test).length}`} secili={filtre[0] === k} onPress={() => filtreDegisti(k)} testID={`filtre-${k || 'tumu'}`} />)}
-      </View>
-      <View style={[u.grup, { gap: 14 }]}>
-        <Text style={[u.alt, { fontWeight: '700' }]}>{sayi(liste.length)} firma</Text>
-        {SIRA.map(([k, ad]) => (
-          <TouchableOpacity key={k} onPress={() => setSira(k)} hitSlop={8}><Text style={[s.sira, sira === k && s.siraA]}>{ad}</Text></TouchableOpacity>
-        ))}
+      <View style={[u.grup, { gap: 16, alignItems: 'stretch' }]} accessibilityLabel="Firma özeti">
+        <Kutu i={0} ad="Firma" deger={veri.length} alt={`${sayi(say('aktif'))} firma son 30 günde aktif`} />
+        <Kutu i={1} ad="Aboneliği olan" deger={say('aboneler')} alt={`${sayi(say('ucretli'))} ücretli, ${sayi(say('hediye'))} hediye`} />
+        <Kutu i={2} ad="Süresi bitiyor" deger={say('bitiyor')} alt="7 gün içinde, otomatik yenilemesi yok" />
+        <Kutu i={3} ad="Bu ay hazırlanan teklif" deger={veri.reduce((a, f) => a + f.teklifAy, 0)} alt={`Toplam ${sayi(veri.reduce((a, f) => a + f.teklif, 0))} teklif`} />
       </View>
 
-      <View style={[u.kart, { paddingVertical: 4 }]}>
+      <View style={[u.grup, { gap: 10 }]}>
+        <Seg ad="Görünüm" secenekler={ANA.map(([k, ad, test]) => [k, ad, veri.filter(test).length] as [string, string, number])} deger={filtre[0]} sec={filtreDegisti} />
+        <View style={[u.grup, { marginLeft: 'auto', flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 0, justifyContent: 'flex-end' }]}>
+          <Ara deger={q} degis={setQ} ipucu="Firma, isim, e-posta ya da telefon" testID="firma-ara" />
+          <Dugme ad="Yenile" ikon="refresh" tur="ikincil" onPress={yenile} />
+          {Platform.OS === 'web' ? <Dugme ad="Excel için indir" ikon="download-outline" onPress={() => csvIndir(liste)} disabled={!liste.length} testID="firma-csv" /> : null}
+        </View>
+      </View>
+      <View style={[u.grup, { gap: 6 }]}>
+        {DIGER.map(([k, ad, test]) => <Cip key={k} ad={`${ad} ${veri.filter(test).length}`} secili={filtre[0] === k} onPress={() => filtreDegisti(filtre[0] === k ? '' : k)} testID={`filtre-${k}`} />)}
+      </View>
+      <View style={[u.grup, { gap: 14 }]}>
+        <Text style={[u.alt, { fontWeight: '600', color: cb().text }]}>{sayi(liste.length)} firma</Text>
+        {SIRA.map(([k, ad]) => <Baglanti key={k} ad={ad} onPress={() => setSira(k)} renk={sira === k ? cb().text : cb().faint} />)}
+      </View>
+
+      <Gir i={4} style={[u.tablo, golge()]}>
         {genis && liste.length ? (
-          <View style={[s.tr, { borderTopWidth: 0 }]}>
-            {['Firma', 'Durum', 'Teklif (bu ay)', 'Personel', 'Son görülme', 'Kayıt'].map((h, i) => <Text key={h} style={[s.th, s[`k${i}` as 'k0']]}>{h}</Text>)}
-            <View style={{ width: 16 }} />
+          <View style={u.thSatir}>
+            {['Firma', 'Durum', 'Teklif (bu ay)', 'Personel', 'Son görülme', 'Kayıt'].map((h, i) => <Text key={h} style={[u.th, { flex: KOLON[i] }, (i === 2 || i === 3) && { textAlign: 'right' }]}>{h}</Text>)}
           </View>
         ) : null}
-        {!liste.length ? <Bos metin="Bu aramaya uyan firma yok." /> : null}
-        {liste.slice(0, adet).map((f, i) => (
-          <TouchableOpacity key={f.user_id} style={[s.tr, !genis && i === 0 && { borderTopWidth: 0 }]} onPress={() => firmaAc(f.user_id)} testID={`firma-${f.user_id}`}>
-            <View style={[genis ? s.k0 : { flex: 1 }, { minWidth: 0, gap: 3 }]}>
-              <Text style={u.ad} numberOfLines={1}>{f.firma || f.ad || f.email}</Text>
-              <Text style={u.alt} numberOfLines={1}>{[f.email, f.telefon].filter(Boolean).join(', ')}</Text>
-              {!genis ? (
+        {!liste.length ? <Bos baslik={veri.length ? 'Bu seçimde firma yok' : 'Henüz firma yok'} metin={veri.length ? 'Başka bir görünüm seçin ya da aramayı temizleyin.' : 'Üye olan firmalar burada listelenir.'} /> : null}
+        {liste.slice(0, adet).map((f, i) => {
+          const ad = f.firma || f.ad || f.email;
+          return (
+            <Pressable key={f.user_id} onPress={() => firmaAc(f.user_id)} testID={`firma-${f.user_id}`} accessibilityRole="button" accessibilityLabel={`${ad}, ${ABONELIK[f.abonelik].ad}`}
+              style={({ hovered }: { hovered?: boolean }) => [u.tr, i === 0 && { borderTopWidth: 0 }, !genis && { alignItems: 'flex-start', paddingVertical: 12 }, hovered && { backgroundColor: cb().surface2 }]}>
+              <View style={[u.kisi, { flex: genis ? KOLON[0] : 1 }]}>
+                <Yuz ad={ad} />
+                <View style={{ flex: 1, minWidth: 0, gap: genis ? 0 : 4 }}>
+                  <Text style={u.ad} numberOfLines={1}>{ad}</Text>
+                  <Text style={u.alt} numberOfLines={1}>{[f.email, f.telefon].filter(Boolean).join(', ')}</Text>
+                  {!genis ? (
+                    <>
+                      <Etiketler f={f} />
+                      <Text style={u.alt}>{sayi(f.teklif)} teklif, {sayi(f.personel)} personel, {once(f.sonGorulme).toLocaleLowerCase('tr')}</Text>
+                    </>
+                  ) : null}
+                </View>
+              </View>
+              {genis ? (
                 <>
-                  <Etiketler f={f} />
-                  <Text style={u.alt}>{sayi(f.teklif)} teklif, {sayi(f.personel)} personel, {once(f.sonGorulme).toLocaleLowerCase('tr')}</Text>
+                  <View style={{ flex: KOLON[1] }}><Etiketler f={f} /></View>
+                  <Text style={[u.td, { flex: KOLON[2], textAlign: 'right', fontWeight: '600' }]}>{sayi(f.teklif)} <Text style={u.tdSoluk}>({sayi(f.teklifAy)})</Text></Text>
+                  <Text style={[u.td, { flex: KOLON[3], textAlign: 'right' }]}>{sayi(f.personel)}</Text>
+                  <Text style={[u.tdSoluk, { flex: KOLON[4] }]}>{once(f.sonGorulme)}</Text>
+                  <Text style={[u.tdSoluk, { flex: KOLON[5] }]}>{tarih(f.kayit)}</Text>
                 </>
               ) : null}
-            </View>
-            {genis ? (
-              <>
-                <View style={s.k1}><Etiketler f={f} /></View>
-                <Text style={[s.td, s.k2]}>{sayi(f.teklif)} ({sayi(f.teklifAy)})</Text>
-                <Text style={[s.td, s.k3]}>{sayi(f.personel)}</Text>
-                <Text style={[s.td, s.k4]}>{once(f.sonGorulme)}</Text>
-                <Text style={[s.td, s.k5]}>{tarih(f.kayit)}</Text>
-              </>
-            ) : null}
-            <Ionicons name="chevron-forward" size={16} color={theme.colors.textMuted} />
-          </TouchableOpacity>
-        ))}
-      </View>
-      {liste.length > adet ? <Dugme ad={`Daha fazla göster (${liste.length - adet})`} tur="ikincil" onPress={() => setAdet(adet + 100)} /> : null}
+            </Pressable>
+          );
+        })}
+      </Gir>
+      {liste.length > adet ? <View style={{ alignItems: 'flex-start' }}><Dugme ad={`Daha fazla göster (${liste.length - adet})`} tur="ikincil" onPress={() => setAdet(adet + 100)} /></View> : null}
       <Silinenler degisti={yenile} />
     </View>
   );
 }
-
-const s = themedStyles(() => StyleSheet.create({
-  sira: { fontSize: 12.5, fontWeight: '700', color: theme.colors.textMuted },
-  siraA: { color: theme.colors.primary, textDecorationLine: 'underline' },
-  tr: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: 1, borderTopColor: theme.colors.line },
-  th: { fontSize: 12, fontWeight: '700', color: theme.colors.textMuted },
-  td: { fontSize: 13, color: theme.colors.text },
-  k0: { flex: 3 }, k1: { flex: 2.4 }, k2: { flex: 1.1 }, k3: { flex: 0.8 }, k4: { flex: 1.2 }, k5: { flex: 1 },
-}));

@@ -247,6 +247,7 @@ export const api = {
 
   // Yönetim Paneli (bkz. backend/admin_panel.py)
   adminOverview: (): Promise<AdminOzetT> => req('/admin/overview'),
+  adminSetTarget: (hedef: number) => req('/admin/target', { method: 'PUT', body: JSON.stringify({ hedef }) }),
   adminFirms: (): Promise<AdminFirmaT[]> => req('/admin/firms'),
   adminFirm: (id: string): Promise<AdminFirmaDetayT> => req(`/admin/firms/${id}`),
   adminFirmSubscription: (id: string, data: { islem: 'uzat' | 'bitir' | 'yenileme_kapat' | 'kota_sifirla'; gun?: number }): Promise<{ mesaj: string }> =>
@@ -780,6 +781,7 @@ export type AdminOzetT = {
   kayitSerisi: { gun: string; n: number }[]; teklifSerisi: { gun: string; n: number }[];
   // Sunucu eski sürümdeyken gelmeyebilir.
   firmaAylik?: AdminSeriT; teklifAylik?: AdminSeriT; gelirAylik?: Record<string, AdminSeriT>; enCokTeklif?: { user_id: string; ad: string; n: number }[];
+  teklifSaat?: number[][]; hedef?: number; // 4 saat dilimi x 7 gün; hedef: ücretli abone sayısı
   gelir: Record<string, number>; odemeTestModu: boolean; moduller: { key: AdminModulT; ad: string; n: number }[];
   bitiyor: AdminSatirT[]; agBekleyen: AdminSatirT[]; dogrulanmamis: AdminSatirT[]; askida: AdminSatirT[]; havaleBekleyen?: number; sonKayitlar: AdminSatirT[];
 };

@@ -190,7 +190,7 @@ const ib = themedStyles(() => StyleSheet.create({
 // Yapay zekâ ve sesli komut bölümlerinin zemininde insan figürü, öbür sayfalarda
 // pergolalı ev durur. Asistan ekranı kendi figürünü çizer, 3B ekranı tam sayfa kaplıdır.
 const INSANLI = ['/kasa', '/reklam-olustur', '/ai-baglanti'];
-const ZEMINSIZ = ['/assistant', '/tasarim-3d'];
+const ZEMINSIZ = ['/assistant', '/tasarim-3d', '/yonetim'];
 
 // Sayfa zemini (SayfaZemin) görünsün diye sekme sahneleri şeffaf. Web'de ise
 // react-navigation odakta olmayan sekmeyi gizlemez, yalnız arkaya (zIndex -1)
@@ -332,10 +332,14 @@ export default function TabsLayout() {
     <View style={{ flex: 1 }}>
       <ImpersonationBanner />
       <View style={sb.desktopRow}>
-        <Sidebar items={navItems} />
-        <View style={sb.contentOuter}>
-          <View style={sb.contentInner}>{tabs}</View>
-        </View>
+        {isAdmin && yol === '/yonetim' ? <View style={{ flex: 1 }}>{tabs}</View> : (
+          <>
+            <Sidebar items={navItems} />
+            <View style={sb.contentOuter}>
+              <View style={sb.contentInner}>{tabs}</View>
+            </View>
+          </>
+        )}
       </View>
     </View>
   );

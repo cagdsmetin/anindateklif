@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { theme } from '@/src/lib/theme';
 import { api, AdminFirmaT, AdminModulT } from '@/src/lib/api';
-import { themedStyles } from '@/src/components/motion';
+import { cb, cbStyles } from './cb';
 import { ModulAnahtar, MODUL_UCU } from './Modul';
 import { Bos, Cip, Durum, Kart, MODUL_ADI, Rozet, Uyari, hataMetni, sade, u } from './ui';
 import { useYukle } from './useYukle';
@@ -16,8 +15,8 @@ const FILTRE: [string, string, (x: Satir) => boolean][] = [
 ];
 
 // Bütün firmaların bayilik ve ek modül anahtarları tek listede. Başvuranlar üstte.
-export default function Bayilikler({ firmaAc }: { firmaAc: (id: string) => void }) {
-  const { veri, setVeri, hata, yukleniyor, yenile } = useYukle(api.adminFirms);
+export default function Bayilikler({ firmaAc, tetik }: { firmaAc: (id: string) => void; tetik?: number }) {
+  const { veri, setVeri, hata, yukleniyor, yenile } = useYukle(api.adminFirms, tetik);
   const [f, setF] = useState('');
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState('');
@@ -44,7 +43,7 @@ export default function Bayilikler({ firmaAc }: { firmaAc: (id: string) => void 
 
   return (
     <View style={{ gap: 12 }}>
-      <TextInput style={u.giris} placeholder="Firma, isim veya e-posta ara" placeholderTextColor={theme.colors.textMuted} value={q} onChangeText={setQ} testID="bayi-ara" />
+      <TextInput style={u.giris} placeholder="Firma, isim veya e-posta ara" placeholderTextColor={cb().faint} value={q} onChangeText={setQ} testID="bayi-ara" />
       <View style={[u.grup, { gap: 6 }]}>
         {FILTRE.map(([key, ad, test]) => <Cip key={key} ad={`${ad} ${satirlar.filter(test).length}`} secili={f === key} onPress={() => setF(key)} testID={`bayi-filtre-${key || 'tumu'}`} />)}
       </View>
@@ -73,10 +72,10 @@ export default function Bayilikler({ firmaAc }: { firmaAc: (id: string) => void 
   );
 }
 
-const s = themedStyles(() => StyleSheet.create({
+const s = cbStyles((c) => StyleSheet.create({
   satir: { flexWrap: 'wrap', rowGap: 10 },
   firma: { flexGrow: 1, flexBasis: 240, minWidth: 0, gap: 3 },
   anahtarlar: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 8, flexShrink: 1 },
   anahtar: { width: 138, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-  modulAd: { fontSize: 12, fontWeight: '700', color: theme.colors.textSoft },
+  modulAd: { fontSize: 12, fontWeight: '700', color: cb().muted },
 }));

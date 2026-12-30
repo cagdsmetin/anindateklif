@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import { theme } from '@/src/lib/theme';
 import { api, AdminHavaleT } from '@/src/lib/api';
-import { themedStyles } from '@/src/components/motion';
+import { cb, cbStyles } from './cb';
 import { Bos, Dugme, Durum, Kart, Uyari, hataMetni, onayla, para, tarih, u } from './ui';
 import { useYukle } from './useYukle';
 
@@ -33,7 +32,7 @@ export default function Havale({ firmaAc, degisti }: { firmaAc: (id: string) => 
   const alan = (k: 'iban' | 'unvan' | 'banka', ad: string, ornek: string) => (
     <View style={s.alan}>
       <Text style={u.alt}>{ad}</Text>
-      <TextInput style={u.giris} value={h[k]} onChangeText={(v) => setH({ ...h, [k]: v })} placeholder={ornek} placeholderTextColor={theme.colors.textMuted}
+      <TextInput style={u.giris} value={h[k]} onChangeText={(v) => setH({ ...h, [k]: v })} placeholder={ornek} placeholderTextColor={cb().faint}
         autoCapitalize={k === 'iban' ? 'characters' : 'words'} accessibilityLabel={ad} testID={`havale-${k}`} />
     </View>
   );
@@ -57,7 +56,7 @@ export default function Havale({ firmaAc, degisti }: { firmaAc: (id: string) => 
             </View>
             {red?.kod === t.kod ? (
               <View style={{ gap: 8 }}>
-                <TextInput style={u.giris} value={red.neden} onChangeText={(v) => setRed({ kod: t.kod, neden: v })} maxLength={300} placeholder="Neden (müşteriye gösterilir, isteğe bağlı)" placeholderTextColor={theme.colors.textMuted} accessibilityLabel="Ret nedeni" />
+                <TextInput style={u.giris} value={red.neden} onChangeText={(v) => setRed({ kod: t.kod, neden: v })} maxLength={300} placeholder="Neden (müşteriye gösterilir, isteğe bağlı)" placeholderTextColor={cb().faint} accessibilityLabel="Ret nedeni" />
                 <View style={u.grup}>
                   <Dugme ad="Talebi reddet" tur="tehlike" busy={busy === t.kod} disabled={!!busy} onPress={() => yap(t.kod, () => api.adminHavaleKarar(t.kod, 'reddet', red.neden), `${t.firma}: talep reddedildi`)} testID="havale-red-tamam" />
                   <Dugme ad="Vazgeç" tur="ikincil" onPress={() => setRed(null)} />
@@ -79,7 +78,7 @@ export default function Havale({ firmaAc, degisti }: { firmaAc: (id: string) => 
           {alan('banka', 'Banka (isteğe bağlı)', '')}
         </View>
         <View style={s.anahtar}>
-          <Switch value={h.aktif} onValueChange={(v) => setH({ ...h, aktif: v })} trackColor={{ false: theme.colors.lineDark, true: theme.colors.primary }} thumbColor="#fff"
+          <Switch value={h.aktif} onValueChange={(v) => setH({ ...h, aktif: v })} trackColor={{ false: cb().line2, true: cb().primary }} thumbColor="#fff"
             {...({ activeThumbColor: '#fff' } as object)} accessibilityLabel="Havale/EFT seçeneğini müşterilere göster" testID="havale-aktif" />
           <Text style={[u.ad, { flex: 1 }]}>Havale/EFT seçeneğini müşterilere göster</Text>
           <Dugme ad="Kaydet" ikon="save-outline" busy={busy === 'hesap'} disabled={!!busy} testID="havale-kaydet"
@@ -91,11 +90,11 @@ export default function Havale({ firmaAc, degisti }: { firmaAc: (id: string) => 
   );
 }
 
-const s = themedStyles(() => StyleSheet.create({
-  talep: { gap: 12, paddingVertical: 14, borderTopWidth: 1, borderTopColor: theme.colors.line },
+const s = cbStyles((c) => StyleSheet.create({
+  talep: { gap: 12, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.line },
   ust: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' },
   bilgi: { flexGrow: 1, flexShrink: 1, flexBasis: 240, minWidth: 0, gap: 3 },
-  tutar: { fontSize: 18, fontWeight: '800', color: theme.colors.text },
+  tutar: { fontSize: 18, fontWeight: '700', color: c.text },
   form: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   alan: { flexGrow: 1, flexBasis: 240, gap: 5 },
   anahtar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginVertical: 12 },

@@ -1788,6 +1788,7 @@ class Service(BaseModel):
     urun: str = ""               # servis verilen ürün / sistem
     tutar: float = 0
     tamamlanmaTarihi: str = ""   # durum "Tamamlandı" olunca kendiliğinden yazılır
+    tutanakId: str = ""          # bu kaydı açan teslim tutanağı (bkz. TESLİM TUTANAKLARI)
     # Detay panelindeki işlem geçmişi: {id, tarih, tur, metin, kim}. Yalnız
     # sunucu yazar; durum/atama değişiklikleri kendiliğinden, notlar /islemler ile.
     islemler: List[Dict[str, Any]] = Field(default_factory=list)
@@ -10435,6 +10436,241 @@ async def contract_ai_draft(payload: ContractAiRequest, user=Depends(get_current
     first, _, rest = text.partition("\n")
     baslik = first.strip().lstrip("#").strip()[:120] or "SÖZLEŞME"
     return ContractAiResponse(baslik=baslik, icerik=text)
+
+
+# ============ TESLİM TUTANAKLARI ============
+# İş bitince müşteriye imzalatılan teslim ve kabul tutanağı. Servis & Garanti
+# bölümünden hazırlanır: kaydedilince bağlı bir servis kaydı açılır (ya da
+# güncellenir), garanti teslim tarihinden başlar ve ilk bakım bir yıl sonraya
+# yazılır; müşteri takibi o servis kaydından yürür. PDF istemcide üretilir.
+TUTANAK_MUSTERI_TURLERI = ("", "tuketici", "isletme")
+TUTANAK_KONTROL_DEGERLERI = ("u", "d", "y")   # uygun | uygun değil | yok
+TUTANAK_GARANTI_YIL = 2                       # tüketicide yasal alt sınır
+
+
+class TutanakKalem(BaseModel):
+    urun: str = Field(default="", max_length=300)
+    ozellik: str = Field(default="", max_length=600)
+    adet: str = Field(default="", max_length=40)
+    seri: str = Field(default="", max_length=200)
+
+
+class TutanakEksik(BaseModel):
+    aciklama: str = Field(default="", max_length=600)
+    tarih: str = Field(default="", max_length=40)
+
+
+class TutanakIn(BaseModel):
+    companyId: str
+    quoteId: str = ""
+    serviceId: str = ""          # doluysa yeni kayıt açmak yerine bu servis kaydına bağlanır
+    teklifNo: str = Field(default="", max_length=80)
+    musFirma: str = Field(default="", max_length=300)
+    musYetkili: str = Field(default="", max_length=200)
+    musTelefon: str = Field(default="", max_length=60)
+    musEmail: str = Field(default="", max_length=200)
+    musTur: str = ""
+    projeAdi: str = Field(default="", max_length=300)
+    montajAdresi: str = Field(default="", max_length=600)
+    montajBaslangic: str = Field(default="", max_length=40)
+    montajBitis: str = Field(default="", max_length=40)
+    teslimTarihi: str = Field(default="", max_length=40)   # ISO (YYYY-AA-GG); garanti buradan başlar
+    teslimSaati: str = Field(default="", max_length=20)
+    kalemler: List[TutanakKalem] = Field(default_factory=list, max_length=60)
+    urunTipleri: List[str] = Field(default_factory=list, max_length=12)
+    kontroller: Dict[str, str] = Field(default_factory=dict)
+    kumandaAdet: str = Field(default="", max_length=20)
+    anahtarAdet: str = Field(default="", max_length=20)
+    kilavuzVerildi: bool = False
+    garantiBelgesiVerildi: bool = False
+    egitimVerildi: bool = False
+    faturaNo: str = Field(default="", max_length=80)
+    eksikler: List[TutanakEksik] = Field(default_factory=list, max_length=30)
+    notlar: str = Field(default="", max_length=3000)
+    gorus: str = Field(default="", max_length=2000)
+    fotoRiza: bool = False
+    garantiYil: int = Field(default=TUTANAK_GARANTI_YIL, ge=1, le=25)
+    teslimEden: str = Field(default="", max_length=200)
+    teslimEdenGorev: str = Field(default="", max_length=200)
+    teslimAlan: str = Field(default="", max_length=200)
+    teslimAlanUnvan: str = Field(default="", max_length=200)
+    imzalandi: bool = False
+
+
+class Tutanak(TutanakIn):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    userId: str
+    tutanakNo: str = ""
+    garantiBitis: str = ""
+    olusturanId: str = ""
+    olusturanAd: str = ""
+    createdAt: str = Field(default_factory=utc_now_iso)
+    updatedAt: str = Field(default_factory=utc_now_iso)
+
+
+def _yil_ekle(iso: str, yil: int) -> str:
+    """ISO tarihe yıl ekler (29 Şubat → 28 Şubat); tarih okunamazsa boş döner."""
+    try:
+        d = datetime.strptime((iso or "")[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return ""
+    try:
+        return d.replace(year=d.year + yil).isoformat()
+    except ValueError:
+        return d.replace(year=d.year + yil, day=28).isoformat()
+
+
+def _tutanak_bakimlari(t: Dict[str, Any]) -> List[str]:
+    """Garanti süresi içindeki yıllık bakım tarihleri (teslimin yıldönümleri)."""
+    yillar = range(1, (t.get("garantiYil") or TUTANAK_GARANTI_YIL) + 1)
+    return [b for b in (_yil_ekle(t.get("teslimTarihi", ""), y) for y in yillar) if b]
+
+
+def _tutanak_temizle(data: Dict[str, Any]) -> Dict[str, Any]:
+    if data.get("musTur") not in TUTANAK_MUSTERI_TURLERI:
+        data["musTur"] = ""
+    data["kontroller"] = {
+        str(k)[:60]: v for k, v in list((data.get("kontroller") or {}).items())[:200]
+        if v in TUTANAK_KONTROL_DEGERLERI
+    }
+    data["urunTipleri"] = [str(x)[:40] for x in (data.get("urunTipleri") or [])]
+    data["kalemler"] = [k for k in data.get("kalemler") or [] if (k.get("urun") or k.get("ozellik") or "").strip()]
+    data["eksikler"] = [e for e in data.get("eksikler") or [] if (e.get("aciklama") or "").strip()]
+    if not _yil_ekle(data.get("teslimTarihi", ""), 0):
+        data["teslimTarihi"] = _bugun_tr()
+    data["teslimTarihi"] = data["teslimTarihi"][:10]
+    data["garantiBitis"] = _yil_ekle(data["teslimTarihi"], data.get("garantiYil") or TUTANAK_GARANTI_YIL)
+    return data
+
+
+def _tutanak_servis_alanlari(t: Dict[str, Any]) -> Dict[str, Any]:
+    """Tutanaktan servis kaydına yazılan alanlar. Açık eksik varsa iş bitmemiştir."""
+    urunler = ", ".join(k["urun"].strip() for k in t.get("kalemler") or [] if (k.get("urun") or "").strip())[:300]
+    eksikler = t.get("eksikler") or []
+    satirlar = [f"Teslim tutanağı {t.get('tutanakNo', '')} · garanti {t.get('garantiYil', TUTANAK_GARANTI_YIL)} yıl"]
+    if t.get("montajAdresi"):
+        satirlar.append(f"Adres: {t['montajAdresi']}")
+    if eksikler:
+        satirlar.append("Eksikler: " + "; ".join(
+            e["aciklama"].strip() + (f" ({e['tarih']})" if e.get("tarih") else "") for e in eksikler))
+    return {
+        "musFirma": t.get("musFirma", ""), "musYetkili": t.get("musYetkili", ""), "musTelefon": t.get("musTelefon", ""),
+        "baslik": ("Teslim: " + (t.get("projeAdi") or urunler or t.get("musFirma") or "iş"))[:200],
+        "aciklama": "\n".join(satirlar)[:2000],
+        "urun": urunler,
+        "servisTarihi": t["teslimTarihi"],
+        "garantiBitis": t["garantiBitis"],
+        "durum": "Devam ediyor" if eksikler else "Tamamlandı",
+        "tutanakId": t["id"],
+    }
+
+
+async def _tutanak_servise_yaz(user: Dict[str, Any], t: Dict[str, Any], onceki: Optional[Dict[str, Any]] = None) -> None:
+    """Tutanağın servis kaydını açar ya da günceller; t["serviceId"] yerinde yazılır.
+    Bakım tarihi yalnız boşsa ya da hâlâ tutanağın kendi yazdığı tarihse değişir
+    (kullanıcının elle girdiği bakım tarihi ezilmez)."""
+    alanlar = _tutanak_servis_alanlari(t)
+    # Eski işte geçmiş yıldönümleri atlanır; garantisi bitmiş işe bakım yazılmaz.
+    bakim = next((b for b in _tutanak_bakimlari(t) if b >= _bugun_tr()), "")
+    olay = _servis_olay(user, "tutanak", t.get("tutanakNo", ""))
+    doc = None
+    if t.get("serviceId"):
+        doc = await db.services.find_one(
+            {"id": t["serviceId"], "userId": user["user_id"], "companyId": t["companyId"]}, {"_id": 0})
+    if doc:
+        if not doc.get("bakimTarihi") or doc.get("bakimTarihi") in _tutanak_bakimlari(onceki or {}):
+            alanlar["bakimTarihi"] = bakim
+        eski_durum = doc.get("durum", "")
+        doc.update(alanlar)
+        olaylar = _servis_durum_yaz(user, doc, eski_durum)
+        if doc.get("durum") == "Tamamlandı":
+            doc["tamamlanmaTarihi"] = t["teslimTarihi"]
+        await _servis_kaydet(user, doc, olaylar + ([] if onceki else [olay]))
+        return
+    doc = Service(userId=user["user_id"], companyId=t["companyId"], bakimTarihi=bakim, **alanlar).dict()
+    if doc["durum"] == "Tamamlandı":
+        doc["tamamlanmaTarihi"] = t["teslimTarihi"]
+    doc["islemler"] = [_servis_olay(user, "olustu", ""), olay]
+    # Kısıtlı personelin açtığı kayıt kendi üstüne yazılır (yoksa listesinde göremez).
+    await _apply_service_assignment(user, doc, None)
+    await db.services.insert_one(dict(doc))
+    t["serviceId"] = doc["id"]
+
+
+async def _tutanak_musteri_kaydet(user: Dict[str, Any], t: Dict[str, Any]) -> None:
+    """Tutanaktaki müşteri kayıtlı değilse müşteri listesine ekler (teklifi bu
+    programda hazırlanmamış eski işler de takibe girsin). Kayıtlı müşteriye dokunmaz."""
+    firma = (t.get("musFirma") or "").strip()
+    if not firma:
+        return
+    q = {"companyId": t["companyId"], "userId": user["user_id"], "firma": firma}
+    if await db.customers.find_one(q, {"_id": 0, "id": 1}):
+        return
+    yeni = Customer(userId=user["user_id"], companyId=t["companyId"], firma=firma, createdByUserId=_self_id(user))
+    yeni.yetkili, yeni.telefon, yeni.adres = t.get("musYetkili", ""), t.get("musTelefon", ""), t.get("montajAdresi", "")
+    yeni.email = t.get("musEmail", "")
+    await db.customers.insert_one(yeni.dict())
+
+
+async def _own_tutanak(user: Dict[str, Any], tutanak_id: str) -> Dict[str, Any]:
+    doc = await db.delivery_reports.find_one({"id": tutanak_id, "userId": user["user_id"]}, {"_id": 0})
+    if not doc or (not _is_manager(user) and doc.get("olusturanId", "") != _self_id(user)):
+        raise HTTPException(status_code=404, detail="Tutanak bulunamadı")
+    await _own_company(user, doc["companyId"])
+    return doc
+
+
+@api_router.get("/delivery-reports/{company_id}", response_model=List[Tutanak])
+async def list_tutanaklar(company_id: str, user=Depends(get_current_user)):
+    await _own_company(user, company_id)
+    q = {"companyId": company_id, "userId": user["user_id"]}
+    if not _is_manager(user):
+        q["olusturanId"] = _self_id(user)   # kısıtlı personel yalnız kendi hazırladıklarını görür
+    docs = await db.delivery_reports.find(q, {"_id": 0}).sort("createdAt", -1).to_list(1000)
+    return [Tutanak(**d) for d in docs]
+
+
+@api_router.post("/delivery-reports", response_model=Tutanak)
+async def create_tutanak(payload: TutanakIn, user=Depends(get_current_user)):
+    await _own_company(user, payload.companyId)
+    data = _tutanak_temizle(payload.dict())
+    if data["serviceId"]:
+        await _own_service(user, data["serviceId"])
+    yil = data["teslimTarihi"][:4]
+    sira = await db.delivery_reports.count_documents(
+        {"companyId": payload.companyId, "userId": user["user_id"], "tutanakNo": {"$regex": f"^TT-{yil}-"}})
+    doc = Tutanak(
+        userId=user["user_id"], tutanakNo=f"TT-{yil}-{sira + 1:04d}",
+        olusturanId=_self_id(user), olusturanAd=_actor_name(user) or _actor_email(user) or "", **data,
+    ).dict()
+    await _tutanak_servise_yaz(user, doc)
+    await db.delivery_reports.insert_one(dict(doc))
+    await _tutanak_musteri_kaydet(user, doc)
+    return Tutanak(**doc)
+
+
+@api_router.put("/delivery-reports/{tutanak_id}", response_model=Tutanak)
+async def update_tutanak(tutanak_id: str, payload: TutanakIn, user=Depends(get_current_user)):
+    onceki = await _own_tutanak(user, tutanak_id)
+    if payload.companyId != onceki["companyId"]:
+        raise HTTPException(status_code=422, detail="Tutanak başka bir firmaya taşınamaz")
+    data = _tutanak_temizle(payload.dict())
+    # Bağlı servis kaydı ve teklif sonradan değişmez.
+    data["serviceId"], data["quoteId"] = onceki.get("serviceId", ""), onceki.get("quoteId", "")
+    doc = {**onceki, **data, "updatedAt": utc_now_iso()}
+    await _tutanak_servise_yaz(user, doc, onceki)
+    await db.delivery_reports.replace_one({"id": tutanak_id, "userId": user["user_id"]}, dict(doc))
+    return Tutanak(**doc)
+
+
+@api_router.delete("/delivery-reports/{tutanak_id}")
+async def delete_tutanak(tutanak_id: str, user=Depends(get_current_user)):
+    doc = await _own_tutanak(user, tutanak_id)
+    await db.delivery_reports.delete_one({"id": tutanak_id, "userId": user["user_id"]})
+    # Servis kaydı (garanti ve bakım takibi) kalır; yalnız tutanak bağı kopar.
+    await db.services.update_many(
+        {"userId": user["user_id"], "tutanakId": doc["id"]}, {"$set": {"tutanakId": ""}})
+    return {"ok": True}
 
 
 # ============ STOK TAKİBİ ============

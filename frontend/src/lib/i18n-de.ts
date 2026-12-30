@@ -673,7 +673,7 @@ export const de: Record<string, Record<string, string>> = {
     katalog: "Katalog",
     gecmis: "Verlauf",
     musteri: "Kunden",
-    servis: "Service",
+    servis: "Service & Garantie",
     kampanya: "Kampagne",
     reklamIstihbarati: "Werbezentrale",
     eFatura: "e-Fatura",

@@ -300,6 +300,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="rakip-reklamlar" options={{ href: null }} />
       <Tabs.Screen name="efatura" options={{ href: null }} />
       <Tabs.Screen name="contracts" options={{ href: null }} />
+      <Tabs.Screen name="tutanak" options={{ href: null }} />
       <Tabs.Screen name="kuponlar" options={{ href: null }} />
       <Tabs.Screen name="bildirimler" options={{ href: null }} />
       <Tabs.Screen name="prim" options={{ href: null }} />

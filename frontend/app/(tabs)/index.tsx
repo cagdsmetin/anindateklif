@@ -21,6 +21,8 @@ import { getThemeMode, statusColor, theme } from '@/src/lib/theme';
 import { useApp } from '@/src/state/AppContext';
 import { useAuth } from '@/src/state/AuthContext';
 import TopHeader from '@/src/components/TopHeader';
+import ServisBalonlari from '@/src/components/ServisBalonlari';
+import { gorunumde } from '@/src/lib/servisDurum';
 import AnimatedPressable from '@/src/components/AnimatedPressable';
 import {
   alpha,
@@ -218,10 +220,7 @@ export default function PanelScreen() {
   );
 
   const garantiAktif = useMemo(() => {
-    return services.filter((s) => {
-      const d = daysUntil(s.garantiBitis);
-      return d !== null && d >= 0;
-    }).length;
+    return services.filter((s) => gorunumde(s, 'garantiVar')).length;
   }, [services]);
 
   // Combined "yaklaşan işler" — service warranty/maintenance and pending quote validity,
@@ -713,6 +712,13 @@ export default function PanelScreen() {
               </Reveal>
             ))}
           </View>
+
+          {services.length > 0 ? (
+            <>
+              <SectionTitle icon="construct-outline" title={t('services.s011')} actionLabel={t('panel.s008')} onAction={() => router.push('/(tabs)/services')} />
+              <ServisBalonlari services={services} onSec={(g) => router.push({ pathname: '/(tabs)/services', params: { gorunum: g } } as any)} />
+            </>
+          ) : null}
 
           <SectionTitle icon="pie-chart-outline" title={t('panel.s045')} />
           <TiltOnScroll>

@@ -11,33 +11,23 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { theme, statusColor } from '@/src/lib/theme';
 import { useApp } from '@/src/state/AppContext';
 import TopHeader from '@/src/components/TopHeader';
 import ServisDetay from '@/src/components/ServisDetay';
-import { IconBadge, MotionScrollView, Reveal, ScreenHero, themedStyles } from '@/src/components/motion';
+import ServisBalonlari from '@/src/components/ServisBalonlari';
+import { IconBadge, MotionScrollView, Reveal, ScreenHero, SheetModal, SheetRow, themedStyles } from '@/src/components/motion';
 import { api, ServiceT, TeamDirectoryMemberT } from '@/src/lib/api';
 import { useAuth } from '@/src/state/AuthContext';
 import { normalizePhoneForWhatsApp } from '@/src/lib/whatsapp';
 import { useLanguage, statusLabel } from '@/src/lib/i18n';
 import { tx } from '@/src/lib/metin';
+import { gorunumde, gorunumListesi, gunKalan, SERVIS_GORUNUMLERI, servisAcik, ServisGorunum } from '@/src/lib/servisDurum';
 
 const STATUSES = ['Açık', 'Devam ediyor', 'Tamamlandı', 'İptal'];
 const ALL = 'Tümü';
-const isOpen = (s: ServiceT) => s.durum === 'Açık' || s.durum === 'Devam ediyor';
-
-// Days remaining until an ISO ("YYYY-MM-DD") date. Negative = already passed.
-function daysUntil(iso: string): number | null {
-  if (!iso) return null;
-  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return null;
-  const target = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  target.setHours(0, 0, 0, 0);
-  return Math.round((target.getTime() - today.getTime()) / 86400000);
-}
+const isOpen = servisAcik;
 
 function trDate(iso: string): string {
   const m = (iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -61,6 +51,20 @@ export default function ServicesScreen() {
   const [assignee, setAssignee] = useState<string | null>(null);
   const [assignFor, setAssignFor] = useState<ServiceT | null>(null);
   const [detayId, setDetayId] = useState<string | null>(null);
+  const [ekleAcik, setEkleAcik] = useState(false);
+  // Seçili balon: liste yalnız o gruptaki kayıtları gösterir.
+  const [gorunum, setGorunum] = useState<ServisGorunum | null>(null);
+  const params = useLocalSearchParams<{ gorunum?: string }>();
+  useEffect(() => {
+    // Ana ekrandaki balondan gelindi.
+    if (!SERVIS_GORUNUMLERI.includes(params.gorunum as ServisGorunum)) return;
+    setGorunum(params.gorunum as ServisGorunum);
+    setFilter(ALL);
+    setAssignee(null);
+    setQ('');
+    router.setParams({ gorunum: '' } as any);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.gorunum]);
 
   const companyId = activeCompany?.id;
   useEffect(() => {
@@ -94,7 +98,7 @@ export default function ServicesScreen() {
   };
 
   const filtered = useMemo(() => {
-    let list = services;
+    let list = gorunum ? gorunumListesi(services, gorunum) : services;
     if (filter !== ALL) list = list.filter((s) => s.durum === filter);
     if (assignee !== null) list = list.filter((s) => (s.atananId || '') === assignee);
     if (q) {
@@ -107,23 +111,20 @@ export default function ServicesScreen() {
       );
     }
     return list;
-  }, [services, filter, q, assignee]);
+  }, [services, filter, q, assignee, gorunum]);
 
-  const garantiYaklasan = services.filter((s) => {
-    const d = daysUntil(s.garantiBitis);
-    return d !== null && d >= 0 && d <= 30;
-  }).length;
+  const garantiYaklasan = services.filter((s) => gorunumde(s, 'garantiYakin')).length;
 
-  const openAdd = () => router.push('/service-add' as any);
+  const ekle = (yol: string) => { setEkleAcik(false); setGorunum(null); router.push(yol as any); };
   const openEdit = (id: string) => router.push({ pathname: '/service-add', params: { id } } as any);
 
   const remind = (svc: ServiceT) => {
     const cleaned = normalizePhoneForWhatsApp(svc.musTelefon || '');
     const musteri = svc.musYetkili || svc.musFirma || t('services.s005');
     const parts: string[] = [tx('Merhaba {0},', musteri), ''];
-    const gDays = daysUntil(svc.garantiBitis);
-    const bDays = daysUntil(svc.bakimTarihi);
-    const sDays = daysUntil(svc.servisTarihi);
+    const gDays = gunKalan(svc.garantiBitis);
+    const bDays = gunKalan(svc.bakimTarihi);
+    const sDays = gunKalan(svc.servisTarihi);
     if (svc.servisTarihi && sDays !== null && sDays >= 0 && isOpen(svc)) {
       parts.push(tx('{0} için servis randevunuz {1} tarihindedir.', svc.baslik, trDate(svc.servisTarihi)));
       if (svc.atananAd) parts.push(tx('Görevli personelimiz: {0}.', svc.atananAd));
@@ -173,6 +174,7 @@ export default function ServicesScreen() {
               { label: t('services.s013'), value: garantiYaklasan, tone: garantiYaklasan > 0 ? '#FCD34D' : undefined },
             ]}
           />
+          <ServisBalonlari services={services} secili={gorunum} onSec={(g) => setGorunum((v) => (v === g ? null : g))} />
           {showTeam ? (
             <View style={s.teamBox} testID="svc-workload">
               <Text style={s.teamTitle}>{t('services.s023')}</Text>
@@ -237,8 +239,8 @@ export default function ServicesScreen() {
           </View>
         ) : filtered.map((svc, idx) => {
           const c = statusColor(svc.durum);
-          const gDays = daysUntil(svc.garantiBitis);
-          const bDays = daysUntil(svc.bakimTarihi);
+          const gDays = gunKalan(svc.garantiBitis);
+          const bDays = gunKalan(svc.bakimTarihi);
           const gWarn = gDays !== null && gDays <= 30;
           const bWarn = bDays !== null && bDays <= 7;
           return (
@@ -263,7 +265,11 @@ export default function ServicesScreen() {
                   {svc.garantiBitis ? (
                     <View style={[s.dateChip, gWarn && s.dateChipWarn]}>
                       <Ionicons name="shield-checkmark-outline" size={12} color={gWarn ? theme.colors.goldDark : theme.colors.textMuted} />
-                      <Text style={[s.dateChipText, gWarn && s.dateChipTextWarn]}>{t('services.s017')}{trDate(svc.garantiBitis)}</Text>
+                      <Text style={[s.dateChipText, gWarn && s.dateChipTextWarn]}>
+                        {gDays === null ? `${t('services.s017')}${trDate(svc.garantiBitis)}`
+                          : gDays < 0 ? tx('Garanti bitti: {0}', trDate(svc.garantiBitis))
+                            : tx('Garanti sürüyor: {0} ({1} gün)', trDate(svc.garantiBitis), gDays)}
+                      </Text>
                     </View>
                   ) : null}
                   {svc.bakimTarihi ? (
@@ -299,6 +305,14 @@ export default function ServicesScreen() {
                   <Ionicons name="pencil-outline" size={14} color={theme.colors.primary} />
                   <Text style={s.actText}>{t('services.s019')}</Text>
                 </TouchableOpacity>
+                <TouchableOpacity
+                  style={s.actBtn}
+                  onPress={() => router.push({ pathname: '/(tabs)/tutanak', params: svc.tutanakId ? { id: svc.tutanakId } : { serviceId: svc.id } } as any)}
+                  testID={`svc-tutanak-${svc.id}`}
+                >
+                  <Ionicons name="clipboard-outline" size={14} color={theme.colors.primary} />
+                  <Text style={s.actText}>{tx('Tutanak')}</Text>
+                </TouchableOpacity>
                 <TouchableOpacity style={[s.actBtn, { backgroundColor: theme.colors.greenSoft }]} onPress={() => remind(svc)} testID={`svc-remind-${svc.id}`}>
                   <Ionicons name="logo-whatsapp" size={14} color="#16a34a" />
                   <Text style={[s.actText, { color: theme.colors.greenText }]}>{t('services.s020')}</Text>
@@ -317,9 +331,15 @@ export default function ServicesScreen() {
       <TouchableOpacity // Bottom offset is pushed up (+66) so this FAB doesn't sit directly under
       // the global support chat bubble (SupportBubble, bottom-right, same corner) --
       // they used to fully overlap, making this add button invisible/unclickable.
-      style={[s.fab, { bottom: insets.bottom + 18 + 66 }]} onPress={openAdd} testID="svc-add-fab">
+      style={[s.fab, { bottom: insets.bottom + 18 + 66 }]} onPress={() => setEkleAcik(true)} accessibilityLabel={tx('Ekle')} testID="svc-add-fab">
         <Ionicons name="add" size={26} color="#fff" />
       </TouchableOpacity>
+
+      <SheetModal visible={ekleAcik} onClose={() => setEkleAcik(false)} title={tx('Ne eklemek istiyorsunuz?')} accent={theme.colors.modules.servis} testID="svc-ekle-menu">
+        <SheetRow icon="construct" title={tx('Servis ekle')} desc={tx('Arıza, bakım veya montaj işi aç')} color={theme.colors.modules.servis} onPress={() => ekle('/service-add')} testID="svc-ekle-servis" />
+        <SheetRow icon="shield-checkmark" title={tx('Garanti başlat')} desc={tx('Süreyi ve başlangıç tarihini seç; eski iş de olabilir')} color="#16A34A" onPress={() => ekle('/garanti-baslat')} testID="svc-ekle-garanti" />
+        <SheetRow icon="clipboard" title={tx('Teslim tutanağı')} desc={tx('Tutanağı hazırla, PDF al; garanti kendiliğinden başlar')} color="#2563EB" onPress={() => ekle('/(tabs)/tutanak')} testID="svc-ekle-tutanak" />
+      </SheetModal>
 
       <ServisDetay
         servis={services.find((x) => x.id === detayId) || null}

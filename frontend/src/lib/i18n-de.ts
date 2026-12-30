@@ -1394,6 +1394,7 @@ export const de: Record<string, Record<string, string>> = {
     s010: "Ich (Manager)",
     s011: "GESAMT",
     s012: "Angebotsbetrag",
+    s013: "Alle",
   },
   privacy: {
     s001: "Anında Teklif",

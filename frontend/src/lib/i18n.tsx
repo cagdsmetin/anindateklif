@@ -1523,6 +1523,7 @@ const tr: Dict = {
     s010: 'Ben (Yönetici)',
     s011: 'TOPLAM',
     s012: 'Teklif Tutarı',
+    s013: 'Tümü',
   },
   privacy: {
     s001: 'Anında Teklif',
@@ -3520,6 +3521,7 @@ const en: Dict = {
     s010: 'Me (Manager)',
     s011: 'TOTAL',
     s012: 'Quote Amount',
+    s013: 'All',
   },
   privacy: {
     s001: 'Anında Teklif',
@@ -5517,6 +5519,7 @@ const it: Dict = {
     s010: 'Io (Amministratore)',
     s011: 'TOTALE',
     s012: 'Importo Preventivo',
+    s013: 'Tutti',
   },
   privacy: {
     s001: 'Anında Teklif',

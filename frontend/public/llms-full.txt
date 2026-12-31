@@ -64,6 +64,7 @@
 - [Telefondan Fiyat Teklifi Hazırlama: Sahada PDF Nasıl Çıkar?](https://www.anindateklif.co/blog/telefondan-fiyat-teklifi-hazirlama.html): Bilgisayar açmadan cep telefonundan teklif: WhatsApp mesajı, Excel ve uygulama yolları, adımlar, göndermeden önceki kontrol.
 - [Keşif Formu Örneği: Yerinde Ne Sorulur, Ne Fotoğraflanır?](https://www.anindateklif.co/blog/kesif-formu-ornegi.html): Kopyalanabilir keşif formu örneği: ölçü, zemin ve duvar, erişim, elektrik, müşteri kararı ve çekilecek fotoğraflar.
 - [Teklif Programı Almadan Önce: İptal, Veri ve Destek Soruları](https://www.anindateklif.co/blog/teklif-programi-secerken-sorulacak-sorular.html): Ödeme yapmadan önce sorulacaklar: abonelik nasıl iptal edilir, teklifleriniz dışarı alınır mı, desteğe nasıl ulaşılır? 15 dakikalık deneme.
+- [Teklifte KDV Dahil mi, Hariç mi Yazılır? Örnek Hesap](https://www.anindateklif.co/blog/teklifte-kdv-dahil-mi-haric-mi.html): Bireysel müşteriye KDV dahil toplamı öne çıkarın, firmaya matrah ve KDV'yi ayrı yazın. Hesap örneği, hazır cümleler ve kanun maddeleri.
 
 ## Rehber
 - [Fiyat Teklifi Nasıl Hazırlanır? 9 Adımda Profesyonel Teklif](https://www.anindateklif.co/rehber/fiyat-teklifi-nasil-hazirlanir.html): Fiyat teklifinde hangi bilgiler olmalı? Firma bilgisi, kalemler, KDV, geçerlilik süresi, ödeme ve teslim koşullarıyla 9 adımda profesyonel teklif hazırlama rehberi.
@@ -2991,6 +2992,59 @@ Anında Teklif'te teklifler tek tek PDF ya da Excel olarak indirilebilir. Bütü
 **Uygulamayı silersem abonelik iptal olur mu?** Google Play'de olmaz; aboneliği Play üzerinden ayrıca iptal etmeniz gerekir. iPhone'da da iptali Ayarlar'daki Abonelikler bölümünden yapın ve listede bitiş tarihini kontrol edin.
 
 **Programı bırakırsam tekliflerim ne olur?** Programa göre değişir. Ödemeyi kesmeden önce ihtiyacınız olan teklifleri PDF ya da Excel olarak indirip kendi bilgisayarınızda saklayın.
+
+---
+
+# Teklifte KDV Dahil mi, Hariç mi Yazılır? Örnek Hesap
+Kaynak: https://www.anindateklif.co/blog/teklifte-kdv-dahil-mi-haric-mi.html
+
+**Kısa cevap:** En güvenlisi ikisini de göstermek: ara toplam, KDV tutarı ve KDV dahil genel toplam. Müşteri bireyselse ödeyeceği KDV dahil rakam en görünür satır olsun. Firmaysa KDV hariç fiyatla pazarlık edilebilir, ama KDV satırı yine yazılı dursun. Tek rakam veriyorsanız yanına "KDV dahil" ya da "+ KDV" yazmadan göndermeyin.
+## Aynı iş, üç farklı okuma
+
+Teklifte yalnız "50.000 TL" yazdığını düşünün. Siz KDV'yi ayrıca alacağınızı varsayıyorsunuz, müşteri ödeyeceği paranın bu olduğunu. %20 oranında aradaki fark 10.000 TL'dir ve genellikle iş bitince konuşulur.
+
+Satır | Tutar | 
+
+Ara toplam | 50.000 TL | 
+
+İskonto (%10) | −5.000 TL | 
+
+Matrah | 45.000 TL | 
+
+KDV (%20) | 9.000 TL | 
+
+Genel toplam (KDV dahil) | 54.000 TL | 
+
+Rakamlar ve oran örnektir; iskonto KDV'den önce düşülmüştür. Kaleminize uygulanacak oranı muhasebecinizle teyit edin.
+
+## KDV dahil fiyattan geriye dönmek
+
+Müşteriyle "her şey dahil 60.000 TL" diye anlaştıysanız KDV hariç tutarı bulmak için 1,20'ye bölersiniz: 60.000 / 1,20 = 50.000 TL, KDV 10.000 TL. Sık yapılan hata 60.000'den %20 çıkarmaktır; 48.000 bulunur ve hesap 2.000 TL kayar. Hızlı hesap için KDV hesaplama aracını kullanabilirsiniz.
+
+## Kanun ne diyor?
+
+6502 sayılı Tüketicinin Korunması Hakkında Kanun'un 54. maddesi, perakende satışa sunulan malın etiketinde tüketicinin ödeyeceği tüm vergiler dahil fiyatın gösterilmesini ister; hizmet fiyat listeleri de aynı hükme tabidir. 3065 sayılı KDV Kanunu'nun 57. maddesine göre de perakende satılan mallara ait etiketlerde KDV'nin fiyata dahil olup olmadığı açıkça belirtilir, hariçse tutarı ayrıca gösterilir.
+
+Bu maddeler etiket ve fiyat listelerini anlatır; size özel hazırlanan teklifin her durumunu tek başına çözmez. Yine de yön bellidir: bireysel müşteri ödeyeceği toplamı ilk bakışta görebilmeli. Kendi işinize nasıl uygulanacağı için muhasebecinize ya da bir hukukçuya danışın.
+
+## Kopyalanacak cümleler
+
+Genel toplam 54.000 TL'dir. Bu tutara %20 KDV dahildir.
+Fiyatımız 45.000 TL + %20 KDV (9.000 TL) = 54.000 TL'dir.
+Teklifi zaten gönderdiyseniz ve KDV yazmıyorsa beklemeyin:
+
+Merhaba, gönderdiğim teklifte KDV bilgisini yazmamışım. Doğrusu: … TL + KDV, toplam … TL. Güncel teklifi ekliyorum, karışmaması için öncekini dikkate almayın.
+Müşteri ilk rakamı KDV dahil sanarak onayladıysa farkı kendiliğinden eklemeyin; yazışıp netleştirin. Güncel dosyayı numaralamak için teklif revizyonu yazısına bakın.
+
+## Excel'de ya da uygulamada
+
+Excel'de ara toplam, iskonto, KDV ve genel toplam ayrı hücrelerde olsun; oranı formülün içine gömmeyin, ayrı hücreye yazın. Anında Teklif ara toplam, iskonto, KDV ve genel toplamı hesaplayıp PDF'te gösterir; müşterinin kim olduğuna göre notu yine siz yazarsınız.
+
+**Teklifte KDV yazmazsa fiyat KDV dahil mi sayılır?** Bunun her durum için tek bir cevabı olduğunu söyleyemeyiz; yazışmalara ve müşterinin tüketici olup olmadığına bakılır. Tartışmaya yer bırakmamak için teklifte açıkça yazın.
+
+**Firmalara KDV hariç fiyat verilebilir mi?** Uygulamada sık yapılır. "+ KDV" ifadesini rakamın hemen yanına yazın ve mümkünse KDV tutarı ile toplamı da gösterin.
+
+**İskonto KDV'den önce mi sonra mı yazılır?** Teklifte önce ara toplamdan iskontoyu düşün, KDV'yi kalan tutar üzerinden hesaplayın. Müşteri hangi rakama indirim yaptığınızı görür.
 
 ---
 

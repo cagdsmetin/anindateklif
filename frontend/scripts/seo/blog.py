@@ -1314,4 +1314,44 @@ BLOG = [
             ("Programı bırakırsam tekliflerim ne olur?", "Programa göre değişir. Ödemeyi kesmeden önce ihtiyacınız olan teklifleri PDF ya da Excel olarak indirip kendi bilgisayarınızda saklayın."),
         ],
     },
+    {
+        "slug": "teklifte-kdv-dahil-mi-haric-mi",
+        "tarih": "2026-12-31",
+        "etiket": "KDV",
+        "gorsel": ("blog-fiyat-2027.jpg", "Anında Teklif 3B Tasarım ekranında ölçülü pergola ve seçenekler"),
+        "baslik": "Teklifte KDV Dahil mi, Hariç mi Yazılır? Örnek Hesap",
+        "h1": "Teklifte KDV dahil mi, hariç mi yazmalı?",
+        "aciklama": "Bireysel müşteriye KDV dahil toplamı öne çıkarın, firmaya matrah ve KDV'yi ayrı yazın. Hesap örneği, hazır cümleler ve kanun maddeleri.",
+        "kisa": "En güvenlisi ikisini de göstermek: ara toplam, KDV tutarı ve KDV dahil genel toplam. Müşteri bireyselse ödeyeceği KDV dahil rakam en görünür satır olsun. Firmaysa KDV hariç fiyatla pazarlık edilebilir, ama KDV satırı yine yazılı dursun. Tek rakam veriyorsanız yanına \"KDV dahil\" ya da \"+ KDV\" yazmadan göndermeyin.",
+        "govde": """
+<h2>Aynı iş, üç farklı okuma</h2>
+<p>Teklifte yalnız "50.000 TL" yazdığını düşünün. Siz KDV'yi ayrıca alacağınızı varsayıyorsunuz, müşteri ödeyeceği paranın bu olduğunu. %20 oranında aradaki fark 10.000 TL'dir ve genellikle iş bitince konuşulur.</p>
+<table><thead><tr><th>Satır</th><th>Tutar</th></tr></thead><tbody>
+<tr><td>Ara toplam</td><td>50.000 TL</td></tr>
+<tr><td>İskonto (%10)</td><td>−5.000 TL</td></tr>
+<tr><td>Matrah</td><td>45.000 TL</td></tr>
+<tr><td>KDV (%20)</td><td>9.000 TL</td></tr>
+<tr><td><strong>Genel toplam (KDV dahil)</strong></td><td><strong>54.000 TL</strong></td></tr>
+</tbody></table>
+<p>Rakamlar ve oran örnektir; iskonto KDV'den önce düşülmüştür. Kaleminize uygulanacak oranı muhasebecinizle teyit edin.</p>
+<h2>KDV dahil fiyattan geriye dönmek</h2>
+<p>Müşteriyle "her şey dahil 60.000 TL" diye anlaştıysanız KDV hariç tutarı bulmak için 1,20'ye bölersiniz: 60.000 / 1,20 = 50.000 TL, KDV 10.000 TL. Sık yapılan hata 60.000'den %20 çıkarmaktır; 48.000 bulunur ve hesap 2.000 TL kayar. Hızlı hesap için <a href="/kdv-hesaplama.html">KDV hesaplama aracını</a> kullanabilirsiniz.</p>
+<h2>Kanun ne diyor?</h2>
+<p><a href="https://www.mevzuat.gov.tr/MevzuatMetin/1.5.6502.pdf" rel="nofollow noopener">6502 sayılı Tüketicinin Korunması Hakkında Kanun'un 54. maddesi</a>, perakende satışa sunulan malın etiketinde tüketicinin ödeyeceği tüm vergiler dahil fiyatın gösterilmesini ister; hizmet fiyat listeleri de aynı hükme tabidir. <a href="https://www.mevzuat.gov.tr/MevzuatMetin/1.5.3065.pdf" rel="nofollow noopener">3065 sayılı KDV Kanunu'nun 57. maddesine</a> göre de perakende satılan mallara ait etiketlerde KDV'nin fiyata dahil olup olmadığı açıkça belirtilir, hariçse tutarı ayrıca gösterilir.</p>
+<p>Bu maddeler etiket ve fiyat listelerini anlatır; size özel hazırlanan teklifin her durumunu tek başına çözmez. Yine de yön bellidir: bireysel müşteri ödeyeceği toplamı ilk bakışta görebilmeli. Kendi işinize nasıl uygulanacağı için muhasebecinize ya da bir hukukçuya danışın.</p>
+<h2>Kopyalanacak cümleler</h2>
+<blockquote>Genel toplam 54.000 TL'dir. Bu tutara %20 KDV dahildir.</blockquote>
+<blockquote>Fiyatımız 45.000 TL + %20 KDV (9.000 TL) = 54.000 TL'dir.</blockquote>
+<p>Teklifi zaten gönderdiyseniz ve KDV yazmıyorsa beklemeyin:</p>
+<blockquote>Merhaba, gönderdiğim teklifte KDV bilgisini yazmamışım. Doğrusu: … TL + KDV, toplam … TL. Güncel teklifi ekliyorum, karışmaması için öncekini dikkate almayın.</blockquote>
+<p>Müşteri ilk rakamı KDV dahil sanarak onayladıysa farkı kendiliğinden eklemeyin; yazışıp netleştirin. Güncel dosyayı numaralamak için <a href="/blog/teklif-revizyonu-nasil-yapilir.html">teklif revizyonu</a> yazısına bakın.</p>
+<h2>Excel'de ya da uygulamada</h2>
+<p>Excel'de ara toplam, iskonto, KDV ve genel toplam ayrı hücrelerde olsun; oranı formülün içine gömmeyin, ayrı hücreye yazın. <a href="/ozellikler.html">Anında Teklif</a> ara toplam, iskonto, KDV ve genel toplamı hesaplayıp PDF'te gösterir; müşterinin kim olduğuna göre notu yine siz yazarsınız.</p>
+""",
+        "sss": [
+            ("Teklifte KDV yazmazsa fiyat KDV dahil mi sayılır?", "Bunun her durum için tek bir cevabı olduğunu söyleyemeyiz; yazışmalara ve müşterinin tüketici olup olmadığına bakılır. Tartışmaya yer bırakmamak için teklifte açıkça yazın."),
+            ("Firmalara KDV hariç fiyat verilebilir mi?", "Uygulamada sık yapılır. \"+ KDV\" ifadesini rakamın hemen yanına yazın ve mümkünse KDV tutarı ile toplamı da gösterin."),
+            ("İskonto KDV'den önce mi sonra mı yazılır?", "Teklifte önce ara toplamdan iskontoyu düşün, KDV'yi kalan tutar üzerinden hesaplayın. Müşteri hangi rakama indirim yaptığınızı görür."),
+        ],
+    },
 ]

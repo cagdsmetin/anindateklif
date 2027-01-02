@@ -65,6 +65,7 @@
 - [Keşif Formu Örneği: Yerinde Ne Sorulur, Ne Fotoğraflanır?](https://www.anindateklif.co/blog/kesif-formu-ornegi.html): Kopyalanabilir keşif formu örneği: ölçü, zemin ve duvar, erişim, elektrik, müşteri kararı ve çekilecek fotoğraflar.
 - [Teklif Programı Almadan Önce: İptal, Veri ve Destek Soruları](https://www.anindateklif.co/blog/teklif-programi-secerken-sorulacak-sorular.html): Ödeme yapmadan önce sorulacaklar: abonelik nasıl iptal edilir, teklifleriniz dışarı alınır mı, desteğe nasıl ulaşılır? 15 dakikalık deneme.
 - [Teklifte KDV Dahil mi, Hariç mi Yazılır? Örnek Hesap](https://www.anindateklif.co/blog/teklifte-kdv-dahil-mi-haric-mi.html): Bireysel müşteriye KDV dahil toplamı öne çıkarın, firmaya matrah ve KDV'yi ayrı yazın. Hesap örneği, hazır cümleler ve kanun maddeleri.
+- [WhatsApp'ta Fiyat Yazmak Yeter mi? Neden Belge Gerekir](https://www.anindateklif.co/blog/whatsapp-ile-fiyat-vermek-yeter-mi.html): Mesajla verilen fiyat da sizi bağlayabilir. Sorun çoğu zaman fiyatta değil, neyin o fiyata dahil olduğunda. Kopyalanacak mesaj ve kanun maddeleri.
 
 ## Rehber
 - [Fiyat Teklifi Nasıl Hazırlanır? 9 Adımda Profesyonel Teklif](https://www.anindateklif.co/rehber/fiyat-teklifi-nasil-hazirlanir.html): Fiyat teklifinde hangi bilgiler olmalı? Firma bilgisi, kalemler, KDV, geçerlilik süresi, ödeme ve teslim koşullarıyla 9 adımda profesyonel teklif hazırlama rehberi.
@@ -3045,6 +3046,61 @@ Excel'de ara toplam, iskonto, KDV ve genel toplam ayrı hücrelerde olsun; oran�
 **Firmalara KDV hariç fiyat verilebilir mi?** Uygulamada sık yapılır. "+ KDV" ifadesini rakamın hemen yanına yazın ve mümkünse KDV tutarı ile toplamı da gösterin.
 
 **İskonto KDV'den önce mi sonra mı yazılır?** Teklifte önce ara toplamdan iskontoyu düşün, KDV'yi kalan tutar üzerinden hesaplayın. Müşteri hangi rakama indirim yaptığınızı görür.
+
+---
+
+# WhatsApp'ta Fiyat Yazmak Yeter mi? Neden Belge Gerekir
+Kaynak: https://www.anindateklif.co/blog/whatsapp-ile-fiyat-vermek-yeter-mi.html
+
+**Kısa cevap:** Küçük ve tek kalemli işte ayrıntılı bir mesaj iş görür. Ölçüye özel üretim, kapora ya da birden fazla kalem varsa belge gönderin. Mesaj yazmak sizi bağlamaz sanmayın: rakamı yazan taraf, sonradan "o tahmindi" demekte zorlanır.
+## Bu mesajda ne eksik?
+
+Örnek bir yazışma:
+
+— Balkon kapatma ne kadar olur?— 40 bin yaparız abi.— Tamam, başlayın.
+Üç satırda cevabı olmayan sorular: KDV dahil mi? Hangi cam, hangi sistem, kaç metre? Söküm ve vinç kimde? Bu fiyat ne zamana kadar geçerli? Ödeme nasıl? İş büyüdüğünde ya da zam geldiğinde tartışma tam bu boşluklardan çıkar.
+
+## Kanun tarafı, kısaca
+
+Türk Borçlar Kanunu'nun 1. maddesine göre sözleşme, iki tarafın karşılıklı ve uyumlu irade açıklamasıyla kurulur. 12. madde, kanunda aksi öngörülmedikçe şekil şartı aramaz. Yani yukarıdaki "tamam, başlayın" bir anlaşma sayılabilir.
+
+8. maddeye göre teklif veren, bağlı olmama hakkını açıkça saklı tutarsa teklif onu bağlamaz. Fiyatı henüz kesinleştiremiyorsanız bunu mesajın içine yazın.
+
+İspat ayrı konudur. Hukuk Muhakemeleri Kanunu'nun 199. maddesi elektronik ortamdaki verileri de "belge" sayar. Ama 200. madde, belli bir tutarı aşan işlemlerin senetle ispatını ister; bu sınır her yıl güncellenir. 202. madde karşı taraftan gelen bir belgeyi "delil başlangıcı" kabul eder. Bir WhatsApp yazışmasının sizin durumunuzda neyi ispatlayacağını bir avukata sorun; imzalı ya da açıkça onaylanmış belge işinizi kolaylaştırır.
+
+## Mesaj yeterse, şunlar içinde olsun
+
+- İşin ne olduğu, ölçü ya da adet
+
+- Toplam tutar ve KDV dahil mi, hariç mi
+
+- Fiyatın geçerli olduğu son gün
+
+- Dahil olmayanlar
+
+- Ödeme planı ve teslim zamanı
+
+- Karşı tarafın onay vereceği net bir cümle
+
+Kesin fiyat
+Merhaba Selin Hanım, 4,20 m balkonun katlanır cam kapaması, montaj dahil, KDV dahil toplam … TL. Mevcut korkuluk sökümü ve boya dahil değil. Fiyat … tarihine kadar geçerli. Ödeme: … kapora, kalanı montaj günü. Uygunsa "onaylıyorum" yazmanız yeterli.
+
+Henüz ölçü almadıysanız
+Gönderdiğiniz fotoğrafa göre yaklaşık … ile … TL arası. Bu kesin teklif değildir; yerinde ölçü aldıktan sonra yazılı fiyatı göndereceğim.
+
+## Ne zaman mutlaka belge?
+
+Kapora alacaksanız, ürün o müşteriye özel kesilecekse, kalem sayısı üçü geçiyorsa ya da karar veren kişi yazıştığınız kişi değilse PDF gönderin. Belgede numara ve tarih olur; revizyon yapınca hangisinin güncel olduğu karışmaz. Kapora kısmı için kapora ne kadar alınır, dosyayı sohbete ekleme adımları için WhatsApp ile teklif gönderme yazısına bakın.
+
+## Belgeyi nasıl hazırlarsınız?
+
+Excel ya da Word'de yukarıdaki altı maddeyi içeren tek sayfalık bir şablon yeter; PDF olarak kaydedip gönderin. Kâğıda yazıyorsanız iki tarafın imzaladığı nüshanın fotoğrafını saklayın. Anında Teklif kalemlerden PDF üretir; geçerlilik tarihi ve not alanı aynı belgede durur.
+
+**Müşterinin "tamam" yazması onay sayılır mı?** Sayılabilir; kanun çoğu sözleşmede özel bir şekil aramaz. Neye tamam dediği belli olsun diye tutarı ve kapsamı aynı yazışmada tutun.
+
+**Telefonda verdiğim fiyat beni bağlar mı?** Söyleniş biçimine göre değişir. Görüşmeden sonra kısa bir mesajla teyit edin; kesin değilse tahmin olduğunu açıkça yazın.
+
+**Mesajı silersem ya da telefon değişirse?** İspat imkânınız zayıflayabilir. Onay yazışmasını ve gönderdiğiniz PDF'i iş dosyasında ayrıca saklayın.
 
 ---
 

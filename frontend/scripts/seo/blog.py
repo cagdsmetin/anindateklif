@@ -1354,4 +1354,46 @@ BLOG = [
             ("İskonto KDV'den önce mi sonra mı yazılır?", "Teklifte önce ara toplamdan iskontoyu düşün, KDV'yi kalan tutar üzerinden hesaplayın. Müşteri hangi rakama indirim yaptığınızı görür."),
         ],
     },
+    {
+        "slug": "whatsapp-ile-fiyat-vermek-yeter-mi",
+        "tarih": "2027-01-02",
+        "etiket": "Yazılı onay",
+        "gorsel": ("blog-gece.jpg", "LED aydınlatmalı bioklimatik pergolanın gece 3B görünümü"),
+        "baslik": "WhatsApp'ta Fiyat Yazmak Yeter mi? Neden Belge Gerekir",
+        "h1": "WhatsApp'tan fiyat yazmak yeter mi, yoksa teklif belgesi mi göndermeli?",
+        "aciklama": "Mesajla verilen fiyat da sizi bağlayabilir. Sorun çoğu zaman fiyatta değil, neyin o fiyata dahil olduğunda. Kopyalanacak mesaj ve kanun maddeleri.",
+        "kisa": "Küçük ve tek kalemli işte ayrıntılı bir mesaj iş görür. Ölçüye özel üretim, kapora ya da birden fazla kalem varsa belge gönderin. Mesaj yazmak sizi bağlamaz sanmayın: rakamı yazan taraf, sonradan \"o tahmindi\" demekte zorlanır.",
+        "govde": """
+<h2>Bu mesajda ne eksik?</h2>
+<p>Örnek bir yazışma:</p>
+<blockquote>— Balkon kapatma ne kadar olur?<br>— 40 bin yaparız abi.<br>— Tamam, başlayın.</blockquote>
+<p>Üç satırda cevabı olmayan sorular: KDV dahil mi? Hangi cam, hangi sistem, kaç metre? Söküm ve vinç kimde? Bu fiyat ne zamana kadar geçerli? Ödeme nasıl? İş büyüdüğünde ya da zam geldiğinde tartışma tam bu boşluklardan çıkar.</p>
+<h2>Kanun tarafı, kısaca</h2>
+<p><a href="https://www.mevzuat.gov.tr/MevzuatMetin/1.5.6098.pdf" rel="nofollow noopener">Türk Borçlar Kanunu</a>'nun 1. maddesine göre sözleşme, iki tarafın karşılıklı ve uyumlu irade açıklamasıyla kurulur. 12. madde, kanunda aksi öngörülmedikçe şekil şartı aramaz. Yani yukarıdaki "tamam, başlayın" bir anlaşma sayılabilir.</p>
+<p>8. maddeye göre teklif veren, bağlı olmama hakkını açıkça saklı tutarsa teklif onu bağlamaz. Fiyatı henüz kesinleştiremiyorsanız bunu mesajın içine yazın.</p>
+<p>İspat ayrı konudur. <a href="https://www.mevzuat.gov.tr/MevzuatMetin/1.5.6100.pdf" rel="nofollow noopener">Hukuk Muhakemeleri Kanunu</a>'nun 199. maddesi elektronik ortamdaki verileri de "belge" sayar. Ama 200. madde, belli bir tutarı aşan işlemlerin senetle ispatını ister; bu sınır her yıl güncellenir. 202. madde karşı taraftan gelen bir belgeyi "delil başlangıcı" kabul eder. Bir WhatsApp yazışmasının sizin durumunuzda neyi ispatlayacağını bir avukata sorun; imzalı ya da açıkça onaylanmış belge işinizi kolaylaştırır.</p>
+<h2>Mesaj yeterse, şunlar içinde olsun</h2>
+<ul>
+<li>İşin ne olduğu, ölçü ya da adet</li>
+<li>Toplam tutar ve KDV dahil mi, hariç mi</li>
+<li>Fiyatın geçerli olduğu son gün</li>
+<li>Dahil olmayanlar</li>
+<li>Ödeme planı ve teslim zamanı</li>
+<li>Karşı tarafın onay vereceği net bir cümle</li>
+</ul>
+<h3>Kesin fiyat</h3>
+<div class="mesaj">Merhaba Selin Hanım, 4,20 m balkonun katlanır cam kapaması, montaj dahil, KDV dahil toplam … TL. Mevcut korkuluk sökümü ve boya dahil değil. Fiyat … tarihine kadar geçerli. Ödeme: … kapora, kalanı montaj günü. Uygunsa \"onaylıyorum\" yazmanız yeterli.</div>
+<h3>Henüz ölçü almadıysanız</h3>
+<div class="mesaj">Gönderdiğiniz fotoğrafa göre yaklaşık … ile … TL arası. Bu kesin teklif değildir; yerinde ölçü aldıktan sonra yazılı fiyatı göndereceğim.</div>
+<h2>Ne zaman mutlaka belge?</h2>
+<p>Kapora alacaksanız, ürün o müşteriye özel kesilecekse, kalem sayısı üçü geçiyorsa ya da karar veren kişi yazıştığınız kişi değilse PDF gönderin. Belgede numara ve tarih olur; revizyon yapınca hangisinin güncel olduğu karışmaz. Kapora kısmı için <a href="/blog/kapora-ne-kadar-alinir.html">kapora ne kadar alınır</a>, dosyayı sohbete ekleme adımları için <a href="/rehber/whatsapp-ile-teklif-gonderme.html">WhatsApp ile teklif gönderme</a> yazısına bakın.</p>
+<h2>Belgeyi nasıl hazırlarsınız?</h2>
+<p>Excel ya da Word'de yukarıdaki altı maddeyi içeren tek sayfalık bir şablon yeter; PDF olarak kaydedip gönderin. Kâğıda yazıyorsanız iki tarafın imzaladığı nüshanın fotoğrafını saklayın. <a href="/ozellikler.html">Anında Teklif</a> kalemlerden PDF üretir; geçerlilik tarihi ve not alanı aynı belgede durur.</p>
+""",
+        "sss": [
+            ("Müşterinin \"tamam\" yazması onay sayılır mı?", "Sayılabilir; kanun çoğu sözleşmede özel bir şekil aramaz. Neye tamam dediği belli olsun diye tutarı ve kapsamı aynı yazışmada tutun."),
+            ("Telefonda verdiğim fiyat beni bağlar mı?", "Söyleniş biçimine göre değişir. Görüşmeden sonra kısa bir mesajla teyit edin; kesin değilse tahmin olduğunu açıkça yazın."),
+            ("Mesajı silersem ya da telefon değişirse?", "İspat imkânınız zayıflayabilir. Onay yazışmasını ve gönderdiğiniz PDF'i iş dosyasında ayrıca saklayın."),
+        ],
+    },
 ]
